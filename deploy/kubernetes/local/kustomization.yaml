@@ -1,0 +1,33 @@
+# The kind cluster's own: the base, a Postgres and the GitHub stand-in the
+# gates drive. up.sh makes the Secret flowline-env and the ConfigMap
+# github-stub before it applies this.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: flowline
+resources:
+- namespace.yaml
+- ../base
+- postgres.yaml
+- github-stub.yaml
+images:
+- name: flowline
+  newName: flowline
+  newTag: kind
+patches:
+- target:
+    kind: Service
+    name: flowline
+  patch: |-
+    - op: add
+      path: /spec/type
+      value: NodePort
+    - op: add
+      path: /spec/ports/0/nodePort
+      value: 30080
+- target:
+    kind: Deployment
+    name: flowline
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/imagePullPolicy
+      value: Never

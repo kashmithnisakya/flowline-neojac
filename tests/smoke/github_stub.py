@@ -3,7 +3,8 @@
 smoke suite can connect an installation, back-fill a repo and receive
 webhooks with no credentials. Point the app at it with GITHUB_API_BASE and
 GITHUB_WEB_BASE; the gate sets its state through POST /_stub/reset.
-Usage: github_stub.py [port]"""
+Usage: github_stub.py [port] [host]. The host is 127.0.0.1 unless given: in a
+cluster the stub listens on 0.0.0.0, so the app's pods reach it."""
 import json
 import re
 import sys
@@ -287,8 +288,9 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8099
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"github stub listening on http://127.0.0.1:{port}", flush=True)
+    host = sys.argv[2] if len(sys.argv) > 2 else "127.0.0.1"
+    server = ThreadingHTTPServer((host, port), Handler)
+    print(f"github stub listening on http://{host}:{port}", flush=True)
     server.serve_forever()
 
 

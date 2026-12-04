@@ -1,0 +1,48 @@
+# The gates' GitHub stand-in (tests/smoke/github_stub.py), one pod of it:
+# the app's pods call it as GitHub, and the gates set it up from the host.
+apiVersion: v1
+kind: Service
+metadata:
+  name: github-stub
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: github-stub
+  ports:
+  - port: 8099
+    targetPort: 8099
+    nodePort: 30099
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github-stub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: github-stub
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: github-stub
+    spec:
+      containers:
+      - name: stub
+        image: python:3.13-alpine
+        imagePullPolicy: IfNotPresent
+        command: ["python", "-u", "/stub/github_stub.py", "8099", "0.0.0.0"]
+        ports:
+        - containerPort: 8099
+        readinessProbe:
+          tcpSocket:
+            port: 8099
+          periodSeconds: 2
+        volumeMounts:
+        - name: stub
+          mountPath: /stub
+          readOnly: true
+      volumes:
+      - name: stub
+        configMap:
+          name: github-stub

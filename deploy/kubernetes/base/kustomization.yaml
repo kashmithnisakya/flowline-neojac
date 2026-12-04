@@ -1,0 +1,10 @@
+# What Flowline needs in any cluster: a service account with the rights the
+# kubejobs and kubeschedule plugins use, the Deployment and its Service.
+# The Secret flowline-env (DATABASE_URL and the app's settings) is the
+# cluster's own to provide.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- rbac.yaml
+- deployment.yaml
+- service.yaml
