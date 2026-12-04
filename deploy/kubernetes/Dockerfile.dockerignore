@@ -1,0 +1,20 @@
+# What the image build never needs, and what must never reach an image.
+.git
+.jac
+.env
+.env.*
+!.env.example
+dist
+eco/jac
+eco/web/node_modules
+eco/web/package.json
+eco/web/package-lock.json
+deploy/postgres/eco
+deploy/kubernetes/eco
+node_modules
+docs/site
+.venv-docs
+.gate-data
+**/__pycache__
+*.log
+serve.pid

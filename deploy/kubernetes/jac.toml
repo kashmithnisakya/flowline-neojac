@@ -1,0 +1,31 @@
+[project]
+name = "flowline-kubernetes"
+kind = "place"
+
+[packages]
+kubejobs = { path = "eco/neojac-kubernetes/kubejobs" }
+kubeschedule = { path = "eco/neojac-kubernetes/kubeschedule" }
+pgstore = { path = "eco/neojac-postgres" }
+pgauth = { path = "eco/neojac-postgres/pgauth" }
+pglimits = { path = "eco/neojac-postgres/pglimits" }
+pgfiles = { path = "eco/neojac-postgres/pgfiles" }
+
+[provides]
+store = "pgstore"
+auth = "pgauth"
+limits = "pglimits"
+files = "pgfiles"
+jobs = "kubejobs"
+schedule = "kubeschedule"
+mail = "smtp"
+llm = "openai"
+transport = "http"
+
+[store.pgstore]
+schema = "flowline"
+
+[jobs.kubejobs]
+prefix = "flowline-job"
+
+[schedule.kubeschedule]
+prefix = "flowline-schedule"
