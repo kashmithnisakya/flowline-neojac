@@ -114,9 +114,12 @@ about the runtime is replaced by this list wherever the two disagree:
 - **Pages** are flat under `pages/` (no route groups); `pages/layout.jac`
   guards the signed-in ones.
 - **Deploys.** `deploy/postgres` is a neojac place that provides `pgstore`
-  for the graph's store in the schema `flowline`. The Kubernetes sizing in
-  "Deploy sizing" below describes the jaclang deployment and has not been
-  carried over.
+  for the graph's store in the schema `flowline`. `deploy/kubernetes` is a
+  place for several pods (Postgres for the store, accounts, limits and
+  files; Leases for scheduled functions), with an image build, manifests and
+  a kind cluster for tests: its README has the commands and what the tests
+  showed. The Kubernetes sizing in "Deploy sizing" below describes the
+  jaclang deployment and has not been carried over.
 
 ### Client rules that differ from React habits (and from jaclang)
 
