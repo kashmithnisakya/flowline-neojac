@@ -465,19 +465,26 @@ def worker_death_suite(landed):
     deadline = time.time() + 60
     while time.time() < deadline and (runs(e) or [{}])[0].get("status") != "running":
         time.sleep(0.5)
-    victims = server_workers()
-    if not victims:
-        print("skip runner: killing the server mid review needs FLOWLINE_GATE_RESTART")
+    # In a cluster the gate cannot signal the servers, and the port is not
+    # theirs: FLOWLINE_GATE_KILL names the command that ends every pod, and
+    # the Deployment starts new ones.
+    kill = os.environ.get("FLOWLINE_GATE_KILL") or ""
+    victims = [] if kill else server_workers()
+    if not kill and not victims:
+        print("skip runner: killing the server mid review needs FLOWLINE_GATE_RESTART or FLOWLINE_GATE_KILL")
         settle(e, 1, 150)
         return
     if not check("runner: a review is running and the server is found",
-                 (runs(e) or [{}])[0].get("status") == "running", (runs(e), victims)):
+                 (runs(e) or [{}])[0].get("status") == "running", (runs(e), victims or kill)):
         return
-    for pid in victims:
-        os.kill(pid, signal.SIGKILL)
-    time.sleep(1)
-    subprocess.Popen(os.environ["FLOWLINE_GATE_RESTART"], shell=True,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    if kill:
+        subprocess.run(kill, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        for pid in victims:
+            os.kill(pid, signal.SIGKILL)
+        time.sleep(1)
+        subprocess.Popen(os.environ["FLOWLINE_GATE_RESTART"], shell=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     check("  and the server comes back", wg.wait_ready())
     rows = settle(e, 1, 150)
     posted = [c for c in wg.stub_calls(INST) if c[0] == "POST" and "/pulls/19/reviews" in c[1]]
