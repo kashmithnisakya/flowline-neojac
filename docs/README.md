@@ -1,6 +1,6 @@
 # flowline docs
 
-Sources for <https://kashmithnisakya.github.io/flowline/>: MkDocs with the
+Sources for <https://kashmithnisakya.github.io/flowline-neojac/>: MkDocs with the
 Material theme, published to GitHub Pages by `.github/workflows/docs.yml`.
 
 ```bash

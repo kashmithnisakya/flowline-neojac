@@ -7,7 +7,10 @@ Built entirely in [Jac](https://www.jaseci.org/) on
 [neojac](https://github.com/jaseci-labs/neojac): a graph-native server and a
 JSX/React client with shadcn-style UI, compiled into one program.
 
-**Documentation:** <https://kashmithnisakya.github.io/flowline/> covers running
+This repository is Flowline on neojac. The jaclang release it was ported from
+is [kashmithnisakya/flowline](https://github.com/kashmithnisakya/flowline).
+
+**Documentation:** <https://kashmithnisakya.github.io/flowline-neojac/> covers running
 it, the data graph, every API walker and deploying with jachammer (sources in
 [`docs/`](docs/)).
 

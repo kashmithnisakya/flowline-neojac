@@ -3,15 +3,15 @@
 #   mkdocs serve -f docs/mkdocs.yml          # http://127.0.0.1:8000
 #   mkdocs build -f docs/mkdocs.yml --strict # what CI runs
 site_name: flowline
-site_url: https://kashmithnisakya.github.io/flowline/
+site_url: https://kashmithnisakya.github.io/flowline-neojac/
 site_description: >-
   Run, understand, call and deploy flowline: a board that follows your team's
   own flow line and logs every move a task makes, built in Jac.
 site_author: Kashmith Nisakya
 copyright: Copyright &copy; 2026 Kashmith Nisakya. MIT licensed.
 
-repo_url: https://github.com/kashmithnisakya/flowline
-repo_name: kashmithnisakya/flowline
+repo_url: https://github.com/kashmithnisakya/flowline-neojac
+repo_name: kashmithnisakya/flowline-neojac
 edit_uri: edit/dev/docs/content/
 
 docs_dir: content
@@ -84,7 +84,7 @@ extra:
   generator: false
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/kashmithnisakya/flowline
+      link: https://github.com/kashmithnisakya/flowline-neojac
       name: flowline on GitHub
     - icon: material/rocket-launch-outline
       link: https://flowline.jachammer.app/

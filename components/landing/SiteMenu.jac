@@ -1,5 +1,5 @@
-glob:pub DOCS_URL: str = "https://kashmithnisakya.github.io/flowline/",
-         REPO_URL: str = "https://github.com/kashmithnisakya/flowline",
+glob:pub DOCS_URL: str = "https://kashmithnisakya.github.io/flowline-neojac/",
+         REPO_URL: str = "https://github.com/kashmithnisakya/flowline-neojac",
          SECTIONS: list[list[str]] = [
              ["Flow line", "#draw"],
              ["AI", "#ai"],

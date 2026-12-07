@@ -39,8 +39,8 @@ and switches on through environment variables.
 2.  **Clone and install dependencies**
 
     ```bash
-    git clone https://github.com/kashmithnisakya/flowline.git
-    cd flowline
+    git clone https://github.com/kashmithnisakya/flowline-neojac.git
+    cd flowline-neojac
     neojac install
     ```
 

@@ -1123,7 +1123,8 @@ point or a reader.
 coordinates: a stale `@eN` ref can produce a phantom pass.
 
 **Docs site** (`docs/`, MkDocs Material, published to GitHub Pages by
-`.github/workflows/docs.yml`). The API and data graph reference is generated
+`.github/workflows/docs.yml`, and only while the repository variable
+`PUBLISH_DOCS` is `true`). The API and data graph reference is generated
 from the `.jac` sources by `docs/hooks/jac_docs.py`: a new or renamed walker
 needs a `::: walker <Name>` line on its `docs/content/api/` page, or the
 strict build fails. Build with `mkdocs build -f docs/mkdocs.yml --strict`.

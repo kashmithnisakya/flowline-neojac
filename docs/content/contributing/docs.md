@@ -101,11 +101,17 @@ highlight keywords, archetypes, abilities and the edge operators (`++>`,
 `.github/workflows/docs.yml` builds with `--strict` on pull requests that touch
 the docs, `models.jac`, `constants.jac`, `main.jac`, `services/` or `jac.toml`
 (the notes under `services/` included), and on pushes to `dev` it deploys to GitHub Pages at
-<https://kashmithnisakya.github.io/flowline/>.
+<https://kashmithnisakya.github.io/flowline-neojac/>.
+
+Nothing is published until the repository variable `PUBLISH_DOCS` is `true`
+(**Settings, Secrets and variables, Actions, Variables**, or
+`gh variable set PUBLISH_DOCS --body true`): without it the workflow builds
+the site and stops. A site published from a private repository is still
+public.
 
 GitHub Pages must be set to deploy from **GitHub Actions** once, under
 **Settings, Pages, Build and deployment, Source**, or with:
 
 ```bash
-gh api -X POST repos/kashmithnisakya/flowline/pages -f build_type=workflow
+gh api -X POST repos/kashmithnisakya/flowline-neojac/pages -f build_type=workflow
 ```

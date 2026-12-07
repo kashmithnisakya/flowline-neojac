@@ -59,15 +59,17 @@ jobs:
         run: mkdocs build -f docs/mkdocs.yml --strict
 
       - name: Upload the site for Pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev' && vars.PUBLISH_DOCS == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: docs/site
 
-  # Pages must be set to deploy from GitHub Actions once (Settings > Pages).
+  # Runs only where the repository variable PUBLISH_DOCS is "true", so a
+  # private repository builds the site and publishes nothing. Pages must also
+  # be set to deploy from GitHub Actions once (Settings > Pages).
   deploy:
     name: Publish to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev' && vars.PUBLISH_DOCS == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
