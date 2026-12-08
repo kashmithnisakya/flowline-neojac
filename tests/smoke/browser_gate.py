@@ -137,6 +137,11 @@ def run(page, tag: str) -> list[str]:
     page.get_by_role("button", name="Add", exact=True).click()
     expect(page.get_by_text("Priya Raman", exact=True)).to_be_visible()
 
+    step("setup wizard: a reload before Continue resumes on People")
+    page.reload()
+    expect(page.get_by_role("heading", name="Who works on CI Project?")).to_be_visible()
+    expect(page.get_by_text("Priya Raman", exact=True)).to_be_visible()
+
     step("setup wizard: remove a mistake, fix a name")
     page.get_by_placeholder("First name").fill("Oops")
     page.get_by_role("button", name="Add", exact=True).click()

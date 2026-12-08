@@ -68,7 +68,7 @@ impl page -> JsxPage {
             listed = roster.reports[0] if roster.reports else [];
             members = [m for m in listed if m.active];
             added = members;
-            step = 3 if len(members) > 0 or peopleStepDone(firstId) else 2;
+            step = 3 if peopleStepDone(firstId) else 2;
         } except Exception as e {
             step = 1;
         }
