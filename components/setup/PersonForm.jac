@@ -4,6 +4,8 @@ def:pub PersonForm(
     role: str,
     firstError: str,
     busy: bool,
+    editing: bool,
     onField: Callable[[str, str], any],
     onSubmit: Callable[[any], any],
+    onCancel: Callable[[], any],
 ) -> JsxElement;

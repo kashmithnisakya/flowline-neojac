@@ -136,6 +136,17 @@ def run(page, tag: str) -> list[str]:
     page.get_by_placeholder("Last name").fill("Raman")
     page.get_by_role("button", name="Add", exact=True).click()
     expect(page.get_by_text("Priya Raman", exact=True)).to_be_visible()
+
+    step("setup wizard: remove a mistake, fix a name")
+    page.get_by_placeholder("First name").fill("Oops")
+    page.get_by_role("button", name="Add", exact=True).click()
+    page.get_by_role("button", name="Remove Oops", exact=True).click()
+    expect(page.get_by_role("button", name="Edit Oops", exact=True)).to_have_count(0)
+    page.get_by_role("button", name="Edit Priya Raman", exact=True).click()
+    expect(page.get_by_placeholder("Last name")).to_have_value("Raman")
+    page.get_by_placeholder("Last name").fill("Ramanathan")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_role("button", name="Edit Priya Ramanathan", exact=True)).to_be_visible()
     page.get_by_role("button", name="Continue", exact=True).click()
 
     step("setup wizard: how work moves, Simple preselected")

@@ -7,11 +7,15 @@ impl PeopleStep(
     firstError: str,
     saveError: str,
     busy: bool,
+    editingId: str,
     onField: Callable[[str, str], any],
     onSubmit: Callable[[any], any],
     onBack: Callable[[], any],
     onSkip: Callable[[], any],
     onContinue: Callable[[], any],
+    onEdit: Callable[[MemberView], any],
+    onRemove: Callable[[str], any],
+    onCancelEdit: Callable[[], any],
 ) -> JsxElement {
     return <section className="flex flex-col gap-5">
         <StepTitle
@@ -24,20 +28,14 @@ impl PeopleStep(
                     <ul key="added" aria-label="People added" className="divide-y border-b">
                         {
                             for m in added {
-                                <li
+                                <PersonRow
                                     key={m.id}
-                                    className="flex min-h-11 min-w-0 items-center gap-2.5 px-3 py-2 text-[13.5px]"
-                                >
-                                    <Avatar name={m.name} size="xs" />
-                                    <span className="truncate font-medium">{m.name}</span>
-                                    {
-                                        if len(m.roles) > 0 {
-                                            <span key="roles" className="meta truncate">
-                                                {", ".join(m.roles)}
-                                            </span>
-                                        }
-                                    }
-                                </li>
+                                    member={m}
+                                    editing={m.id == editingId}
+                                    busy={busy}
+                                    onEdit={onEdit}
+                                    onRemove={onRemove}
+                                />
                             }
                         }
                     </ul>
@@ -49,8 +47,10 @@ impl PeopleStep(
                 role={role}
                 firstError={firstError}
                 busy={busy}
+                editing={editingId != ""}
                 onField={onField}
                 onSubmit={onSubmit}
+                onCancel={onCancelEdit}
             />
         </div>
         {

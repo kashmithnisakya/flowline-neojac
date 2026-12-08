@@ -1027,8 +1027,8 @@ graph import {
     components.setup.TemplateCard ++> components.setup.FlowStep { TemplateCard }
     components.ui.button ++> components.setup.FlowStep { Button }
     constants ++> components.setup.FlowStep { FLOW_LINE_TEMPLATES }
-    components.common.Avatar ++> components.setup.PeopleStep { Avatar }
     components.setup.PersonForm ++> components.setup.PeopleStep { PersonForm }
+    components.setup.PersonRow ++> components.setup.PeopleStep { PersonRow }
     components.setup.SetupParts ++> components.setup.PeopleStep { StepTitle, SaveError }
     components.ui.button ++> components.setup.PeopleStep { Button }
     models ++> components.setup.PeopleStep { MemberView }
@@ -1037,6 +1037,9 @@ graph import {
     components.ui.button ++> components.setup.PersonForm { Button }
     components.ui.input ++> components.setup.PersonForm { Input }
     components.ui.label ++> components.setup.PersonForm { Label }
+    components.common.Avatar ++> components.setup.PersonRow { Avatar }
+    lib.run ++> components.setup.PersonRow { launch }
+    models ++> components.setup.PersonRow { MemberView }
     components.common.glyphs ++> components.setup.SetupParts { WarnIcon }
     components.common.KindGlyph ++> components.setup.SetupProgress { KindGlyph }
     components.common.glyphs ++> components.setup.TeamStep { Spinner }
@@ -1583,7 +1586,7 @@ graph import {
     models ++> pages.setup { MemberView }
     services.flowlines.flowlines ++> pages.setup { ApplyTemplate, GetFlowLine }
     services.projects.projects ++> pages.setup { ListProjects, SaveProject, AssignToProject }
-    services.roster.roster ++> pages.setup { ListMembers, SaveMember }
+    services.roster.roster ++> pages.setup { ListMembers, SaveMember, ArchiveMember }
     components.roster.MemberDialog ++> pages.workspace { MemberDialog }
     components.workspace.ConfirmDialog ++> pages.workspace { ConfirmDialog }
     components.workspace.GithubSection ++> pages.workspace { GithubSection }
