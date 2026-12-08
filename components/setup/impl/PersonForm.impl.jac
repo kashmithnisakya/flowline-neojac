@@ -12,7 +12,7 @@ impl PersonForm(
     return <form
         onSubmit={onSubmit}
         noValidate={True}
-        className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]"
+        className={"grid gap-2 p-3 " + ("sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]" if editing else "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]")}
     >
         <Label htmlFor="setup-first" className="sr-only">First name</Label>
         <Input
