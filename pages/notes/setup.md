@@ -15,8 +15,9 @@ project that it was answered and a revisit resumes at step 3.
 ## SetupPage.boot
 
 Resume at the first open step: no name or no project is step 1; a
-project with no flow line is step 2, or 3 once people exist or step 2
-was answered here; a flow line means setup is done.
+project with no flow line is step 2, or 3 once step 2 was answered
+(Continue or Skip) in this browser. People added without Continue keep it on
+step 2, listed; a flow line means setup is done.
 
 ## SetupPage.saveWorkspace
 
