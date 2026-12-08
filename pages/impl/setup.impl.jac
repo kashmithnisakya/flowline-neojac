@@ -199,6 +199,7 @@ impl page -> JsxPage {
                 forgetWorkspace();
                 editingId = "";
                 confirmName = "";
+                firstError = "";
                 mFirst = "";
                 mLast = "";
                 mRole = "";

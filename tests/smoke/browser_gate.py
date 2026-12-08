@@ -157,6 +157,7 @@ def run(page, tag: str) -> list[str]:
     expect(twins).to_have_count(1)
     page.get_by_role("button", name="Add", exact=True).click()
     expect(twins).to_have_count(2)
+    expect(page.get_by_text("is already added.", exact=False)).to_have_count(0)
     page.get_by_role("button", name="Remove priya Ramanathan", exact=True).click()
     expect(twins).to_have_count(1)
     page.get_by_role("button", name="Continue", exact=True).click()
