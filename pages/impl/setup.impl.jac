@@ -29,6 +29,7 @@ impl page -> JsxPage {
         firstError: str = "",
         added: list[MemberView] = [],
         editingId: str = "",
+        confirmName: str = "",
         choice: str = "simple",
         saveError: str = "",
         busy: bool = False;
@@ -136,11 +137,26 @@ impl page -> JsxPage {
             }
             return False;
         }
+        editing = editingId;
+        whole = (first + " " + mLast.strip()).strip();
+        key = whole.lower();
+        same = [
+            m
+            for m in added
+            if m.id != editing and (m.first_name + " " + m.last_name).strip().lower() == key
+        ];
+        if len(same) > 0 and confirmName != key {
+            confirmName = key;
+            firstError = whole
+                + " is already added. Select "
+                + ("Save" if editing else "Add")
+                + " again to keep both.";
+            return False;
+        }
         role = mRole.strip();
         saveError = "";
         busy = True;
         ok = False;
-        editing = editingId;
         try {
             fresh: any = None;
             if editing {
@@ -182,6 +198,7 @@ impl page -> JsxPage {
             if fresh {
                 forgetWorkspace();
                 editingId = "";
+                confirmName = "";
                 mFirst = "";
                 mLast = "";
                 mRole = "";
@@ -217,6 +234,7 @@ impl page -> JsxPage {
     }
     def cancelEdit {
         editingId = "";
+        confirmName = "";
         mFirst = "";
         mLast = "";
         mRole = "";
@@ -274,8 +292,11 @@ impl page -> JsxPage {
         if field == "first" {
             mFirst = value;
             firstError = "";
+            confirmName = "";
         } elif field == "last" {
             mLast = value;
+            firstError = "";
+            confirmName = "";
         } else {
             mRole = value;
         }

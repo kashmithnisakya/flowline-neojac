@@ -147,6 +147,18 @@ def run(page, tag: str) -> list[str]:
     page.get_by_placeholder("Last name").fill("Ramanathan")
     page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_role("button", name="Edit Priya Ramanathan", exact=True)).to_be_visible()
+
+    step("setup wizard: a repeated name warns, a second Add keeps both")
+    page.get_by_placeholder("First name").fill("priya")
+    page.get_by_placeholder("Last name").fill("Ramanathan")
+    page.get_by_role("button", name="Add", exact=True).click()
+    expect(page.get_by_text("priya Ramanathan is already added.", exact=False)).to_be_visible()
+    twins = page.get_by_role("button", name="Edit Priya Ramanathan", exact=False)
+    expect(twins).to_have_count(1)
+    page.get_by_role("button", name="Add", exact=True).click()
+    expect(twins).to_have_count(2)
+    page.get_by_role("button", name="Remove priya Ramanathan", exact=True).click()
+    expect(twins).to_have_count(1)
     page.get_by_role("button", name="Continue", exact=True).click()
 
     step("setup wizard: how work moves, Simple preselected")
