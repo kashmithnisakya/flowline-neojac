@@ -28,6 +28,7 @@ impl page -> JsxPage {
         mRole: str = "",
         firstError: str = "",
         added: list[MemberView] = [],
+        editingId: str = "",
         choice: str = "simple",
         saveError: str = "",
         busy: bool = False;
@@ -63,7 +64,8 @@ impl page -> JsxPage {
                 return;
             }
             roster = await (root spawn ListMembers());
-            members = roster.reports[0] if roster.reports else [];
+            listed = roster.reports[0] if roster.reports else [];
+            members = [m for m in listed if m.active];
             added = members;
             step = 3 if len(members) > 0 or peopleStepDone(firstId) else 2;
         } except Exception as e {
@@ -138,28 +140,57 @@ impl page -> JsxPage {
         saveError = "";
         busy = True;
         ok = False;
+        editing = editingId;
         try {
-            result = await (
-                root spawn SaveMember(
-                    first_name=first, last_name=mLast.strip(), roles=[role] if role else []
-                )
-            );
-            fresh = result.reports[0] if result.reports else None;
-            if fresh {
-                if projectId {
-                    await (root spawn AssignToProject(member_id=fresh.id, project_id=projectId));
+            fresh: any = None;
+            if editing {
+                was = [m for m in added if m.id == editing];
+                prior = was[0] if len(was) > 0 else None;
+                rest = prior.roles[1:] if prior else [];
+                result = await (
+                    root spawn SaveMember(
+                        member_id=editing,
+                        first_name=first,
+                        last_name=mLast.strip(),
+                        roles=([role] if role else []) + rest,
+                        email=prior.email if prior else "",
+                        github_username=prior.github_username if prior else "",
+                        tags=prior.tags if prior else [],
+                        color=prior.color if prior else "",
+                    )
+                );
+                fresh = result.reports[0] if result.reports else None;
+                if fresh {
+                    added = [fresh if m.id == editing else m for m in added];
                 }
+            } else {
+                result = await (
+                    root spawn SaveMember(
+                        first_name=first, last_name=mLast.strip(), roles=[role] if role else []
+                    )
+                );
+                fresh = result.reports[0] if result.reports else None;
+                if fresh {
+                    if projectId {
+                        await (
+                            root spawn AssignToProject(member_id=fresh.id, project_id=projectId)
+                        );
+                    }
+                    added = added + [fresh];
+                }
+            }
+            if fresh {
                 forgetWorkspace();
-                added = added + [fresh];
+                editingId = "";
                 mFirst = "";
                 mLast = "";
                 mRole = "";
                 ok = True;
             } else {
-                saveError = "Could not add that person. Try again.";
+                saveError = "Could not save that person. Try again.";
             }
         } except Exception as ex {
-            saveError = "Could not add that person. Try again.";
+            saveError = "Could not save that person. Try again.";
         }
         busy = False;
         if ok {
@@ -170,6 +201,44 @@ impl page -> JsxPage {
             }
         }
         return ok;
+    }
+    def editPerson(m: MemberView) {
+        editingId = m.id;
+        mFirst = m.first_name;
+        mLast = m.last_name;
+        mRole = m.roles[0] if len(m.roles) > 0 else "";
+        firstError = "";
+        saveError = "";
+        doc: any = document;
+        target: any = doc.getElementById("setup-first");
+        if target {
+            target.focus();
+        }
+    }
+    def cancelEdit {
+        editingId = "";
+        mFirst = "";
+        mLast = "";
+        mRole = "";
+        firstError = "";
+    }
+    async def removePerson(memberId: str) {
+        if busy {
+            return;
+        }
+        saveError = "";
+        busy = True;
+        try {
+            await (root spawn ArchiveMember(member_id=memberId));
+            forgetWorkspace();
+            added = [m for m in added if m.id != memberId];
+            if editingId == memberId {
+                cancelEdit();
+            }
+        } except Exception as ex {
+            saveError = "Could not remove that person. Try again.";
+        }
+        busy = False;
     }
     async def submitPerson(e: any) {
         e.preventDefault();
@@ -187,10 +256,12 @@ impl page -> JsxPage {
         }
         firstError = "";
         saveError = "";
+        editingId = "";
         rememberPeopleStep(projectId);
         step = 3;
     }
     def skipPeople {
+        editingId = "";
         mFirst = "";
         mLast = "";
         mRole = "";
@@ -314,11 +385,15 @@ impl page -> JsxPage {
                     firstError={firstError}
                     saveError={saveError}
                     busy={busy}
+                    editingId={editingId}
                     onField={personField}
                     onSubmit={submitPerson}
                     onBack={goBack}
                     onSkip={skipPeople}
                     onContinue={continuePeople}
+                    onEdit={editPerson}
+                    onRemove={removePerson}
+                    onCancelEdit={cancelEdit}
                 />
             } elif step == 3 {
                 <FlowStep

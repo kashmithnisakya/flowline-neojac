@@ -4,13 +4,15 @@ impl PersonForm(
     role: str,
     firstError: str,
     busy: bool,
+    editing: bool,
     onField: Callable[[str, str], any],
     onSubmit: Callable[[any], any],
+    onCancel: Callable[[], any],
 ) -> JsxElement {
     return <form
         onSubmit={onSubmit}
         noValidate={True}
-        className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+        className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]"
     >
         <Label htmlFor="setup-first" className="sr-only">First name</Label>
         <Input
@@ -42,16 +44,29 @@ impl PersonForm(
             placeholder="Role (optional)"
             className="h-9"
         />
-        <Button type="submit" variant="outline" disabled={busy} className="h-9 px-4 font-semibold">{
+        <Button type="submit" variant="outline" disabled={busy} className="h-9 px-4 font-semibold">
+            {
                 if busy {
                     <Spinner key="sp" />
                 }
             }
-                Add
-            </Button>
+            {"Save" if editing else "Add"}
+        </Button>
+        {
+            if editing {
+                <Button
+                    key="cancel"
+                    type="button"
+                    variant="ghost"
+                    disabled={busy}
+                    className="h-9 px-3"
+                    onClick={lambda { onCancel() }}
+                >Cancel</Button>
+            }
+        }
         {
             if firstError {
-                <div key="first-error" className="sm:col-span-4">
+                <div key="first-error" className="sm:col-span-5">
                     <FieldError id="setup-first-error" message={firstError} />
                 </div>
             }
