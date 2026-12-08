@@ -43,6 +43,7 @@ impl TaskDialog(
     has repoChoice: str = "",
         notesEditing: bool = False,
         pendingAction: str = "",
+        closing: bool = False,
         moveOpen: bool = False,
         topPx: int = 0,
         rightPx: int = 0,
@@ -159,7 +160,7 @@ impl TaskDialog(
                     lambda {
                         active: any = document.activeElement;
                         box: any = document.querySelector("[data-task-sheet]");
-                        if switchLabel {
+                        if switchLabel or closing {
                             btn: any = document.querySelector("[data-switch-save]:not(:disabled)")
                                 or document.querySelector("[data-switch-stay]");
                             if btn {
@@ -178,11 +179,12 @@ impl TaskDialog(
                 }
             };
         },
-        [switchLabel],
+        [switchLabel, closing],
     );
 
     async can with (open, taskId, editing) entry {
         notesEditing = False;
+        closing = False;
         moveOpen = False;
         checklist = [];
         detailsFor = "";
@@ -384,6 +386,13 @@ impl TaskDialog(
             card.focus({"preventScroll": True});
         }
     }
+    def requestClose {
+        if isDirty() {
+            closing = True;
+        } else {
+            onOpenChange(False);
+        }
+    }
     def keepOnOutsideEscape(e: any) {
         if switchLabel {
             e.preventDefault();
@@ -392,11 +401,19 @@ impl TaskDialog(
             }
             return;
         }
+        if closing {
+            e.preventDefault();
+            closing = False;
+            return;
+        }
         active: any = document.activeElement;
         sheet: any = document.querySelector("[data-task-sheet]");
         tag = str(active.tagName or "").lower() if active else "";
         if (tag == "input" or tag == "textarea") and sheet and not sheet.contains(active) {
             e.preventDefault();
+        } elif isDirty() {
+            e.preventDefault();
+            closing = True;
         }
     }
     win: any = window;
@@ -442,7 +459,7 @@ impl TaskDialog(
                     pendingAction = "delete";
                     launch(onDelete());
                 }}
-                onClose={lambda { onOpenChange(False) }}
+                onClose={requestClose}
             />
             <div className="min-h-0 flex-1 overflow-y-auto">
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-5 pt-4 pb-6">
@@ -843,19 +860,34 @@ impl TaskDialog(
                 </div>
             </div>
             {
-                if switchLabel or isDirty() {
+                if switchLabel or closing or isDirty() {
                     <SheetFooter
                         key="foot"
                         switchLabel={switchLabel}
+                        closing={closing}
                         canSave={canSave}
                         saving={saving and pendingAction == "save"}
                         onSwitch={lambda (keep: bool) {
+                            if not switchLabel {
+                                if keep {
+                                    save();
+                                } else {
+                                    onOpenChange(False);
+                                }
+                                return;
+                            }
                             pendingAction = "save" if keep else "";
                             if onSwitch {
                                 launch(onSwitch(keep));
                             }
                         }}
-                        onStay={onStay}
+                        onStay={lambda {
+                            if switchLabel and onStay {
+                                launch(onStay());
+                            } else {
+                                closing = False;
+                            }
+                        }}
                         onDiscard={lambda { onOpenChange(False) }}
                         onSave={save}
                     />

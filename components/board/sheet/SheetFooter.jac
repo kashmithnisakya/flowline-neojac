@@ -8,4 +8,5 @@ def:pub SheetFooter(
     onStay: Callable[[], any],
     onDiscard: Callable[[], any],
     onSave: Callable[[], any],
+    closing: bool = False,
 ) -> JsxElement;
