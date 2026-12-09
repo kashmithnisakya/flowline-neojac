@@ -20,6 +20,7 @@ impl MoveDialog(
     }
 
     isReview = kind == "handoff";
+    prOk = not isReview or not form["pr"].strip() or is_pr_link(form["pr"]);
 
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
@@ -87,9 +88,19 @@ impl MoveDialog(
                                 <Label>PR link</Label>
                                 <Input
                                     placeholder="https://github.com/..."
+                                    aria-invalid={"false" if prOk else "true"}
                                     value={form["pr"]}
                                     onChange={lambda (e: any) { onField("pr", e.target.value) }}
                                 />
+                                {
+                                    if not prOk {
+                                        <p
+                                            key="error"
+                                            role="alert"
+                                            className="text-xs text-destructive"
+                                        >{BAD_PR}</p>
+                                    }
+                                }
                             </div>
                         </div>
                     } else {
@@ -111,7 +122,7 @@ impl MoveDialog(
                 <Button variant="outline" onClick={lambda { onOpenChange(False) }}>
                         Skip
                     </Button>
-                <Button onClick={onSave} disabled={saving}>
+                <Button onClick={onSave} disabled={saving or not prOk}>
                     {
                         if saving {
                             <Spinner key="sp" />

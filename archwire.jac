@@ -317,6 +317,7 @@ graph import {
         SelectItem,
     }
     components.ui.textarea ++> components.board.MoveDialog { Textarea }
+    constants ++> components.board.MoveDialog { BAD_PR, is_pr_link }
     models ++> components.board.MoveDialog { MemberView }
     components.ui.dropdown_menu ++> components.board.MoveMenu {
         DropdownMenu,
@@ -399,6 +400,7 @@ graph import {
         SheetDescription,
     }
     lib.run ++> components.board.TaskDialog { launch }
+    constants ++> components.board.TaskDialog { BAD_PR, is_pr_link }
     models ++> components.board.TaskDialog {
         Project,
         MemberView,
@@ -848,6 +850,7 @@ graph import {
     lib.run ++> components.flowlines.ZoomControls { launch }
     lib.run ++> components.flowlines.controls { launch }
     models ++> components.flowlines.geometry { StepView }
+    constants ++> components.flowlines.kinds { is_pr_link }
     models ++> components.flowlines.kinds { StepView }
     components.flowlines.geometry ++> components.flowlines.lanes {
         NODE_W,
@@ -1301,6 +1304,7 @@ graph import {
     lib.run ++> lib.voice { launch }
     lib.run ++> lib.workspace { shared, Kept }
     services.workspace.workspace ++> lib.workspace { GetWorkspace }
+    constants ++> models { is_pr_link }
     components.agents.canvas.AgentCanvas ++> pages.agent { AgentCanvas }
     components.agents.canvas.CanvasPalette ++> pages.agent { CanvasPalette }
     components.agents.canvas.NodeInspector ++> pages.agent { NodeInspector }
@@ -2058,7 +2062,13 @@ graph import {
         WorkflowStep,
         steps_of,
     }
-    constants ++> services.tasks.tasks { STATUSES, STATUS_KIND, KIND_STATUS, ACTIVE_STATUSES }
+    constants ++> services.tasks.tasks {
+        STATUSES,
+        STATUS_KIND,
+        KIND_STATUS,
+        ACTIVE_STATUSES,
+        is_pr_link,
+    }
     models ++> services.tasks.tasks {
         Project,
         Projects,

@@ -213,6 +213,16 @@ def run(page, tag: str) -> list[str]:
     dialog.get_by_label("Title", exact=True).press_sequentially(" edited")
     dialog.get_by_label("Title", exact=True).fill(title)
     expect(dialog.get_by_role("button", name="Save", exact=True)).to_have_count(0)
+
+    step("board: the PR field refuses text that is not a pull request link")
+    dialog.get_by_role("button", name="Pull request", exact=True).click()
+    dialog.get_by_label("Pull request link", exact=True).fill("not a url")
+    expect(dialog.get_by_role("alert").filter(has_text="Not a pull request link")).to_be_visible()
+    expect(dialog.get_by_role("button", name="Save", exact=True)).to_be_disabled()
+    dialog.get_by_label("Pull request link", exact=True).fill("https://github.com/org/repo/pull/12")
+    expect(dialog.get_by_role("alert").filter(has_text="Not a pull request link")).to_have_count(0)
+    expect(dialog.get_by_role("button", name="Save", exact=True)).to_be_enabled()
+    dialog.get_by_label("Pull request link", exact=True).fill("")
     dialog.get_by_role("button", name="Close", exact=True).click()
     expect(dialog).to_be_hidden()
 

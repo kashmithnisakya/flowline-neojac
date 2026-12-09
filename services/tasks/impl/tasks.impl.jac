@@ -785,7 +785,9 @@ impl UpdateTask.apply with Task entry {
     here.start_date = iso_day(self.start_date);
     here.notes = self.notes;
     here.issue_link = self.issue_link;
-    here.pr_link = self.pr_link;
+    if not self.pr_link.strip() or is_pr_link(self.pr_link) {
+        here.pr_link = self.pr_link.strip();
+    }
     here.review_due = self.review_due;
     rev = resolve(self.reviewer_id);
     if isinstance(rev, Member) and owned(holder, rev) {
@@ -920,7 +922,7 @@ impl SetMoveInfo.apply with Task entry {
     if self.review_due {
         here.review_due = self.review_due;
     }
-    if self.pr_link.strip() {
+    if is_pr_link(self.pr_link) {
         here.pr_link = self.pr_link.strip();
     }
     if self.note.strip() {

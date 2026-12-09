@@ -32,6 +32,7 @@ impl LinkRow(
     value: str,
     onChange: Callable[[str], any],
     state: str = "",
+    error: str = "",
 ) -> JsxElement {
     return <PropRow label={label}>
         <div className="flex items-center">
@@ -39,6 +40,7 @@ impl LinkRow(
                 aria-label={aria}
                 className={GHOST_INPUT + " min-w-0 flex-1 num text-xs md:text-xs"}
                 placeholder={placeholder}
+                aria-invalid={"true" if error else "false"}
                 value={value}
                 onChange={lambda (e: any) { onChange(e.target.value) }}
             />
@@ -52,10 +54,17 @@ impl LinkRow(
                 }
             }
             {
-                if value.strip() {
+                if value.strip() and not error {
                     <OpenLink key="open" url={value.strip()} />
                 }
             }
         </div>
+        {
+            if error {
+                <p key="error" role="alert" className="px-2 pt-1 text-xs text-destructive">
+                    {error}
+                </p>
+            }
+        }
     </PropRow>;
 }
