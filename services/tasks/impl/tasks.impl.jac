@@ -244,8 +244,9 @@ impl ListTasks.start with Root entry {
 }
 
 impl ListTasks.gather with Project entry {
-    cut = self.store_page(root, [here]);
-    report cut or self.page_of(root, self.pool_of(root, [here]), [here]);
+    holder = home_of(here);
+    cut = self.store_page(holder, [here]);
+    report cut or self.page_of(holder, self.pool_of(holder, [here]), [here]);
     disengage;
 }
 
@@ -675,7 +676,7 @@ impl CreateTask.start with Root entry {
 }
 
 impl CreateTask.create with Project entry {
-    holder = root;
+    holder = home_of(here);
     col = self.status if self.status in STATUSES else "Backlog";
     step = "";
     if self.step_id {
@@ -750,7 +751,7 @@ impl find_task.locate with Root entry {
 }
 
 impl UpdateTask.apply with Task entry {
-    holder = root;
+    holder = home_of(here);
     landing = self.status;
     refused = "";
     was_step = here.step_id;
@@ -890,7 +891,7 @@ impl SetChecklistItem.put with Task entry {
                 }
             }
             record_task_event(
-                root,
+                home_of(here),
                 here,
                 "Checked off: " + checked + " (" + str(ticked) + "/" + str(len(rows)) + ")",
                 here.updated_at,
@@ -938,7 +939,7 @@ impl SetMoveInfo.apply with Task entry {
 }
 
 impl MoveTask.move with Task entry {
-    holder = root;
+    holder = home_of(here);
     landing = self.status;
     label = self.status;
     positioned = bool(self.before_id or self.after_id);

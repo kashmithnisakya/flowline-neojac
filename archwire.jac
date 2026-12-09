@@ -1807,6 +1807,7 @@ graph import {
         resolve,
         on_attached,
         owned,
+        home_of,
         default_project,
         project_working,
         tasks_on_step,
@@ -1993,6 +1994,46 @@ graph import {
         note_entry,
     }
     services.util ++> services.log.log { today_iso, shift_day, page_bounds }
+    services.mcp.tokens ++> services.mcp.server { read_token, touch_token }
+    services.mcp.tools ++> services.mcp.server { listed_tools, call_tool }
+    services.sharedindex ++> services.mcp.server { workspace_root }
+    models ++> services.mcp.tokens { AccessTokenView }
+    services.agents.keys ++> services.mcp.tokens { refusal }
+    services.sharedindex ++> services.mcp.tokens {
+        AccessToken,
+        access_tokens_box,
+        find_access_token,
+        access_tokens_of,
+    }
+    services.util ++> services.mcp.tokens { now_iso, minutes_since }
+    constants ++> services.mcp.tools { PRIORITIES, STATUS_KIND, BAD_PR, is_pr_link }
+    models ++> services.mcp.tools {
+        Project,
+        Member,
+        WorkflowStep,
+        TaskRow,
+        TaskView,
+        StepView,
+        resolve,
+        owned,
+        default_project,
+        steps_of,
+    }
+    services.board.board ++> services.mcp.tools { BoardSnapshot }
+    services.flowlines.flowlines ++> services.mcp.tools { GetFlowLine }
+    services.tasks.tasks ++> services.mcp.tools {
+        ListTasks,
+        GetTask,
+        CreateTask,
+        UpdateTask,
+        MoveTask,
+        AddChecklistItem,
+        SetChecklistItem,
+        CHECKLIST_MAX,
+        CHECKLIST_TEXT_MAX,
+    }
+    services.util ++> services.mcp.tools { iso_day }
+    services.workspace.workspace ++> services.mcp.tools { GetWorkspace, organization_of }
     models ++> services.projects.projects {
         Project,
         Projects,
@@ -2091,6 +2132,7 @@ graph import {
         resolve,
         on_attached,
         owned,
+        home_of,
         all_tasks,
         all_tasks_in,
         open_tasks,

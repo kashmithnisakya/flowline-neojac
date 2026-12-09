@@ -60,6 +60,15 @@ box); typed in-edges never lead
 to a container, so they drop out. jobj/jid resolution is NOT authorization:
 every jid-addressed mutation calls this first. "My root" is the tenant line.
 
+## home_of
+
+The workspace root a node hangs under, by the climb owned() makes. A walker
+ability on a task, a project or a box reads its workspace with this, never
+with `root`: `root` is the caller's, and a walker an MCP tool or a scheduled
+pass spawns runs for no caller, where reading `root` raises. The Root-entry
+ability has already checked owned(here, target), so for a signed-in caller
+this is the caller's root.
+
 ## Project.created_at
 
 When it was made (SaveProject stamps it); the board and the flow
@@ -507,6 +516,12 @@ What the Roles editor reads: the switch and every role's responsibilities.
 ## AgentView.runs
 
 Whether this agent's kind can run yet (a review: read_pr and comment_on_pr).
+
+## AccessTokenView
+
+An access token as the Workspace page lists it: its name, what it may do
+and its last four characters. Never the token, which is shown once, when it
+is made, and of which only a digest is kept.
 
 ## ProviderView
 

@@ -1,0 +1,71 @@
+# tools
+
+The tools the MCP endpoint offers an AI client, and what each does. A tool
+spawns an existing walker on the token's workspace and shapes its report for
+a model to read: names beside ids, empty fields left out. It has no rules of
+its own, so what a tool may do is what the walker lets a signed-in caller do.
+
+## tool_list
+
+Every tool: its name, what it says of itself to the model, whether it writes,
+and its input schema. The schema is the one source of what a tool takes: the
+client is sent it, and args_problem checks a call against it.
+
+## listed_tools
+
+The tools as a client is listed them. A token that may not write is not
+shown the tools that do.
+
+## args_problem
+
+Why these arguments do not fit a tool's schema, or "". An argument the schema
+does not name is refused, not dropped: a model that misspells one should hear
+of it.
+
+## lean
+
+A row without its empty fields. What a model reads is paid for by the word.
+
+## first_step
+
+The flow line's first step, where a task made with no step lands, as it does
+from the board's own dialog. "" when the workspace has no flow line.
+
+## task_line
+
+A task as a list shows it. `step` is the step's name; `status` is what the
+step's kind means (Done, Blocked), which is how a model tells a finished task.
+
+## task_detail
+
+A task in full: the list's line and its notes, checklist items with their
+ids, the people's ids and the GitHub state.
+
+## members_problem
+
+Why these are not all members of this workspace, or "". CreateTask and
+UpdateTask drop an id they do not know without a word; a tool says so.
+
+## tool_create_task
+
+The checks the walker makes silently are made here first, so the answer can
+say which one failed: CreateTask reports nothing for a blank title, a project
+that is not the caller's or a step whose rule refuses.
+
+## tool_update_task
+
+UpdateTask overwrites every field it is sent, so the task is read first and
+every field goes back, the given ones changed. The step is never one of them:
+a move is move_task's, which is where the rules and the hand-off are.
+
+## tool_get_board
+
+The rows grouped as the board groups them: a task with no step, or a step
+that is gone, sits under the first step of its status's kind.
+
+## call_tool
+
+One call. An unknown tool is the protocol's error, so it is marked `unknown`
+for the endpoint; everything else a tool can say is a result. A tool that
+reads is caught when it raises. A tool that writes is not: the call then
+raises, and the runtime keeps nothing of what the walker had changed.

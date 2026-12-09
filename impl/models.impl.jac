@@ -66,6 +66,28 @@ impl owned(holder: Node, target: Node) -> bool {
     return False;
 }
 
+impl home_of(target: Node) -> Root {
+    if isinstance(target, Root) {
+        return target;
+    }
+    frontier: list[Node] = [target];
+    for hop in range(3) {
+        higher: list[Node] = [];
+        for node_ in frontier {
+            for owner in [node_ <--] {
+                if isinstance(owner, Root) {
+                    return owner;
+                }
+                if is_container(owner) {
+                    higher.append(owner);
+                }
+            }
+        }
+        frontier = higher;
+    }
+    raise LookupError("this node hangs under no workspace");
+}
+
 impl Member.full_name -> str {
     return (self.first_name + " " + self.last_name).strip();
 }

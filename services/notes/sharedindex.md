@@ -3,8 +3,9 @@
 What Flowline keeps for no one workspace, under `root.shared`: which
 workspace a GitHub App installation is bound to, the webhook deliveries
 waiting for their workspace, the cached lists of a repository's issues and
-pull requests, the workspaces with AI runs queued, and the leases that keep
-two instances off one workspace's background pass.
+pull requests, the workspaces with AI runs queued, the leases that keep
+two instances off one workspace's background pass, and the access tokens an
+outside AI client reaches a workspace with.
 
 On jaclang these were rows of the runtime's `jac_docs` table, written by SQL
 of the app's own. neojac's store answers rows by their ids and has no query
@@ -36,3 +37,19 @@ The bound installations, the one synced longest ago first.
 
 Take `key` for `ttl_seconds`, unless another owner holds it and it has not
 lapsed. The same owner taking it again extends it.
+
+## AccessToken
+
+One access token of a workspace's, for the MCP endpoint (services/mcp). It is
+here and not under the workspace because the endpoint is called by no signed-in
+caller: it has the shared root and must find the workspace from the token.
+Only the token's SHA-256 `digest` is kept, with its last four characters for
+the list. `scope` is "read" or "write".
+
+## find_access_token
+
+The token whose digest this is. A walk of the box, as find_installation is.
+
+## access_tokens_of
+
+A workspace's tokens, oldest first.
