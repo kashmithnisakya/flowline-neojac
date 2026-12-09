@@ -663,11 +663,7 @@ impl page -> JsxPage {
         return "";
     }
     async def moveTo(
-        taskId: str,
-        columnKey: str,
-        anchorId: str = "",
-        ahead: bool = False,
-        askDetails: bool = True,
+        taskId: str, columnKey: str, anchorId: str = "", ahead: bool = False, announce: bool = True
     ) {
         onFlowLine = len(steps) > 0;
         label = columnLabel(columnKey);
@@ -818,7 +814,7 @@ impl page -> JsxPage {
         if reorder {
             return;
         }
-        if askDetails {
+        if announce {
             toast.success(
                 "Moved to " + label + (" · " + handedTo if handedTo else ""),
                 {
@@ -831,7 +827,13 @@ impl page -> JsxPage {
             await refreshOlder(fProject, fAssignee, fCategory);
         }
         if columnKind(columnKey) in HANDOFF_KINDS {
-            mForm = BLANK_MOVE;
+            asked = {**BLANK_MOVE};
+            if dialogOpen and editingId == taskId {
+                asked["reviewer"] = form["reviewer"];
+                asked["review_due"] = form["review_due"];
+                asked["pr"] = form["pr"];
+            }
+            mForm = asked;
             moveStatus = label;
             moveKind = columnKind(columnKey);
             moveTaskTitle = title;
@@ -1062,10 +1064,18 @@ impl page -> JsxPage {
         nextForm = {**form};
         nextBase = {**baseForm};
         for k in ["reviewer", "review_due", "pr", "notes"] {
-            if str(form[k] or "") == str(baseForm[k] or "") {
-                nextForm[k] = landed[k];
-            }
+            nextForm[k] = landed[k];
             nextBase[k] = landed[k];
+        }
+        was = str(baseForm["notes"] or "");
+        mine = str(form["notes"] or "");
+        now = landed["notes"] or "";
+        if mine != was {
+            nextForm["notes"] = mine;
+            if now != was and now.endswith(was) {
+                head = now[:len(now) - len(was)] if was else now + ("\n\n" if mine else "");
+                nextForm["notes"] = head + mine;
+            }
         }
         form = nextForm;
         baseForm = nextBase;
