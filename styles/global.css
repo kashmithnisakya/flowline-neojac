@@ -421,8 +421,9 @@
         color: var(--text-tertiary);
     }
     /* Inside a primary button the chip sits on the accent, so it darkens the
-       accent rather than drawing its own border. */
-    [data-variant="default"] .kbd,
+       accent rather than drawing its own border. The slot matters: a menu
+       item is data-variant="default" too (#8). */
+    [data-slot="button"][data-variant="default"] .kbd,
     .kbd-on-accent {
         border-color: transparent;
         background: rgb(0 0 0 / 0.14);
