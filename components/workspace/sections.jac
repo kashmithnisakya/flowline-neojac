@@ -4,6 +4,7 @@ glob:pub SECTIONS: list[list[str]] = [
     ["projects", "Projects"],
     ["roles", "Roles"],
     ["github", "GitHub"],
+    ["mcp", "MCP"],
     ["preferences", "Preferences"],
 ];
 def:pub askedSection(path: str, search: str) -> str;
