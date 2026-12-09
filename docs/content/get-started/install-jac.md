@@ -20,7 +20,7 @@ CI installs one exact release of that line, named by `NEOJAC_VERSION` in
 
 ```bash
 curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
-  | bash -s -- --version 0.5.9
+  | bash -s -- --version 0.6.3
 ```
 
 The binary lands in `~/.local/bin/neojac`. Make sure that directory is on your
@@ -72,7 +72,7 @@ Run them from the project's root, the directory with `archwire.jac`.
 | `neojac check flowline` | Checks the app's programs for errors without building: syntax, names, types and the project's rules |
 | `neojac fmt --fix .` | Formats every `.jac` file and rewrites what has a fix |
 | `neojac fmt --check .` | Changes nothing and lists the files that would change, the form CI enforces |
-| `neojac build flowline` | Builds the app into `dist/flowline-<platform>/`: the program `flowline` and the pages beside it |
+| `neojac build flowline` | Builds the app into `dist/flowline-<platform>/`: the program `flowline`, with the pages inside it, and the Python it loads beside it |
 | `neojac run flowline` | Builds the app as `build` does, then runs it |
 | `neojac dev flowline` | Builds it, starts it, and builds again what each edit reaches |
 | `neojac browse <action>` | Drives a browser against a running app: `open`, `snapshot`, `click`, `fill`, `errors` |

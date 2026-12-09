@@ -92,7 +92,7 @@ curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/instal
 ```
 
 Run `neojac --version` afterwards to confirm it is on your PATH. `jac.toml`
-says which releases the app is written for (`neojac = "0.5"`), and CI names
+says which releases the app is written for (`neojac = "0.6"`), and CI names
 the exact one it runs.
 
 ## Run the app

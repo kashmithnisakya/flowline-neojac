@@ -27,7 +27,7 @@ and switches on through environment variables.
 
     ```bash
     curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
-      | bash -s -- --version 0.5.9
+      | bash -s -- --version 0.6.3
     ```
 
     `jac.toml` says which release line the project is written for
