@@ -663,11 +663,7 @@ impl page -> JsxPage {
         return "";
     }
     async def moveTo(
-        taskId: str,
-        columnKey: str,
-        anchorId: str = "",
-        ahead: bool = False,
-        askDetails: bool = True,
+        taskId: str, columnKey: str, anchorId: str = "", ahead: bool = False, announce: bool = True
     ) {
         onFlowLine = len(steps) > 0;
         label = columnLabel(columnKey);
@@ -818,7 +814,7 @@ impl page -> JsxPage {
         if reorder {
             return;
         }
-        if askDetails {
+        if announce {
             toast.success(
                 "Moved to " + label + (" · " + handedTo if handedTo else ""),
                 {
@@ -830,8 +826,14 @@ impl page -> JsxPage {
         if cameFromHistory {
             await refreshOlder(fProject, fAssignee, fCategory);
         }
-        if askDetails and columnKind(columnKey) in HANDOFF_KINDS {
-            mForm = BLANK_MOVE;
+        if columnKind(columnKey) in HANDOFF_KINDS {
+            asked = {**BLANK_MOVE};
+            if dialogOpen and editingId == taskId {
+                asked["reviewer"] = form["reviewer"];
+                asked["review_due"] = form["review_due"];
+                asked["pr"] = form["pr"];
+            }
+            mForm = asked;
             moveStatus = label;
             moveKind = columnKind(columnKey);
             moveTaskTitle = title;
@@ -1052,6 +1054,32 @@ impl page -> JsxPage {
         updated[key] = value;
         form = updated;
     }
+    def adoptMoveInfo(view: TaskView) {
+        landed = {
+            "reviewer": view.reviewer_id or "none",
+            "review_due": view.review_due,
+            "pr": view.pr_link,
+            "notes": view.notes,
+        };
+        nextForm = {**form};
+        nextBase = {**baseForm};
+        for k in ["reviewer", "review_due", "pr", "notes"] {
+            nextForm[k] = landed[k];
+            nextBase[k] = landed[k];
+        }
+        was = str(baseForm["notes"] or "");
+        mine = str(form["notes"] or "");
+        now = landed["notes"] or "";
+        if mine != was {
+            nextForm["notes"] = mine;
+            if now != was and now.endswith(was) {
+                head = now[:len(now) - len(was)] if was else now + ("\n\n" if mine else "");
+                nextForm["notes"] = head + mine;
+            }
+        }
+        form = nextForm;
+        baseForm = nextBase;
+    }
     def setMoveField(key: str, value: str) {
         updated = {**mForm};
         updated[key] = value;
@@ -1066,10 +1094,11 @@ impl page -> JsxPage {
     }
     async def saveMoveInfo {
         saving = True;
+        tid = moveTaskId;
         try {
-            await (
+            result = await (
                 root spawn SetMoveInfo(
-                    task_id=moveTaskId,
+                    task_id=tid,
                     reviewer_id=mForm["reviewer"] if mForm["reviewer"] != "none" else "",
                     review_due=mForm["review_due"],
                     pr_link=mForm["pr"].strip(),
@@ -1077,6 +1106,9 @@ impl page -> JsxPage {
                 )
             );
             moveTaskId = "";
+            if dialogOpen and editingId == tid and len(result.reports or []) > 0 {
+                adoptMoveInfo(result.reports[0]);
+            }
             await loadAll();
         } except Exception as e {
             toast.error("Failed to save the handoff details");
@@ -1703,6 +1735,8 @@ impl page -> JsxPage {
             switchLabel={switchLabel}
             onSwitch={resolveSwitch}
             onStay={lambda { switchTo = NO_SWITCH; }}
+            savedForm={baseForm}
+            savedPeople={baseAssignees}
         />
         <MoveDialog
             open={bool(moveTaskId)}

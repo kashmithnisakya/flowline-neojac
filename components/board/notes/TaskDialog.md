@@ -49,6 +49,11 @@ element whose bottom edge the sheet starts at.
 The page wants to open something else over unsaved edits: the footer
 asks, onSwitch(True) saves first, onSwitch(False) discards, onStay keeps.
 
+The page's own record of the task as saved (the board's baseForm and
+baseAssignees), for a page that writes to the task while the sheet is
+open: a move's hand-off, the hand-off dialog. Without them the sheet
+compares with the form as it opened.
+
 Which repo a new issue goes in when the project tracks several. Notes
 open rendered once written; pendingAction marks which button started
 the shared `saving` flight. topPx and rightPx fit the sheet between the
