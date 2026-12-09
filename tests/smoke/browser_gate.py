@@ -210,6 +210,17 @@ def run(page, tag: str) -> list[str]:
     dialog.get_by_role("button", name="Close", exact=True).click()
     expect(dialog).to_be_hidden()
 
+    step("board: a row move into a handoff step opens with the task's PR link")
+    row = page.get_by_role("button", name=title).first
+    row.get_by_role("button", name="Move to another step").click()
+    page.get_by_role("menuitem").filter(has_text="Review").first.click()
+    expect(handoff).to_be_visible()
+    expect(handoff.get_by_placeholder("https://github.com/...")).to_have_value(pr)
+    handoff.get_by_role("button", name="Skip", exact=True).click()
+    expect(handoff).to_be_hidden()
+    page.get_by_role("button", name=title).first.get_by_role("button", name="Move to another step").click()
+    page.get_by_role("menuitem").filter(has_text="To do").first.click()
+
     step("flow line, roadmap and overview pages render")
     page.get_by_role("link", name="Flow line", exact=True).click()
     settle(page, "/flowlines", "Flow line")

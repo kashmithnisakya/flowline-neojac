@@ -183,7 +183,8 @@ because they all read `steps`.
 
 announce=False is a move from the task sheet: no toast. A move into a
 handoff or blocked step still opens the hand-off dialog, wherever it
-came from, filled from the open sheet's reviewer, review-by and PR.
+came from, filled from the open sheet's reviewer, review-by and PR, or
+from the task as the move left it when no sheet is open on it.
 adoptMoveInfo then carries what it saved into the sheet so the sheet's
 Save does not write the old values back: the dialog's fields win (it is
 the newer answer), and a note it added goes above notes being edited.
