@@ -54,7 +54,7 @@ impl LinkRow(
                 }
             }
             {
-                if value.strip() {
+                if value.strip() and not error {
                     <OpenLink key="open" url={value.strip()} />
                 }
             }
