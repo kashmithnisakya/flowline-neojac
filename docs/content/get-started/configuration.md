@@ -49,6 +49,7 @@ neojac run flowline
 | `GITHUB_APP_WEBHOOK_SECRET` | Verifying signed webhook deliveries | Every delivery is answered `401`. |
 | `FLOWLINE_SECRETS_KEY` | Sealing each workspace's own model key before it is stored. Any long random string, never changed afterwards | The Models and keys page cannot save a key. |
 | `GRAFANA_ADMIN_PASSWORD` | `/metrics`: the password of its basic auth (user `admin`) | `/metrics` answers `404`. |
+| `FLOWLINE_MCP_ORIGINS` | Accepting calls to the [MCP endpoint](mcp.md) that carry another `Origin` than the app's own: the origins, comma-separated | A call with a foreign `Origin` is answered `403`. A call with none, which is most AI clients, is unaffected. |
 
 ### Postgres
 

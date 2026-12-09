@@ -130,3 +130,7 @@ providers it can use are `AGENT_TOOLS`, `AGENT_DUTIES` and `AI_PROVIDERS` in
 ::: obj GhIssueRow h3
 
 ::: obj GhPrRow h3
+
+## MCP
+
+::: obj AccessTokenView h3

@@ -78,15 +78,22 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        `FLOWLINE_FAKE_LLM=1`), retries and failures land as they should, and
        a run is taken back after the server is killed mid review and started
        again.
-    9. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): sign up,
+    9. **MCP gate** (`tests/smoke/mcp_gate.py`): a workspace makes, lists and
+       revokes access tokens, `/mcp` answers both protocol shapes and refuses
+       what it should, every tool does what its walker does, a read-only
+       token writes nothing, a token's calls are limited, and two
+       workspaces' tokens reach nothing of each other.
+    10. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): sign up,
        finish the three-step setup on the Simple template, land on the board
        with the new-task dialog open, create a task from the board and see
        it survive a reload, check the pages read the account once, turn on
        AI and give a role code review, check a proposal from Ask is drawn
-       dashed until it is applied, then land on GitHub's install redirect
-       against the stub and check the page completes it with exactly one
-       callback. A failure uploads a screenshot.
-    10. Prints the tail of the server's and the stub's logs, pass or fail.
+       dashed until it is applied, make an MCP access token on the
+       Workspace page and see it answer at `/mcp` until it is revoked, then
+       land on GitHub's install redirect against the stub and check the
+       page completes it with exactly one callback. A failure uploads a
+       screenshot.
+    11. Prints the tail of the server's and the stub's logs, pass or fail.
 
 === "docs: build"
 
@@ -97,7 +104,7 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
 
 ## Run the gates yourself
 
-The gates take the server's address and, all but the API gate, the stub's:
+The gates take the server's address and, all but the API and MCP gates, the stub's:
 
 ```bash
 python3 tests/smoke/github_stub.py 8099 &             # the GitHub stand-in
@@ -107,6 +114,7 @@ python3 tests/smoke/api_gate.py        http://127.0.0.1:8000
 python3 tests/smoke/webhook_gate.py    http://127.0.0.1:8000 http://127.0.0.1:8099
 python3 tests/smoke/automation_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 python3 tests/smoke/agents_gate.py     http://127.0.0.1:8000 http://127.0.0.1:8099
+python3 tests/smoke/mcp_gate.py        http://127.0.0.1:8000
 ```
 
 The browser gate needs Playwright and its Chromium once:

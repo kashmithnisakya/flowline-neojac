@@ -159,12 +159,15 @@ jobs:
       - name: Agents gate (AI responsibilities queued on a move, the runner, a server killed mid review)
         run: python3 tests/smoke/agents_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
+      - name: MCP gate (access tokens, both protocol shapes, every tool, a read-only token, two workspaces kept apart)
+        run: python3 tests/smoke/mcp_gate.py http://127.0.0.1:8000
+
       - name: Install Playwright
         run: |
           python3 -m pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
 
-      - name: Browser gate (sign up, setup, board, flow line, roadmap, overview, AI, Ask, GitHub install once)
+      - name: Browser gate (sign up, setup, board, flow line, roadmap, overview, AI, Ask, an MCP token, GitHub install once)
         run: python3 tests/smoke/browser_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
       - name: Failure screenshot

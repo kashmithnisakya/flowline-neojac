@@ -5,7 +5,8 @@ open, create a task from the board's New task button and see its card survive
 a reload, check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page and
 give a role code review,
-check a proposal from Ask is drawn dashed until it is applied, then land
+check a proposal from Ask is drawn dashed until it is applied, make an MCP
+access token on the Workspace page and see it answer until revoked, then land
 on GitHub's install redirect and check the page finishes it with exactly one
 callback. Every step is a real click or keystroke, so a dead button fails here.
 Usage: browser_gate.py [base_url] [stub_url]"""
@@ -259,6 +260,7 @@ def run(page, tag: str) -> list[str]:
     ai_switch_once(page)
     ai_responsibility_once(page)
     ask_proposal_once(page)
+    mcp_token_once(page)
     github_install_once(page)
     ai_run_once(page)
     return []
@@ -381,6 +383,49 @@ def ask_proposal_once(page) -> None:
     expect(page.get_by_role("button", name=title)).to_be_visible()
     page.unroute("**/AskOrPropose")
     page.get_by_role("button", name="Close Ask", exact=True).click()
+
+
+def mcp_ping(page, token: str) -> int:
+    # One MCP call with the token the page showed, in the older protocol shape.
+    answer = page.request.post(f"{BASE}/mcp", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"}),
+                               headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"})
+    return answer.status
+
+
+def mcp_token_once(page) -> None:
+    # The Workspace page's MCP section: a token is shown once, works as the
+    # bearer token of /mcp, reads back as a row without its value, and stops
+    # working the moment it is revoked.
+    step("mcp: a new token is shown once and answers at /mcp")
+    page.goto(f"{BASE}/workspace?tab=mcp")
+    expect(page.get_by_text("No tokens yet.", exact=False)).to_be_visible()
+    page.get_by_role("button", name="New token", exact=True).click()
+    dialog = page.locator("[role=dialog][data-state=open]")
+    expect(dialog.get_by_role("button", name="Create token", exact=True)).to_be_disabled()
+    dialog.get_by_label("Name").fill("CI client")
+    dialog.get_by_role("button", name="Read and write", exact=True).click()
+    dialog.get_by_role("button", name="Create token", exact=True).click()
+    expect(dialog.get_by_text("Copy your token", exact=True)).to_be_visible()
+    token = dialog.locator("code").first.inner_text()
+    assert token.startswith("flw_") and len(token) > 40, f"the token shown is {token[:8]}..."
+    assert mcp_ping(page, token) == 200, "the token the page showed is refused at /mcp"
+    dialog.get_by_role("button", name="Done", exact=True).click()
+    expect(dialog).to_be_hidden()
+
+    step("mcp: the row reads back without the token, and Revoke ends it")
+    page.reload()
+    row = page.get_by_role("list", name="Access tokens").get_by_role("listitem")
+    expect(row).to_have_count(1)
+    expect(row.get_by_text("CI client", exact=True)).to_be_visible()
+    expect(row.get_by_text("Read and write", exact=True)).to_be_visible()
+    expect(row.get_by_text(f"Ends in {token[-4:]}", exact=False)).to_be_visible()
+    assert token not in page.content(), "the page still holds the token after a reload"
+    row.get_by_role("button", name="Revoke", exact=True).click()
+    dialog = page.locator("[role=alertdialog][data-state=open], [role=dialog][data-state=open]")
+    expect(dialog.get_by_text("Revoke CI client?", exact=True)).to_be_visible()
+    dialog.get_by_role("button", name="Revoke token", exact=True).click()
+    expect(page.get_by_text("No tokens yet.", exact=False)).to_be_visible()
+    assert mcp_ping(page, token) == 401, "a revoked token still answers at /mcp"
 
 
 def read_cache_once(page) -> None:

@@ -111,6 +111,27 @@ The workspace applies its own queue later, **in its own session**
 binds that installation to its root. No walker ever writes a foreign root.
 [GitHub sync](github-sync.md) walks through it.
 
+## An AI client reaches one workspace, by a token
+
+The [MCP endpoint](../api/mcp.md) is the other route with no signed-in caller.
+An AI client sends an access token instead, and the route has only the shared
+root until it has found the token's workspace:
+
+1. The token's SHA-256 digest is looked up in the shared index. The token
+   itself is stored nowhere, and is shown once, to the person who made it.
+2. The row names one workspace's root. Every tool is a walker spawned on that
+   root, so its `Root` ability starts there and `owned()` checks every id the
+   client sends against it, exactly as for a signed-in caller.
+3. A `read` token is listed, and may call, only the tools that read.
+
+Reading `root` raises in a call with no caller, so a walker an MCP tool
+spawns takes its workspace from where it stands (`home_of(here)`), never from
+`root`. A walker that forgot would fail closed: the call raises and nothing
+it changed is kept.
+
+A token cannot make or revoke tokens: those walkers take a signed-in session.
+Revoking deletes the row, so the next call is `401`.
+
 ## GitHub credentials
 
 | Concern | How it is handled |
@@ -151,5 +172,7 @@ Before merging a change to walkers or `owned()`, run an API gate that signs up
   empty.
 
 CI's webhook gate additionally checks that three workspaces stay isolated
-through the connect, poll and delivery paths. See
+through the connect, poll and delivery paths, and its MCP gate that one
+workspace's access token reads and writes nothing of another's through any
+tool. See
 [Verification and CI](../contributing/verification.md).

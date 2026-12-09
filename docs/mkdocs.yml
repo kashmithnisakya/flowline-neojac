@@ -168,6 +168,7 @@ nav:
       - Configuration: get-started/configuration.md
       - Single sign-on: get-started/sso.md
       - Connect GitHub: get-started/github-app.md
+      - Connect an AI client: get-started/mcp.md
   - Concepts:
       - concepts/index.md
       - Data graph: concepts/data-graph.md
@@ -193,6 +194,7 @@ nav:
       - AI agents: api/ai-agents.md
       - GitHub: api/github.md
       - Webhooks: api/webhooks.md
+      - MCP server: api/mcp.md
       - Types: api/types.md
   - Deploy:
       - deploy/index.md
