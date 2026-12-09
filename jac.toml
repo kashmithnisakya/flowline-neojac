@@ -1,7 +1,7 @@
 [project]
 name = "flowline"
 version = "0.1.0"
-neojac = "0.5"
+neojac = "0.6"
 exclude = ["docs/*", "tests/*", "brand/*", "assets/*", "styles/*"]
 
 [fmt]

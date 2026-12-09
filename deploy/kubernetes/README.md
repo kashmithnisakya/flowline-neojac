@@ -180,7 +180,7 @@ In the order they matter.
      need an empty database.
    - `kind load docker-image` fails for an image of several platforms under Docker
      Desktop, so only the app's image is loaded and the nodes pull the other two.
-   - Both plugin repositories declare neojac 0.5.8. They build with 0.5.9 unchanged.
+   - Both plugin repositories declare neojac 0.5.8. They build with 0.5.9 and with 0.6.3 unchanged.
    - Flowline has no `@job`, so `kubejobs` is built in and never called.
 
 ## How long each step takes
@@ -221,3 +221,7 @@ neojac 49 s, the two plugin repositories 3 s, `neojac install` 27 s,
 A cloud cluster, more than two pods, x86_64, an Ingress, TLS to Postgres, a
 node that is lost, the Kubernetes API out of reach, a real GitHub or a real
 model, and jobs (`kubejobs`).
+
+neojac 0.6 on a cluster. The image builds with neojac 0.6.3 (2026-12-09) and
+its program starts as far as asking for the Kubernetes API, but the cluster
+and its gates have not been run on it: everything measured above is 0.5.9's.

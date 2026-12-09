@@ -3,7 +3,7 @@
 # program in an image. The context is the repository's root:
 #   docker build -f deploy/kubernetes/Dockerfile -t flowline:kind .
 FROM ubuntu:24.04 AS build
-ARG NEOJAC_VERSION=0.5.9
+ARG NEOJAC_VERSION=0.6.3
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git gzip \

@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 env:
-  NEOJAC_VERSION: "0.5.9"
+  NEOJAC_VERSION: "0.6.3"
 
 jobs:
   build:

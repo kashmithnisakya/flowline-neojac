@@ -48,9 +48,9 @@ server.
     form a deployment runs.
 
     The build leaves the app in `dist/flowline-<platform>/` (for example
-    `dist/flowline-linux-x86_64/`): the program `flowline`, the client under
-    `pages/`, and the Python packages under `lib/`. Once built, the program
-    starts on its own:
+    `dist/flowline-linux-x86_64/`): the program `flowline`, which holds the
+    client's pages, CPython beside it (`libneojac-python.so`) and the Python
+    packages under `lib/`. Once built, the program starts on its own:
 
     ```bash
     neojac build flowline

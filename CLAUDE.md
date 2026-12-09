@@ -16,7 +16,7 @@ neojac check flowline               # check the whole app: the server space and 
 neojac fmt --fix .                  # format and apply the fixes; CI runs `neojac fmt --check .`
 neojac run flowline                 # build and serve at 127.0.0.1:8000 (data in .jac/data/flowline)
 neojac dev flowline                 # the same, rebuilding and restarting as you edit
-neojac build flowline               # dist/flowline-<os>-<arch>/{flowline,lib,pages}
+neojac build flowline               # dist/flowline-<os>-<arch>/: flowline (the pages are inside it), lib, libneojac-python.*
 JAC_FLOWLINE_LISTEN=127.0.0.1:8000 JAC_FLOWLINE_DATA=$PWD/.gate-data \
     dist/flowline-*/flowline        # serve the built program: the pages and the API on one origin
 neojac build flowline --place deploy/postgres   # the same program on Postgres (see deploy/postgres)
