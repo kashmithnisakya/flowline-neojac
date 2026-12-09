@@ -181,8 +181,10 @@ The columns ARE the flow line, so every column question routes through
 these rather than a status literal. Page methods, not module defs,
 because they all read `steps`.
 
-askDetails=False is a move from the task sheet: no handoff dialog (the
-sheet has those fields, a second form would race its Save), no toast.
+askDetails=False is a move from the task sheet: no toast. A move into a
+handoff or blocked step still opens the hand-off dialog, wherever it
+came from; adoptMoveInfo then carries what it saved into the open sheet
+so the sheet's Save does not write the old values back.
 
 The saved filters: the filters on screen in their stored form, taking
 a stored dict (a set, the account's, this browser's copy), dropping

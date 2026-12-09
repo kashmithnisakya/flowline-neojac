@@ -830,7 +830,7 @@ impl page -> JsxPage {
         if cameFromHistory {
             await refreshOlder(fProject, fAssignee, fCategory);
         }
-        if askDetails and columnKind(columnKey) in HANDOFF_KINDS {
+        if columnKind(columnKey) in HANDOFF_KINDS {
             mForm = BLANK_MOVE;
             moveStatus = label;
             moveKind = columnKind(columnKey);
@@ -1052,6 +1052,24 @@ impl page -> JsxPage {
         updated[key] = value;
         form = updated;
     }
+    def adoptMoveInfo(view: TaskView) {
+        landed = {
+            "reviewer": view.reviewer_id or "none",
+            "review_due": view.review_due,
+            "pr": view.pr_link,
+            "notes": view.notes,
+        };
+        nextForm = {**form};
+        nextBase = {**baseForm};
+        for k in ["reviewer", "review_due", "pr", "notes"] {
+            if str(form[k] or "") == str(baseForm[k] or "") {
+                nextForm[k] = landed[k];
+            }
+            nextBase[k] = landed[k];
+        }
+        form = nextForm;
+        baseForm = nextBase;
+    }
     def setMoveField(key: str, value: str) {
         updated = {**mForm};
         updated[key] = value;
@@ -1066,10 +1084,11 @@ impl page -> JsxPage {
     }
     async def saveMoveInfo {
         saving = True;
+        tid = moveTaskId;
         try {
-            await (
+            result = await (
                 root spawn SetMoveInfo(
-                    task_id=moveTaskId,
+                    task_id=tid,
                     reviewer_id=mForm["reviewer"] if mForm["reviewer"] != "none" else "",
                     review_due=mForm["review_due"],
                     pr_link=mForm["pr"].strip(),
@@ -1077,6 +1096,9 @@ impl page -> JsxPage {
                 )
             );
             moveTaskId = "";
+            if dialogOpen and editingId == tid and len(result.reports or []) > 0 {
+                adoptMoveInfo(result.reports[0]);
+            }
             await loadAll();
         } except Exception as e {
             toast.error("Failed to save the handoff details");
@@ -1703,6 +1725,8 @@ impl page -> JsxPage {
             switchLabel={switchLabel}
             onSwitch={resolveSwitch}
             onStay={lambda { switchTo = NO_SWITCH; }}
+            savedForm={baseForm}
+            savedPeople={baseAssignees}
         />
         <MoveDialog
             open={bool(moveTaskId)}

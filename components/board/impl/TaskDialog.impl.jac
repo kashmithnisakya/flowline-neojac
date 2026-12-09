@@ -39,6 +39,8 @@ impl TaskDialog(
     switchLabel: str = "",
     onSwitch: Callable[[bool], any] = None,
     onStay: Callable[[], any] = None,
+    savedForm: dict[str, str] = None,
+    savedPeople: list[str] = None,
 ) -> JsxElement {
     has repoChoice: str = "",
         notesEditing: bool = False,
@@ -311,18 +313,25 @@ impl TaskDialog(
         return key in revealed or (key != "project" and bool(str(form[key] or "").strip()));
     }
     def isDirty -> bool {
-        base: any = baseRef.current;
+        base: any = savedForm or baseRef.current;
         if not base {
             return False;
         }
         for k in DIRTY_KEYS {
-            was = baseNotesRef.current if k == "notes" else base[k];
+            was = baseNotesRef.current if k == "notes" and not savedForm else base[k];
             if str(form[k] or "") != str(was or "") {
                 return True;
             }
         }
         if not onMove and form["status"] != base["status"] {
             return True;
+        }
+        if savedForm {
+            now: list[str] = [a for a in assignees];
+            was_people: list[str] = [a for a in savedPeople];
+            now.sort();
+            was_people.sort();
+            return ",".join(now) != ",".join(was_people);
         }
         return ",".join(assignees) != str(basePeopleRef.current or "");
     }

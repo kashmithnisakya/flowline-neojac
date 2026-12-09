@@ -78,4 +78,6 @@ def:pub TaskDialog(
     switchLabel: str = "",
     onSwitch: Callable[[bool], any] = None,
     onStay: Callable[[], any] = None,
+    savedForm: dict[str, str] = None,
+    savedPeople: list[str] = None,
 ) -> JsxElement;
