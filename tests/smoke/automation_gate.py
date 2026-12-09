@@ -112,6 +112,10 @@ def main() -> int:
     check("CreateTask on a step that needs a PR creates nothing", not made.get("id"), made)
     moved = walker("MoveTask", {"task_id": t10["id"], "step_id": by["In review"]["id"]})
     check("MoveTask into In review without a PR is refused", moved.get("refused") == "In review needs a linked PR", moved)
+    junk = update(saved, step_id=by["In review"]["id"], pr_link="not a url")
+    check("  text that is not a PR link does not pass, and is not stored",
+          junk.get("refused") == "In review needs a linked PR"
+          and junk.get("step_id") == by["Ready"]["id"] and junk.get("pr_link") == "", junk)
 
     # ----------------------------------------------------- GitHub triggers
     update(t11, due_date="2026-10-02")

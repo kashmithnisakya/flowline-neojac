@@ -237,7 +237,8 @@ impl TaskDialog(
     canCreateIssue = ghConnected and ghIssueNumber == 0 and len(projectRepos) > 0;
     detailsShown = not (editing and taskId) or detailsFor == taskId;
     detailsFailed = not detailsShown and failedFor == taskId;
-    canSave = (not saving and bool(form["title"].strip()) and hasProject and detailsShown);
+    prOk = not form["pr"].strip() or is_pr_link(form["pr"]);
+    canSave = (not saving and bool(form["title"].strip()) and hasProject and detailsShown and prOk);
     colors: list[str] = [];
     for k in columnKeys {
         found = LEGACY_COLOR[k] if k in LEGACY_COLOR else "slate";
@@ -696,6 +697,7 @@ impl TaskDialog(
                                         placeholder="Paste a pull request link"
                                         value={form["pr"]}
                                         state={prState}
+                                        error={"" if prOk else BAD_PR}
                                         onChange={lambda (v: str) { onField("pr", v) }}
                                     />
                                 }

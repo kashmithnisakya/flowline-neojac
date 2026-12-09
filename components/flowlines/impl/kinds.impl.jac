@@ -58,7 +58,7 @@ impl moveRefusal(steps: list[StepView], stepId: str, fromStep: str, due: str, pr
         if s.needs_due_date and not due {
             return s.name + " needs a due date";
         }
-        if s.needs_pr and not pr.strip() {
+        if s.needs_pr and not is_pr_link(pr) {
             return s.name + " needs a linked PR";
         }
     }

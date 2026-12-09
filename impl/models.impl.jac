@@ -204,7 +204,7 @@ impl WorkflowStep.refusal(due_date: str, pr_link: str) -> str {
     if self.needs_due_date and not due_date {
         return self.name + " needs a due date";
     }
-    if self.needs_pr and not pr_link {
+    if self.needs_pr and not is_pr_link(pr_link) {
         return self.name + " needs a linked PR";
     }
     return "";

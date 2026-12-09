@@ -76,3 +76,13 @@ Kind -> legacy status. A move writes both, so insights, GitHub sync
 and the assistant never have to learn what a step is.
 
 Legacy status -> kind, for placing tasks that carry no step_id.
+
+## BAD_PR
+
+What a PR field says under text that is not a pull request link.
+
+## is_pr_link
+
+A pull request link as the app reads one: http(s), with `/pull/<number>`
+(GitHub and GitHub Enterprise). The "Needs a pull request" rule and the
+PR fields on both sides use it, so text cannot pass for a PR.

@@ -7,4 +7,5 @@ def:pub LinkRow(
     value: str,
     onChange: Callable[[str], any],
     state: str = "",
+    error: str = "",
 ) -> JsxElement;
