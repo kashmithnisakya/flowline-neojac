@@ -7,6 +7,7 @@ def:pub StepInspector(
     connecting: bool = False,
     saving: bool = False,
     confirmingDelete: bool = False,
+    deleteBlock: str = "",
     onField: Callable[[str, str], any] = None,
     onNameCommit: Callable[[], any] = None,
     onConnect: Callable[[], any] = None,

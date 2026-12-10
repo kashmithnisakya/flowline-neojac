@@ -7,6 +7,7 @@ impl StepInspector(
     connecting: bool = False,
     saving: bool = False,
     confirmingDelete: bool = False,
+    deleteBlock: str = "",
     onField: Callable[[str, str], any] = None,
     onNameCommit: Callable[[], any] = None,
     onConnect: Callable[[], any] = None,
@@ -34,12 +35,19 @@ impl StepInspector(
             <StepRules needsDue={step.needs_due_date} needsPr={step.needs_pr} onRule={onRule} />
             <StepLinks step={step} steps={steps} onUnlink={onUnlink} />
         </div>
-        <div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
+        {
+            if deleteBlock {
+                <p key="block" className="meta shrink-0 border-t px-5 pt-3">{deleteBlock}</p>
+            }
+        }
+        <div
+            className={"flex shrink-0 items-center gap-2 px-5 py-3" + ("" if deleteBlock else " border-t")}
+        >
             <Button
                 size="sm"
                 variant={"destructive" if confirmingDelete else "ghost"}
                 className={"" if confirmingDelete else "-ml-2 text-danger hover:text-danger"}
-                disabled={saving}
+                disabled={saving or bool(deleteBlock)}
                 onClick={lambda {
                     if onDelete {
                         launch(onDelete());
