@@ -103,6 +103,10 @@ its name as this browser last saw it (the first frame's label), and
 whether the account's filters have been taken: every change after
 that is saved, compared as filterKey + "|" + set on savedRef.
 
+"Hide empty groups" is this browser's (DisplayMenu keeps it). It hides
+a group that shows nothing: an empty Done group stays only while it
+leads to older Done history, and a group holding a proposal stays.
+
 Live search over the loaded board: matches a task title or its
 issue/PR number, so one box covers "payment" and "412".
 

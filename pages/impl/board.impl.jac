@@ -40,7 +40,7 @@ impl page -> JsxPage {
         filtersReady: bool = False,
         savedRef: Ref[any] = Ref(),
         boardQuery: str = "",
-        hideEmpty: bool = False,
+        hideEmpty: bool = loadHideEmpty(),
         hideDone: bool = False,
         dialogOpen: bool = False,
         editingId: str = "",
@@ -899,6 +899,11 @@ impl page -> JsxPage {
     def filtersOn(who: str, cat: str) -> bool {
         return who != "All" or cat != "All";
     }
+    def toggleEmpty {
+        flipped = not hideEmpty;
+        hideEmpty = flipped;
+        keepHideEmpty(flipped);
+    }
     async def clearFilters {
         boardQuery = "";
         await adoptFilters({}, "", fProject);
@@ -1612,7 +1617,7 @@ impl page -> JsxPage {
                                 shownCount={shownCount}
                                 hiddenCount={hiddenByFilters}
                                 hideEmpty={hideEmpty}
-                                onHideEmpty={lambda { hideEmpty = not hideEmpty; }}
+                                onHideEmpty={toggleEmpty}
                                 onExpandAll={expandAll}
                                 onCollapseAll={collapseAll}
                                 sets={<FilterSetMenu sets={boardSets} activeId={activeSet} filters={nowFilters} members={members} onApply={applySet} onAll={showAllTasks} onSaved={absorbSet} onDeleted={dropSet} lastName={lastSetName} />}
@@ -1640,7 +1645,12 @@ impl page -> JsxPage {
                                             {
                                                 if (not hideEmpty)
                                                     or groupCounts[ci] > 0
-                                                    or key == doneKey
+                                                    or key == proposalKey
+                                                    or (
+                                                        key == doneKey
+                                                        and not hideDone
+                                                        and (olderTotal != 0 or showAllDone)
+                                                    )
                                                 {
                                                     <StepGroup
                                                         key={key}
