@@ -5,6 +5,7 @@ def on_attached(holder: any, fresh: any);
 def valid_full_name(full_name: str) -> bool;
 def is_container(owner: Node) -> bool;
 def owned(holder: Node, target: Node) -> bool;
+def home_of(target: Node) -> Root;
 
 obj CheckItem {
     has id: str,
@@ -560,6 +561,15 @@ obj AgentView {
         runs: bool,
         canvas: Canvas,
         updated_at: str;
+}
+
+obj AccessTokenView {
+    has id: str,
+        name: str,
+        scope: str,
+        last_four: str,
+        created_at: str,
+        last_used_at: str = "";
 }
 
 obj ProviderView {

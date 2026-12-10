@@ -356,3 +356,34 @@ impl release_lease(key: str, owner: str) {
     }
     keep_now();
 }
+
+impl access_tokens_box -> AccessTokens {
+    found = [root.shared --> [?:AccessTokens]];
+    if found {
+        found.sort(key=lambda (b: AccessTokens) -> str { jid(b) });
+        return found[0];
+    }
+    fresh = AccessTokens();
+    root.shared ++> fresh;
+    return fresh;
+}
+
+impl find_access_token(digest: str) -> AccessToken | None {
+    if not digest {
+        return None;
+    }
+    wanted = digest;
+    found = [access_tokens_box() --> [?:AccessToken, digest == wanted]];
+    return found[0] if found else None;
+}
+
+impl access_tokens_of(root_jid: str) -> list[AccessToken] {
+    if not root_jid {
+        return [];
+    }
+    wanted = root_jid;
+    held = [access_tokens_box() --> [?:AccessToken, root_jid == wanted]];
+    held.sort(key=lambda (t: AccessToken) -> str { jid(t) });
+    held.sort(key=lambda (t: AccessToken) -> str { t.created_at });
+    return held;
+}

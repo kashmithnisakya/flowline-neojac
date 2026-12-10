@@ -384,6 +384,11 @@ impl page -> JsxPage {
                     }
                 }
                 {
+                    if current == "mcp" {
+                        <McpSection key="mcp" />
+                    }
+                }
+                {
                     if current == "preferences" {
                         <PreferencesSection key="preferences" />
                     }

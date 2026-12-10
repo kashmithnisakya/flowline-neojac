@@ -567,8 +567,8 @@ mutation must call `owned(holder, target)` (or go through the `find_task`
 lookup base) before touching anything. `owned` climbs
 container edges (at most three hops: task, project, box; log entry, day,
 box; or responsibility, role, box) and compares each
-parent's jid with the caller's root. `Root` is not a runtime name in
-`models.jac`, so nothing there may `isinstance(x, Root)`. That gate is also why
+parent's jid with the caller's root. `home_of(target)` in `models.jac` makes
+the same climb and answers the root it reaches. That gate is also why
 the webhook receiver cannot apply a delivery itself: it queues, the tenant
 drains (see `services/github/events.jac`).
 
@@ -659,6 +659,47 @@ because every workspace it drives is inside the grace window or holds the
 manual lease, so add a manual `SyncGithub` after a new workspace's connect
 if a section grows past one interval.
 
+### The MCP server: walkers that run for no caller
+
+`POST /mcp` (`services/mcp/server.jac`, a `def:pub` at its own path like the
+webhook receiver) lets an outside AI client work a workspace through ten
+tools (`services/mcp/tools.jac`): five that read and five that write tasks,
+none that deletes. Each tool spawns an existing walker on the workspace's
+root and shapes its report, so a tool obeys the entry rules, the log and the
+tallies with no code of its own. `update_task` reads the task and sends every
+field back, because `UpdateTask` overwrites every field.
+
+- **The caller is an access token, not an account.** `CreateAccessToken`
+  (`services/mcp/tokens.jac`, `:prot`) reports the token once; only its
+  SHA-256 digest is kept, as an `AccessToken` row under `root.shared`
+  (`services/sharedindex`) naming the workspace's root and a scope, `read` or
+  `write`. The route has no `root`: it finds the row by digest, then the root
+  by `workspace_root`. The runtime refuses an access token on a `:prot`
+  endpoint, and the route refuses a session's token.
+- **A walker an MCP tool spawns must not read `root`.** In a call with no
+  signed-in caller `root` raises. `here` is right in a `Root` ability; an
+  ability on a task, a project or a box reads its workspace with
+  `home_of(here)` (`models.jac`). `ListTasks`, `CreateTask`, `UpdateTask`,
+  `MoveTask`, `SetChecklistItem` and `GetFlowLine` were moved to it; the other
+  walkers still read `root`, so move one over before giving it a tool. The
+  MCP gate runs every tool with no session, which is what catches a miss.
+- **A writing tool lets an exception out; a reading tool catches it.** The
+  runtime keeps nothing of a call that raises, so a write that failed halfway
+  is undone and the client gets a `500`. Catching it in the route would keep
+  the half.
+- **Two protocol shapes on one route**, picked by `MCP-Protocol-Version`:
+  the stateless 2026-07-28 revision (`server/discover`, required `Mcp-Method`
+  and `Mcp-Name` headers and `_meta`, `resultType` on results) and the older
+  `initialize` handshake, with no session id issued. `tools/list` is the
+  token's own: a `read` token is listed the reading tools only.
+- **Limits**: 120 calls a minute a token (`consume_limit`, counted in each
+  instance's memory), 20 tokens a workspace, a 1 MiB body. An `Origin` that
+  is neither the app's own nor in `FLOWLINE_MCP_ORIGINS` is refused.
+- A new tool is an entry in `tool_list` (its schema is also what validates
+  the arguments), a `tool_<name>` function, a line in `run_tool`, a row in
+  `docs/content/api/mcp.md` and checks in `tests/smoke/mcp_gate.py`,
+  the isolation ones included.
+
 ### Client
 
 File-based routing, one file a route, flat under `pages/`:
@@ -685,7 +726,9 @@ File-based routing, one file a route, flat under `pages/`:
   (Ask) is mounted once: a docked column at 1280px and up, a sheet below.
   `/setup` gets only the setup bar (mark and Sign out).
 - **`/workspace` is every setting, one section at a time**: Organization, People,
-  Projects, Roles, GitHub and Preferences (the theme) as panels from
+  Projects, Roles, GitHub, MCP (the access tokens an AI client connects with:
+  `McpSection`, which shows a new token once, in `McpTokenDialog`) and
+  Preferences (the theme) as panels from
   `components/workspace/`; a rail picks the section drawn and `?tab=<section>`
   names it. Only the chosen section is mounted, so GitHub starts only when opened.
   **`/ai` is everything AI** (`pages/(auth)/ai.jac`, `components/ai/`): the switch
@@ -1143,11 +1186,14 @@ filter sets, the AI settings, a concurrent burst), `webhook_gate.py` (the connec
 deliveries queued by the receiver and applied by the drain, three workspaces
 kept apart, the scheduled pass), `automation_gate.py` (entry rules and the
 label, merge and review triggers), `agents_gate.py` (AI responsibilities,
-the runner, a server killed mid review) and `browser_gate.py` (Playwright:
+the runner, a server killed mid review), `mcp_gate.py` (access tokens, both
+protocol shapes of `/mcp`, every tool against its walker, a read-only token,
+the per-token limit, two workspaces' tokens kept apart) and `browser_gate.py` (Playwright:
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the flow line, roadmap and overview, the
-workspace cache, the AI switch, an Ask proposal, then GitHub's install
-redirect against the stub with exactly one `CompleteGithubInstall`). Each
+workspace cache, the AI switch, an Ask proposal, an MCP token made and
+revoked on the Workspace page, then GitHub's install redirect against the
+stub with exactly one `CompleteGithubInstall`). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit
 counts them apart. **Format with the release CI installs**: the formatter's

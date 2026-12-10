@@ -181,6 +181,11 @@ Webhooks
     are authenticated by GitHub's signature instead of a token. See
     [Webhooks](webhooks.md).
 
+MCP
+:   An AI client reaches a workspace's tasks through `/mcp`, a route of its
+    own that speaks the Model Context Protocol and is authenticated by an
+    access token the workspace makes. See [MCP server](mcp.md).
+
 ## Every endpoint
 
 ::: endpoints

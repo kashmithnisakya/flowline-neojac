@@ -54,6 +54,18 @@ node Lease {
         until: float = 0.0;
 }
 
+node AccessTokens {}
+
+node AccessToken {
+    has digest: str,
+        root_jid: str,
+        name: str = "",
+        scope: str = "read",
+        last_four: str = "",
+        created_at: str = "",
+        last_used_at: str = "";
+}
+
 def installations_box -> Installations;
 def deliveries_box -> Deliveries;
 def repo_lists_box -> RepoLists;
@@ -86,5 +98,8 @@ def drop_repo_lists(repo_id: str);
 def note_queued(root_jid: str, stamp: str);
 def queued_workspaces(limit: int) -> list[str];
 def drop_queued(root_jid: str);
+def access_tokens_box -> AccessTokens;
+def find_access_token(digest: str) -> AccessToken | None;
+def access_tokens_of(root_jid: str) -> list[AccessToken];
 def acquire_lease(key: str, ttl_seconds: int, owner: str) -> bool;
 def release_lease(key: str, owner: str);

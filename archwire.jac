@@ -1080,6 +1080,7 @@ graph import {
         DialogDescription,
         DialogFooter,
     }
+    components.ui.button ++> components.workspace.CopyLine { Button }
     components.ui.skeleton ++> components.workspace.GithubFrame { Skeleton }
     components.workspace.SectionPanel ++> components.workspace.GithubFrame { FLUSH }
     lib.session ++> components.workspace.GithubFrame { GITHUB_KEY }
@@ -1157,6 +1158,41 @@ graph import {
         SyncGithub,
     }
     services.roster.roster ++> components.workspace.GithubSection { ListRepos, AddRepo }
+    components.ui.button ++> components.workspace.McpSection { Button }
+    components.ui.skeleton ++> components.workspace.McpSection { Skeleton }
+    components.workspace.ConfirmDialog ++> components.workspace.McpSection { ConfirmDialog }
+    components.workspace.CopyLine ++> components.workspace.McpSection { CopyLine }
+    components.workspace.McpTokenDialog ++> components.workspace.McpSection { McpTokenDialog }
+    components.workspace.McpTokenRow ++> components.workspace.McpSection { McpTokenRow }
+    components.workspace.SectionPanel ++> components.workspace.McpSection { SectionPanel }
+    components.workspace.SettingRow ++> components.workspace.McpSection { SettingRow }
+    components.workspace.icons ++> components.workspace.McpSection { IconPlus }
+    models ++> components.workspace.McpSection { AccessTokenView }
+    services.mcp.tokens ++> components.workspace.McpSection {
+        ListAccessTokens,
+        CreateAccessToken,
+        RevokeAccessToken,
+    }
+    components.common.glyphs ++> components.workspace.McpTokenDialog { Spinner }
+    components.ui.button ++> components.workspace.McpTokenDialog { Button }
+    components.ui.dialog ++> components.workspace.McpTokenDialog {
+        Dialog,
+        DialogContent,
+        DialogHeader,
+        DialogTitle,
+        DialogDescription,
+        DialogFooter,
+    }
+    components.ui.input ++> components.workspace.McpTokenDialog { Input }
+    components.ui.label ++> components.workspace.McpTokenDialog { Label }
+    components.workspace.McpTokenMade ++> components.workspace.McpTokenDialog { McpTokenMade }
+    lib.run ++> components.workspace.McpTokenDialog { launch }
+    components.ui.label ++> components.workspace.McpTokenMade { Label }
+    components.workspace.CopyLine ++> components.workspace.McpTokenMade { CopyLine }
+    components.ui.badge ++> components.workspace.McpTokenRow { Badge }
+    components.ui.button ++> components.workspace.McpTokenRow { Button }
+    lib.dates ++> components.workspace.McpTokenRow { prettyDay }
+    models ++> components.workspace.McpTokenRow { AccessTokenView }
     components.common.AiMark ++> components.workspace.OrganizationSection { AiMark }
     components.common.glyphs ++> components.workspace.OrganizationSection { Spinner }
     components.ui.button ++> components.workspace.OrganizationSection { Button }
@@ -1594,6 +1630,7 @@ graph import {
     components.roster.MemberDialog ++> pages.workspace { MemberDialog }
     components.workspace.ConfirmDialog ++> pages.workspace { ConfirmDialog }
     components.workspace.GithubSection ++> pages.workspace { GithubSection }
+    components.workspace.McpSection ++> pages.workspace { McpSection }
     components.workspace.OrganizationSection ++> pages.workspace { OrganizationSection }
     components.workspace.PeopleSection ++> pages.workspace { PeopleSection }
     components.workspace.PreferencesSection ++> pages.workspace { PreferencesSection }
@@ -1807,6 +1844,7 @@ graph import {
         resolve,
         on_attached,
         owned,
+        home_of,
         default_project,
         project_working,
         tasks_on_step,
@@ -1993,6 +2031,46 @@ graph import {
         note_entry,
     }
     services.util ++> services.log.log { today_iso, shift_day, page_bounds }
+    services.mcp.tokens ++> services.mcp.server { read_token, touch_token }
+    services.mcp.tools ++> services.mcp.server { listed_tools, call_tool }
+    services.sharedindex ++> services.mcp.server { workspace_root }
+    models ++> services.mcp.tokens { AccessTokenView }
+    services.agents.keys ++> services.mcp.tokens { refusal }
+    services.sharedindex ++> services.mcp.tokens {
+        AccessToken,
+        access_tokens_box,
+        find_access_token,
+        access_tokens_of,
+    }
+    services.util ++> services.mcp.tokens { now_iso, minutes_since }
+    constants ++> services.mcp.tools { PRIORITIES, STATUS_KIND, BAD_PR, is_pr_link }
+    models ++> services.mcp.tools {
+        Project,
+        Member,
+        WorkflowStep,
+        TaskRow,
+        TaskView,
+        StepView,
+        resolve,
+        owned,
+        default_project,
+        steps_of,
+    }
+    services.board.board ++> services.mcp.tools { BoardSnapshot }
+    services.flowlines.flowlines ++> services.mcp.tools { GetFlowLine }
+    services.tasks.tasks ++> services.mcp.tools {
+        ListTasks,
+        GetTask,
+        CreateTask,
+        UpdateTask,
+        MoveTask,
+        AddChecklistItem,
+        SetChecklistItem,
+        CHECKLIST_MAX,
+        CHECKLIST_TEXT_MAX,
+    }
+    services.util ++> services.mcp.tools { iso_day }
+    services.workspace.workspace ++> services.mcp.tools { GetWorkspace, organization_of }
     models ++> services.projects.projects {
         Project,
         Projects,
@@ -2091,6 +2169,7 @@ graph import {
         resolve,
         on_attached,
         owned,
+        home_of,
         all_tasks,
         all_tasks_in,
         open_tasks,

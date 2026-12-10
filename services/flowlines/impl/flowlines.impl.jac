@@ -138,7 +138,7 @@ impl GetFlowLine.start with Root entry {
 }
 
 impl GetFlowLine.gather with WorkflowSteps entry {
-    report read_flow_line(here, root, self.project_id, self.with_counts, self.done_days);
+    report read_flow_line(here, home_of(here), self.project_id, self.with_counts, self.done_days);
 }
 
 impl ListStepTasks.start with Root entry {
