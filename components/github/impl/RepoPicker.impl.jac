@@ -7,7 +7,6 @@ impl RepoPicker(
     projectId: str,
     attaching: str,
     onQuery: Callable[[str], any],
-    onSearch: Callable[[], any],
     onProject: Callable[[str], any],
     onAttach: Callable[[str], any],
     onOpenChange: Callable[[bool], any],
@@ -15,6 +14,8 @@ impl RepoPicker(
     loadingMore: bool = False,
     onMore: Callable[[], any] = None,
 ) -> JsxElement {
+    needle = query.strip().lower();
+    shown = [r for r in rows if needle in r.full_name.lower()] if needle else rows;
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="bg-card sm:max-w-2xl">
             <DialogHeader>
@@ -23,28 +24,13 @@ impl RepoPicker(
                     </DialogTitle>
             </DialogHeader>
             <div className="flex flex-col gap-3">
-                <form
-                    className="flex gap-2"
-                    onSubmit={lambda (e: any) {
-                        e.preventDefault();
-                        launch(onSearch());
-                    }}
-                >
-                    <Input
-                        className="h-9"
-                        placeholder="Filter by name"
-                        value={query}
-                        onChange={lambda (e: any) { onQuery(e.target.value) }}
-                    />
-                    <Button type="submit" variant="outline" size="lg" disabled={loading}>
-                        {
-                            if loading {
-                                <Spinner key="sp" />
-                            }
-                        }
-                        {"Loading repositories…" if loading else "Search"}
-                    </Button>
-                </form>
+                <Input
+                    className="h-9"
+                    aria-label="Filter by name"
+                    placeholder="Filter by name"
+                    value={query}
+                    onChange={lambda (e: any) { onQuery(e.target.value) }}
+                />
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="repo-project">Issues land in</Label>
                     <Select value={projectId} onValueChange={onProject}>
@@ -111,9 +97,21 @@ impl RepoPicker(
                                     </div>
                                 }
                             }
+                            {
+                                if len(rows) > 0 and len(shown) == 0 {
+                                    <p
+                                        key="nomatch"
+                                        className="px-6 py-8 text-center text-[13px] text-muted-foreground"
+                                    >
+                                        {"No repository in this list matches “"
+                                            + query.strip()
+                                            + "”."}
+                                    </p>
+                                }
+                            }
                             <ul className="divide-y">
                                 {
-                                    for r in rows {
+                                    for r in shown {
                                         <li
                                             key={r.full_name}
                                             className="flex items-center gap-3 px-3 py-2.5"

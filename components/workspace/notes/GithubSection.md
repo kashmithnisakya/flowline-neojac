@@ -138,8 +138,8 @@ the sync just changed until its next poll.
 
 ## GithubSection.moreRepos
 
-The query and page are read before the await; a page filtered by
-name can come back short or empty and still have more behind it.
+The page is read before the await. Pages are asked for unfiltered: the
+picker filters by name itself, as it is typed.
 
 Sort the merged list: each page arrives sorted on its own, so
 concatenating them would interleave two alphabets.

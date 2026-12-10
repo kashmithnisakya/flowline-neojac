@@ -7,7 +7,6 @@ def:pub RepoPicker(
     projectId: str,
     attaching: str,
     onQuery: Callable[[str], any],
-    onSearch: Callable[[], any],
     onProject: Callable[[str], any],
     onAttach: Callable[[str], any],
     onOpenChange: Callable[[bool], any],
