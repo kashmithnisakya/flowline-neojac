@@ -31,6 +31,15 @@ impl SidebarProjects(path: str) -> JsxElement {
         });
     }
 
+    def newProject {
+        w: any = window;
+        if str(w.location.pathname) == "/workspace" {
+            w.dispatchEvent(new(w.CustomEvent, "flowline:new-project"));
+        } else {
+            navigate("/workspace?tab=projects&new=1");
+        }
+    }
+
     def choose(id: str) {
         pickProject(id);
         if not scoped {
@@ -45,7 +54,7 @@ impl SidebarProjects(path: str) -> JsxElement {
                 type="button"
                 aria-label="New project"
                 title="New project"
-                onClick={lambda { navigate("/workspace?tab=projects"); }}
+                onClick={newProject}
                 className="inline-flex size-6 items-center justify-center rounded-md hover:bg-bg-hover hover:text-text-primary"
             ><PageIcon name="new-task" size={14} /></button></div>
         {

@@ -8,6 +8,7 @@ impl page -> JsxPage {
         aiItems: list[ResponsibilityView] = [],
         readRound: int = 0,
         current: str = currentFromAddress(),
+        askNew: bool = False,
         dialogOpen: bool = False,
         editingId: str = "",
         form: dict[str, str] = BLANK_MEMBER,
@@ -32,6 +33,24 @@ impl page -> JsxPage {
             }
         },
         [location.key],
+    );
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            blank: dict[str, any] = {};
+            onNewProject = lambda (e: any) {
+                current = "projects";
+                askNew = True;
+                w.history.replaceState(blank, "", "/workspace?tab=projects");
+            };
+            w.addEventListener("flowline:new-project", onNewProject);
+            params: any = new(w.URLSearchParams, str(w.location.search));
+            if params.get("new") {
+                onNewProject(None);
+            }
+            return lambda { w.removeEventListener("flowline:new-project", onNewProject); };
+        },
+        [],
     );
 
     async def loadAll {
@@ -361,6 +380,8 @@ impl page -> JsxPage {
                             repos={repos}
                             loading={loading}
                             onChanged={loadAll}
+                            askNew={askNew}
+                            onAsked={lambda { askNew = False; }}
                         />
                     }
                 }
