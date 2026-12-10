@@ -18,6 +18,21 @@ impl minutesSince(iso: str) -> float {
     return ms / 60000.0;
 }
 
+impl repoRows(raw: any) -> list[GhRepoRow] {
+    out: list[GhRepoRow] = [];
+    for r in (raw or []) {
+        out.append(
+            GhRepoRow(
+                full_name=str(r["full_name"]),
+                private=bool(r["private"]),
+                description=str(r["description"] or ""),
+                attached=bool(r["attached"]),
+            ),
+        );
+    }
+    return out;
+}
+
 impl timeAgo(iso: str) -> str {
     if not iso {
         return "";
@@ -375,7 +390,7 @@ impl GithubSection(
             result = await (root spawn ListGithubRepos(page=1));
             payload = result.reports[0] if result.reports else blank;
             if payload["ok"] {
-                pickerRows = payload["rows"] or [];
+                pickerRows = repoRows(payload["rows"]);
                 pickerPage = 1;
                 pickerMore = bool(payload["has_more"]);
             } else {
@@ -400,7 +415,7 @@ impl GithubSection(
             result = await (root spawn ListGithubRepos(page=wanted));
             payload = result.reports[0] if result.reports else blank;
             if payload["ok"] {
-                merged = have + (payload["rows"] or []);
+                merged = have + repoRows(payload["rows"]);
                 merged.sort(key=lambda (r: GhRepoRow) { r.full_name });
                 pickerRows = merged;
                 pickerPage = wanted;

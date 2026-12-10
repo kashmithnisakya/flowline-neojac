@@ -33,6 +33,12 @@ Relative "3d ago" label from an ISO stamp. Empty in, empty out; anything
 older than a month falls back to the plain date. No date libs, just an
 explicit if-chain over truncated divisions.
 
+## repoRows
+
+The walker reports its rows as JSON, and a plain dict is not a GhRepoRow:
+assigned as it came, the list raised and the picker showed "Could not reach
+GitHub" over an empty list. Each row is built here instead.
+
 ## GithubSection
 
 `syncKey` moves each time the page finishes a read, so a write made in another
