@@ -219,6 +219,8 @@ impl TaskDialog(
     hasNotes = bool(form["notes"] and form["notes"].strip());
     selectedProject = form["project"];
     hasProject = bool(selectedProject);
+    projectNamed = [p.name for p in projects if jid(p) == selectedProject];
+    projectName = projectNamed[0] if len(projectNamed) > 0 else "";
     inProject = [m for m in members if hasProject and selectedProject in m.project_ids];
     outsideSelected = False;
     for m in members {
@@ -769,8 +771,13 @@ impl TaskDialog(
                                             <SelectTrigger
                                                 className={GHOST_SELECT + ("" if hasProject else " text-subtle")}
                                                 aria-label="Project"
+                                                title={projectName or None}
                                             >
-                                                <SelectValue placeholder="Pick a project" />
+                                                <SelectValue placeholder="Pick a project">
+                                                    <span className="min-w-0 truncate">
+                                                        {projectName}
+                                                    </span>
+                                                </SelectValue>
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {
