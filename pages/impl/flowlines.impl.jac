@@ -2,6 +2,16 @@ def formOf(s: StepView) -> dict[str, str] {
     return {"name": s.name, "kind": s.kind, "color": s.color, "owner": s.owner, "blurb": s.blurb};
 }
 
+def twinName(steps: list[StepView], name: str, exceptId: str) -> str {
+    wanted = name.strip().lower();
+    for s in steps {
+        if s.id != exceptId and s.name.strip().lower() == wanted {
+            return s.name;
+        }
+    }
+    return "";
+}
+
 def contentBounds(steps: list[StepView], live: dict[str, list[float]]) -> list[float] {
     minX = 0.0;
     minY = 0.0;
@@ -112,6 +122,7 @@ impl page -> JsxPage {
         wipeForTemplate: bool = False,
         wiping: bool = False,
         creatingStep: bool = False,
+        nameProblem: str = "",
         live: dict[str, list[float]] = {},
         dragId: str = "",
         peekId: str = "",
@@ -678,6 +689,7 @@ impl page -> JsxPage {
     }
     def addStep {
         creatingStep = True;
+        nameProblem = "";
         selectedId = "";
         selectedEdge = "";
         confirmDelete = False;
@@ -690,6 +702,19 @@ impl page -> JsxPage {
         }
         if busyRef.current {
             return;
+        }
+        twin = twinName(steps, name, "" if creatingStep else selectedId);
+        if twin and creatingStep {
+            nameProblem = "A step named " + twin + " already exists. Give this one another name.";
+            return;
+        }
+        if twin {
+            toast.error("A step named " + twin + " already exists");
+            ownStep = [s for s in steps if s.id == selectedId];
+            name = ownStep[0].name if len(ownStep) > 0 else name;
+            reverted = {**form};
+            reverted["name"] = name;
+            form = reverted;
         }
         busyRef.current = True;
         if creatingStep {
@@ -991,6 +1016,9 @@ impl page -> JsxPage {
         updated = {**form};
         updated[key] = value;
         form = updated;
+        if key == "name" {
+            nameProblem = "";
+        }
         if key == "kind" or key == "color" or key == "owner" {
             await commitField(key, value);
         }
@@ -2032,6 +2060,7 @@ impl page -> JsxPage {
                                                             <NewStepForm
                                                                 key="create"
                                                                 name={form["name"] or ""}
+                                                                problem={nameProblem}
                                                                 saving={saving}
                                                                 onName={lambda (v: str) { setField("name", v) }}
                                                                 onCommit={commitName}

@@ -208,6 +208,10 @@ name of their own.
 Enter auto-repeat fires faster than the walker round-trips, so the
 in-flight latch lives on a ref.
 
+A name another step already has (case ignored) is not saved: a new step
+keeps its form open with the reason under the field, and a rename goes
+back to the step's own name with a toast, still saving the other fields.
+
 Drop the new card at the left edge, under the lowest existing one.
 
 SaveStep reads empty as "keep", so a lone space clears the field.
