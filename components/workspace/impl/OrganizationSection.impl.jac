@@ -46,7 +46,8 @@ impl OrganizationSection -> JsxElement {
         saving = False;
     }
 
-    changed = bool(draft.strip()) and draft.strip() != saved;
+    changed = draft.strip() != saved;
+    blank = changed and not draft.strip();
     return <SectionPanel section="organization" title="Organization">
         <div>
             <SettingRow
@@ -71,11 +72,18 @@ impl OrganizationSection -> JsxElement {
                                 className="h-8 w-full min-w-0 sm:w-[280px]"
                                 value={draft}
                                 placeholder="Acme Robotics"
+                                aria-invalid={blank}
+                                aria-describedby={"org-name-problem" if blank else None}
                                 onChange={lambda (e: any) { draft = e.target.value; }}
                             />
                             {
                                 if changed {
-                                    <Button key="save" type="submit" size="sm" disabled={saving}>
+                                    <Button
+                                        key="save"
+                                        type="submit"
+                                        size="sm"
+                                        disabled={saving or blank}
+                                    >
                                         {
                                             if saving {
                                                 <Spinner key="sp" />
@@ -97,6 +105,18 @@ impl OrganizationSection -> JsxElement {
                                     >
                                     Cancel
                                 </Button>
+                                }
+                            }
+                            {
+                                if blank {
+                                    <p
+                                        key="problem"
+                                        id="org-name-problem"
+                                        role="alert"
+                                        className="basis-full text-xs text-destructive"
+                                    >
+                                    Name can't be empty.
+                                </p>
                                 }
                             }
                         </form>

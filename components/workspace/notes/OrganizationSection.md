@@ -10,6 +10,9 @@ Implementations for the Organization section.
 The header's cached name fills the field at once; the profile read
 then confirms it (and only replaces an untouched draft).
 
+A cleared name is never saved, so the field says so ("Name can't be
+empty.") with Save off, and Cancel puts the saved name back.
+
 ## OrganizationSection.save
 
 The top bar reads the name once, when the shell mounts. Tell it
