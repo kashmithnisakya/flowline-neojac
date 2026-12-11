@@ -218,7 +218,8 @@ SaveStep reads empty as "keep", so a lone space clears the field.
 
 ## FlowLinePage.deleteStep
 
-First click arms, the second one deletes.
+First click arms, the second one deletes. The only start or done step
+never gets that far: its Delete is off, with the server's reason beside it.
 
 ## FlowLinePage.selectEdge
 

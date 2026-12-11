@@ -1740,6 +1740,15 @@ impl page -> JsxPage {
         byId[s.id] = s;
     }
     picked = [s for s in steps if s.id == selectedId];
+    deleteBlock = "";
+    if len(picked) > 0 and (picked[0].kind == "start" or picked[0].kind == "done") {
+        sameKind = [s for s in steps if s.kind == picked[0].kind and s.id != picked[0].id];
+        if len(sameKind) == 0 {
+            deleteBlock = "This is the only "
+                + picked[0].kind
+                + " step, so it can't be deleted. Give another step that kind first.";
+        }
+    }
     sourced = [s for s in steps if s.id == connectFrom];
     connectTitle = sourced[0].name if len(sourced) > 0 else "";
 
@@ -2077,6 +2086,7 @@ impl page -> JsxPage {
                                                                 connecting={bool(connectFrom)}
                                                                 saving={saving}
                                                                 confirmingDelete={confirmDelete}
+                                                                deleteBlock={deleteBlock}
                                                                 onField={setField}
                                                                 onNameCommit={commitName}
                                                                 onConnect={armConnect}
