@@ -1,5 +1,6 @@
 impl NewStepForm(
     name: str,
+    problem: str = "",
     saving: bool = False,
     onName: Callable[[str], any] = None,
     onCommit: Callable[[], any] = None,
@@ -13,6 +14,7 @@ impl NewStepForm(
             value={name}
             placeholder="What should this step be called?"
             autoFocus={True}
+            aria-invalid={bool(problem)}
             onChange={lambda (e: any) {
                 if onName {
                     launch(onName(e.target.value));
@@ -24,6 +26,11 @@ impl NewStepForm(
                 }
             }}
         />
+        {
+            if problem {
+                <p key="problem" role="alert" className="text-xs text-destructive">{problem}</p>
+            }
+        }
         <div className="flex gap-2">
             <Button
                 size="sm"
