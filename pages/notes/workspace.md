@@ -23,6 +23,10 @@ An address that names a section shows it: on the first load, and when a
 link elsewhere (the sidebar, the palette) asks for another. Rail clicks
 only rewrite the URL, so they never come through here.
 
+The sidebar's "+" asks for a new project: `flowline:new-project` while
+this page is open, `?new=1` on the way in. Either shows the Projects
+section and sets `askNew`, which the section answers by opening its dialog.
+
 ## WorkspacePage.loadRoster
 
 One read for the roster, projects, repos, the org's managed roles

@@ -14,6 +14,10 @@ Open work per project from the tallies kept on every task write.
 The GitHub sync never checks `active`, so an archived project with a
 linked repository still receives issues; the confirm says so.
 
+`askNew` is the page asking for the New project dialog (the sidebar's "+"):
+the section opens it and answers `onAsked`, so the page drops the ask and a
+remount does not open it again.
+
 ## ProjectsSection.refresh
 
 After a write here: drop the cached view and let the page reload its

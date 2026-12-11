@@ -518,6 +518,17 @@ def page_scroll_once(page) -> None:
     )
     assert page.evaluate("window.scrollY") == 0, "a section opened scrolled down the page"
 
+    step("workspace: the sidebar's plus opens the New project dialog, and again from the section")
+    dialog = page.locator("[role=dialog][data-state=open]")
+    expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
+    assert "new=" not in page.evaluate("window.location.search"), "the ask stayed in the address"
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    page.locator("button[aria-label='New project']").filter(visible=True).first.click()
+    expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
 
 def github_install_once(page) -> None:
     # GitHub redirects back once, with a single-use code. The page mounts
