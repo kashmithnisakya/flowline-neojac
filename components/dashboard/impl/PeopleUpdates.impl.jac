@@ -12,7 +12,7 @@ impl DayStrip(byDay: list[int], dayNames: list[str], todayIndex: int) -> JsxElem
             for (di, name) in enumerate(dayNames) {
                 <span
                     key={name}
-                    title={name + (": ahead" if di > todayIndex else ": " + str(byDay[di]) + " updates")}
+                    title={name + (": ahead" if di > todayIndex else ": " + str(byDay[di]) + (" update" if byDay[di] == 1 else " updates"))}
                     className={"size-3.5 rounded-[4px] border border-input" + (" outline outline-[1.5px] outline-offset-1 outline-primary" if di == todayIndex else "")}
                     style={{"background": "transparent" if di > todayIndex else dayFill(byDay[di])}}
                 />
