@@ -1205,7 +1205,10 @@ impl page -> JsxPage {
             return laid["rects"];
         }
         z = float(zoomRef.current) if zoomRef.current else zoom;
-        return nodeRects(stepsRef.current or [], liveRef.current or {}, z, stepTitles, 0.0, NODE_H);
+        noLive: dict[str, list[float]] = {};
+        return nodeRects(
+            stepsRef.current or [], liveRef.current or noLive, z, stepTitles, 0.0, NODE_H
+        );
     }
     def measureBox {
         view: any = viewportRef.current;
@@ -1497,7 +1500,8 @@ impl page -> JsxPage {
                     return;
                 }
                 world = pointerXY(e);
-                atPos = stepXY(step, liveRef.current or {});
+                unmoved: dict[str, list[float]] = {};
+                atPos = stepXY(step, liveRef.current or unmoved);
                 dragRef.current = {
                     "id": step.id,
                     "px": world[0],
