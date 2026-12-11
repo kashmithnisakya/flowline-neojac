@@ -28,6 +28,10 @@ breadcrumb, and the lanes picture at the foot of the sheet.
 Sub-issue family of the open card, resolved by the caller from rows it
 already holds. onOpenTask jumps the sheet to another card of the family.
 
+The Project field draws the picked project's name itself, in a span that
+can shrink: the select's own value is a flex box, which clips a long name
+with no ellipsis. The whole name is the field's title.
+
 The open task's id; without one the checklist and history stay hidden.
 The sheet loads the task's notes and checklist itself (GetTask, a list
 row carries neither) and hands the view to `onLoaded`, which seeds the
