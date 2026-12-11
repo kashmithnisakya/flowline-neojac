@@ -22,4 +22,4 @@ fetch() {  # repository tag commit
 
 mkdir -p eco
 fetch neojac-kubernetes v0.1.0 3e453da128987e19e540382c7505bb9cfe6b843c
-fetch neojac-postgres v0.2.1 754545009451f3cf06e4b38b4aaeaeff6862e1d7
+fetch neojac-postgres v0.2.2 8027b829d87ede3124db99947f11e9cb47a04e97

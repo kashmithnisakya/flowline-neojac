@@ -167,12 +167,6 @@ dist/flowline-linux-x86_64/flowline
 - Accounts are still kept in `accounts.db` in the data directory: the place
   keeps the standard accounts plugin.
 
-!!! note "Build the place on Linux"
-
-    The plugin release the place pins (`pgstore` v0.2.1) builds on Linux,
-    which is what CI runs. On macOS its build fails on a socket option macOS
-    does not have.
-
 ## Troubleshooting
 
 | Symptom | Cause and fix |
