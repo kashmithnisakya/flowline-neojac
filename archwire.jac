@@ -1377,6 +1377,7 @@ graph import {
     components.board.BoardActions ++> pages.board { BoardActions }
     components.board.BoardSkeleton ++> pages.board { BoardSkeleton, rememberGroups }
     components.board.ColumnHeads ++> pages.board { ColumnHeads }
+    components.board.DisplayMenu ++> pages.board { loadHideEmpty, keepHideEmpty }
     components.board.FilterBar ++> pages.board { FilterBar }
     components.board.FilteredEmpty ++> pages.board { FilteredEmpty }
     components.board.MoveDialog ++> pages.board { MoveDialog }
