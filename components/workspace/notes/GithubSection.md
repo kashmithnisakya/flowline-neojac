@@ -33,6 +33,12 @@ Relative "3d ago" label from an ISO stamp. Empty in, empty out; anything
 older than a month falls back to the plain date. No date libs, just an
 explicit if-chain over truncated divisions.
 
+## repoRows
+
+The walker reports its rows as JSON, and a plain dict is not a GhRepoRow:
+assigned as it came, the list raised and the picker showed "Could not reach
+GitHub" over an empty list. Each row is built here instead.
+
 ## GithubSection
 
 `syncKey` moves each time the page finishes a read, so a write made in another
@@ -138,8 +144,8 @@ the sync just changed until its next poll.
 
 ## GithubSection.moreRepos
 
-The query and page are read before the await; a page filtered by
-name can come back short or empty and still have more behind it.
+The page is read before the await. Pages are asked for unfiltered: the
+picker filters by name itself, as it is typed.
 
 Sort the merged list: each page arrives sorted on its own, so
 concatenating them would interleave two alphabets.

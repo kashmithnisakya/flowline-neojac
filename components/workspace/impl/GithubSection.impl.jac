@@ -18,6 +18,21 @@ impl minutesSince(iso: str) -> float {
     return ms / 60000.0;
 }
 
+impl repoRows(raw: any) -> list[GhRepoRow] {
+    out: list[GhRepoRow] = [];
+    for r in (raw or []) {
+        out.append(
+            GhRepoRow(
+                full_name=str(r["full_name"]),
+                private=bool(r["private"]),
+                description=str(r["description"] or ""),
+                attached=bool(r["attached"]),
+            ),
+        );
+    }
+    return out;
+}
+
 impl timeAgo(iso: str) -> str {
     if not iso {
         return "";
@@ -62,7 +77,6 @@ impl GithubSection(
         pickerRows: list[GhRepoRow] = [],
         pickerLoading: bool = False,
         pickerPage: int = 1,
-        pickerRef: Ref[any] = Ref(),
         pickerMore: bool = False,
         pickerLoadingMore: bool = False,
         pickerProject: str = "",
@@ -373,12 +387,10 @@ impl GithubSection(
         pickerLoading = True;
         blank: dict[str, any] = {};
         try {
-            needle = pickerQuery.strip();
-            pickerRef.current = needle;
-            result = await (root spawn ListGithubRepos(query=needle, page=1));
+            result = await (root spawn ListGithubRepos(page=1));
             payload = result.reports[0] if result.reports else blank;
             if payload["ok"] {
-                pickerRows = payload["rows"] or [];
+                pickerRows = repoRows(payload["rows"]);
                 pickerPage = 1;
                 pickerMore = bool(payload["has_more"]);
             } else {
@@ -396,15 +408,14 @@ impl GithubSection(
             return;
         }
         wanted = pickerPage + 1;
-        needle = pickerQuery.strip();
         have = [r for r in pickerRows];
         pickerLoadingMore = True;
         blank: dict[str, any] = {};
         try {
-            result = await (root spawn ListGithubRepos(query=needle, page=wanted));
+            result = await (root spawn ListGithubRepos(page=wanted));
             payload = result.reports[0] if result.reports else blank;
-            if payload["ok"] and pickerRef.current == needle {
-                merged = have + (payload["rows"] or []);
+            if payload["ok"] {
+                merged = have + repoRows(payload["rows"]);
                 merged.sort(key=lambda (r: GhRepoRow) { r.full_name });
                 pickerRows = merged;
                 pickerPage = wanted;
@@ -1002,7 +1013,6 @@ impl GithubSection(
             projectId={pickerProject}
             attaching={attaching}
             onQuery={lambda (v: str) { pickerQuery = v; }}
-            onSearch={searchRepos}
             onProject={lambda (v: str) { pickerProject = v; }}
             onAttach={attachRepo}
             onOpenChange={lambda (o: bool) { pickerOpen = o; }}
