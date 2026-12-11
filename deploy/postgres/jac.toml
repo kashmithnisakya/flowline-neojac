@@ -3,7 +3,7 @@ name = "flowline-postgres"
 kind = "place"
 
 [packages]
-pgstore = { git = "https://github.com/MusabMahmoodh/neojac-postgres", rev = "v0.2.1" }
+pgstore = { git = "https://github.com/MusabMahmoodh/neojac-postgres", rev = "v0.2.2" }
 
 [provides]
 store = "pgstore"

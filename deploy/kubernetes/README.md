@@ -13,10 +13,10 @@ builds the program with these plugins:
 
 | Abstraction | Plugin | From | What the pods share through it |
 | --- | --- | --- | --- |
-| `store` | `pgstore` | neojac-postgres v0.2.1 | The graph, in the schema `flowline` |
-| `auth` | `pgauth` | neojac-postgres v0.2.1 | Accounts and sessions |
-| `limits` | `pglimits` | neojac-postgres v0.2.1 | The sign-in and registration limits |
-| `files` | `pgfiles` | neojac-postgres v0.2.1 | Files |
+| `store` | `pgstore` | neojac-postgres v0.2.2 | The graph, in the schema `flowline` |
+| `auth` | `pgauth` | neojac-postgres v0.2.2 | Accounts and sessions |
+| `limits` | `pglimits` | neojac-postgres v0.2.2 | The sign-in and registration limits |
+| `files` | `pgfiles` | neojac-postgres v0.2.2 | Files |
 | `schedule` | `kubeschedule` | neojac-kubernetes v0.1.0 | Each scheduled function's turn, held by a Lease |
 | `jobs` | `kubejobs` | neojac-kubernetes v0.1.0 | Jobs, as Kubernetes Jobs (Flowline starts none) |
 | `llm`, `mail`, `transport` | `openai`, `smtp`, `http` | neojac | Nothing |
