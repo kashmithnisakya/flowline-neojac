@@ -8,8 +8,8 @@ give a role code review,
 check a proposal from Ask is drawn dashed until it is applied, make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
-callback, then open the Overview with a task waiting on review and a blocked
-one. Every step is a real click or keystroke, so a dead button fails here.
+callback, open the Overview with a task waiting on review and a blocked one,
+then fail its load three ways and read what the panel says. Every step is a real click or keystroke, so a dead button fails here.
 Usage: browser_gate.py [base_url] [stub_url]"""
 import json
 import re
@@ -276,6 +276,7 @@ def run(page, tag: str) -> list[str]:
     github_install_once(page)
     ai_run_once(page)
     overview_worklist_once(page)
+    load_failure_once(page)
     return []
 
 
@@ -711,6 +712,44 @@ def overview_worklist_once(page) -> None:
         group = page.get_by_role("group", name=label, exact=True)
         expect(group.get_by_text(title, exact=True)).to_be_visible()
     expect(page.get_by_text("Could not load the overview")).to_have_count(0)
+
+
+def load_failure_once(page) -> None:
+    # The panel once blamed the connection for every failure. It names the
+    # kind now: a server error, a reply the page cannot read (with another
+    # page to go to), and offline, which reloads by itself on reconnect.
+    step("overview: a failed load says which kind it was, and an offline one recovers by itself")
+    snapshot = re.compile(r"/OverviewSnapshot$")
+    alert = page.locator("main").get_by_role("alert")
+    failed = json.dumps({"ok": False, "kind": "failed", "detail": "the endpoint failed"})
+    garbled = json.dumps({"ok": True, "data": {"fields": {"reports": [{"counts": "no tally"}]}}})
+    cases = (((500, failed), "Flowline could not answer just now.", 0),
+             ((200, garbled), "This page hit a problem showing your data.", 1))
+
+    def answer(status: int, body: str):
+        return lambda route: route.fulfill(status=status, content_type="application/json", body=body)
+
+    for (status, body), said, ways_out in cases:
+        page.route(snapshot, answer(status, body))
+        page.goto(f"{BASE}/overview")
+        settle(page, "/overview", "Overview")
+        expect(alert.get_by_text(said)).to_be_visible()
+        expect(alert.get_by_role("link", name="Open the board", exact=True)).to_have_count(ways_out)
+        expect(alert.get_by_role("button", name="Try again", exact=True)).to_be_visible()
+        page.unroute(snapshot)
+    # Both pages' code is in memory after these two clicks, so going offline
+    # fails only the data.
+    page.get_by_role("link", name="Workspace", exact=True).filter(visible=True).first.click()
+    expect(page.get_by_role("heading", name="Workspace", exact=True).filter(visible=True).first).to_be_visible()
+    page.context.set_offline(True)
+    try:
+        page.get_by_role("link", name="Overview", exact=True).click()
+        expect(alert.get_by_text("You are offline.")).to_be_visible()
+        expect(alert.get_by_role("button")).to_have_count(0)
+    finally:
+        page.context.set_offline(False)
+    expect(alert).to_have_count(0)
+    expect(page.get_by_role("group", name="Blocked", exact=True)).to_be_visible()
 
 
 def main() -> int:
