@@ -71,6 +71,7 @@ impl page -> JsxPage {
         blockedList: list[BlockedItem] = [],
         loading: bool = True,
         failed: bool = False,
+        failKind: str = "server",
         dueRows: list[TaskRow] = [],
         dueLoaded: bool = False,
         dueHasMore: bool = False,
@@ -90,6 +91,7 @@ impl page -> JsxPage {
         historyWeeks: str = "12",
         historyLoading: bool = True,
         historyFailed: bool = False,
+        historyKind: str = "server",
         doneWeeks: WeeklyHistory | None = None;
 
     async can with entry {
@@ -167,6 +169,7 @@ impl page -> JsxPage {
             taskTotal = total;
         } except Exception as e {
             failed = True;
+            failKind = failureOf(e);
         }
         if mine {
             LOADS["snap"] = None;
@@ -235,6 +238,7 @@ impl page -> JsxPage {
             }
         } except Exception as e {
             historyFailed = True;
+            historyKind = failureOf(e);
             if projectId == "" and weekAdded < 0 {
                 addedFailed = True;
             }
@@ -665,6 +669,7 @@ impl page -> JsxPage {
             filters={<HistoryFilters projects={historyProjects} project={historyProject} weeks={historyWeeks} onProject={lambda (v: str) { historyProject = v; }} onWeeks={lambda (v: str) { historyWeeks = v; }} />}
             loading={historyLoading}
             failed={historyFailed}
+            why={historyKind}
             onRetry={loadHistory}
         >
             <ProjectBars
@@ -718,6 +723,7 @@ impl page -> JsxPage {
                     <LoadFailed
                         key="failed"
                         title="Could not load the overview"
+                        kind={failKind}
                         onRetry={lambda {
                             launch(loadAll());
                             if dueFailed {

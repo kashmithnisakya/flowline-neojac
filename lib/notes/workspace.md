@@ -13,6 +13,8 @@ The last view, when it landed (ms) and the read in flight, so two mounts
 in the same tick make one request. A dict cell, not a `has`: every page
 reads the same one, and a full page load starts it empty.
 The shape a failed read comes back as: every list empty, nothing connected.
+`why` is the failure's kind (`failureOf` in `lib/failure`), for the page that
+shows a failure panel; a read that worked carries `""`.
 
 ## shapeOf
 

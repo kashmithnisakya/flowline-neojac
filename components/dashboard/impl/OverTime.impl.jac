@@ -7,7 +7,13 @@ impl total(xs: list[int]) -> int {
 }
 
 impl OverTime(
-    history: any, filters: any, loading: bool, failed: bool, onRetry: any, children: any = None
+    history: any,
+    filters: any,
+    loading: bool,
+    failed: bool,
+    onRetry: any,
+    why: str = "server",
+    children: any = None,
 ) -> JsxElement {
     labels = [prettyDay(w) for w in history.weeks] if history else [];
     filled = bool(history) and total(history.scope if history else []) > 0;
@@ -25,7 +31,13 @@ impl OverTime(
         <div className="grid gap-4 @min-[52rem]:grid-cols-2 @min-[52rem]:items-start">
             {
                 if failed and not history {
-                    <LoadFailed key="fail" title="Could not load the charts" onRetry={onRetry} />
+                    <LoadFailed
+                        key="fail"
+                        title="Could not load the charts"
+                        kind={why}
+                        onRetry={onRetry}
+                        outHref=""
+                    />
                 } elif not history {
                     <Skeleton key="sk" className="h-72 w-full rounded-xl" />
                 } elif not filled {

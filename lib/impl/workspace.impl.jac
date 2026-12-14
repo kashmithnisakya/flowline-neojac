@@ -1,6 +1,7 @@
-impl emptyWorkspace -> dict[str, any] {
+impl emptyWorkspace(why: str = "server") -> dict[str, any] {
     return {
         "ok": False,
+        "why": why,
         "members": [],
         "projects": [],
         "steps": [],
@@ -19,6 +20,7 @@ impl emptyWorkspace -> dict[str, any] {
 impl shapeOf(view: any) -> dict[str, any] {
     return {
         "ok": True,
+        "why": "",
         "members": view.members,
         "projects": view.projects,
         "steps": view.steps,
@@ -76,7 +78,7 @@ impl fetchWorkspace -> dict[str, any] {
         rememberWorkspace(view);
         return shapeOf(view);
     } except Exception as e {
-        return emptyWorkspace();
+        return emptyWorkspace(failureOf(e));
     }
 }
 

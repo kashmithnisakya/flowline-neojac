@@ -4,6 +4,7 @@ impl page -> JsxPage {
         data: any = None,
         loading: bool = True,
         failed: bool = False,
+        failKind: str = "server",
         projects: list[Project] = cachedProjects(),
         shared: bool = False,
         members: list[MemberView] = [],
@@ -76,9 +77,10 @@ impl page -> JsxPage {
                 data = result.reports[0] if result.reports else None;
                 failed = False;
             }
-        } except Exception {
+        } except Exception as e {
             if reqRef.current == seq {
                 failed = True;
+                failKind = failureOf(e);
             }
         }
         if reqRef.current == seq {
@@ -459,6 +461,7 @@ impl page -> JsxPage {
                     <LoadFailed
                         key="failed"
                         title="Could not load the roadmap"
+                        kind={failKind}
                         onRetry={loadRoadmap}
                     />
                 } elif len(rows) == 0 {

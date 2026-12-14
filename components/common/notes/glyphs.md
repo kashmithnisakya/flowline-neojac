@@ -1,4 +1,5 @@
 # glyphs
 
 Inline SVG glyphs repeated across the app: the busy spinner every in-flight
-button shows, and the warning triangle error notes and advisory chips carry.
+button shows, the warning triangle error notes and advisory chips carry, and
+the crossed-out signal a failed load shows while the browser is offline.

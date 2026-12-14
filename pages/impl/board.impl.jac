@@ -57,6 +57,7 @@ impl page -> JsxPage {
         mForm: dict[str, str] = BLANK_MOVE,
         saving: bool = False,
         loadFailed: bool = False,
+        loadKind: str = "server",
         retrying: bool = False,
         loadedAt: str = "",
         pendingTaskId: str = "",
@@ -339,6 +340,7 @@ impl page -> JsxPage {
             loadedAt = ("0" + hh if len(hh) < 2 else hh) + ":" + ("0" + mm if len(mm) < 2 else mm);
         } except Exception as e {
             loadFailed = True;
+            loadKind = failureOf(e);
             loading = False;
             retrying = False;
             return {"ok": False, "projects": 0, "connected": connected};
@@ -1576,6 +1578,7 @@ impl page -> JsxPage {
                 <StaleDataStrip
                     key="stale"
                     since={loadedAt}
+                    kind={loadKind}
                     onRetry={retryLoad}
                     retrying={retrying}
                 />
@@ -1587,6 +1590,9 @@ impl page -> JsxPage {
                     <LoadFailed
                         key="failed"
                         title="Could not load the board"
+                        kind={loadKind}
+                        outHref="/overview"
+                        outLabel="Open the overview"
                         onRetry={retryLoad}
                         retrying={retrying}
                     />

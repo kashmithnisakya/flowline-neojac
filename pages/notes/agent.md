@@ -8,6 +8,12 @@ components/agents/canvas.
 
 Implementations for an agent's canvas.
 
+## AgentPage.load
+
+A failed read shows the failure panel with a retry, and an agent missing
+from the list is gone, a panel of its own that points at the AI page.
+Neither leaves the skeleton up.
+
 ## AgentPage.saveSetup
 
 The When node edits the agent's own setup, so it saves the agent.

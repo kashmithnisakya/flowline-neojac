@@ -115,7 +115,9 @@ opening another card over edits asks first instead of losing them.
 
 The last fetch failed. With nothing on screen that is a full
 panel; with a board already showing, a strip that names the time
-of the last good load (loadedAt, "10:42").
+of the last good load (loadedAt, "10:42"). `loadKind` is what
+failed (`failureOf`), which both say; the panel's way out is the
+Overview, since the board is the page that failed.
 
 A /board?task=<id> deep link (the overview's attention list, the
 palette) opens that card once the first load has landed; "new"

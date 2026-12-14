@@ -13,7 +13,9 @@ impl page -> JsxPage {
         dirty: bool = False,
         saving: bool = False,
         loading: bool = True,
-        missing: bool = False;
+        missing: bool = False,
+        failed: bool = False,
+        failKind: str = "server";
 
     async can with entry {
         await load();
@@ -23,6 +25,8 @@ impl page -> JsxPage {
         w: any = window;
         params: any = new(w.URLSearchParams, w.location.search);
         wanted = str(params.get("id") or "");
+        loading = True;
+        failed = False;
         try {
             shared = await loadWorkspace();
             read = await (root spawn ListAgents());
@@ -53,7 +57,8 @@ impl page -> JsxPage {
                 }
             }
         } except Exception as e {
-            toast.error("Could not load that agent");
+            failed = True;
+            failKind = failureOf(e);
         }
         loading = False;
     }
@@ -252,8 +257,19 @@ impl page -> JsxPage {
     if missing {
         return <LoadFailed
             title="That agent is gone"
-            onRetry={lambda { window.location.href = "/ai"; }}
-            retrying={False}
+            detail="It was deleted, or this link is wrong. Your other agents are on the AI page."
+            outHref="/ai"
+            outLabel="See all agents"
+        />;
+    }
+    if failed and agent is None {
+        return <LoadFailed
+            title="Could not load that agent"
+            kind={failKind}
+            onRetry={load}
+            retrying={loading}
+            outHref="/ai"
+            outLabel="See all agents"
         />;
     }
     if agent is None or loading {

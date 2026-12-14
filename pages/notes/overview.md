@@ -119,7 +119,8 @@ quiet list keeps only the rest of the snapshot's aging entries.
 
 Every task hangs under a project, so the tallies add up to all of them.
 
-The page shows the failure panel itself; no toast on top of it.
+The page shows the failure panel itself; no toast on top of it. `failKind`
+is what failed (`failureOf`), so the panel names it.
 
 ## OverviewPage.loadDue
 

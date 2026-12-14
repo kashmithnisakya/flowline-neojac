@@ -1,19 +1,52 @@
-impl LoadFailed(
-    title: str,
-    detail: str = "Something went wrong while fetching your workspace. Your data is fine; this is "
-        "the connection.",
-    onRetry: Callable[[], any] = None,
-    retrying: bool = False,
+impl leaveIfSignedOut {
+    forgetMe();
+    if not (await checkSession()) {
+        window.location.href = "/login";
+    }
+}
+
+impl recovering(kind: str, onRetry: any) -> Callable[[], None] {
+    w: any = window;
+    if kind == "refused" {
+        launch(leaveIfSignedOut());
+    }
+    if kind != "offline" or not onRetry {
+        return lambda {};
+    }
+    again = lambda (e: any) { launch(onRetry()); };
+    w.addEventListener("online", again);
+    if w.navigator.onLine {
+        launch(onRetry());
+    }
+    return lambda { w.removeEventListener("online", again); };
+}
+
+impl useRecovery(kind: str, onRetry: any) -> bool {
+    has undo: Ref[any] = Ref();
+
+    can with [kind] entry {
+        undo.current = recovering(kind, onRetry);
+    }
+
+    can with [kind] exit {
+        if undo.current {
+            undo.current();
+        }
+    }
+
+    return kind == "offline" and bool(onRetry);
+}
+
+impl FailureActions(
+    kind: str, onRetry: any, retrying: bool, outHref: str, outLabel: str
 ) -> JsxElement {
-    return <div
-        className="flex flex-col items-center gap-4 rounded-xl border border-destructive/40 bg-destructive/5 px-6 py-14 text-center animate-in fade-in slide-in-from-top-1"
-        role="alert"
-    >
-        <WarnIcon size={28} className="text-destructive" />
-        <div>
-            <p className="text-sm font-semibold">{title}</p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{detail}</p>
-        </div>
+    if kind == "offline" and onRetry {
+        return <p className="flex items-center gap-2 text-xs text-muted-foreground"><Spinner />
+            Waiting for your connection
+        </p>;
+    }
+    wayOut = bool(outHref) and (offersWayOut(kind) or not onRetry);
+    return <div className="flex flex-wrap items-center justify-center gap-2">
         {
             if onRetry {
                 <Button
@@ -32,18 +65,71 @@ impl LoadFailed(
                 </Button>
             }
         }
+        {
+            if wayOut {
+                <Button
+                    key="out"
+                    variant={"ghost" if onRetry else "outline"}
+                    size="sm"
+                    asChild={True}
+                ><a href={outHref}>{outLabel}</a></Button>
+            }
+        }
+    </div>;
+}
+
+impl LoadFailed(
+    title: str,
+    kind: str = "server",
+    detail: str = "",
+    onRetry: Callable[[], any] = None,
+    retrying: bool = False,
+    outHref: str = "/board",
+    outLabel: str = "Open the board",
+) -> JsxElement {
+    offline = useRecovery(kind, onRetry);
+    return <div className={PANEL + " " + (PANEL_OFFLINE if offline else PANEL_ERROR)} role="alert">
+        {
+            if offline {
+                <OfflineIcon key="off" size={28} className="text-warning" />
+            } else {
+                <WarnIcon key="warn" size={28} className="text-destructive" />
+            }
+        }
+        <div>
+            <p className="text-sm font-semibold">{title}</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                {detail or failureText(kind)}
+            </p>
+        </div>
+        <FailureActions
+            kind={kind}
+            onRetry={onRetry}
+            retrying={retrying}
+            outHref={outHref}
+            outLabel={outLabel}
+        />
     </div>;
 }
 
 impl StaleDataStrip(
-    since: str = "", onRetry: Callable[[], any] = None, retrying: bool = False
+    since: str = "", kind: str = "server", onRetry: Callable[[], any] = None, retrying: bool = False
 ) -> JsxElement {
+    offline = useRecovery(kind, onRetry);
     return <div
         className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs animate-in fade-in slide-in-from-top-1"
         role="status"
     >
-        <WarnIcon size={14} className="shrink-0 text-warning" />
-        <span className="font-medium">Could not refresh.</span>
+        {
+            if offline {
+                <OfflineIcon key="off" size={14} className="shrink-0 text-warning" />
+            } else {
+                <WarnIcon key="warn" size={14} className="shrink-0 text-warning" />
+            }
+        }
+        <span className="font-medium">
+            {"You are offline." if offline else "Could not refresh."}
+        </span>
         {
             if since {
                 <span key="since" className="text-muted-foreground">
@@ -52,7 +138,11 @@ impl StaleDataStrip(
             }
         }
         {
-            if onRetry {
+            if offline {
+                <span key="wait" className="ml-auto text-muted-foreground">
+                    Refreshes when you are back
+                </span>
+            } elif onRetry {
                 <button
                     key="retry"
                     type="button"

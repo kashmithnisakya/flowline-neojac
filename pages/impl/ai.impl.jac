@@ -33,6 +33,7 @@ impl page -> JsxPage {
         dailyLimit: int = 0,
         loading: bool = True,
         failed: bool = False,
+        failKind: str = "server",
         acting: bool = False,
         tab: str = tabFromAddress(),
         tick: int = 0;
@@ -91,6 +92,7 @@ impl page -> JsxPage {
             }
         } except Exception as e {
             failed = True;
+            failKind = failureOf(e);
         }
     }
     async def act(runId: str, retry: bool) {
@@ -126,6 +128,7 @@ impl page -> JsxPage {
         steps = shared["steps"];
         if not shared["ok"] {
             failed = True;
+            failKind = shared["why"];
         }
     }
     async def loadSettings -> bool {
@@ -139,6 +142,7 @@ impl page -> JsxPage {
             }
         } except Exception as e {
             failed = True;
+            failKind = failureOf(e);
             return False;
         }
         return True;
@@ -151,7 +155,12 @@ impl page -> JsxPage {
     }
 
     if failed and len(rows) == 0 and len(items) == 0 {
-        return <LoadFailed title="Could not load AI" onRetry={loadAll} retrying={loading} />;
+        return <LoadFailed
+            title="Could not load AI"
+            kind={failKind}
+            onRetry={loadAll}
+            retrying={loading}
+        />;
     }
     return <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
