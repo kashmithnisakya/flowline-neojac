@@ -832,6 +832,10 @@ impl page -> JsxPage {
                 asked["reviewer"] = form["reviewer"];
                 asked["review_due"] = form["review_due"];
                 asked["pr"] = form["pr"];
+            } elif len(landed) > 0 {
+                asked["reviewer"] = landed[0].reviewer_id or "none";
+                asked["review_due"] = landed[0].review_due;
+                asked["pr"] = landed[0].pr_link;
             }
             mForm = asked;
             moveStatus = label;
