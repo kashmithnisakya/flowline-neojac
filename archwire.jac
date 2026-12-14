@@ -606,8 +606,11 @@ graph import {
     services.filters.filters ++> components.common.FilterSets { SaveFilterSet, DeleteFilterSet }
     components.common.AiMark ++> components.common.LineBar { AiMark }
     components.common.StepBadge ++> components.common.LineBar { StepIcon }
-    components.common.glyphs ++> components.common.LoadFailed { WarnIcon, Spinner }
+    components.common.glyphs ++> components.common.LoadFailed { WarnIcon, OfflineIcon, Spinner }
     components.ui.button ++> components.common.LoadFailed { Button }
+    lib.failure ++> components.common.LoadFailed { failureText, offersWayOut }
+    lib.run ++> components.common.LoadFailed { launch }
+    lib.session ++> components.common.LoadFailed { forgetMe, checkSession }
     lib.utils ++> components.common.Markdown { cn }
     components.common.ProjectLine ++> components.common.ProjectHead { ProjectLine }
     models ++> components.common.ProjectHead { Project }
@@ -1353,6 +1356,7 @@ graph import {
     models ++> lib.session { OrganizationView }
     services.workspace.workspace ++> lib.session { GetOrganization, SaveOrganization }
     lib.run ++> lib.voice { launch }
+    lib.failure ++> lib.workspace { failureOf }
     lib.run ++> lib.workspace { shared, Kept }
     services.workspace.workspace ++> lib.workspace { GetWorkspace }
     constants ++> models { is_pr_link }
@@ -1365,6 +1369,7 @@ graph import {
     components.ui.skeleton ++> pages.agent { Skeleton }
     lib.agents ++> pages.agent { startCanvas, statusOf, modelLabel, nodeId }
     lib.canvas ++> pages.agent { newNode, findNode, flowProblems, roleName, drawnOf, canvasOf }
+    lib.failure ++> pages.agent { failureOf }
     lib.workspace ++> pages.agent { loadWorkspace, forgetWorkspace }
     models ++> pages.agent { AgentView, RoleView, StepView }
     services.agents.crew ++> pages.agent { ListAgents, SaveAgent, SaveAgentCanvas }
@@ -1378,6 +1383,7 @@ graph import {
     components.ai.RunList ++> pages.ai { RunList }
     components.ai.WhatIsSent ++> pages.ai { WhatIsSent }
     components.common.LoadFailed ++> pages.ai { LoadFailed }
+    lib.failure ++> pages.ai { failureOf }
     lib.run ++> pages.ai { together }
     lib.workspace ++> pages.ai { loadWorkspace, forgetWorkspace }
     models ++> pages.ai {
@@ -1411,6 +1417,7 @@ graph import {
     constants ++> pages.board { STATUSES, STATUS_KIND, KIND_STATUS, KIND_COLORS }
     lib.auth ++> pages.board { jacIsLoggedIn }
     lib.dates ++> pages.board { todayIso, dueTone }
+    lib.failure ++> pages.board { failureOf }
     lib.filters ++> pages.board {
         defaultProject,
         filterKey,
@@ -1488,6 +1495,7 @@ graph import {
     components.ui.button ++> pages.flowlines { Button }
     components.ui.sheet ++> pages.flowlines { Sheet, SheetContent, SheetTitle, SheetDescription }
     constants ++> pages.flowlines { KIND_STATUS }
+    lib.failure ++> pages.flowlines { failureOf }
     lib.filters ++> pages.flowlines { defaultProject }
     lib.project ++> pages.flowlines { currentProject, pickProject }
     lib.run ++> pages.flowlines { together }
@@ -1594,6 +1602,7 @@ graph import {
     components.ui.skeleton ++> pages.overview { Skeleton }
     constants ++> pages.overview { FLOW_LINE_TEMPLATES }
     lib.dates ++> pages.overview { todayIso, daysUntil, prettyDay }
+    lib.failure ++> pages.overview { failureOf }
     lib.run ++> pages.overview { launch, shared, Kept }
     lib.session ++> pages.overview { fetchOrgName, cachedOrgName, OVERVIEW_SHAPE_KEY }
     lib.workspace ++> pages.overview { loadWorkspace }
@@ -1628,6 +1637,7 @@ graph import {
     components.roadmap.span ++> pages.roadmap { shiftIso, mondayOf }
     constants ++> pages.roadmap { STATUSES, STATUS_KIND, KIND_STATUS, KIND_COLORS }
     lib.dates ++> pages.roadmap { todayIso, prettyDay, dueTone }
+    lib.failure ++> pages.roadmap { failureOf }
     lib.filters ++> pages.roadmap { defaultProject }
     lib.project ++> pages.roadmap { currentProject }
     lib.utils ++> pages.roadmap { fmtEstimate, parseEstimate }

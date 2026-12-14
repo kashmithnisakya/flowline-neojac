@@ -840,6 +840,14 @@ File-based routing, one file a route, flat under `pages/`:
   `stepWash` / `stepInk` / `stepSolid` class helpers), `ProjectLine.jac`
   (the project picker above a scoped page's title), `CommandPalette.jac`
   (⌘K), `ErrorNote`, `LoadFailed`, `glyphs`, `Markdown`.
+- **A failed load says which kind of failure it was.** A page's load
+  handler keeps `failureOf(e)` (`lib/failure.jac`: `offline`, `unreachable`,
+  `server`, `refused`, `page`, read off the runtime's `RemoteError` class)
+  beside its failed flag and passes it to `LoadFailed` or `StaleDataStrip`
+  as `kind`. The panel picks the sentence, retries by itself on reconnect
+  when offline, checks the session on a refusal, and offers another page
+  only when this page is the problem. A new page with a load does the
+  same; `loadWorkspace()`'s empty shape carries the kind as `why`.
 - **The visual system lives in `styles/global.css`.** One token layer
   (`--bg-*`, `--text-*`, `--border-*`, `--accent`, `--danger`, `--ai`,
   `--status-*`, `--project-*`, `--avatar-*`, both themes) with the shadcn

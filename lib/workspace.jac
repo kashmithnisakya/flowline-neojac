@@ -2,7 +2,7 @@
 
 glob TTL_MS: float = 60000.0,
      CACHE: dict[str, any] = {"view": None, "at": 0.0, "promise": None};
-def emptyWorkspace -> dict[str, any];
+def emptyWorkspace(why: str = "server") -> dict[str, any];
 def shapeOf(view: any) -> dict[str, any];
 def:pub rememberWorkspace(view: any);
 def:pub cachedProjects -> list[any];

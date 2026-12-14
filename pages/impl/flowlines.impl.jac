@@ -104,6 +104,7 @@ impl page -> JsxPage {
         pickedRef: Ref[str] = Ref(currentProject()),
         loading: bool = True,
         failed: bool = False,
+        failKind: str = "server",
         retrying: bool = False,
         editing: bool = False,
         scratch: bool = False,
@@ -304,6 +305,7 @@ impl page -> JsxPage {
             failed = False;
         } except Exception as e {
             failed = True;
+            failKind = failureOf(e);
             if len(steps) > 0 {
                 toast.error("Failed to load your flow line");
             }
@@ -1931,6 +1933,7 @@ impl page -> JsxPage {
                     <LoadFailed
                         key="failed"
                         title="Could not load the flow line"
+                        kind={failKind}
                         onRetry={retryLoad}
                         retrying={retrying}
                     />
