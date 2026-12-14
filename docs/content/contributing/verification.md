@@ -42,16 +42,14 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
 
 === "serve: app builds / API gates / browser"
 
-    The job runs twice, as a matrix: `sqlite` (the standard store, a SQLite
-    file) and `postgres` (the place in `deploy/postgres`, beside a
-    `postgres:17` service container).
+    The job runs once, beside a `postgres:17` service container: `jac.toml`
+    names the Postgres store plugin, so every build keeps its graph there.
 
-    1. Installs the pinned neojac and runs `neojac install`.
-    2. **Build.** `neojac build flowline` for `sqlite`. For `postgres`:
-       `neojac install` in `deploy/postgres`, a copy of its `eco/jac` into
-       the project's `eco/`, `neojac build flowline --place deploy/postgres`,
-       and `DATABASE_URL` and `JAC_STORE_TLS=off` in the job's environment
-       ([Run on Postgres](../get-started/run-locally.md#run-on-postgres)).
+    1. Installs the pinned neojac and runs `neojac install`, which also
+       fetches the store plugin into `eco/jac`.
+    2. **Build.** `neojac build flowline`, then `DATABASE_URL` and
+       `JAC_STORE_TLS=off` in the job's environment
+       ([The database](../get-started/run-locally.md#the-database)).
     3. Starts `tests/smoke/github_stub.py`, a local stand-in for the GitHub
        endpoints the app calls, and exports App variables pointing at it
        (`GITHUB_API_BASE`, `GITHUB_WEB_BASE`, a generated private key), with

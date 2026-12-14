@@ -10,7 +10,16 @@ exclude = ["docs/*", "tests/*", "brand/*"]
 
 [test]
 directories = ["."]
-exclude = ["eco/*", "deploy/*", "docs/*", "tests/*", "brand/*", "dist/*"]
+exclude = ["eco/*", "docs/*", "tests/*", "brand/*", "dist/*"]
+
+[packages]
+pgstore = { git = "https://github.com/MusabMahmoodh/neojac-postgres", rev = "v0.2.2" }
+
+[store]
+plugin = "pgstore"
+
+[store.pgstore]
+schema = "flowline"
 
 [llm]
 plugin = "openai"

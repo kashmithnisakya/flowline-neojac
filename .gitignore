@@ -29,7 +29,6 @@ plan-archive/
 # neojac build output
 dist/
 eco/jac/
-deploy/postgres/eco/
 # gate runs
 .gate-data/
 serve.pid

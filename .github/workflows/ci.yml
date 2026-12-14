@@ -1,8 +1,7 @@
 # Check, format-check and build the app with the neojac release pinned below,
-# then boot the built program and drive it over HTTP and in a real browser:
-# once on the standard store (a SQLite file) and once on Postgres, through the
-# place in deploy/postgres. Format with the same release this job installs:
-# the formatter's output is the release's.
+# then boot the built program and drive it over HTTP and in a real browser,
+# on Postgres: jac.toml names the Postgres store plugin. Format with the same
+# release this job installs: the formatter's output is the release's.
 name: CI
 
 on:
@@ -36,7 +35,8 @@ jobs:
       - name: neojac --version
         run: neojac --version
 
-      # The PyPI packages jac.toml lists: the check resolves imports in them.
+      # The PyPI packages jac.toml lists (the check resolves imports in them)
+      # and the Postgres store plugin, a git package.
       - name: neojac install
         run: neojac install
 
@@ -52,13 +52,9 @@ jobs:
   # starts it beside a GitHub stand-in, and runs the four API gates and the
   # browser gate against it.
   serve:
-    name: app builds / API gates / browser (${{ matrix.store }})
+    name: app builds / API gates / browser
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        store: [sqlite, postgres]
     services:
       postgres:
         image: postgres:17
@@ -85,21 +81,12 @@ jobs:
       - name: neojac install
         run: neojac install
 
-      - name: Build (the standard store)
-        if: matrix.store == 'sqlite'
-        run: neojac build flowline
-
-      # The place names the Postgres store plugin as a git package. Its own
-      # install puts the package under deploy/postgres/eco, and a build of
-      # the project for the place looks under the project's eco, so it is
-      # copied there.
-      - name: Build (the Postgres place)
-        if: matrix.store == 'postgres'
+      # jac.toml names the Postgres store plugin, which the install above
+      # fetched into eco/jac, so the program keeps its graph in the service
+      # container's database.
+      - name: Build
         run: |
-          (cd deploy/postgres && neojac install)
-          mkdir -p eco
-          cp -R deploy/postgres/eco/jac eco/jac
-          neojac build flowline --place deploy/postgres
+          neojac build flowline
           {
             echo "DATABASE_URL=postgresql://flowline:ci-postgres@127.0.0.1:5432/flowline"
             # The service container speaks no TLS.
@@ -174,7 +161,7 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
-          name: browser-gate-failure-${{ matrix.store }}
+          name: browser-gate-failure
           path: browser_gate_failure.png
           if-no-files-found: ignore
 
