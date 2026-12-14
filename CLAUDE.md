@@ -120,12 +120,13 @@ about the runtime is replaced by this list wherever the two disagree:
   or newer, a user that signs in with a password (SCRAM-SHA-256) and
   `DATABASE_URL`; `JAC_STORE_TLS=off` is for a local server without TLS. Only
   the graph is there: accounts stay in `accounts.db` in the data directory.
-- **Deploys.** `deploy/kubernetes` is a place for several pods (Postgres for
-  the store, accounts, limits and files; Leases for scheduled functions),
-  with an image build, manifests and a kind cluster for tests: its README has
-  the commands and what the tests showed. **It does not build while the root
-  names `pgstore`** (E2220: the place takes the plugins from a checkout by
-  path, the root from git, and a program holds one copy of a package). The
+- **Deploys.** There is no place in the repo: a deployment is the one
+  program beside a Postgres. The Kubernetes place for several pods
+  (`deploy/kubernetes`, with `pgauth`, `pglimits`, `pgfiles`, `kubejobs` and
+  `kubeschedule`) was removed on 2026-12-14 with its cluster gate, since it
+  could not build once the root named `pgstore` (E2220: the place took the
+  plugins from a checkout by path, the root from git, and a program holds
+  one copy of a package); it is in the history before that date. The
   Kubernetes sizing in "Deploy sizing" below describes the jaclang
   deployment and has not been carried over.
 
