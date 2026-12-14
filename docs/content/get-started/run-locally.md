@@ -25,7 +25,9 @@ Run it again whenever those tables change.
 
     The three tables that name the Postgres store are commented out in
     `jac.toml`: `neojac-postgres` v0.2.2 does not build on neojac 0.6.12 or
-    newer. Until a release of the plugin does, the graph is kept in the
+    newer
+    ([neojac-postgres#8](https://github.com/MusabMahmoodh/neojac-postgres/issues/8)).
+    Until a release of the plugin does, the graph is kept in the
     standard store, `graph.db` in the data directory, and the program reads
     neither `DATABASE_URL` nor `JAC_STORE_TLS`. The rest of this section
     describes the store with those tables back.

@@ -129,7 +129,8 @@ about the runtime is replaced by this list wherever the two disagree:
   tables that name it (`[packages] pgstore`, `[store] plugin = "pgstore"`,
   `[store.pgstore] schema = "flowline"`) are commented out in the root
   `jac.toml`, because `neojac-postgres` v0.2.2 does not build on neojac
-  0.6.12 or newer (E2376 and E2379 in its two `archwire.jac` files). Until a
+  0.6.12 or newer (E2376 and E2379 in its `archwire.jac` files:
+  MusabMahmoodh/neojac-postgres#8, with the fix proposed in its #9). Until a
   release of the plugin does, the graph is `graph.db` in the data directory
   beside `accounts.db`, nothing reads `DATABASE_URL`, and CI runs with no
   database. Uncomment the tables with that release, then put the

@@ -13,9 +13,10 @@ directories = ["."]
 exclude = ["eco/*", "docs/*", "tests/*", "brand/*", "dist/*"]
 
 # The Postgres store is switched off for now: neojac-postgres v0.2.2 does not
-# build on neojac 0.6.12 or newer. Until it does, the graph is kept in the
-# standard store, a SQLite file in the data directory. Uncomment these three
-# tables, with the release that fixes it, to put the graph back in Postgres.
+# build on neojac 0.6.12 or newer (MusabMahmoodh/neojac-postgres#8). Until a
+# release of it does, the graph is kept in the standard store, a SQLite file
+# in the data directory. Uncomment these three tables, with that release as
+# the rev, to put the graph back in Postgres.
 # [packages]
 # pgstore = { git = "https://github.com/MusabMahmoodh/neojac-postgres", rev = "v0.2.2" }
 #
