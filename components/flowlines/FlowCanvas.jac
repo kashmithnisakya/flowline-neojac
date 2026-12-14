@@ -1,3 +1,5 @@
+"""The flow line as a diagram: step nodes over the transitions between them, with every gesture handed to the page."""
+
 import from "react" { useEffect }
 
 glob EDGE_EDITOR_H: float = 470.0,

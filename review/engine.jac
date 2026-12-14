@@ -1,3 +1,5 @@
+"""The code review itself: collect a pull request's changed files, review each with the model, merge the findings."""
+
 import os;
 import re;
 import concurrent.futures;

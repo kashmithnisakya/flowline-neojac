@@ -1,3 +1,5 @@
+"""The Flow line page, at /flowlines: the project's flow line as a diagram to view or edit."""
+
 import from "sonner" { toast }
 import from "react" { useEffect, useLayoutEffect }
 

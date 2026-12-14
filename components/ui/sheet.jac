@@ -1,3 +1,5 @@
+"""The registry's Sheet primitive and its parts."""
+
 import from "radix-ui" { Dialog as SheetPrimitive }
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" { Cancel01Icon }

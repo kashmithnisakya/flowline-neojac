@@ -1,3 +1,5 @@
+"""The menu that moves a task to a step: forward transitions first, send-backs second, then every other step."""
+
 glob SWATCH: dict[str, str] = {
     "sky": "bg-step-sky",
     "indigo": "bg-step-indigo",

@@ -1,6 +1,6 @@
 # Get started
 
-From a clean machine and a Postgres database to a running board in three
+From a clean machine to a running board in three
 commands. Everything past that (sign-in providers, GitHub, the assistant) is
 optional and switches on through environment variables.
 { .fl-lede }
@@ -11,13 +11,11 @@ optional and switches on through environment variables.
 | --- | --- |
 | macOS or Linux with `bash` and `curl` | The neojac installer is a shell script that downloads a native binary |
 | `git` | To clone the repo |
-| Postgres 17 or newer | The app keeps its graph there ([The database](run-locally.md#the-database)) |
-| Nothing else | `neojac` carries its own CPython and Node, and `neojac install` fetches the Python and npm packages and the store plugin `jac.toml` lists |
+| Nothing else | `neojac` carries its own CPython and Node, and `neojac install` fetches the Python and npm packages `jac.toml` lists |
 
 !!! tip "Optional credentials"
 
     None of these are needed to run the app. Each one lights up one feature.
-    Only the database's address, `DATABASE_URL`, is required.
 
     - `OPENAI_API_KEY` for the [assistant](../api/assistant.md)
     - A Google or GitHub OAuth client for [single sign-on](sso.md)
@@ -29,10 +27,10 @@ optional and switches on through environment variables.
 
     ```bash
     curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
-      | bash -s -- --version 0.6.3
+      | bash -s -- --version 0.6.13
     ```
 
-    `jac.toml` says which release line the project is written for
+    `jac.toml` says the oldest release the project builds with
     (`neojac = "{{ jac_version }}"`), and CI formats, checks and builds with
     the exact release named by `NEOJAC_VERSION` in
     `.github/workflows/ci.yml`, so match that one locally.
@@ -49,16 +47,14 @@ optional and switches on through environment variables.
 3.  **Build and serve**
 
     ```bash
-    export DATABASE_URL=postgresql://flowline:<password>@127.0.0.1:5432/flowline
-    export JAC_STORE_TLS=off      # only for a database that speaks no TLS
     neojac run flowline
     ```
 
     The first build compiles the server and bundles the client, then prints
-    `listening on http://127.0.0.1:8000/`. The database's address is the only
-    thing a first run needs ([The database](run-locally.md#the-database));
-    [Configuration](configuration.md) lists what each other environment
-    variable switches on.
+    `listening on http://127.0.0.1:8000/`. A first run needs no environment
+    variable: the graph is kept in a file for now
+    ([The database](run-locally.md#the-database)), and
+    [Configuration](configuration.md) lists what each variable switches on.
 
 4.  **Sign up**
 
@@ -73,7 +69,7 @@ optional and switches on through environment variables.
 -   :material-console:{ .lg .middle } **[Run locally](run-locally.md)**
 
     Running the built program or working on it with rebuilds, the address,
-    the Postgres database it needs and where the data is kept.
+    the store and where the data is kept.
 
 -   :material-tune-variant:{ .lg .middle } **[Configuration](configuration.md)**
 

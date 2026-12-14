@@ -1,3 +1,5 @@
+"""Browses the repositories the installation was granted, and adds one to the workspace."""
+
 def:pub RepoPicker(
     open: bool,
     query: str,

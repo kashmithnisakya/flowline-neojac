@@ -1,3 +1,5 @@
+"""The phone header below lg: the mark, the current page's name, search and the account menu."""
+
 import from "@jac/runtime" { Link }
 
 glob BUTTON: str = "inline-flex size-10 items-center justify-center rounded-full "

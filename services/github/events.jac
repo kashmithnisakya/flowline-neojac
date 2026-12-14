@@ -1,3 +1,5 @@
+"""The GitHub webhook receiver, which only queues a delivery, and the drain that applies it in its workspace."""
+
 import os;
 import json;
 import hmac;

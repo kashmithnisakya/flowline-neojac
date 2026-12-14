@@ -1,3 +1,5 @@
+"""The AI runner: a scheduled function that claims due runs, asks for each review on its own thread, and applies it."""
+
 import os;
 import time;
 import threading;

@@ -1,3 +1,5 @@
+"""The Roadmap page, at /roadmap: twelve weeks of one project's work, each task a bar from its start to its due date."""
+
 import from "sonner" { toast }
 import from "react" { useEffect }
 

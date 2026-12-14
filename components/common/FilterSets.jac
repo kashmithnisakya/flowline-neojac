@@ -1,3 +1,5 @@
+"""The board's saved filter sets: a menu that names what is on screen, switches sets, and saves, renames or deletes one."""
+
 import from "sonner" { toast }
 
 glob NAME_MAX: int = 60;

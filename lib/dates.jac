@@ -1,3 +1,5 @@
+"""The browser's calendar rules: today, whole-day distances, and a due date as urgency instead of a bare date."""
+
 glob MONTH_SHORT: list[str] = [
     "Jan",
     "Feb",

@@ -1,3 +1,5 @@
+"""The hand-off dialog a move opens: a reviewer, a date and a pull request link for a review, a note for a block."""
+
 def:pub MoveDialog(
     open: bool,
     status: str,

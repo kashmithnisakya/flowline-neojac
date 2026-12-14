@@ -52,12 +52,14 @@ still has to be followed by hand.
 | `services/<section>/` | The API, one folder per section: `projects`, `roster`, `tasks`, `board`, `log`, `flowlines`, `roadmap`, `filters`, `workspace`, `insights`, `assistant`, `agents`, `github`. `services/util.jac` holds shared server-only helpers such as `now_iso` and `page_bounds`, and `services/sharedindex.jac` what is kept for no one workspace. |
 | `review/` | The AI review engine: it reads a pull request, asks the model and posts the review. |
 | `constants.jac` | The vocabularies shared by client dropdowns and server validation: `STATUSES`, `PRIORITIES`, `STEP_KINDS`, `KIND_STATUS`, `FLOW_LINE_TEMPLATES` and friends. |
-| `archwire.jac` | The architecture: which modules are the server's space and which the client's, the one app that runs them, and every import between the project's modules, as a wire. |
+| `archwire.jac` | The architecture: the layers (`shared`, `api`, `site`) and which may read which, which modules are the server's space and which the client's, the one app that runs them, and every import between the project's modules, as a wire. |
 
 A module's declarations are in its `.jac` file, its bodies in
 `impl/<module>.impl.jac` beside it, and what would have been its comments in
 `notes/<module>.md`: the project keeps the rules neojac holds every project to,
-and `neojac check` refuses a comment, a docstring or an inline body.
+and `neojac check` refuses a comment, an inline body, a docstring on a
+declaration, and a module whose file does not open with one saying what it
+owns.
 
 **A walker is served because of its access tag.** `walker:prot` is an endpoint
 for a signed-in caller; an untagged walker (the `find_*` lookup bases) is not

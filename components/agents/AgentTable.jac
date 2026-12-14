@@ -1,3 +1,5 @@
+"""The agents as a list under one header, or an empty state that says what an agent is."""
+
 def roleNameOf(roles: list[RoleView], id: str) -> str;
 
 def:pub AgentTable(

@@ -1,3 +1,5 @@
+"""The registry's DropdownMenu primitive and its parts."""
+
 import from "radix-ui" { DropdownMenu as DropdownMenuPrimitive }
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" { Tick02Icon, ArrowRight01Icon }

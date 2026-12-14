@@ -1,3 +1,5 @@
+"""The flow line's edit column with nothing selected: how to edit, then the line's advisory checks."""
+
 glob HOW_TO: list[str] = [
     "Drag a step to move it. Drag empty canvas to pan.",
     "Drag from a step's edge (the dots) to another step to connect them.",

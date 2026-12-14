@@ -1,3 +1,5 @@
+"""One step on the flow line diagram: a card with its status icon and name, and more rows as the zoom grows."""
+
 def:pub StepNode(
     step: StepView,
     rect: list[float],

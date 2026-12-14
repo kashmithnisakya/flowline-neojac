@@ -1,3 +1,5 @@
+"""The roster: one row per person, with roles and projects assigned in the row through checkbox menus."""
+
 def:pub MemberTable(
     members: list[MemberView],
     projects: list[Project],

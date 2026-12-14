@@ -1,3 +1,5 @@
+"""The Google and GitHub sign-in buttons, one for each way of signing in the server offers."""
+
 glob PROVIDERS: list[dict[str, str]] = [
          {"key": "google", "label": "Google"},
          {"key": "github", "label": "GitHub"},

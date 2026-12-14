@@ -1,3 +1,5 @@
+"""The registry's Badge primitive and its variants."""
+
 import from "class-variance-authority" { cva }
 import from "radix-ui" { Slot }
 

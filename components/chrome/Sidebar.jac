@@ -1,3 +1,5 @@
+"""The left sidebar at lg and up: the workspace, search, Overview, AI, the projects, Ask, Workspace and the account."""
+
 import from "@jac/runtime" { Link }
 
 glob WORKSPACE: dict[str, str] = {"key": "workspace", "label": "Workspace", "to": "/workspace"},

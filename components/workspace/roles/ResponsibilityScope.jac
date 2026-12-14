@@ -1,3 +1,5 @@
+"""Where an AI responsibility runs and how far it may go, as toggle chips."""
+
 glob MODES: list[list[str]] = [
     ["comment", "Comment only", "Leaves a review with comments. The task stays where it is."],
     [

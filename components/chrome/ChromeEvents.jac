@@ -1,3 +1,5 @@
+"""The window events the chrome follows: a workspace rename, a theme change, the palette's Ask, and the viewport bands."""
+
 import from "react" { useEffect }
 
 def:pub ChromeEvents(

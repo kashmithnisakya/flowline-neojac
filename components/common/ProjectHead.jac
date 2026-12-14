@@ -1,3 +1,5 @@
+"""The header every project page shares: the project's name, its three views as tabs, and the page's actions."""
+
 import from "@jac/runtime" { Link }
 
 glob VIEWS: list[dict[str, str]] = [

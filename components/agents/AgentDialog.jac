@@ -1,3 +1,5 @@
+"""The dialog that creates or edits an agent in five steps: role, when it wakes, tools, prompt and model."""
+
 glob STEP_NAMES: list[str] = ["Role", "When", "Tools", "Prompt", "Model"];
 
 def:pub AgentDialog(

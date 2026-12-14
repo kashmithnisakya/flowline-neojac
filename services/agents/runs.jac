@@ -1,3 +1,5 @@
+"""Queues a role's AI responsibilities as runs when a task lands on one of its steps."""
+
 import json;
 import logging;
 

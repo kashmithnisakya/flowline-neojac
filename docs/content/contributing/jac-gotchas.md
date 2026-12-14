@@ -48,8 +48,10 @@ and serves the pages.
 
 ## Sources, annexes and notes
 
-- **A source carries no comment and no docstring.** A comment in a module
-  stops the build as a type error does. What it would say goes in `notes/<module>.md` beside the
+- **A source carries no comment, and one docstring.** Every module's file
+  opens with a docstring that says what the module owns, in a first paragraph
+  of 120 characters at most (E2377, E2373); no declaration has one. A comment
+  in a module stops the build as a type error does. What it would say goes in `notes/<module>.md` beside the
   module, under a `## Name` heading (`## Name.field` for a member);
   `neojac fmt --fix .` moves a comment there for you (`[fmt] notes = true`).
   These docs read their descriptions from the same notes.

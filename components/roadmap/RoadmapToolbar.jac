@@ -1,3 +1,5 @@
+"""The roadmap's toolbar: this week, earlier, later and the weeks on screen, then what is scheduled and undated."""
+
 import from "@jac/runtime" { Link }
 
 def:pub RoadmapToolbar(

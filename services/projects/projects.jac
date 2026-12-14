@@ -1,3 +1,5 @@
+"""The project walkers: list, save, archive, and assign a member to a project or take them off it."""
+
 def read_projects(box: Projects) -> list[Project];
 
 walker:prot ListProjects {

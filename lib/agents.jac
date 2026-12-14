@@ -1,3 +1,5 @@
+"""Agent setup in the browser: a blank draft, what a responsibility fills in, a row's status and the starting canvas."""
+
 def:pub blankAgent(model: str) -> dict[str, any];
 def:pub draftOf(a: AgentView) -> dict[str, any];
 

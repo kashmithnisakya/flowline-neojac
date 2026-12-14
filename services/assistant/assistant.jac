@@ -1,3 +1,5 @@
+"""The assistant behind Ask: answers, standups and proposed changes from a fixed snapshot. The model never writes."""
+
 import logging;
 
 obj StandupNote {

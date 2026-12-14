@@ -1,3 +1,5 @@
+"""The agent walkers: an AI teammate that plays one role, its setup and its drawn canvas."""
+
 import from stdjac { encode }
 def tool_kind(key: str) -> str;
 

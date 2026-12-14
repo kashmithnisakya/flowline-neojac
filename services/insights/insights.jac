@@ -1,3 +1,5 @@
+"""Exact workspace figures with no model: the snapshot the Overview shows and every assistant answer is built on."""
+
 glob ACTIVE_STATUSES: list[str] = ["In Progress", "Review", "Changes Requested"],
      STALE_AFTER_DAYS: int = 7,
      ACTIVITY_LINES: int = 200;

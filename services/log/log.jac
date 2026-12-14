@@ -1,3 +1,5 @@
+"""The log walkers: day buckets and their entries, which only task events and imports write."""
+
 glob IMPORT_PREFIX: str = "Imported from GitHub ",
      IMPORT_FOLD_MIN: int = 10;
 def fill_day(day: LogDay) -> list[LogEntry];

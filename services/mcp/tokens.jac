@@ -1,3 +1,5 @@
+"""The access tokens an outside AI client reaches a workspace with: shown once, kept only as a digest."""
+
 import hashlib;
 import secrets;
 

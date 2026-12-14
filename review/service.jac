@@ -1,3 +1,5 @@
+"""The pull request review service: the functions the app awaits to check the service and to review a pull request."""
+
 import os;
 import time;
 

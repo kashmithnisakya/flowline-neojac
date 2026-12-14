@@ -1,3 +1,5 @@
+"""The task list's history scopes: scope, filters and sort chosen per request, applied to tasks in memory."""
+
 glob SORT_FIELDS: dict[str, str] = {
     "title": "title_key",
     "category": "category_key",

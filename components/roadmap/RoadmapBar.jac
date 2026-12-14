@@ -1,3 +1,5 @@
+"""One task's bar across the roadmap's weeks: outlined when past due, faded when Done, hatched when blocked."""
+
 glob HATCH: str = "repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px "
          "5px)",
      TONE: dict[str, str] = {

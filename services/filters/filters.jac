@@ -1,3 +1,5 @@
+"""The saved-filter writers: the board's filters kept on the account, and named filter sets."""
+
 import from stdjac { encode }
 glob FILTER_SET_MAX: int = 50,
      FILTER_NAME_MAX: int = 60,

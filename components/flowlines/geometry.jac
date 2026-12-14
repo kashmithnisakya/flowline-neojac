@@ -1,3 +1,5 @@
+"""The flow line canvas's geometry, shared by the drawing and the hit-testing so the two cannot drift apart."""
+
 glob NODE_W: float = 176.0,
      NODE_H: float = 96.0,
      ZOOM_MIN: float = 0.3,

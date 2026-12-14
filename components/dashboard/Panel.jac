@@ -1,3 +1,5 @@
+"""The Overview's panel: a solid surface with a title row over its body, and a one-line empty state for it."""
+
 import from "@jac/runtime" { Link }
 
 glob:pub PANEL_LINK: str = "meta underline decoration-border-strong underline-offset-[3px] "

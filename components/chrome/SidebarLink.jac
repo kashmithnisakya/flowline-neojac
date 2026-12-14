@@ -1,3 +1,5 @@
+"""One sidebar page link: its icon and label, on a selected fill when it is the current page."""
+
 import from "@jac/runtime" { Link }
 
 glob:pub ITEM: str = "flex h-[30px] w-full items-center gap-2.5 rounded-md px-2 text-left "

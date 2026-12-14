@@ -1,3 +1,5 @@
+"""One repository in the GitHub panel: its name, its project and a switch per automation."""
+
 glob:pub REPO_COLS: str = "grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_repeat(4,84px)] "
     "items-center gap-x-3 px-4";
 

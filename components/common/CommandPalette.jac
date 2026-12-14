@@ -1,3 +1,5 @@
+"""The command palette: jump to a page, run an action, reopen a recent task or find one by title."""
+
 import from "@jac/runtime" { navigate, useLocation }
 import from "react" { useEffect }
 

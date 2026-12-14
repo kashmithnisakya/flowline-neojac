@@ -1,3 +1,5 @@
+"""A board row's move control: the arrow button, and the step menu in its place while open."""
+
 glob TRIGGER: str = "inline-flex size-8 shrink-0 items-center justify-center rounded-full "
     "text-subtle outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 "
     "focus-visible:outline-solid focus-visible:outline-ring";

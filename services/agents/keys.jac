@@ -1,3 +1,5 @@
+"""The workspace's own model accounts: sealed keys agents run on, and the daily token budget their runs share."""
+
 import os;
 import base64;
 import hashlib;

@@ -1,3 +1,5 @@
+"""The tools the MCP endpoint offers: each spawns an existing walker and shapes its report for a model."""
+
 import logging;
 
 glob tool_log: logging.Logger = logging.getLogger("flowline.mcp"),

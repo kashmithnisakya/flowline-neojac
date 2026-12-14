@@ -1,3 +1,5 @@
+"""The flow line's view pills: View or Edit, List or Diagram on a phone, and Flow or Lanes."""
+
 glob MODES: list[dict[str, str]] = [
          {"value": "view", "label": "View"},
          {"value": "edit", "label": "Edit"},

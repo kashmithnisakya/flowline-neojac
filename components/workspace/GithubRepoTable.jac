@@ -1,3 +1,5 @@
+"""The repositories the workspace reads, one row each with its four switches."""
+
 glob HEADS: list[list[str]] = [
     [
         "Auto import",

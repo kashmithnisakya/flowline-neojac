@@ -1,3 +1,5 @@
+"""Turns a failed sign-up into one short line for the form."""
+
 glob SIGNUP_REASONS: list[list[str]] = [
     ["is taken", "That email already has an account. Try signing in."],
     ["isn't an email address", "Enter a full email address, like you@company.com."],

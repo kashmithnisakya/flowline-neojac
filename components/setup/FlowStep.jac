@@ -1,3 +1,5 @@
+"""Setup step 3, how work moves: the flow line templates as a radio group, or Draw my own."""
+
 def:pub FlowStep(
     choice: str,
     keys: list[str],

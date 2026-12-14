@@ -1,3 +1,5 @@
+"""The review service's own GitHub calls, made with the installation token it is handed."""
+
 import os;
 import requests;
 

@@ -1,3 +1,5 @@
+"""The GitHub panel's header while connected: the account, how live it is, and the actions on the connection."""
+
 def:pub GithubConnNote(
     avatar: str, login: str, liveNow: bool, lastEventAgo: str, syncLine: str, stamps: str
 ) -> JsxElement;

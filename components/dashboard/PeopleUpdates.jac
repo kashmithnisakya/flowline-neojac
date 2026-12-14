@@ -1,3 +1,5 @@
+"""Each person's task updates this week as a Monday to Sunday strip, in the Overview's History."""
+
 def dayFill(count: int) -> str;
 
 def DayStrip(byDay: list[int], dayNames: list[str], todayIndex: int) -> JsxElement;

@@ -1,3 +1,5 @@
+"""The task sheet's property row: a label and a value that reads as plain text until hovered."""
+
 glob:pub GHOST_SELECT: str = "h-8 w-full min-w-0 justify-between border-transparent bg-transparent "
              "px-2 font-normal shadow-none hover:bg-accent data-[state=open]:bg-accent "
              "[&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 "

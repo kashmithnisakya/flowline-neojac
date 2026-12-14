@@ -1,3 +1,5 @@
+"""Prometheus counters for AI runs, and the /metrics route that serves them."""
+
 import base64;
 import hmac;
 import logging;

@@ -1,3 +1,5 @@
+"""The dialog that creates or edits a roster member: names, roles, tags and project assignments."""
+
 def Chip(
     label: str, on: bool, onClick: Callable[[], any], removable: bool = False, hint: str = ""
 ) -> JsxElement;

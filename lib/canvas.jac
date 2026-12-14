@@ -1,3 +1,5 @@
+"""Agent canvas helpers: what a node shows, how a connection is drawn and what a flow needs before it can run."""
+
 glob:pub NODE_W: float = 190.0,
          NODE_H: float = 78.0,
          CANVAS_W: float = 1760.0,

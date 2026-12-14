@@ -1,3 +1,5 @@
+"""The parts the Overview's charts share: the axis top, the y labels, the gridlines and the week labels."""
+
 def:pub niceTop(values: list[int]) -> int;
 def:pub YAxis(values: list[int], plotH: str) -> JsxElement;
 

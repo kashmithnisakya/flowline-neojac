@@ -1,3 +1,5 @@
+"""Every node, edge and obj the app persists or reports, and the readers of the data graph."""
+
 import from stdjac { jobj }
 
 def resolve(anchor_id: str) -> any;

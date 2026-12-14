@@ -1,3 +1,5 @@
+"""The account menu: who is signed in, the theme and Sign out."""
+
 def:pub AccountMenu(
     orgName: str,
     account: str,

@@ -1,3 +1,5 @@
+"""The Workspace page's Preferences section: this browser's theme, as one segmented control."""
+
 import from "react" { useEffect }
 
 glob THEME_CHOICES: list[list[str]] = [["light", "Light"], ["dark", "Dark"], ["system", "System"]];

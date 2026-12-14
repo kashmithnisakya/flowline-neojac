@@ -58,8 +58,10 @@ declaration is for.
 ## Style
 
 - No em dashes in notes, docs or copy. Use commas, periods or parentheses.
-- A `.jac` source carries no comment and no docstring. Say the one
-  non-obvious thing in the module's notes, under the declaration's heading
+- A `.jac` source carries no comment and one docstring, the one it opens
+  with: what the module owns, in a first paragraph of 120 characters at most.
+  Say the one non-obvious thing in the module's notes, under the
+  declaration's heading
   (`## Name`, or `## Name.field`); anything longer belongs in `CLAUDE.md` or
   a plan.
 - A module holds declarations only. Bodies are in its impl annex.

@@ -1,3 +1,5 @@
+"""The flow line page's toolbar: the view switches and a hint on the left, edit actions, Templates and zoom on the right."""
+
 glob HINT_VIEW: str = "Click a step to see its work. In Edit, drag to connect.",
      HINT_EDIT: str = "Changes save as you go. Drag from a step's edge to connect.";
 

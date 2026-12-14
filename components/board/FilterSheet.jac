@@ -1,3 +1,5 @@
+"""The board's filters on a phone: every facet as a select in a bottom sheet."""
+
 def:pub FilterSheet(
     open: bool,
     facets: list[dict[str, any]],

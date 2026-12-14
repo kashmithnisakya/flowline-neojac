@@ -1,3 +1,5 @@
+"""The workspace read every page fires beside its own data, cached for a minute in this browser."""
+
 glob TTL_MS: float = 60000.0,
      CACHE: dict[str, any] = {"view": None, "at": 0.0, "promise": None};
 def emptyWorkspace -> dict[str, any];

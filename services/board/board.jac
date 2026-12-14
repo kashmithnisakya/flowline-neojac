@@ -1,3 +1,5 @@
+"""The board's one read: everything the Board page renders, for one project."""
+
 obj BoardData {
     has rows: list[TaskRow],
         has_more: bool,

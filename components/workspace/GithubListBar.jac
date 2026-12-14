@@ -1,3 +1,5 @@
+"""The toolbar of a repository's list: issues or pull requests, the state filter, the count and the page's age."""
+
 glob ISSUE_STATES: list[list[str]] = [
          ["open", "Open"],
          ["closed", "Closed"],

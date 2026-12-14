@@ -1,3 +1,5 @@
+"""A role's AI responsibilities: one line each, add buttons for what it lacks, and the editor dialog."""
+
 import from "sonner" { toast }
 
 glob BLANK: dict[str, str] = {
