@@ -1,3 +1,5 @@
+"""A canvas node's header, which is also the handle the node is dragged by."""
+
 def:pub NodeHeader(
     title: str,
     ai: bool,

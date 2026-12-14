@@ -1,3 +1,5 @@
+"""Server-only helpers: dates, paging bounds, the done date rules and the fills that keep tallies and sort keys."""
+
 import datetime;
 import uuid;
 

@@ -15,7 +15,7 @@ managed cluster with Postgres provisioned.
     What is verified for neojac: the app is one program, built with
     `neojac build flowline`, configured by environment
     variables ([Configuration](../get-started/configuration.md)) and run
-    beside Postgres 17
+    beside Postgres 17 once the store plugin is switched back on
     ([The database](../get-started/run-locally.md#the-database)). neojac
     has a hosting command of its own, `neojac launch`; it has not been tried
     with flowline.

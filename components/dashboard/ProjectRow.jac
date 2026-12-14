@@ -1,3 +1,5 @@
+"""One project's row on the Overview: its name, one stacked bar and done of total, and the bar's legend."""
+
 glob PARTS: list[list[str]] = [
     ["done", "var(--series-done)", "Done"],
     ["open", "var(--series-open)", "Open"],

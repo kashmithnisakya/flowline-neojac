@@ -1,3 +1,5 @@
+"""The dialog that adds or edits one AI responsibility on a role."""
+
 def:pub ResponsibilityEditor(
     open: bool,
     editing: bool,

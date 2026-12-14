@@ -1,3 +1,5 @@
+"""The roster walkers: members, roles and the repositories a workspace reads."""
+
 import from stdjac { encode }
 def link_roles(m: Member, names: list[str], rbox: Roles);
 def read_members(box: Members) -> list[MemberView];

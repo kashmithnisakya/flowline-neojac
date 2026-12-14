@@ -1,3 +1,5 @@
+"""Sample content for the landing page's product picture: a made-up team and project."""
+
 obj:pub ShotRow {
     has title: str,
         who: list[str] = [],

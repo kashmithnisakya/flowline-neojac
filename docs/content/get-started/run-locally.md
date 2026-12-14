@@ -1,6 +1,6 @@
 # Run locally
 
-Two ways to run the app, the Postgres database it needs, what it listens
+Two ways to run the app, where it keeps its graph, what it listens
 on and where the data goes.
 { .fl-lede }
 
@@ -12,18 +12,29 @@ neojac install
 
 `neojac install` reads `[dependencies.pypi]` (Python packages such as
 `requests`, `pyjwt` and `cryptography`), the npm tree `[npm."eco/web"]`
-(React, Radix, Tailwind and friends) and the Postgres store plugin under
-`[packages]` from `jac.toml`, and records exactly what it installed in
-`jac.lock`. The Python packages go into `.jac/venv`; the npm tree is installed
-in `eco/web/`, where neojac writes `package.json` and `package-lock.json` from
-`jac.toml`; the plugin is fetched into `eco/jac/` (all three are gitignored).
+(React, Radix, Tailwind and friends) from `jac.toml`, and records exactly
+what it installed in `jac.lock`. The Python packages go into `.jac/venv`; the
+npm tree is installed in `eco/web/`, where neojac writes `package.json` and
+`package-lock.json` from `jac.toml` (both are gitignored). A plugin that
+`[packages]` names is fetched into `eco/jac/`; none is named for now.
 Run it again whenever those tables change.
 
 ## The database
 
-The app keeps its graph in Postgres: `jac.toml` names the `pgstore` plugin as
-the project's store, so every build uses it and the program does not start
-without a database's address.
+!!! warning "Switched off for now"
+
+    The three tables that name the Postgres store are commented out in
+    `jac.toml`: `neojac-postgres` v0.2.2 does not build on neojac 0.6.12 or
+    newer
+    ([neojac-postgres#8](https://github.com/MusabMahmoodh/neojac-postgres/issues/8)).
+    Until a release of the plugin does, the graph is kept in the
+    standard store, `graph.db` in the data directory, and the program reads
+    neither `DATABASE_URL` nor `JAC_STORE_TLS`. The rest of this section
+    describes the store with those tables back.
+
+With `[packages] pgstore`, `[store]` and `[store.pgstore]` in `jac.toml`, the
+app keeps its graph in Postgres: every build uses the plugin and the program
+does not start without a database's address.
 
 ```bash
 docker run -d --name flowline-postgres -p 5432:5432 \
@@ -47,7 +58,7 @@ accounts plugin, which writes `accounts.db` in the data directory.
 
 ## Load the environment
 
-Only `DATABASE_URL` has to be set for a first run. Each optional feature reads
+Nothing has to be set for a first run. Each optional feature reads
 its variables from the **process** environment; the `.env` file is not read by
 the server, so export it into the shell before starting:
 
@@ -154,7 +165,7 @@ Setup resumes at the first unfinished step, and once a flow line exists
 
 | What | Where |
 | --- | --- |
-| The graph: every workspace's nodes and edges | The schema `flowline` of the database `DATABASE_URL` names |
+| The graph: every workspace's nodes and edges | `graph.db` in the data directory for now; with the Postgres store back, the schema `flowline` of the database `DATABASE_URL` names |
 | Accounts and sessions | `accounts.db` in the data directory, `.jac/data/flowline` in the project by default |
 
 `JAC_FLOWLINE_DATA` names another data directory. The default is an absolute

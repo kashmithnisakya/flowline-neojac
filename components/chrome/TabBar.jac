@@ -1,3 +1,5 @@
+"""The phone tab bar below lg: Overview, Board, Ask and More."""
+
 import from "@jac/runtime" { Link }
 
 glob TAB: str = "flex h-14 flex-col items-center justify-center gap-1 text-xs ",

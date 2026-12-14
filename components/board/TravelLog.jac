@@ -1,3 +1,5 @@
+"""Travel so far: one task's log entries, newest first, as a stamp and a sentence each."""
+
 glob DAY_SHORT: list[str] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
      FALLBACK_DAYS: int = 180;
 

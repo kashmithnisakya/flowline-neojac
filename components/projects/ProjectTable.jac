@@ -1,3 +1,5 @@
+"""Projects as rows: what each is, the repository its issues come from, who is on it and how much work is open."""
+
 def:pub ProjectTable(
     projects: list[Project],
     repos: list[RepoView],

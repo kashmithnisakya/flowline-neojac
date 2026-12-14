@@ -1,3 +1,5 @@
+"""One section of the Workspace page: a panel under its header."""
+
 glob:pub FLUSH: str = "overflow-hidden rounded-b-md [&_.surface]:rounded-none [&_.surface]:border-0";
 
 def:pub SectionPanel(

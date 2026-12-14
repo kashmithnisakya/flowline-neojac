@@ -1,8 +1,7 @@
 # Verification and CI
 
 There is no unit test suite. Changes are verified by the compiler's check and
-by smoke gates that drive the built program over HTTP and in a real browser,
-once on the standard store and once on Postgres.
+by smoke gates that drive the built program over HTTP and in a real browser.
 { .fl-lede }
 
 ## Before you push
@@ -42,14 +41,13 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
 
 === "serve: app builds / API gates / browser"
 
-    The job runs once, beside a `postgres:17` service container: `jac.toml`
-    names the Postgres store plugin, so every build keeps its graph there.
+    The job runs once, on the standard store: the Postgres store plugin is
+    switched off in `jac.toml` for now
+    ([The database](../get-started/run-locally.md#the-database)), so the
+    graph is a file in `.gate-data`.
 
-    1. Installs the pinned neojac and runs `neojac install`, which also
-       fetches the store plugin into `eco/jac`.
-    2. **Build.** `neojac build flowline`, then `DATABASE_URL` and
-       `JAC_STORE_TLS=off` in the job's environment
-       ([The database](../get-started/run-locally.md#the-database)).
+    1. Installs the pinned neojac and runs `neojac install`.
+    2. **Build.** `neojac build flowline`.
     3. Starts `tests/smoke/github_stub.py`, a local stand-in for the GitHub
        endpoints the app calls, and exports App variables pointing at it
        (`GITHUB_API_BASE`, `GITHUB_WEB_BASE`, a generated private key), with

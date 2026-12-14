@@ -1,3 +1,5 @@
+"""The registry's Popover primitive and its parts."""
+
 import from "radix-ui" { Popover as PopoverPrimitive }
 
 def:pub Popover(**props: any) -> JsxElement;

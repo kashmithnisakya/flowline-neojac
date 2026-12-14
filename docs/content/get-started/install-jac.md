@@ -8,19 +8,19 @@ CPython and Node, so there is no Python, pip or Node to set up first.
 
 ## Install the release CI uses
 
-`jac.toml` says which release line the project is written for:
+`jac.toml` says the oldest release the project builds with:
 
 ```toml title="jac.toml"
 [project]
 neojac = "{{ jac_version }}"
 ```
 
-CI installs one exact release of that line, named by `NEOJAC_VERSION` in
+CI installs one exact release, named by `NEOJAC_VERSION` in
 `.github/workflows/ci.yml`. Install the same one:
 
 ```bash
 curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
-  | bash -s -- --version 0.6.3
+  | bash -s -- --version 0.6.13
 ```
 
 The binary lands in `~/.local/bin/neojac`. Make sure that directory is on your
@@ -82,8 +82,9 @@ server's space (`api`) and serves the client's (`site`).
 
 ## Moving to another release
 
-1. Change `NEOJAC_VERSION` in `.github/workflows/ci.yml` (and `neojac` in
-   `jac.toml` when the release line changes).
+1. Change `NEOJAC_VERSION` in `.github/workflows/ci.yml` and
+   `.github/workflows/release.yml` (and `neojac` in `jac.toml` when the
+   sources stop building on the release it names).
 2. Install that release with the command above.
 3. Run `neojac fmt --fix .` and commit the formatting diff with the change.
 4. Run `neojac check flowline`, then build, start the built program and run

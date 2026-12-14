@@ -1,3 +1,5 @@
+"""The dialog that makes an access token: a name and a scope, then the token itself, shown once."""
+
 glob:pub TOKEN_SCOPES: list[list[str]] = [["read", "Read only"], ["write", "Read and write"]];
 
 def:pub McpTokenDialog(

@@ -1,3 +1,5 @@
+"""The board's toolbar: the Filter menu with its active chips, saved sets, the title filter, Display and the count."""
+
 def:pub FilterBar(
     members: list[MemberView],
     project: str,

@@ -1,3 +1,5 @@
+"""The gallery of flow line templates, each card showing the steps, roles and send-backs it would seed."""
+
 glob PLAIN: dict[str, str] = {
          "simple": "Four steps most teams already use. Work goes from To do to Doing to Review, "
              "and Review can send it back.",

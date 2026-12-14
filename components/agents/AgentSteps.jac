@@ -1,3 +1,5 @@
+"""The body of the agent dialog: the one step on screen, out of the five."""
+
 def:pub AgentSteps(
     step: int,
     editing: bool,

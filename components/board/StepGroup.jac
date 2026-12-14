@@ -1,3 +1,5 @@
+"""One flow line step on the board: its header bar, then its tasks as rows while open."""
+
 def:pub StepGroup(
     columnKey: str,
     label: str,

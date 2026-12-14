@@ -1,3 +1,5 @@
+"""A project's colour as a 10px rounded square, the only place a project's colour appears."""
+
 glob DOTS: list[str] = [
     "bg-project-1",
     "bg-project-2",

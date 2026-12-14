@@ -1,3 +1,5 @@
+"""One role: who holds it, the steps that name it as owner, its AI, and its own menu."""
+
 glob:pub ROLE_GRID: str = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 "
     "md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_40px]";
 

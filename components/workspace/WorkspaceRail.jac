@@ -1,3 +1,5 @@
+"""The Workspace page's rail: one link per section, and the page shows the chosen one."""
+
 import from "react" { useEffect }
 
 def:pub WorkspaceRail(

@@ -1,3 +1,5 @@
+"""A step as its kind glyph in the step's colour, beside its name in plain text."""
+
 glob ICON: dict[str, str] = {
     "sky": "text-step-sky",
     "indigo": "text-step-indigo",

@@ -1,3 +1,5 @@
+"""The burn-up chart's marks: a line per series, a dot on the newest and the hovered week, and the end values."""
+
 def valY(v: int, top: int) -> float;
 
 def linePath(values: list[int], top: int) -> str;

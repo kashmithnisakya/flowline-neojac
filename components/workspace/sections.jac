@@ -1,3 +1,5 @@
+"""The Workspace page's sections in rail order, and how the address names one."""
+
 glob:pub SECTIONS: list[list[str]] = [
     ["organization", "Organization"],
     ["people", "People"],

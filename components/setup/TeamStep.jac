@@ -1,3 +1,5 @@
+"""Setup step 1: the workspace's name and its first project."""
+
 glob FIELD_LABEL: str = "text-[13px] font-medium";
 
 def:pub TeamStep(

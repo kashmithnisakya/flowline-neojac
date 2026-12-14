@@ -1,3 +1,5 @@
+"""The answerer of the review's model calls: one request to the model a workspace chose, with that workspace's own key."""
+
 import json;
 import requests;
 import from stdjac { By, ByCall, ByError, ByUsage, CodecError }

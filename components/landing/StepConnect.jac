@@ -1,3 +1,5 @@
+"""Landing step 4, GitHub moves the work: a repository's rules, each with a sample setting."""
+
 glob RULES: list[list[str]] = [
     ["A label is added", "Moves the task along the arrow you set", "on"],
     ["A pull request is merged", "Moves the task to Done", "on"],

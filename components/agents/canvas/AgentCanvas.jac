@@ -1,3 +1,5 @@
+"""An agent's canvas: a scrolling dot grid with the agent's nodes drawn over the lines that join them."""
+
 def:pub AgentCanvas(
     agent: AgentView,
     nodes: list[dict[str, any]],

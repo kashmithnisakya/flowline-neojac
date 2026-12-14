@@ -1,3 +1,5 @@
+"""The roadmap grid: the week row, then one group per step in the board's order."""
+
 import from "react" { useEffect }
 
 def:pub RoadmapTimeline(

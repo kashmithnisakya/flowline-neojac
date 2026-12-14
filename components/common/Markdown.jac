@@ -1,3 +1,5 @@
+"""Renders free text, such as a task's notes or a blocker, as markdown with no raw HTML."""
+
 import from "react-markdown" { default as ReactMarkdown }
 import from "remark-gfm" { default as remarkGfm }
 

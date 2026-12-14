@@ -1,3 +1,5 @@
+"""The dialog that deletes the whole flow line, saying what goes and what stays."""
+
 def:pub WipeDialog(
     open: bool,
     summary: str,

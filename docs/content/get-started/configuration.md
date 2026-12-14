@@ -31,7 +31,7 @@ neojac run flowline
 | Variable | Sets | If missing |
 | --- | --- | --- |
 | `JAC_FLOWLINE_LISTEN` | The address the app listens on, `host:port` | `127.0.0.1:8000` |
-| `JAC_FLOWLINE_DATA` | The directory the app keeps its accounts in (`accounts.db`); the graph is in Postgres | `.jac/data/flowline` in the project, as an absolute path fixed at build time |
+| `JAC_FLOWLINE_DATA` | The directory the app keeps its accounts (`accounts.db`) and, while the Postgres store is off, its graph (`graph.db`) in | `.jac/data/flowline` in the project, as an absolute path fixed at build time |
 | `JAC_AUTH_ORIGIN` | Where callers reach the app, with the scheme (`https://flowline.example.com`): what a sign-in provider sends people back to | Google sign-in is not offered; GitHub sign-in uses the callback its OAuth app registers |
 | `JAC_TRANSPORT_CLIENT_HEADER` | The one header a gateway in front of the app writes each request's client address into | A request's client is the address its connection came from. Behind a gateway that is the gateway's for everyone, and the sign-in limits then count every caller together |
 
@@ -53,7 +53,8 @@ neojac run flowline
 
 ### Postgres
 
-Read by the Postgres store plugin `jac.toml` names
+Read by the Postgres store plugin, which is switched off in `jac.toml` for
+now, so nothing reads these two
 ([The database](run-locally.md#the-database)).
 
 | Variable | Sets | If missing |
@@ -100,13 +101,15 @@ pass within a minute.
 :   Where `neojac test` looks for tests.
 
 `[packages]`
-:   The plugins that are not neojac's own: `pgstore`, the Postgres store, a
-    git repository pinned by `rev`. `neojac install` fetches it into
-    `eco/jac/` and `jac.lock` records the commit.
+:   The plugins that are not neojac's own. Its one entry, `pgstore`, the
+    Postgres store, a git repository pinned by `rev`, is commented out for
+    now ([The database](run-locally.md#the-database)). `neojac install`
+    fetches a plugin into `eco/jac/` and `jac.lock` records the commit.
 
 `[store]`, `[store.pgstore]`
-:   `plugin = "pgstore"` makes Postgres the project's store, so every build
-    keeps the graph there, whatever place it is built for. `schema` is the
+:   Commented out with it. `plugin = "pgstore"` makes Postgres the
+    project's store, so every build keeps the graph there, whatever place it
+    is built for. `schema` is the
     Postgres schema the plugin makes and uses, `flowline`. The database's
     address is never written here: it is `DATABASE_URL` where the program
     runs. The other abstractions (accounts, limits, files, jobs, the

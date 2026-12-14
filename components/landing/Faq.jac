@@ -1,3 +1,5 @@
+"""The landing page's questions and answers, each true of the app as it is today."""
+
 obj QA {
     has q: str,
         a: str;

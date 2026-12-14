@@ -1,3 +1,5 @@
+"""One task on the roadmap: its status icon and title in the sticky column, its bar across the weeks."""
+
 def:pub RoadmapRow(
     t: TaskRow,
     first: str,

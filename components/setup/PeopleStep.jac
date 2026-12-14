@@ -1,3 +1,5 @@
+"""Setup step 2, who works on the first project: the people added so far over the form that adds one."""
+
 def:pub PeopleStep(
     project: str,
     added: list[MemberView],

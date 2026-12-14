@@ -1,3 +1,5 @@
+"""Landing step 2, every move writes itself down: one sample task's travel, newest first."""
+
 glob TRAVEL: list[list[str]] = [
     ["Moved to Review", " by Tomas Reyes", "Nov 3", ""],
     ["Code review requested changes", ", back to Doing", "Oct 30", "lp-travel-ai"],

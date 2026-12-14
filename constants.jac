@@ -1,3 +1,5 @@
+"""The fixed lists the browser's dropdowns and the server's validation share: statuses, priorities, step kinds, templates."""
+
 glob STATUSES: list[str] = [
          "Backlog",
          "In Progress",

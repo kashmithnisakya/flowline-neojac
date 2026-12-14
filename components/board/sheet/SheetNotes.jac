@@ -1,3 +1,5 @@
+"""The task sheet's notes: rendered once written, a textarea while editing, a skeleton until they load."""
+
 def:pub SheetNotes(
     notes: str,
     hasNotes: bool,

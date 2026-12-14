@@ -1,3 +1,5 @@
+"""The AI responsibility walkers: a role's responsibilities, the workspace's AI switch and a task's runs."""
+
 import from stdjac { RemoteError, encode }
 import time;
 import logging;

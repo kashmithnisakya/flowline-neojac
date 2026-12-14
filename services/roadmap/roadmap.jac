@@ -1,3 +1,5 @@
+"""The roadmap's one read: every task whose start or due date touches the window, earliest first."""
+
 glob ROADMAP_MAX_ROWS: int = 400,
      WORKING_DONE_DAYS: int = 7;
 

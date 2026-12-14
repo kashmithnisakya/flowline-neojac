@@ -1,5 +1,14 @@
 graph layers {
-    layer all { *; }
+    """What both sides share: the data graph's types and the fixed lists."""
+    layer shared { models | constants; }
+
+    """The server: the walkers that are the API, and the pull request review engine."""
+    layer api { services.* | review.*; }
+
+    """The browser: pages, the components they are made of, and the client's helpers."""
+    layer site { pages.* | components.* | lib.*; }
+
+    main;
 }
 
 graph spaces {
@@ -10,6 +19,11 @@ graph spaces {
 }
 
 graph import {
+    """The types and the fixed lists are read on both sides, and read neither."""
+    edge Shared: shared --> api | site;
+    """Pages and components call the walkers; the server never reads the browser's code."""
+    edge Api: api --> site;
+
     components.agents.AgentSteps ++> components.agents.AgentDialog { AgentSteps }
     components.common.AiMark ++> components.agents.AgentDialog { AiMark }
     components.common.glyphs ++> components.agents.AgentDialog { Spinner }

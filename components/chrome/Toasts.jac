@@ -1,3 +1,5 @@
+"""The app's toaster, placed clear of the docked Ask column, the phone tab bar and the Ask sheet."""
+
 glob TAB_CLEAR: str = "calc(4.5rem + env(safe-area-inset-bottom))",
      OPTIONS: dict[str, any] = {
          "classNames": {

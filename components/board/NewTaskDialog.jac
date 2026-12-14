@@ -1,3 +1,5 @@
+"""The new-task dialog: a title, notes and chips for where the task lands and who has it."""
+
 import from "sonner" { toast }
 
 def:pub NewTaskDialog(

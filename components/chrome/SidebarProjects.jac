@@ -1,3 +1,5 @@
+"""The sidebar's projects with their open counts; picking one scopes every page to it."""
+
 import from "@jac/runtime" { navigate }
 import from "react" { useEffect }
 

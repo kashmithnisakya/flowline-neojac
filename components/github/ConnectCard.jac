@@ -1,3 +1,5 @@
+"""The disconnected GitHub state: what connecting gives, what the App may touch, and the button that starts it."""
+
 glob PERMISSIONS: list[list[str]] = [
     ["read", "Read issues and pull requests in the repositories you pick"],
     ["read", "Receive events when they change, so cards stay current"],

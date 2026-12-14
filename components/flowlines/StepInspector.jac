@@ -1,3 +1,5 @@
+"""A step's sheet in edit mode: what sits there, its AI, settings, entry rules and arrows, with Connect and Delete."""
+
 def:pub StepInspector(
     step: StepView,
     place: str = "",

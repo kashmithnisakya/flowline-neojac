@@ -1,3 +1,5 @@
+"""The Board page, at /board: one project's work as the flow line's steps, stacked."""
+
 import from "sonner" { toast }
 import from "react" { useEffect }
 

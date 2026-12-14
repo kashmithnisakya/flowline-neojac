@@ -1,3 +1,5 @@
+"""An assignment cell: the current picks as text, and a checkbox menu that saves once when it closes."""
+
 def sameSet(a: list[str], b: list[str]) -> bool;
 
 def:pub AssignMenu(

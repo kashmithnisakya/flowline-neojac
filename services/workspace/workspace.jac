@@ -1,3 +1,5 @@
+"""The workspace read: roster, projects, flow line, repos, roles and filter sets in one call. Also the organization."""
+
 glob ORG_NAME_MAX: int = 120;
 
 obj WorkspaceView {

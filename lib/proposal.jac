@@ -1,3 +1,5 @@
+"""The change Ask has proposed and nobody has answered yet, which the board draws dashed."""
+
 glob CELL: dict[str, any] = {"proposal": None};
 
 def tell;

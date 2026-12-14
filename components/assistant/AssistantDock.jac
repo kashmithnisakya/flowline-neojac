@@ -1,3 +1,5 @@
+"""Ask, the assistant panel: a docked column on a wide screen, a sheet below, with one composer for questions and changes."""
+
 import from "@jac/runtime" { navigate, useLocation }
 import from "sonner" { toast }
 import from "react" { useEffect }

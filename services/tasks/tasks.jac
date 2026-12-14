@@ -1,3 +1,5 @@
+"""The task walkers: list, count, create, update, move and delete a task, its checklist, and the moves a trigger makes."""
+
 def status_for_step(holder: Root, step_id: str) -> str;
 def handoff_target(holder: Root, task: Task, step: WorkflowStep) -> list[Member];
 def landing_tail(

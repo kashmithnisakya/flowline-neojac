@@ -1,3 +1,5 @@
+"""The task sheet: a right-side sheet with a task's route, properties, AI review, notes, checklist and travel so far."""
+
 import from "react" { useEffect }
 
 glob PRIORITIES: list[str] = ["High", "Medium", "Low"],

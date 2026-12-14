@@ -1,3 +1,5 @@
+"""Landing step 1, draw the line: the Simple template as a small diagram, and the two templates to start from."""
+
 glob STEPS: list[list[str]] = [
          ["To do", "start", "sky"],
          ["Doing", "active", "indigo"],

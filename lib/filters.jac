@@ -1,3 +1,5 @@
+"""Saved board filters in the browser: their stored form, a summary of a set, and the project a page opens on."""
+
 def:pub filterValue(filters: dict[str, str], key: str) -> str;
 def:pub trimFilters(picked: dict[str, str]) -> dict[str, str];
 def:pub defaultProject(projects: list[Project]) -> str;

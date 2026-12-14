@@ -1,3 +1,5 @@
+"""The computed swimlane layout of the flow line: a lane per owner role, a column per depth, and the wires between."""
+
 glob LANE_GUTTER: float = 176.0,
      LANE_COL_W: float = 208.0,
      LANE_PAD: float = 16.0,

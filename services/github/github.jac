@@ -1,3 +1,5 @@
+"""The GitHub walkers: connect an installation, read issues and pull requests, import issues, and sync."""
+
 import from stdjac { encode }
 import re;
 

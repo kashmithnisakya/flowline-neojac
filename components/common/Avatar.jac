@@ -1,3 +1,5 @@
+"""Initials avatars on eight fixed fills hashed from the name, and a stack of them for a task's assignees."""
+
 glob HUES: list[str] = [
          "bg-avatar-1 text-white",
          "bg-avatar-2 text-white",

@@ -1,3 +1,5 @@
+"""The selected arrow's popover over the flow line: its label, what it carries, its trigger and its GitHub label."""
+
 glob CARRY_PICKS: list[dict[str, str]] = [
     {"key": "", "text": "Nothing"},
     {"key": "issue", "text": "Issue"},

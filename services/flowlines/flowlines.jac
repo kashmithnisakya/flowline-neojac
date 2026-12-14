@@ -1,3 +1,5 @@
+"""The flow line walkers: a workspace's steps, the transitions between them, and its templates."""
+
 def restatus_tasks(holder: Root, step: WorkflowStep);
 def flow_pool(holder: Root, project_id: str, done_days: int) -> list[Task];
 def landing_step(t: Task, known: list[str], first_of_kind: dict[str, str]) -> str;

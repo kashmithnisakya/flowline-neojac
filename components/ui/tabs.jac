@@ -1,3 +1,5 @@
+"""The registry's Tabs primitive and its parts."""
+
 import from "radix-ui" { Tabs as TabsPrimitive }
 import from "class-variance-authority" { cva }
 

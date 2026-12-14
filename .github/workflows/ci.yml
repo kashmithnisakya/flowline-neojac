@@ -1,6 +1,7 @@
 # Check, format-check and build the app with the neojac release pinned below,
-# then boot the built program and drive it over HTTP and in a real browser,
-# on Postgres: jac.toml names the Postgres store plugin. Format with the same
+# then boot the built program and drive it over HTTP and in a real browser.
+# The Postgres store plugin is switched off in jac.toml for now, so the graph
+# is in the standard store, a file in the data directory. Format with the same
 # release this job installs: the formatter's output is the release's.
 name: CI
 
@@ -17,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NEOJAC_VERSION: "0.6.3"
+  NEOJAC_VERSION: "0.6.13"
 
 jobs:
   check:
@@ -35,8 +36,7 @@ jobs:
       - name: neojac --version
         run: neojac --version
 
-      # The PyPI packages jac.toml lists (the check resolves imports in them)
-      # and the Postgres store plugin, a git package.
+      # The PyPI packages jac.toml lists: the check resolves imports in them.
       - name: neojac install
         run: neojac install
 
@@ -55,20 +55,6 @@ jobs:
     name: app builds / API gates / browser
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: flowline
-          POSTGRES_PASSWORD: ci-postgres
-          POSTGRES_DB: flowline
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U flowline"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v7
 
@@ -81,17 +67,12 @@ jobs:
       - name: neojac install
         run: neojac install
 
-      # jac.toml names the Postgres store plugin, which the install above
-      # fetched into eco/jac, so the program keeps its graph in the service
-      # container's database.
+      # The Postgres store plugin is switched off in jac.toml, so the program
+      # keeps its graph in its data directory. With the plugin back, this job
+      # runs beside a postgres:17 service again, with DATABASE_URL and
+      # JAC_STORE_TLS=off in its environment.
       - name: Build
-        run: |
-          neojac build flowline
-          {
-            echo "DATABASE_URL=postgresql://flowline:ci-postgres@127.0.0.1:5432/flowline"
-            # The service container speaks no TLS.
-            echo "JAC_STORE_TLS=off"
-          } >> "$GITHUB_ENV"
+        run: neojac build flowline
 
       # A local GitHub stand-in so the connect round trip, the poll and the
       # webhook receiver run with no credentials. The App JWT needs a real

@@ -1,3 +1,5 @@
+"""The registry's Table primitive and its parts."""
+
 def:pub Table(**props: any) -> JsxElement;
 
 def:pub TableHeader(**props: any) -> JsxElement;

@@ -1,3 +1,5 @@
+"""One repository setting: what it does, a line of detail and its switch."""
+
 def:pub AutomationRow(
     id: str,
     title: str,

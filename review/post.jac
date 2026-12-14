@@ -1,3 +1,5 @@
+"""Posts a review on its pull request: inline comments on the lines they name, the summary as its body."""
+
 glob LABEL: dict[str, str] = {"blocking": "Blocking", "warning": "Warning", "nit": "Nit"},
      APPROVE_HINT: str = (
          "GitHub refused the review (403). The GitHub App needs Pull requests: read and "

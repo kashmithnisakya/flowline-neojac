@@ -1,3 +1,5 @@
+"""Step kinds and colours for every flow line surface: labels, colour classes, and the words for owners and entry rules."""
+
 glob:pub KIND_LABEL: dict[str, str] = {
              "start": "Start",
              "active": "Active",

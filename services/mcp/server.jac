@@ -1,3 +1,5 @@
+"""The MCP endpoint, POST /mcp: how an AI client outside Flowline reads a workspace and works its tasks."""
+
 import os;
 import json;
 import base64;
