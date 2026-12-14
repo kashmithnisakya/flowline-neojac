@@ -29,7 +29,8 @@ One worklist row; the note, flags and step are filled in by the caller.
 ## withBlocked
 
 Fills in a blocked row: its reason from the snapshot's blocked list
-(`info`), then a red due date when late, else the day it stopped.
+(`info`, None when the snapshot holds no entry for the task), then a red
+due date when late, else the day it stopped.
 
 ## withReview
 

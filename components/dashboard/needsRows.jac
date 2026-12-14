@@ -15,9 +15,9 @@ def:pub workRow(
 
 def:pub dueRow(t: TaskRow, today: str) -> dict[str, any];
 def:pub withBlocked(
-    row: dict[str, any], due: str, today: str, info: dict[str, any], since: str
+    row: dict[str, any], due: str, today: str, info: BlockedItem | None, since: str
 ) -> dict[str, any];
-def:pub withReview(row: dict[str, any], r: dict[str, any], held: any) -> dict[str, any];
+def:pub withReview(row: dict[str, any], r: ReviewItem, held: any) -> dict[str, any];
 
 def:pub group(
     key: str, label: str, tone: str, rows: list[dict[str, any]], more: int, what: str

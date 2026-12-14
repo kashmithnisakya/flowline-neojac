@@ -6,9 +6,10 @@ a reload, check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page and
 give a role code review,
 check a proposal from Ask is drawn dashed until it is applied, make an MCP
-access token on the Workspace page and see it answer until revoked, then land
+access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
-callback. Every step is a real click or keystroke, so a dead button fails here.
+callback, then open the Overview with a task waiting on review. Every step is
+a real click or keystroke, so a dead button fails here.
 Usage: browser_gate.py [base_url] [stub_url]"""
 import json
 import re
@@ -274,6 +275,7 @@ def run(page, tag: str) -> list[str]:
     mcp_token_once(page)
     github_install_once(page)
     ai_run_once(page)
+    overview_review_once(page)
     return []
 
 
@@ -687,6 +689,24 @@ def ai_run_once(page) -> None:
     page.goto(f"{BASE}/ai?tab=runs")
     expect(page.get_by_role("link", name="Reviewed by AI", exact=True)).to_be_visible()
     expect(page.get_by_text("Commented", exact=True)).to_be_visible()
+
+
+def overview_review_once(page) -> None:
+    # A task in a handoff step is a row of the snapshot's review queue. The
+    # page once typed that list as dicts and failed on its first row, while
+    # the heading above it still rendered.
+    step("overview: loads with a task waiting on review, and lists it")
+    title = "Waits on a reviewer"
+    steps = {st["kind"]: st for st in api(page, "GetFlowLine", {"with_counts": False})}
+    first = (api(page, "ListProjects", {}) or [{}])[0]
+    made = api(page, "CreateTask", {"title": title, "project_id": first.get("__jid", "")})
+    landed = api(page, "MoveTask", {"task_id": made["id"], "step_id": steps["handoff"]["id"]})
+    assert landed.get("step_id") == steps["handoff"]["id"], f"the move reported {landed.get('refused')!r}"
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    waiting = page.get_by_role("group", name="Waiting on review")
+    expect(waiting.get_by_text(title, exact=True)).to_be_visible()
+    expect(page.get_by_text("Could not load the overview")).to_have_count(0)
 
 
 def main() -> int:

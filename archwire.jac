@@ -669,6 +669,7 @@ graph import {
     constants ++> components.dashboard.needsRows { STATUS_KIND, KIND_COLORS }
     lib.dates ++> components.dashboard.needsRows { daysUntil, prettyDay }
     models ++> components.dashboard.needsRows { StepView, TaskRow }
+    services.insights.insights ++> components.dashboard.needsRows { ReviewItem, BlockedItem }
     components.ui.button ++> components.flowlines.EdgeActions { Button }
     lib.run ++> components.flowlines.EdgeActions { launch }
     components.flowlines.EdgeActions ++> components.flowlines.EdgeEditor { EdgeActions }
@@ -1592,7 +1593,13 @@ graph import {
         WeeklyHistory,
         TaskPage,
     }
-    services.insights.insights ++> pages.overview { OverviewSnapshot }
+    services.insights.insights ++> pages.overview {
+        OverviewSnapshot,
+        OverviewData,
+        ReviewItem,
+        AgingItem,
+        BlockedItem,
+    }
     services.tasks.tasks ++> pages.overview { TaskHistory, ListTasks }
     components.board.TaskDialog ++> pages.roadmap { TaskDialog }
     components.common.LineBar ++> pages.roadmap { LineBar }

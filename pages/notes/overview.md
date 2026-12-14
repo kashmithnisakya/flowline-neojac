@@ -28,8 +28,9 @@ Every number on the page, counted over the whole history. None until
 the snapshot lands: a models obj cannot be constructed client-side
 (it crosses the wire as plain data), so the render guards the reads.
 
-Digest snapshot slices, kept as dicts: typing them as the walker's
-objs would pull services.insights.insights types into the client bundle.
+Digest snapshot slices, typed as the walker reports them: the rows
+arrive as its objs, and a field typed `dict` refuses the first one it is
+given, which failed the page once a task waited on review.
 
 Open work sorted by due date, for due this week and per-project overdue.
 
@@ -104,8 +105,8 @@ History's panels: `pending` is the first-load frame, shaped like last time.
 ## OverviewPage.fetchSnapshot
 
 Two weeks of log back-story so a blocked move's reason is still in the
-window. Untyped on purpose: typing the report would pull
-services.insights.insights objs into the client bundle.
+window. Typed as the walker reports it, so `loadAll` reads fields the
+checker can see.
 
 ## OverviewPage.loadAll
 
