@@ -18,9 +18,22 @@ impl SiteFooter -> JsxElement {
                         GitHub
                     </a>
                 <a href="#faq" className={FOOT_LINK}>FAQ</a>
-                <span>[Privacy policy link]</span>
-                <span>[Terms link]</span>
-                <span>[Contact link]</span>
+                <a
+                    href={REPO_URL + "/blob/HEAD/LICENSE"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={FOOT_LINK}
+                >
+                        License
+                    </a>
+                <a
+                    href={REPO_URL + "/issues"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={FOOT_LINK}
+                >
+                        Contact
+                    </a>
             </nav>
         </div>
     </footer>;
