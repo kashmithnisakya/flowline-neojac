@@ -410,7 +410,13 @@ are roster members.
   transitions, the template and flow line name, repos and their switches,
   the GitHub connection, a sync, an assignment to a project, a saved
   filter set, the org rename through `patchProfile`); a new writer must do
-  the same or the next page shows the old roster for a minute. Recognition can vary between
+  the same or the next page shows the old roster for a minute. **A task
+  write that can change a project's open count calls `recountProjects()`**
+  (a board move into or out of Done, a save or delete from the sheet on the
+  flow line page and the roadmap, an applied Ask proposal): it reads
+  `ListProjects` into the cached view and fires `flowline:workspace`, so the
+  sidebar's count and the Workspace page's table follow at once. The board's
+  own save and delete need no call: they reload with the workspace. Recognition can vary between
   builds, so `tests/smoke/api_gate.py` asserts the served table per build
   (the readers cacheable, the task lists not, the mutators writing) and
   `browser_gate.py` counts the requests (board, flow line, roadmap, board

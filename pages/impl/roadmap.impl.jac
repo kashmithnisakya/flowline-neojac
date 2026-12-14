@@ -316,6 +316,7 @@ impl page -> JsxPage {
             if len(saved.reports or []) > 0 and saved.reports[0].refused {
                 toast.error(saved.reports[0].refused);
             }
+            recountProjects();
             await loadRoadmap();
         } except Exception {
             toast.error("Failed to save task");
@@ -330,6 +331,7 @@ impl page -> JsxPage {
         try {
             await (root spawn DeleteTask(task_id=editTaskId));
             closeTask(False);
+            recountProjects();
             await loadRoadmap();
         } except Exception {
             toast.error("Failed to delete task");

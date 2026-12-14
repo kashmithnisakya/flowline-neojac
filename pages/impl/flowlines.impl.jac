@@ -566,6 +566,7 @@ impl page -> JsxPage {
                 )
             );
             taskOpen = False;
+            recountProjects();
             await reload(pid);
             await refreshPeek(fromStep, pid);
             if len(saved.reports or []) > 0 and saved.reports[0].refused {
@@ -588,6 +589,7 @@ impl page -> JsxPage {
         try {
             await (root spawn DeleteTask(task_id=editTaskId));
             taskOpen = False;
+            recountProjects();
             await reload(pid);
             await refreshPeek(fromStep, pid);
         } except Exception as e {

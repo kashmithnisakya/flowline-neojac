@@ -96,3 +96,30 @@ impl loadWorkspace -> dict[str, any] {
     }
     return held.value;
 }
+
+impl recountProjects {
+    launch(fetchCounts());
+}
+
+impl fetchCounts {
+    if CACHE["view"] is None {
+        await loadWorkspace();
+        return;
+    }
+    asked = int(CACHE["counts"]) + 1;
+    CACHE["counts"] = asked;
+    try {
+        result = await (root spawn ListProjects());
+        listed: any = result.reports[0] if result.reports else None;
+        held: any = CACHE["view"];
+        if held is None {
+            await loadWorkspace();
+        } elif listed and CACHE["counts"] == asked {
+            held["projects"] = listed;
+            w: any = window;
+            w.dispatchEvent(new(w.CustomEvent, "flowline:workspace"));
+        }
+    } except Exception as e {
+        return;
+    }
+}

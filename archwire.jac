@@ -201,6 +201,7 @@ graph import {
     lib.proposal ++> components.assistant.AssistantDock { showProposal, clearProposal }
     lib.run ++> components.assistant.AssistantDock { launch }
     lib.voice ++> components.assistant.AssistantDock { hasVoice, startVoice, stopVoice }
+    lib.workspace ++> components.assistant.AssistantDock { recountProjects }
     models ++> components.assistant.AssistantDock { TaskPage, TaskTitle }
     services.assistant.assistant ++> components.assistant.AssistantDock {
         AskAssistant,
@@ -1359,7 +1360,8 @@ graph import {
     services.workspace.workspace ++> lib.session { GetOrganization, SaveOrganization }
     lib.run ++> lib.voice { launch }
     lib.failure ++> lib.workspace { failureOf }
-    lib.run ++> lib.workspace { shared, Kept }
+    lib.run ++> lib.workspace { shared, Kept, launch }
+    services.projects.projects ++> lib.workspace { ListProjects }
     services.workspace.workspace ++> lib.workspace { GetWorkspace }
     constants ++> models { is_pr_link }
     components.agents.canvas.AgentCanvas ++> pages.agent { AgentCanvas }
@@ -1432,7 +1434,12 @@ graph import {
     lib.proposal ++> pages.board { currentProposal }
     lib.run ++> pages.board { launch, together }
     lib.utils ++> pages.board { fmtEstimate, parseEstimate }
-    lib.workspace ++> pages.board { rememberWorkspace, forgetWorkspace, cachedProjects }
+    lib.workspace ++> pages.board {
+        rememberWorkspace,
+        forgetWorkspace,
+        cachedProjects,
+        recountProjects,
+    }
     models ++> pages.board {
         Project,
         MemberView,
@@ -1502,7 +1509,12 @@ graph import {
     lib.project ++> pages.flowlines { currentProject, pickProject }
     lib.run ++> pages.flowlines { together }
     lib.utils ++> pages.flowlines { fmtEstimate, parseEstimate }
-    lib.workspace ++> pages.flowlines { loadWorkspace, forgetWorkspace, cachedProjects }
+    lib.workspace ++> pages.flowlines {
+        loadWorkspace,
+        forgetWorkspace,
+        cachedProjects,
+        recountProjects,
+    }
     models ++> pages.flowlines {
         Project,
         StepView,
@@ -1643,7 +1655,12 @@ graph import {
     lib.filters ++> pages.roadmap { defaultProject }
     lib.project ++> pages.roadmap { currentProject }
     lib.utils ++> pages.roadmap { fmtEstimate, parseEstimate }
-    lib.workspace ++> pages.roadmap { loadWorkspace, forgetWorkspace, cachedProjects }
+    lib.workspace ++> pages.roadmap {
+        loadWorkspace,
+        forgetWorkspace,
+        cachedProjects,
+        recountProjects,
+    }
     models ++> pages.roadmap { Project, MemberView, TaskRow, TaskView, StepView, RoleView }
     services.projects.projects ++> pages.roadmap { AssignToProject }
     services.roadmap.roadmap ++> pages.roadmap { RoadmapSnapshot }
