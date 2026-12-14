@@ -41,7 +41,7 @@ hide:
 
     ---
 
-    One program beside Postgres, configured by environment variables, and
+    One program, configured by environment variables, and
     the notes from the earlier jachammer deployment.
 
     [:octicons-arrow-right-24: Deploy](deploy/index.md)
@@ -96,7 +96,9 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 
 flowline is one Jac project, built by neojac into one program. That program
 serves the React client and the walker API, and keeps a graph per account in
-its store, Postgres: `jac.toml` names the Postgres store plugin.
+its store: a file in its data directory for now, and Postgres once
+`jac.toml` names the Postgres store plugin again
+([The database](get-started/run-locally.md#the-database)).
 
 ```mermaid
 flowchart LR
