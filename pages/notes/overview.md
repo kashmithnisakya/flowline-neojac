@@ -30,7 +30,8 @@ the snapshot lands: a models obj cannot be constructed client-side
 
 Digest snapshot slices, typed as the walker reports them: the rows
 arrive as its objs, and a field typed `dict` refuses the first one it is
-given, which failed the page once a task waited on review.
+given, which failed the page once a task waited on review or was
+blocked.
 
 Open work sorted by due date, for due this week and per-project overdue.
 
