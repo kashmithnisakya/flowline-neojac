@@ -216,7 +216,11 @@ design: anything empty stays untouched.
 
 ::: walker DeleteTask h3
 
-**Reports** `{"deleted": "<task id>"}`. Nothing is written to the log.
+**Reports** `{"deleted": "<task id>"}`. Nothing is written to the log, and
+nothing brings the task back: its notes and checklist go with it, which is why
+the task sheet asks before it calls this. A linked GitHub issue is left as it
+is, so a repository that imports issues can file it again as a new task the
+next time a sync sees the issue.
 
 ## Checklist
 

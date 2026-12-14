@@ -33,6 +33,7 @@ impl SheetHead(
     deleting: bool,
     saving: bool,
     onDelete: Callable[[], any],
+    onMenuClosed: Callable[[any], any],
     onClose: Callable[[], any],
 ) -> JsxElement {
     return <div className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 pl-5">
@@ -90,7 +91,11 @@ impl SheetHead(
                 }
             }
             <DropdownMenu>
-                <DropdownMenuTrigger aria-label="More actions" className={ICON_BUTTON}>
+                <DropdownMenuTrigger
+                    aria-label="More actions"
+                    data-sheet-more="true"
+                    className={ICON_BUTTON}
+                >
                     {
                         if deleting {
                             <Spinner key="sp" />
@@ -99,11 +104,16 @@ impl SheetHead(
                         }
                     }
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" collisionPadding={16} className="w-44">
+                <DropdownMenuContent
+                    align="end"
+                    collisionPadding={16}
+                    className="w-44"
+                    onCloseAutoFocus={onMenuClosed}
+                >
                     <DropdownMenuItem
                         variant="destructive"
                         disabled={saving}
-                        onClick={lambda { onDelete() }}
+                        onSelect={lambda { onDelete() }}
                     >
                             Delete task
                         </DropdownMenuItem>

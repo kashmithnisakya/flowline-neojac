@@ -882,6 +882,10 @@ File-based routing, one file a route, flat under `pages/`:
   opens it from a bar. **`UpdateTask` overwrites every field**, so each page
   that opens the sheet must carry `start_date` in its form and pass it on
   save, or a save clears it.
+  **Delete task asks first** (`components/board/sheet/DeleteTaskDialog`, a
+  `ConfirmDialog`): `DeleteTask` removes the node and nothing brings it back,
+  so the menu item only records the ask, the sheet opens the question once the
+  menu has closed, and a page's `onDelete` runs only on a confirmed delete.
   **The sheet loads the open task's `TaskView` itself** (`GetTask` in its
   entry ability, since a list row carries no notes or checklist items): the
   checklist stays in the sheet's own state, the notes go to the page's form
