@@ -1230,6 +1230,7 @@ label, merge and review triggers), `agents_gate.py` (AI responsibilities,
 the runner, a server killed mid review), `mcp_gate.py` (access tokens, both
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart) and `browser_gate.py` (Playwright:
+the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal, an MCP token made and
