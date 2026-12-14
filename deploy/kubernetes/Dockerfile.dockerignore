@@ -9,7 +9,6 @@ eco/jac
 eco/web/node_modules
 eco/web/package.json
 eco/web/package-lock.json
-deploy/postgres/eco
 deploy/kubernetes/eco
 node_modules
 docs/site

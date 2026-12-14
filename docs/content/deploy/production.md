@@ -14,10 +14,10 @@ cost a broken deploy to learn.
     reads are on [Configuration](../get-started/configuration.md).
 
     What is verified for neojac: the app is one program, built with
-    `neojac build flowline --place deploy/postgres`, configured by environment
+    `neojac build flowline`, configured by environment
     variables ([Configuration](../get-started/configuration.md)) and run
     beside Postgres 17
-    ([Run on Postgres](../get-started/run-locally.md#run-on-postgres)). neojac
+    ([The database](../get-started/run-locally.md#the-database)). neojac
     has a hosting command of its own, `neojac launch`; it has not been tried
     with flowline.
 

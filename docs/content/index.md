@@ -96,8 +96,7 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 
 flowline is one Jac project, built by neojac into one program. That program
 serves the React client and the walker API, and keeps a graph per account in
-its store: a SQLite file by default, Postgres when it is built for the
-Postgres place.
+its store, Postgres: `jac.toml` names the Postgres store plugin.
 
 ```mermaid
 flowchart LR

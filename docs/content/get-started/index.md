@@ -1,8 +1,8 @@
 # Get started
 
-From a clean machine to a running board in three commands.
-Everything past that (sign-in providers, GitHub, the assistant) is optional
-and switches on through environment variables.
+From a clean machine and a Postgres database to a running board in three
+commands. Everything past that (sign-in providers, GitHub, the assistant) is
+optional and switches on through environment variables.
 { .fl-lede }
 
 ## Prerequisites
@@ -11,11 +11,13 @@ and switches on through environment variables.
 | --- | --- |
 | macOS or Linux with `bash` and `curl` | The neojac installer is a shell script that downloads a native binary |
 | `git` | To clone the repo |
-| Nothing else | `neojac` carries its own CPython and Node, and `neojac install` fetches the Python and npm packages `jac.toml` lists |
+| Postgres 17 or newer | The app keeps its graph there ([The database](run-locally.md#the-database)) |
+| Nothing else | `neojac` carries its own CPython and Node, and `neojac install` fetches the Python and npm packages and the store plugin `jac.toml` lists |
 
 !!! tip "Optional credentials"
 
     None of these are needed to run the app. Each one lights up one feature.
+    Only the database's address, `DATABASE_URL`, is required.
 
     - `OPENAI_API_KEY` for the [assistant](../api/assistant.md)
     - A Google or GitHub OAuth client for [single sign-on](sso.md)
@@ -47,12 +49,15 @@ and switches on through environment variables.
 3.  **Build and serve**
 
     ```bash
+    export DATABASE_URL=postgresql://flowline:<password>@127.0.0.1:5432/flowline
+    export JAC_STORE_TLS=off      # only for a database that speaks no TLS
     neojac run flowline
     ```
 
     The first build compiles the server and bundles the client, then prints
-    `listening on http://127.0.0.1:8000/`. Nothing has to be configured for a
-    first run; [Configuration](configuration.md) lists what each environment
+    `listening on http://127.0.0.1:8000/`. The database's address is the only
+    thing a first run needs ([The database](run-locally.md#the-database));
+    [Configuration](configuration.md) lists what each other environment
     variable switches on.
 
 4.  **Sign up**
@@ -68,7 +73,7 @@ and switches on through environment variables.
 -   :material-console:{ .lg .middle } **[Run locally](run-locally.md)**
 
     Running the built program or working on it with rebuilds, the address,
-    where the data is kept, and running on Postgres.
+    the Postgres database it needs and where the data is kept.
 
 -   :material-tune-variant:{ .lg .middle } **[Configuration](configuration.md)**
 

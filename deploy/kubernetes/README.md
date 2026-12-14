@@ -129,7 +129,7 @@ In the order they matter.
      then, so by the code that workspace's other queued runs wait too.
 
    Ways out, neither taken here:
-   - `schedule = "loop_schedule"` in `jac.toml`, as `deploy/postgres` has.
+   - `schedule = "loop_schedule"` in `jac.toml`, neojac's standard plugin.
      Every pod runs its own turns, and the graph leases the sync and the
      runner already take keep the pods apart. `kubeschedule` and its two
      lines then leave the place (neojac refuses a plugin that is listed and

@@ -108,14 +108,15 @@ edit. `neojac build flowline` writes the program to
 
 The program serves the pages and the API on one address:
 `JAC_FLOWLINE_LISTEN` names another (`JAC_FLOWLINE_LISTEN=0.0.0.0:9000`), and
-`JAC_FLOWLINE_DATA` the directory its data is kept in. A plain build keeps
-the data in a SQLite file; `neojac build flowline --place deploy/postgres`
-builds the same program for Postgres, which then reads `DATABASE_URL` (the
-steps are in `.github/workflows/ci.yml` and the docs).
+`JAC_FLOWLINE_DATA` the directory its data is kept in. The graph is kept in
+Postgres 17 or newer: `jac.toml` names the `pgstore` plugin, and the program
+reads the database's address from `DATABASE_URL` and does not start without
+it (the steps are in `.github/workflows/ci.yml` and the docs). Accounts stay
+in a file in the data directory.
 
 Copy `.env.example` to `.env`, fill in what you need and export it before
 starting the program (`set -a; . ./.env; set +a`): the server reads its
-environment, not the file. Everything in it is optional: without
+environment, not the file. Everything in it but `DATABASE_URL` is optional: without
 `OPENAI_API_KEY` the app runs fine and only the assistant is unavailable,
 and leaving a Google or GitHub pair (`SSO_*`) empty simply hides that sign-in
 button. People can always sign up with an email and a password.

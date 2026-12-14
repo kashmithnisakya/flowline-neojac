@@ -1,8 +1,8 @@
 # Configuration
 
 flowline is configured in two places: environment variables for
-anything secret or per-deployment, and the project's files (`jac.toml`,
-`archwire.jac` and the place in `deploy/postgres`) for everything else.
+anything secret or per-deployment, and the project's files (`jac.toml` and
+`archwire.jac`) for everything else.
 { .fl-lede }
 
 ## How the environment is read
@@ -31,7 +31,7 @@ neojac run flowline
 | Variable | Sets | If missing |
 | --- | --- | --- |
 | `JAC_FLOWLINE_LISTEN` | The address the app listens on, `host:port` | `127.0.0.1:8000` |
-| `JAC_FLOWLINE_DATA` | The directory the app keeps its data in (`graph.db`, `accounts.db`) | `.jac/data/flowline` in the project, as an absolute path fixed at build time |
+| `JAC_FLOWLINE_DATA` | The directory the app keeps its accounts in (`accounts.db`); the graph is in Postgres | `.jac/data/flowline` in the project, as an absolute path fixed at build time |
 | `JAC_AUTH_ORIGIN` | Where callers reach the app, with the scheme (`https://flowline.example.com`): what a sign-in provider sends people back to | Google sign-in is not offered; GitHub sign-in uses the callback its OAuth app registers |
 | `JAC_TRANSPORT_CLIENT_HEADER` | The one header a gateway in front of the app writes each request's client address into | A request's client is the address its connection came from. Behind a gateway that is the gateway's for everyone, and the sign-in limits then count every caller together |
 
@@ -53,12 +53,12 @@ neojac run flowline
 
 ### Postgres
 
-Read by a program built for the place in `deploy/postgres`
-([Run on Postgres](run-locally.md#run-on-postgres)).
+Read by the Postgres store plugin `jac.toml` names
+([The database](run-locally.md#the-database)).
 
 | Variable | Sets | If missing |
 | --- | --- | --- |
-| `DATABASE_URL` | The database's address, `postgresql://user:password@host:port/database` | The program cannot open its store |
+| `DATABASE_URL` | The database's address, `postgresql://user:password@host:port/database` | The program says the schema has no address and does not start |
 | `JAC_STORE_TLS` | `off` uses no TLS, for a database on your own machine | `verify`: the server's certificate and host name are checked |
 
 ### Knobs the gates use
@@ -99,6 +99,19 @@ pass within a minute.
 `[test]`
 :   Where `neojac test` looks for tests.
 
+`[packages]`
+:   The plugins that are not neojac's own: `pgstore`, the Postgres store, a
+    git repository pinned by `rev`. `neojac install` fetches it into
+    `eco/jac/` and `jac.lock` records the commit.
+
+`[store]`, `[store.pgstore]`
+:   `plugin = "pgstore"` makes Postgres the project's store, so every build
+    keeps the graph there, whatever place it is built for. `schema` is the
+    Postgres schema the plugin makes and uses, `flowline`. The database's
+    address is never written here: it is `DATABASE_URL` where the program
+    runs. The other abstractions (accounts, limits, files, jobs, the
+    schedule, mail) keep neojac's standard plugins.
+
 `[llm]`, `[llm.openai]`
 :   The assistant's model: the `openai` plugin and `model = "gpt-4o-mini"`.
     The key is never written here: it is `OPENAI_API_KEY` where the program
@@ -134,12 +147,3 @@ The project's architecture is one file at its root.
     the standard library; a name it uses from another module of the project
     reaches it through its wire here.
 
-## The Postgres place
-
-`deploy/postgres/jac.toml` is a *place*: a directory that says which plugin
-provides each abstraction where the program runs. It names the `pgstore`
-package (a git repository, pinned by `rev`) as the `store`, names neojac's
-standard plugins for the rest, and sets the store's `schema` to `flowline`.
-The model plugin is the project's own choice (`[llm]` in `jac.toml`), whatever
-the place. A build with `--place deploy/postgres` is the same sources with the
-graph kept in Postgres; a build without it keeps the graph in SQLite.

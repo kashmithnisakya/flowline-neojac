@@ -30,7 +30,6 @@ flowline/
 ├── lib/                     # auth, session, project, workspace, run, dates, ...
 ├── styles/global.css        # Tailwind sources, brand and step colour tokens
 ├── eco/web/                 # the page's shell and bundler config
-├── deploy/postgres/         # the place that builds the program for Postgres
 ├── brand/                   # logo.jac and social.jac, the generators of assets/brand/
 ├── tests/smoke/             # the gates: API, webhook, automation, agents, browser
 └── docs/                    # this site

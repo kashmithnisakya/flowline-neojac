@@ -11,15 +11,14 @@ was written for until December 2026).
 ## Commands
 
 ```bash
-neojac install                      # the PyPI and npm packages jac.toml lists
+neojac install                      # the PyPI and npm packages and the Postgres store plugin jac.toml lists
 neojac check flowline               # check the whole app: the server space and the site
 neojac fmt --fix .                  # format and apply the fixes; CI runs `neojac fmt --check .`
-neojac run flowline                 # build and serve at 127.0.0.1:8000 (data in .jac/data/flowline)
+neojac run flowline                 # build and serve at 127.0.0.1:8000 (needs DATABASE_URL; accounts in .jac/data/flowline)
 neojac dev flowline                 # the same, rebuilding and restarting as you edit
 neojac build flowline               # dist/flowline-<os>-<arch>/: flowline (the pages are inside it), lib, libneojac-python.*
 JAC_FLOWLINE_LISTEN=127.0.0.1:8000 JAC_FLOWLINE_DATA=$PWD/.gate-data \
     dist/flowline-*/flowline        # serve the built program: the pages and the API on one origin
-neojac build flowline --place deploy/postgres   # the same program on Postgres (see deploy/postgres)
 neojac docs <page> | neojac docs search <text>  # the manual, and what defines a word or a diagnostic
 ```
 
@@ -39,7 +38,8 @@ neojac build flowline && JAC_FLOWLINE_LISTEN=127.0.0.1:8000 dist/flowline-*/flow
 `.env` (gitignored) holds the GitHub App's settings, `FLOWLINE_SECRETS_KEY`
 and the rest of what `.env.example` lists. The address is
 `JAC_FLOWLINE_LISTEN` (default `127.0.0.1:8000`) and the data directory
-`JAC_FLOWLINE_DATA`; a Postgres build reads `DATABASE_URL`.
+`JAC_FLOWLINE_DATA`. Every build keeps its graph in Postgres and does not
+start without `DATABASE_URL` (see "The store" below).
 
 ### Server hygiene: do this before every restart
 
@@ -107,19 +107,27 @@ about the runtime is replaced by this list wherever the two disagree:
   so a tick only claims or writes and hands waiting work (GitHub, a model)
   to a thread of its own. One process: there are no worker counts.
 - **The review engine** asks a workspace's own model through `review/model`,
-  since `by llm()` speaks to one model per deployment (the place names it:
-  `llm = "anthropic"` in `deploy/postgres/jac.toml`).
+  since `by llm()` speaks to one model per deployment (the project names it:
+  `[llm] plugin = "openai"` in `jac.toml`).
 - **`/metrics`** is served by the server behind basic auth with
   `GRAFANA_ADMIN_PASSWORD`, and is not found while that is unset.
 - **Pages** are flat under `pages/` (no route groups); `pages/layout.jac`
   guards the signed-in ones.
-- **Deploys.** `deploy/postgres` is a neojac place that provides `pgstore`
-  for the graph's store in the schema `flowline`. `deploy/kubernetes` is a
-  place for several pods (Postgres for the store, accounts, limits and
-  files; Leases for scheduled functions), with an image build, manifests and
-  a kind cluster for tests: its README has the commands and what the tests
-  showed. The Kubernetes sizing in "Deploy sizing" below describes the
-  jaclang deployment and has not been carried over.
+- **The store.** The root `jac.toml` names the Postgres store plugin
+  (`[packages] pgstore`, `[store] plugin = "pgstore"`, schema `flowline`), so
+  the choice holds for every build: there is no SQLite build and no
+  `deploy/postgres` place (removed 2026-12-14). The plugin needs Postgres 17
+  or newer, a user that signs in with a password (SCRAM-SHA-256) and
+  `DATABASE_URL`; `JAC_STORE_TLS=off` is for a local server without TLS. Only
+  the graph is there: accounts stay in `accounts.db` in the data directory.
+- **Deploys.** `deploy/kubernetes` is a place for several pods (Postgres for
+  the store, accounts, limits and files; Leases for scheduled functions),
+  with an image build, manifests and a kind cluster for tests: its README has
+  the commands and what the tests showed. **It does not build while the root
+  names `pgstore`** (E2220: the place takes the plugins from a checkout by
+  path, the root from git, and a program holds one copy of a package). The
+  Kubernetes sizing in "Deploy sizing" below describes the jaclang
+  deployment and has not been carried over.
 
 ### Client rules that differ from React habits (and from jaclang)
 
@@ -1175,8 +1183,8 @@ strict build fails. Build with `mkdocs build -f docs/mkdocs.yml --strict`.
 **CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to
 `main`/`dev`, with the neojac release named by `NEOJAC_VERSION` in the
 workflow. The `check` job runs `neojac install`, `neojac check flowline` and
-`neojac fmt --check .`. The `serve` job runs twice, on the standard store (a
-SQLite file) and on Postgres 17 through the place in `deploy/postgres`: it
+`neojac fmt --check .`. The `serve` job runs once, beside a Postgres 17
+service container (the root `jac.toml` names the Postgres store): it
 builds the program, starts it with `tests/smoke/serve.sh` beside
 `tests/smoke/github_stub.py` (a local stand-in for the few GitHub endpoints
 the app calls; the App env and `GITHUB_API_BASE` / `GITHUB_WEB_BASE` come
