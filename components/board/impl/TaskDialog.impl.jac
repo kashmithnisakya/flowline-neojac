@@ -46,6 +46,8 @@ impl TaskDialog(
         notesEditing: bool = False,
         pendingAction: str = "",
         closing: bool = False,
+        confirmOpen: bool = False,
+        askRef: Ref[any] = Ref(),
         moveOpen: bool = False,
         topPx: int = 0,
         rightPx: int = 0,
@@ -187,6 +189,8 @@ impl TaskDialog(
     async can with (open, taskId, editing) entry {
         notesEditing = False;
         closing = False;
+        confirmOpen = False;
+        askRef.current = "";
         moveOpen = False;
         checklist = [];
         detailsFor = "";
@@ -386,6 +390,26 @@ impl TaskDialog(
             moveOpen = True;
         }
     }
+    def openAsked(e: any) {
+        if askRef.current == "delete" {
+            askRef.current = "";
+            window.setTimeout(lambda { confirmOpen = True; }, 0);
+        }
+    }
+    def closeAsk(o: bool) {
+        confirmOpen = o;
+        if not o {
+            window.setTimeout(
+                lambda {
+                    menuButton: any = document.querySelector("[data-task-sheet] [data-sheet-more]");
+                    if menuButton {
+                        menuButton.focus({"preventScroll": True});
+                    }
+                },
+                0,
+            );
+        }
+    }
     def returnFocus(e: Event) {
         card: any = None;
         if taskId {
@@ -467,10 +491,8 @@ impl TaskDialog(
                 onPick={pickStep}
                 deleting={saving and pendingAction == "delete"}
                 saving={saving}
-                onDelete={lambda {
-                    pendingAction = "delete";
-                    launch(onDelete());
-                }}
+                onDelete={lambda { askRef.current = "delete"; }}
+                onMenuClosed={openAsked}
                 onClose={requestClose}
             />
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -912,5 +934,16 @@ impl TaskDialog(
                 }
             }
         </SheetContent>
+        <DeleteTaskDialog
+            open={confirmOpen and open}
+            title={form["title"]}
+            hasIssue={ghIssueNumber > 0 or bool(str(form["issue"] or "").strip())}
+            busy={saving and pendingAction == "delete"}
+            onConfirm={lambda {
+                pendingAction = "delete";
+                launch(onDelete());
+            }}
+            onOpenChange={closeAsk}
+        />
     </Sheet>;
 }

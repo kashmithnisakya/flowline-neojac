@@ -21,5 +21,6 @@ def:pub SheetHead(
     deleting: bool,
     saving: bool,
     onDelete: Callable[[], any],
+    onMenuClosed: Callable[[any], any],
     onClose: Callable[[], any],
 ) -> JsxElement;

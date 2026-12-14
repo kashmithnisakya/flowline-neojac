@@ -115,3 +115,8 @@ this on a resize.
 
 Only Close, Cancel, Save and Escape close it. A click on
 the page goes to the page, which asks before it swaps.
+
+Delete task only records the ask. The question opens once the menu has
+closed, or the menu's unmount pulls focus out of it. It sits beside the
+sheet's content, so its keys never reach the sheet, and closing it
+unanswered puts focus back on the menu's button.

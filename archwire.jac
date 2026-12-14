@@ -382,6 +382,7 @@ graph import {
     components.board.MoveMenu ++> components.board.TaskDialog { routeFrom }
     components.board.TravelLog ++> components.board.TaskDialog { TravelLog }
     components.board.sheet.AddFields ++> components.board.TaskDialog { AddFields }
+    components.board.sheet.DeleteTaskDialog ++> components.board.TaskDialog { DeleteTaskDialog }
     components.board.sheet.IssueMaker ++> components.board.TaskDialog { IssueMaker }
     components.board.sheet.LinkRow ++> components.board.TaskDialog { LinkRow }
     components.board.sheet.PeoplePicker ++> components.board.TaskDialog { PeoplePicker }
@@ -444,6 +445,7 @@ graph import {
     lib.dates ++> components.board.TravelLog { todayIso, daysUntil, prettyDay }
     models ++> components.board.TravelLog { LogEntry, LogPage }
     services.log.log ++> components.board.TravelLog { ListLogEntries }
+    components.workspace.ConfirmDialog ++> components.board.sheet.DeleteTaskDialog { ConfirmDialog }
     components.board.sheet.PropRow ++> components.board.sheet.IssueMaker { PropRow }
     components.common.glyphs ++> components.board.sheet.IssueMaker { Spinner }
     components.ui.button ++> components.board.sheet.IssueMaker { Button }

@@ -2,7 +2,8 @@
 """Playwright smoke against a running server: sign up, finish the three-step
 setup wizard on the Simple template, land on the board with the create dialog
 open, create a task from the board's New task button and see its card survive
-a reload, check the pages read the account once and mount after the board on
+a reload, delete a second task only once its question is answered,
+check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page and
 give a role code review,
 check a proposal from Ask is drawn dashed until it is applied, make an MCP
@@ -258,6 +259,8 @@ def run(page, tag: str) -> list[str]:
     page.get_by_role("button", name=title).first.get_by_role("button", name="Move to another step").click()
     page.get_by_role("menuitem").filter(has_text="To do").first.click()
 
+    delete_task_once(page, tag, title)
+
     step("flow line, roadmap and overview pages render")
     page.get_by_role("link", name="Flow line", exact=True).click()
     settle(page, "/flowlines", "Flow line")
@@ -278,6 +281,49 @@ def run(page, tag: str) -> list[str]:
     overview_worklist_once(page)
     load_failure_once(page)
     return []
+
+
+def delete_task_once(page, tag: str, kept: str) -> None:
+    # A delete cannot be taken back, so the sheet asks first. A second task is
+    # made for it: the steps after this one still use the first.
+    step("board: Delete task asks first, and Cancel keeps the task")
+    doomed = f"Throwaway {tag}"
+    page.get_by_role("button", name="New task", exact=True).click()
+    creator = page.locator("[data-new-task]")
+    creator.locator("[data-task-title]").click()
+    creator.locator("[data-task-title]").press_sequentially(doomed)
+    creator.get_by_role("button", name="Create task", exact=True).click()
+    expect(creator).to_be_hidden()
+    page.get_by_role("button", name=doomed).first.click()
+    sheet = page.locator("[data-task-sheet]")
+    expect(sheet.get_by_label("Title", exact=True)).to_have_value(doomed)
+    deletes: list[str] = []
+
+    def record(req) -> None:
+        if called(req.url, "DeleteTask"):
+            deletes.append(req.url)
+
+    page.on("request", record)
+    question = page.get_by_role("dialog", name=f"Delete “{doomed}”?")
+    sheet.get_by_role("button", name="More actions", exact=True).click()
+    page.get_by_role("menuitem", name="Delete task", exact=True).click()
+    expect(question).to_be_visible()
+    expect(question.get_by_text("it cannot be brought back")).to_be_visible()
+    question.get_by_role("button", name="Cancel", exact=True).click()
+    expect(question).to_be_hidden()
+    expect(sheet.get_by_label("Title", exact=True)).to_have_value(doomed)
+    expect(sheet.get_by_role("button", name="More actions", exact=True)).to_be_focused()
+    assert not deletes, "Delete task wrote before it was confirmed"
+
+    step("board: confirming the delete removes the task and no other")
+    sheet.get_by_role("button", name="More actions", exact=True).click()
+    page.get_by_role("menuitem", name="Delete task", exact=True).click()
+    question.get_by_role("button", name="Delete task", exact=True).click()
+    expect(sheet).to_be_hidden()
+    expect(page.get_by_role("button", name=doomed)).to_have_count(0)
+    expect(page.get_by_role("button", name=kept).first).to_be_visible()
+    page.remove_listener("request", record)
+    assert len(deletes) == 1, f"one delete was confirmed, DeleteTask ran {len(deletes)} times"
 
 
 def roadmap_open(page) -> None:
