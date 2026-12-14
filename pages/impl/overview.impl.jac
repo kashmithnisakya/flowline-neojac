@@ -65,10 +65,10 @@ impl page -> JsxPage {
         counts: TaskTotals | None = None,
         logs: LogTotals | None = None,
         taskTotal: int = 0,
-        reviewQueue: list[dict[str, any]] = [],
-        quiet: list[dict[str, any]] = [],
-        blockedInfo: dict[str, dict[str, any]] = {},
-        blockedList: list[dict[str, any]] = [],
+        reviewQueue: list[ReviewItem] = [],
+        quiet: list[AgingItem] = [],
+        blockedInfo: dict[str, BlockedItem] = {},
+        blockedList: list[BlockedItem] = [],
         loading: bool = True,
         failed: bool = False,
         dueRows: list[TaskRow] = [],
@@ -103,7 +103,7 @@ impl page -> JsxPage {
         await loadHistory();
     }
 
-    async def fetchSnapshot(monday: str) -> any {
+    async def fetchSnapshot(monday: str) -> OverviewData | None {
         result = await (
             root spawn OverviewSnapshot(
                 monday=monday, from_date=shiftDay(monday, -14), attention_size=24
@@ -138,33 +138,31 @@ impl page -> JsxPage {
         pending: any = LOADS["snap"];
         try {
             held: Kept = await pending;
-            data: any = held.value;
-            counts = data["counts"] if data else None;
-            weekDone = data["counts"]["done_by_day"] if data else [0, 0, 0, 0, 0, 0, 0];
-            logs = data["logs"] if data else None;
-            attention = data["attention"] if data else [];
-            attentionTotal = data["attention_total"] if data else 0;
-            members = data["members"] if data else [];
-            projects = data["projects"] if data else [];
-            reviewQueue = data["review_queue"] if data else [];
-            stale: list[dict[str, any]] = [];
-            for r in (data["aging"] if data else []) {
-                if r["status"] != "Blocked" and r["status"] != "Review" {
+            data: OverviewData | None = held.value;
+            counts = data.counts if data else None;
+            weekDone = data.counts.done_by_day if data else [0, 0, 0, 0, 0, 0, 0];
+            logs = data.logs if data else None;
+            attention = data.attention if data else [];
+            attentionTotal = data.attention_total if data else 0;
+            members = data.members if data else [];
+            projects = data.projects if data else [];
+            reviewQueue = data.review_queue if data else [];
+            stale: list[AgingItem] = [];
+            for r in (data.aging if data else []) {
+                if r.status != "Blocked" and r.status != "Review" {
                     stale.append(r);
                 }
             }
             quiet = stale;
-            info: dict[str, dict[str, any]] = {};
-            every: list[dict[str, any]] = [];
-            for b in (data["blocked"] if data else []) {
-                info[b["task_id"]] = b;
-                every.append(b);
+            info: dict[str, BlockedItem] = {};
+            for b in (data.blocked if data else []) {
+                info[b.task_id] = b;
             }
             blockedInfo = info;
-            blockedList = every;
+            blockedList = data.blocked if data else [];
             total = 0;
-            for pt in (data["counts"]["projects"] if data else []) {
-                total = total + pt["total"];
+            for pt in (data.counts.projects if data else []) {
+                total = total + pt.total;
             }
             taskTotal = total;
         } except Exception as e {
@@ -273,22 +271,22 @@ impl page -> JsxPage {
     for t in dueRows {
         byId[t.id] = t;
     }
-    reviewOf: dict[str, dict[str, any]] = {};
+    reviewOf: dict[str, ReviewItem] = {};
     for r in reviewQueue {
-        reviewOf[r["task_id"]] = r;
+        reviewOf[r.task_id] = r;
     }
     for t in attention {
         flagged.append(t.id);
         if t.status == "Blocked" {
             shown.append(t.id);
-            info: dict[str, any] = blockedInfo[t.id] if t.id in blockedInfo else {};
+            info: BlockedItem | None = blockedInfo[t.id] if t.id in blockedInfo else None;
             blockedRows.append(
                 withBlocked(
                     workRow(t.id, t.title, t.project_name, t.assignee_names, "", False, t.status),
                     t.due_date,
                     today,
                     info,
-                    info["since"] if "since" in info else t.updated_at[:10],
+                    info.since if info else t.updated_at[:10],
                 ),
             );
         } elif t.due_date < today {
@@ -304,7 +302,7 @@ impl page -> JsxPage {
         }
     }
     for b in blockedList {
-        bid = b["task_id"];
+        bid = b.task_id;
         if bid not in flagged {
             flagged.append(bid);
         }
@@ -315,13 +313,11 @@ impl page -> JsxPage {
         held = byId[bid] if bid in byId else None;
         blockedRows.append(
             withBlocked(
-                workRow(
-                    bid, b["title"], b["project"], splitNames(b["assignees"]), "", False, "Blocked"
-                ),
+                workRow(bid, b.title, b.project, splitNames(b.assignees), "", False, "Blocked"),
                 held.due_date if held else "",
                 today,
                 b,
-                b["since"],
+                b.since,
             ),
         );
     }
@@ -353,22 +349,22 @@ impl page -> JsxPage {
     }
     reviewRows: list[dict[str, any]] = [];
     for r in reviewQueue {
-        if r["task_id"] in shown {
+        if r.task_id in shown {
             continue;
         }
-        shown.append(r["task_id"]);
-        waited = r["waiting_days"];
-        held = byId[r["task_id"]] if r["task_id"] in byId else None;
-        due = r["review_due"];
+        shown.append(r.task_id);
+        waited = r.waiting_days;
+        held = byId[r.task_id] if r.task_id in byId else None;
+        due = r.review_due;
         if len(due) < 10 and held {
             due = held.due_date;
         }
         dated = len(due) >= 10;
         reviewRow = withReview(
             workRow(
-                r["task_id"],
-                r["title"],
-                r["project"],
+                r.task_id,
+                r.title,
+                r.project,
                 held.assignee_names if held else [],
                 relDay(due, today)
                     if dated
@@ -400,19 +396,19 @@ impl page -> JsxPage {
     dueCut = dueHasMore and len(lastDue) >= 10 and lastDue <= sunday;
     quietRows: list[dict[str, any]] = [];
     for q in quiet {
-        if q["task_id"] in shown {
+        if q.task_id in shown {
             continue;
         }
-        shown.append(q["task_id"]);
+        shown.append(q.task_id);
         quietRows.append(
             workRow(
-                q["task_id"],
-                q["title"],
-                q["project"],
-                splitNames(q["assignees"]),
-                plural(q["idle_days"], "day", "days") + " idle",
+                q.task_id,
+                q.title,
+                q.project,
+                splitNames(q.assignees),
+                plural(q.idle_days, "day", "days") + " idle",
                 False,
-                q["status"],
+                q.status,
             ),
         );
     }

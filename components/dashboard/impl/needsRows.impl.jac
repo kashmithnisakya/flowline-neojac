@@ -94,18 +94,18 @@ impl dueRow(t: TaskRow, today: str) -> dict[str, any] {
 }
 
 impl withBlocked(
-    row: dict[str, any], due: str, today: str, info: dict[str, any], since: str
+    row: dict[str, any], due: str, today: str, info: BlockedItem | None, since: str
 ) -> dict[str, any] {
     late = len(due) >= 10 and due < today;
     row["late"] = late;
     row["time"] = relDay(due, today) if late else sinceDay(since, today);
-    row["note"] = plainLine(info["reason"]) if "reason" in info else "";
+    row["note"] = plainLine(info.reason) if info else "";
     return row;
 }
 
-impl withReview(row: dict[str, any], r: dict[str, any], held: any) -> dict[str, any] {
-    reviewer = r["reviewer"];
-    pr = "PR linked" if r["pr_link"] else "";
+impl withReview(row: dict[str, any], r: ReviewItem, held: any) -> dict[str, any] {
+    reviewer = r.reviewer;
+    pr = "PR linked" if r.pr_link else "";
     if held and held.pr_number > 0 {
         pr = "PR #" + str(held.pr_number);
     }
