@@ -107,6 +107,11 @@ that is saved, compared as filterKey + "|" + set on savedRef.
 a group that shows nothing: an empty Done group stays only while it
 leads to older Done history, and a group holding a proposal stays.
 
+groupFold holds, per group, the sentence a group that shows nothing folds
+to (foldNote), or "" for a group with something to show. firstTask is a
+board with no task at all and no filter on: it shows one invitation in
+place of the column heads.
+
 Live search over the loaded board: matches a task title or its
 issue/PR number, so one box covers "payment" and "412".
 

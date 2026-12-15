@@ -273,6 +273,8 @@ graph import {
         DropdownMenuCheckboxItem,
         DropdownMenuSeparator,
     }
+    components.board.StepAdd ++> components.board.EmptyStep { StepAdd }
+    components.common.StepBadge ++> components.board.EmptyStep { StepIcon }
     components.board.BoardSearch ++> components.board.FilterBar { BoardSearch }
     components.board.DisplayMenu ++> components.board.FilterBar { DisplayMenu }
     components.board.FilterMenu ++> components.board.FilterBar { FilterMenu, optionLabel }
@@ -307,6 +309,7 @@ graph import {
         SheetTitle,
     }
     components.ui.button ++> components.board.FilteredEmpty { Button }
+    components.ui.button ++> components.board.FirstTask { Button }
     constants ++> components.board.GitHubChip { MERGE_SUGGEST_STATUSES }
     lib.run ++> components.board.GitHubChip { launch }
     models ++> components.board.GitHubChip { TaskRow }
@@ -366,11 +369,14 @@ graph import {
     lib.run ++> components.board.RowMove { launch }
     models ++> components.board.RowMove { TaskRow }
     lib.run ++> components.board.RowShell { launch }
-    components.board.RowShell ++> components.board.StepGroup { DRAG_TYPE }
+    components.board.RowShell ++> components.board.StepDrop { DRAG_TYPE }
+    lib.run ++> components.board.StepDrop { launch }
+    components.board.EmptyStep ++> components.board.StepGroup { EmptyStep }
+    components.board.StepDrop ++> components.board.StepGroup { StepDrop }
     components.board.StepHeader ++> components.board.StepGroup { StepHeader }
     components.board.TaskLine ++> components.board.StepGroup { TaskLine }
-    lib.run ++> components.board.StepGroup { launch }
     models ++> components.board.StepGroup { TaskRow }
+    components.board.StepAdd ++> components.board.StepHeader { StepAdd }
     components.common.AiMark ++> components.board.StepHeader { AiMark }
     components.common.StepBadge ++> components.board.StepHeader { StepIcon }
     components.board.AiChip ++> components.board.TaskCells { AiChip }
@@ -1403,8 +1409,10 @@ graph import {
     components.board.BoardSkeleton ++> pages.board { BoardSkeleton, rememberGroups }
     components.board.ColumnHeads ++> pages.board { ColumnHeads }
     components.board.DisplayMenu ++> pages.board { loadHideEmpty, keepHideEmpty }
+    components.board.EmptyStep ++> pages.board { foldNote }
     components.board.FilterBar ++> pages.board { FilterBar }
     components.board.FilteredEmpty ++> pages.board { FilteredEmpty }
+    components.board.FirstTask ++> pages.board { FirstTask }
     components.board.MoveDialog ++> pages.board { MoveDialog }
     components.board.NewTaskDialog ++> pages.board { NewTaskDialog }
     components.board.NoFlowLine ++> pages.board { NoFlowLine }

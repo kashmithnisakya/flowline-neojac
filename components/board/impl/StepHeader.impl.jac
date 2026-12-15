@@ -11,7 +11,7 @@ impl StepHeader(
     ai: list[str] = [],
 ) -> JsxElement {
     return <div
-        className="sticky top-[5.75rem] z-20 flex h-9 items-center gap-2 rounded-md bg-bg-surface pr-1 pl-2 lg:top-8"
+        className="sticky top-14 z-20 flex h-9 items-center gap-2 border-b border-border bg-bg-canvas pr-1 pl-2 lg:top-[30px]"
     >
         <button
             type="button"
@@ -36,7 +36,7 @@ impl StepHeader(
                 />
             </svg>
             <StepIcon color={color} kind={kind} size={14} />
-            <span className="truncate text-[13px] font-medium">{label}</span>
+            <span className="truncate text-[13px] font-semibold">{label}</span>
             <span className="num text-[13px] text-text-tertiary">{str(count)}</span>
         </button>
         {
@@ -64,22 +64,7 @@ impl StepHeader(
         }
         {
             if onAdd {
-                <button
-                    key="add"
-                    type="button"
-                    aria-label={"Add a task to " + label}
-                    onClick={onAdd}
-                    className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-md text-text-tertiary opacity-0 transition-opacity outline-none group-hover/step:opacity-100 hover:bg-bg-hover hover:text-text-primary focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                    <svg width={14} height={14} viewBox="0 0 16 16" aria-hidden="true">
-                        <path
-                            d="M8 3v10M3 8h10"
-                            stroke="currentColor"
-                            strokeWidth={1.5}
-                            strokeLinecap="round"
-                        />
-                    </svg>
-                </button>
+                <StepAdd key="add" label={label} onAdd={onAdd} />
             }
         }
     </div>;

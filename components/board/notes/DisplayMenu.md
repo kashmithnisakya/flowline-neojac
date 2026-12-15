@@ -6,7 +6,8 @@ and the column widths.
 ## loadHideEmpty
 
 "Hide empty groups" as this browser last left it. A display choice, kept
-here like the column widths, not with the account's filters.
+here like the column widths, not with the account's filters. Off, an empty
+group is one folded line that still takes a drop; on, it is gone.
 
 ## keepHideEmpty
 

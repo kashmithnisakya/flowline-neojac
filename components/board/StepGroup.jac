@@ -1,4 +1,4 @@
-"""One flow line step on the board: its header bar, then its tasks as rows while open."""
+"""One flow line step on the board: its header, then its tasks as rows while open, or one line while it is empty."""
 
 def:pub StepGroup(
     columnKey: str,
@@ -19,6 +19,7 @@ def:pub StepGroup(
     onDropBeside: Callable[[str, str, bool], any],
     onAdd: Callable[[str], any] | None = None,
     empty: str = "No tasks yet",
+    fold: str = "",
     footer: any = None,
     owner: str = "",
     ai: list[str] = [],
