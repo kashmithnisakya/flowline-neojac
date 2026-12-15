@@ -117,8 +117,6 @@ impl LineBar(
                 for kind in INPUTS {
                     w.removeEventListener(kind, onInput, True);
                 }
-                w.clearTimeout(timerRef.current);
-                pickedRef.current = "";
                 if watch {
                     watch.disconnect();
                 }

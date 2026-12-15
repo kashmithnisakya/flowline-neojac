@@ -16,8 +16,7 @@ pointer press, which covers a scrollbar), heard in the capture phase so no
 component can swallow one. From then on the mark is read from the page again.
 
 HOLD_MS ends the hold without one of them, for a scroll that sends none. It is
-longer than a browser's smooth scroll, and an earlier guess at when the jump had
-stopped (a pause of 150 ms) lost the mark on a slow machine.
+longer than a browser's smooth scroll, so it never ends a hold mid-jump.
 
 ## jump
 
@@ -49,4 +48,9 @@ The largest count on the line, what a full track stands for. A loop, since
 
 The mark is read again on scroll and resize, when `<main>` changes size (a
 group collapsed, a page of rows landed) and when the steps or their counts
-change (`shape`), once per animation frame.
+change (`shape`).
+
+A change of counts does not end a click's hold: the effect's cleanup leaves
+`pickedRef` and its timer alone. A move's reply swaps its row in when it lands,
+so counts change under a jump all the time, and the clicked step lost its mark
+to it (the browser gate caught this on CI, where the replies are slow).
