@@ -34,6 +34,11 @@ scroll position where the last step that can has landed, the line that decides
 moves from the pinned heads to the bottom of the window as the page runs out,
 so each of them is marked in turn and the last one at the end.
 
+The page counts as at its end a pixel early (`foot`), and a step that lands
+there counts with the ones that cannot. Without that, a step landing exactly on
+the page's last pixel left no stretch for the steps after it, and the page's
+end marked it and not the last step.
+
 ## keepShown
 
 Scrolls the line sideways, never the page, so the marked step is on screen

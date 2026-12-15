@@ -20,17 +20,18 @@ impl stepInView(keys: list[str]) -> str {
             margin = w.parseFloat(w.getComputedStyle(el).scrollMarginTop);
         }
     }
-    room = page.scrollHeight - w.innerHeight;
+    foot = page.scrollHeight - w.innerHeight - 1;
     start = 0.0;
     for y in tops {
         land = y + w.scrollY - margin;
-        if land <= room + 1 and land > start {
+        if land < foot and land > start {
             start = land;
         }
     }
     cut = margin + 2;
-    if w.scrollY > start and room > start {
-        cut = cut + (w.scrollY - start) / (room - start) * (w.innerHeight - cut);
+    if w.scrollY > start and foot > start {
+        share = (w.scrollY - start) / (foot - start);
+        cut = cut + (1.0 if share > 1 else share) * (w.innerHeight - cut);
     }
     seen = found[0] if len(found) > 0 else "";
     for (i, y) in enumerate(tops) {
