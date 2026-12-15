@@ -44,15 +44,27 @@ impl applyWidths(widths: list[int]) {
     title = widths[0];
     cols = "28px minmax(0," + ((str(title) + "px") if title > 0 else "1fr") + ")";
     tight = cols;
+    plain = cols;
+    bare = cols;
     for j in range(1, len(widths)) {
-        cols = cols + " " + str(widths[j]) + "px";
+        track = " " + str(widths[j]) + "px";
+        cols = cols + track;
         if j != GITHUB_COLUMN {
-            tight = tight + " " + str(widths[j]) + "px";
+            tight = tight + track;
+        }
+        if j != AI_COLUMN {
+            plain = plain + track;
+        }
+        if j != GITHUB_COLUMN and j != AI_COLUMN {
+            bare = bare + track;
         }
     }
     tail = " minmax(40px,1fr)" if title > 0 else " 40px";
-    document.documentElement.style.setProperty("--row-cols", cols + tail);
-    document.documentElement.style.setProperty("--row-cols-tight", tight + tail);
+    page: any = document.documentElement;
+    page.style.setProperty("--row-cols", cols + tail);
+    page.style.setProperty("--row-cols-tight", tight + tail);
+    page.style.setProperty("--row-cols-plain", plain + tail);
+    page.style.setProperty("--row-cols-bare", bare + tail);
 }
 
 impl dropWidths {

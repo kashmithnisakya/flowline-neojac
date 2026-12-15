@@ -1,3 +1,29 @@
+impl githubColumn(rows: list[TaskRow], connected: bool) -> bool {
+    if connected {
+        return True;
+    }
+    for t in rows {
+        if ghNumber(t) > 0 {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl aiColumn(rows: list[TaskRow], steps: list[StepView]) -> bool {
+    for s in steps {
+        if len(s.ai) > 0 {
+            return True;
+        }
+    }
+    for t in rows {
+        if t.ai_state != "" or t.ai_outcome != "" {
+            return True;
+        }
+    }
+    return False;
+}
+
 impl TaskCells(task: TaskRow, today: str) -> JsxElement {
     num = ghNumber(task);
     due = dueWords(task.due_date, task.status, today);

@@ -25,7 +25,7 @@ impl ProposalRow(
             {prettyDay(due) if due else ""}
         </span>
         <span data-col="2" className="hidden lg:inline" />
-        <span className="hidden text-[12px] text-ai lg:inline">
+        <span data-col="3" className="hidden text-[12px] text-ai lg:inline">
                 Not applied yet
             </span>
     </button>;
