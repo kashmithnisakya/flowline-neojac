@@ -1,7 +1,8 @@
 # Verification and CI
 
 There is no unit test suite. Changes are verified by the compiler's check and
-by smoke gates that drive the built program over HTTP and in a real browser.
+by smoke gates that drive the built program over HTTP and in a real browser,
+on Postgres.
 { .fl-lede }
 
 ## Before you push
@@ -23,6 +24,9 @@ python3 tests/smoke/api_gate.py http://127.0.0.1:8000
   keeps its port. Stop the old process before you start the new one.
 - `JAC_FLOWLINE_DATA` gives the gates a data directory of their own, so they
   do not write into `.jac/data/flowline`.
+- The program needs `DATABASE_URL` in its environment
+  ([The database](../get-started/run-locally.md#the-database)). Give the
+  gates a database of their own too: they sign up accounts and fill it.
 - After touching walkers or `owned()`, run a two-account isolation gate (see
   [Tenancy and security](../concepts/security.md#verifying-isolation)).
 
@@ -41,13 +45,14 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
 
 === "serve: app builds / API gates / browser"
 
-    The job runs once, on the standard store: the Postgres store plugin is
-    switched off in `jac.toml` for now
-    ([The database](../get-started/run-locally.md#the-database)), so the
-    graph is a file in `.gate-data`.
+    The job runs once, beside a `postgres:17` service container: `jac.toml`
+    names the Postgres store plugin, so every build keeps its graph there.
 
-    1. Installs the pinned neojac and runs `neojac install`.
-    2. **Build.** `neojac build flowline`.
+    1. Installs the pinned neojac and runs `neojac install`, which also
+       fetches the store plugin into `eco/jac`.
+    2. **Build.** `neojac build flowline`, then `DATABASE_URL` and
+       `JAC_STORE_TLS=off` in the job's environment
+       ([The database](../get-started/run-locally.md#the-database)).
     3. Starts `tests/smoke/github_stub.py`, a local stand-in for the GitHub
        endpoints the app calls, and exports App variables pointing at it
        (`GITHUB_API_BASE`, `GITHUB_WEB_BASE`, a generated private key), with

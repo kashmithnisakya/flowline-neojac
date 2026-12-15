@@ -11,10 +11,10 @@ was written for until December 2026).
 ## Commands
 
 ```bash
-neojac install                      # the PyPI and npm packages jac.toml lists
+neojac install                      # the PyPI and npm packages and the Postgres store plugin jac.toml lists
 neojac check flowline               # check the whole app: the server space and the site
 neojac fmt --fix .                  # format and apply the fixes; CI runs `neojac fmt --check .`
-neojac run flowline                 # build and serve at 127.0.0.1:8000 (data in .jac/data/flowline)
+neojac run flowline                 # build and serve at 127.0.0.1:8000 (needs DATABASE_URL; accounts in .jac/data/flowline)
 neojac dev flowline                 # the same, rebuilding and restarting as you edit
 neojac build flowline               # dist/flowline-<os>-<arch>/: flowline (the pages are inside it), lib, libneojac-python.*
 JAC_FLOWLINE_LISTEN=127.0.0.1:8000 JAC_FLOWLINE_DATA=$PWD/.gate-data \
@@ -38,8 +38,8 @@ neojac build flowline && JAC_FLOWLINE_LISTEN=127.0.0.1:8000 dist/flowline-*/flow
 `.env` (gitignored) holds the GitHub App's settings, `FLOWLINE_SECRETS_KEY`
 and the rest of what `.env.example` lists. The address is
 `JAC_FLOWLINE_LISTEN` (default `127.0.0.1:8000`) and the data directory
-`JAC_FLOWLINE_DATA`. The graph is a file there for now: the Postgres store is
-switched off (see "The store" below).
+`JAC_FLOWLINE_DATA`. Every build keeps its graph in Postgres and does not
+start without `DATABASE_URL` (see "The store" below).
 
 ### Server hygiene: do this before every restart
 
@@ -125,23 +125,19 @@ about the runtime is replaced by this list wherever the two disagree:
   (`[project] neojac`, `NEOJAC_VERSION` in both workflows). 0.6.12 made a
   layer's and a module's docstring required, which 0.6.5 and older refuse, so
   no source builds on both sides of that line.
-- **The store.** The Postgres store is switched off for now: the three
-  tables that name it (`[packages] pgstore`, `[store] plugin = "pgstore"`,
-  `[store.pgstore] schema = "flowline"`) are commented out in the root
-  `jac.toml`, because `neojac-postgres` v0.2.2 does not build on neojac
-  0.6.12 or newer (E2376 and E2379 in its `archwire.jac` files:
-  MusabMahmoodh/neojac-postgres#8, with the fix proposed in its #9). Until a
-  release of the plugin does, the graph is `graph.db` in the data directory
-  beside `accounts.db`, nothing reads `DATABASE_URL`, and CI runs with no
-  database. Uncomment the tables with that release, then put the
-  `postgres:17` service, `DATABASE_URL` and `JAC_STORE_TLS=off` back in the
-  `serve` job. With them on, the choice holds for every build (there is no
-  `deploy/postgres` place, removed 2026-12-14): the plugin needs Postgres 17
-  or newer, a user that signs in with a password (SCRAM-SHA-256) and
-  `DATABASE_URL`; `JAC_STORE_TLS=off` is for a local server without TLS. Only
-  the graph is there: accounts stay in `accounts.db` in the data directory.
+- **The store.** The root `jac.toml` names the Postgres store plugin
+  (`[packages] pgstore` at `rev = "v0.3.0"`, `[store] plugin = "pgstore"`,
+  schema `flowline`), so the choice holds for every build: there is no SQLite
+  build and no `deploy/postgres` place (removed 2026-12-14). The plugin needs
+  Postgres 17 or newer, a user that signs in with a password (SCRAM-SHA-256)
+  and `DATABASE_URL`; `JAC_STORE_TLS=off` is for a local server without TLS.
+  Only the graph is there: accounts stay in `accounts.db` in the data
+  directory. The plugin's v0.3.0 needs neojac 0.6.9 or newer. v0.2.2 did not
+  build on 0.6.12 or newer, so the store was switched off for a day in
+  December 2026 (PR #104) and the graph was `graph.db` in the data directory:
+  nothing reads a `graph.db` left from then.
 - **Deploys.** There is no place in the repo: a deployment is the one
-  program, beside a Postgres once the store plugin is back. The Kubernetes place for several pods
+  program beside a Postgres. The Kubernetes place for several pods
   (`deploy/kubernetes`, with `pgauth`, `pglimits`, `pgfiles`, `kubejobs` and
   `kubeschedule`) was removed on 2026-12-14 with its cluster gate, since it
   could not build once the root named `pgstore` (E2220: the place took the
@@ -1222,8 +1218,8 @@ strict build fails. Build with `mkdocs build -f docs/mkdocs.yml --strict`.
 **CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to
 `main`/`dev`, with the neojac release named by `NEOJAC_VERSION` in the
 workflow. The `check` job runs `neojac install`, `neojac check flowline` and
-`neojac fmt --check .`. The `serve` job runs once, on the standard store
-while the Postgres store is switched off: it
+`neojac fmt --check .`. The `serve` job runs once, beside a Postgres 17
+service container (the root `jac.toml` names the Postgres store): it
 builds the program, starts it with `tests/smoke/serve.sh` beside
 `tests/smoke/github_stub.py` (a local stand-in for the few GitHub endpoints
 the app calls; the App env and `GITHUB_API_BASE` / `GITHUB_WEB_BASE` come
