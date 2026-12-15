@@ -24,7 +24,9 @@ on GitHub's install redirect and check the page finishes it with exactly one
 callback, read the flow line's count of roles beside its key, open the
 Overview with a task waiting on review and a blocked one, press its standup
 button and see the wait count and Stop drop the answer that comes late,
-then fail its load three ways and read what the panel says. Every step is a real click or keystroke, so a dead button fails here.
+then fail its load three ways and read what the panel says, and last add a
+second project and see a page opened before one is picked draw and New task
+open. Every step is a real click or keystroke, so a dead button fails here.
 Usage: browser_gate.py [base_url] [stub_url]"""
 import json
 import re
@@ -55,6 +57,7 @@ MODULES = {
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
+    "SaveProject": "services.projects.projects",
     "SaveRole": "services.roster.roster",
     "SaveStep": "services.flowlines.flowlines",
     "StartGithubInstall": "services.github.github",
@@ -397,6 +400,7 @@ def run(page, tag: str) -> list[str]:
     overview_worklist_once(page)
     ask_wait_once(page)
     load_failure_once(page)
+    second_project_once(page)
     return []
 
 
@@ -1187,6 +1191,30 @@ def load_failure_once(page) -> None:
         page.context.set_offline(False)
     expect(alert).to_have_count(0)
     expect(page.get_by_role("group", name="Blocked", exact=True)).to_be_visible()
+
+
+def second_project_once(page) -> None:
+    # Every step above runs on one project, and a list of one is never
+    # compared. The default project's sort keys once gave nothing, so with a
+    # second project a page opened before one was picked failed, and New task
+    # opened nothing.
+    step("projects: with a second one, a page opened before any is picked draws, on the first")
+    made = api(page, "SaveProject", {"name": "Second project"})
+    assert made and made.get("__jid"), f"the second project was not made: {made!r}"
+    for path in ("/overview", "/roadmap"):
+        page.evaluate("localStorage.removeItem('flowline_project')")
+        page.goto(f"{BASE}{path}")
+        settle(page, path, "Second project")
+    expect(page.get_by_role("button", name="Project: CI Project. Change project", exact=True)).to_be_visible()
+
+    step("projects: with a second one, the board's New task opens")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Second project")
+    act(page, lambda: page.get_by_role("button", name="New task", exact=True).click())
+    dialog = page.locator("[data-new-task]")
+    expect(dialog).to_be_visible()
+    dialog.get_by_role("button", name="Cancel", exact=True).click()
+    expect(dialog).to_be_hidden()
 
 
 def main() -> int:

@@ -106,8 +106,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        press the Overview's standup button and see the wait count and Stop
        drop the answer that comes late, and
        land on GitHub's install redirect against the stub and check the
-       page completes it with exactly one callback. A failure uploads a
-       screenshot.
+       page completes it with exactly one callback, and last add a second
+       project and see a page opened before one is picked draw and the
+       board's New task open. A failure uploads a screenshot.
     12. Prints the tail of the server's and the stubs' logs, pass or fail.
 
 === "docs: build"

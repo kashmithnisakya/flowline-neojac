@@ -1028,7 +1028,7 @@ impl page -> JsxPage {
     def absorbSet(view: FilterSetView) {
         rows: list[FilterSetView] = [s for s in filterSets if s.id != view.id];
         rows.append(view);
-        rows.sort(key=lambda (s: FilterSetView) { s.name.lower(); });
+        rows.sort(key=lambda (s: FilterSetView) { s.name.lower() });
         filterSets = rows;
         activeSet = view.id;
     }

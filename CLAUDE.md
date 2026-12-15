@@ -171,6 +171,12 @@ about the runtime is replaced by this list wherever the two disagree:
   without one) and `in` raises too. Take it as `dict[str, any]`, which copies
   it, then test with `in` (the dock's `flowline:ask` listener; the Overview's
   standup button did nothing from the port until 2026-12-15 for this).
+- **A lambda that gives a value has no `;` after its one expression.**
+  `lambda (p: Project) { p.name.lower() }` gives the name. With the `;` the
+  body is a statement and the lambda gives `None`, and `neojac check` passes a
+  call written that way. As a sort key it raises on the second row (`'<' not
+  supported between instances of 'NoneType'`), so a list of one hides it:
+  `defaultProject` failed every workspace with two projects until 2026-12-15.
 - **Tailwind scans the sources named by the `@source` lines** at the top of
   `styles/global.css`; a new top-level folder of pages or components needs
   a line there or its classes are dropped from the bundle.
@@ -1284,8 +1290,9 @@ flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
-stub with exactly one `CompleteGithubInstall`, and the Overview's standup
-button with its wait counted and stopped). Each
+stub with exactly one `CompleteGithubInstall`, the Overview's standup
+button with its wait counted and stopped, and last a second project: a page
+opened before one is picked, and the board's New task). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit
 counts them apart. **Format with the release CI installs**: the formatter's
