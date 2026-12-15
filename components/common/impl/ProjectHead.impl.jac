@@ -1,8 +1,15 @@
 impl ProjectHead(
-    projects: list[Project], project: str, view: str, actions: any = None, children: any = None
+    projects: list[Project],
+    project: str,
+    view: str,
+    actions: any = None,
+    lined: bool = False,
+    children: any = None,
 ) -> JsxElement {
-    return <header className="flex flex-col gap-2.5 border-b pb-2.5">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    return <>
+        <header
+            className={"flex flex-wrap items-center gap-x-5 gap-y-2" + ("" if lined else " border-b pb-2.5")}
+        >
             <ProjectLine projects={projects} project={project} />
             <nav aria-label="Project views" className="flex gap-0.5">
                 {
@@ -23,7 +30,11 @@ impl ProjectHead(
                     </div>
                 }
             }
-        </div>
-        {children}
-    </header>;
+        </header>
+        {
+            if lined {
+                <div key="line" className="line-strip">{children}</div>
+            }
+        }
+    </>;
 }

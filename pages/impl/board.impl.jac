@@ -1575,6 +1575,7 @@ impl page -> JsxPage {
             projects={activeProjects}
             project={fProject}
             view="board"
+            lined={True}
             actions={<BoardActions ghConnected={ghConnected} syncing={syncing} syncNote={syncNote} busy={loading} onSync={syncGithub} onNew={lambda { openCreate(""); }} />}
         >
             <LineBar

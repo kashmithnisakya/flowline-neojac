@@ -1,0 +1,47 @@
+impl LineStep(
+    stepKey: str,
+    label: str,
+    kind: str,
+    color: str,
+    count: int,
+    peak: int,
+    current: bool,
+    ai: bool,
+    onPick: Callable[[str], any],
+) -> JsxElement {
+    share = 0.0;
+    if count > 0 and peak > 0 {
+        share = count * 100.0 / peak;
+        if share < LOAD_FLOOR {
+            share = LOAD_FLOOR;
+        }
+    }
+    tone = "hover:bg-bg-hover";
+    if current {
+        tone = "bg-bg-selected";
+    } elif count == 0 {
+        tone = "text-text-tertiary hover:bg-bg-hover hover:text-text-primary";
+    }
+    return <li data-line-step={stepKey} className="line-tab">
+        <button
+            type="button"
+            aria-current={"location" if current else None}
+            onClick={lambda { onPick(stepKey) }}
+            className={"flex h-[30px] items-center gap-1.5 self-start rounded-md px-2 text-[13px] font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset " + tone}
+        >
+            <StepIcon color={color} kind={kind} size={14} />
+            {label}
+            <span className="num font-normal text-text-tertiary">{str(count)}</span>
+            {
+                if ai {
+                    <span key="ai" className="flex" title="An AI responsibility runs on this step">
+                        <AiMark />
+                    </span>
+                }
+            }
+        </button>
+        <span aria-hidden="true" className="line-load">
+            <span data-load={str(Math.round(share))} style={{"width": str(share) + "%"}} />
+        </span>
+    </li>;
+}

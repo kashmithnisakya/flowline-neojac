@@ -1,6 +1,17 @@
-"""The line bar under a project's header: its steps joined by one line, each with its status icon, name and count."""
+"""The step line under a project's header: every step with its count and load, the one in view marked, a click away."""
 
-def jump(key: str);
+import from "react" { useEffect }
+
+glob HOLD_MS: int = 2000,
+     INPUTS: list[str] = ["wheel", "touchstart", "keydown", "pointerdown"];
+
+def jump(key: str) -> bool;
+
+def stepInView(keys: list[str]) -> str;
+
+def keepShown(line: any, key: str);
+
+def busiest(counts: list[int]) -> int;
 
 def:pub LineBar(
     name: str,

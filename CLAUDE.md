@@ -763,8 +763,15 @@ File-based routing, one file a route, flat under `pages/`:
   and Sign out), and below lg a header over a four-tab bar (Overview, Board, Ask,
   More). **A project's views are tabs, not sidebar pages:** Board, Flow line and
   Roadmap share `components/common/ProjectHead` (the project's name, which is the
-  picker, and the tabs, each a route), with `LineBar`, the steps joined by one
-  line, as its children on the board and the roadmap. `NAV_PAGES` in
+  picker, and the tabs, each a route). On the board and the roadmap it is
+  `lined`: its children are `LineBar`, the step line, in a strip under the header
+  that stays pinned (`.line-strip`, `--line-h` tall; under the phone's header
+  below lg). A step there is a `LineStep`: its count, a track filled with its
+  share of the busiest step, and a click that scrolls to its group
+  (`[data-step]`). The line marks the step in view (`stepInView`), read off each
+  group's `scroll-margin-top`, which is the height of what is pinned above the
+  list: a new pinned bar on either page must be added to that margin, or a jump
+  lands under it and the mark runs early. `NAV_PAGES` in
   `CommandPalette.jac` still lists every page, for the palette and the phone's
   title. `components/assistant/AssistantDock`
   (Ask) is mounted once: a docked column at 1280px and up, a sheet below.
@@ -956,7 +963,8 @@ File-based routing, one file a route, flat under `pages/`:
   Display), `StepGroup` (a `StepHeader`, then its rows; a drop
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
-  and sticks under the column heads; a step that shows nothing is one 30px line,
+  and from lg up sticks under the step line and the column heads (below lg the
+  pinned step line says where you are); a step that shows nothing is one 30px line,
   `EmptyStep`, still a drop target, which the page decides through `groupFold`, and
   a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`
   for click, Enter, M and drag-beside, `TaskTitle`, then `TaskCells` from
@@ -1270,7 +1278,8 @@ the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
-drop, the task sheet docked beside the list, the
+drop, the step line pinned while the board scrolls, marking the step in view
+and jumping to a step on a click, the task sheet docked beside the list, the
 flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), an MCP token made and

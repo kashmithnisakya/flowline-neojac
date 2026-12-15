@@ -430,23 +430,21 @@ impl page -> JsxPage {
     }
 
     return <div className="flex min-w-0 flex-col gap-3">
-        <ProjectHead projects={activeProjects} project={fProject} view="roadmap">
-            <div className="min-h-[30px]">
-                {
-                    if shared and fProject {
-                        <LineBar
-                            key="line"
-                            name="Flow line"
-                            keys={colKeys}
-                            labels={colLabels}
-                            kinds={colKinds}
-                            colors={colColors}
-                            counts={colCounts}
-                            ai={colAi}
-                        />
-                    }
+        <ProjectHead projects={activeProjects} project={fProject} view="roadmap" lined={True}>
+            {
+                if shared and fProject {
+                    <LineBar
+                        key="line"
+                        name="Flow line"
+                        keys={colKeys}
+                        labels={colLabels}
+                        kinds={colKinds}
+                        colors={colColors}
+                        counts={colCounts}
+                        ai={colAi}
+                    />
                 }
-            </div>
+            }
         </ProjectHead>
         <RoadmapToolbar
             rangeLabel={prettyDay(windowStart) + " to " + prettyDay(windowEnd) + ", twelve weeks"}

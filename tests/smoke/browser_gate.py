@@ -7,6 +7,8 @@ a reload, see the GitHub and AI columns stay away until each can fill
 and the title column stop at its cap, see step headers carry no fill and an
 empty step fold to one line that takes a dropped task (the drag is sent as
 drag events, the one step that is not a real click or keystroke), see the
+step line stay pinned while the board scrolls, mark the step in view and jump
+to a step on a click, see the
 task sheet dock beside the
 list with no column under it and cover the board behind a scrim in a
 smaller window,
@@ -254,6 +256,33 @@ def run(page, tag: str) -> list[str]:
     drop_on(page, title, "To do")
     expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title)).to_be_visible()
     expect(doing).to_have_attribute("data-fold", "true")
+
+    # The step line stays on screen while the board scrolls, marks the step
+    # in view and scrolls to a step on a click. A short window makes this
+    # board, one task long, scroll. The drops above are still being answered:
+    # each reply swaps its row in, so the counts are read once the last one
+    # has said so. In this window "To do" lands on the page's last pixel, and
+    # the page's end still marks the last step.
+    step("board: the step line stays pinned, marks the step in view and jumps to a step on a click")
+    expect(page.get_by_text("Moved to To do", exact=True).first).to_be_visible()
+    page.set_viewport_size({"width": 1280, "height": 300})
+    page.evaluate("() => scrollTo(0, 0)")
+    marked = page.locator("[data-step-line] [aria-current=location]")
+    expect(marked).to_contain_text("To do")
+    line = step_line(page)
+    assert line["loads"] == {"To do": 100, "Doing": 0, "Review": 0, "Done": 0}, f"the step line's loads are {line}"
+    page.locator("[data-step-line]").get_by_role("button", name=re.compile("^Done")).click()
+    expect(marked).to_contain_text("Done")
+    page.wait_for_function("() => scrollY > 60 && document.querySelector('[data-step-line]').getBoundingClientRect().top < 10")
+    page.wait_for_timeout(400)
+    line = step_line(page)
+    assert 0 <= line["top"] < 10 and line["marked"] == "Done", f"after a jump to Done the step line is {line}"
+    page.mouse.move(700, 200)
+    page.mouse.wheel(0, -2000)
+    expect(marked).to_contain_text("To do")
+    page.mouse.wheel(0, 2000)
+    expect(marked).to_contain_text("Done")
+    page.set_viewport_size({"width": 1280, "height": 900})
 
     # Docked, the sheet covers nothing of the board and the board keeps its
     # room; in a window too small to dock it covers the board whole, scrimmed.
@@ -860,6 +889,22 @@ def step_shapes(page) -> dict:
             };
         }
         return out;
+    }""")
+
+
+def step_line(page) -> dict:
+    """The step line: where its top sits in the window, how far the page has
+    scrolled, the step it marks and each step's load in percent."""
+    return page.evaluate("""() => {
+        const line = document.querySelector('[data-step-line]');
+        const name = el => el.innerText.replace(/\\s+/g, ' ').replace(/ \\d+$/, '').trim();
+        const loads = {};
+        for (const tab of line.querySelectorAll('li')) {
+            loads[name(tab.querySelector('button'))] = Number(tab.querySelector('[data-load]').dataset.load);
+        }
+        const marked = line.querySelector('[aria-current=location]');
+        return {top: Math.round(line.getBoundingClientRect().top), scrolled: Math.round(scrollY),
+                marked: marked ? name(marked) : '', loads};
     }""")
 
 
