@@ -198,7 +198,6 @@ nav:
       - Types: api/types.md
   - Deploy:
       - deploy/index.md
-      - Deploy with jachammer: deploy/jachammer.md
       - Production configuration: deploy/production.md
       - Operations: deploy/operations.md
   - Contributing:

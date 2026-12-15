@@ -7410,3 +7410,13 @@ license = "MIT"
 [npm."eco/web".packages."node_modules/zwitch".funding]
 type = "github"
 url = "https://github.com/sponsors/wooorm"
+
+[jac.pgstore]
+digest = "sha256:5212a778448a9c260972b90a62015ae6ab10a811bd82e2590ffaa2e458ea8213"
+installer = "neojac"
+version = "0.1.0"
+
+[jac.pgstore.from]
+commit = "188174928db8750327476de2958227368db452d2"
+git = "https://github.com/MusabMahmoodh/neojac-postgres"
+rev = "v0.3.0"

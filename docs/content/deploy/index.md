@@ -1,8 +1,8 @@
 # Deploy
 
-flowline deploys as a Kubernetes application rendered by the Jac runtime
-itself. The supported path is jachammer, which runs that render for you on a
-managed cluster with Postgres provisioned.
+The earlier, jaclang build of flowline deployed as a Kubernetes application
+rendered by the Jac runtime itself, on a managed cluster with Postgres
+provisioned. The neojac build is one program beside Postgres.
 { .fl-lede }
 
 !!! warning "This section describes the jaclang deployment"
@@ -10,12 +10,14 @@ managed cluster with Postgres provisioned.
     flowline now builds with neojac, and the deploy pages have not been
     carried over. The Kubernetes application, the gateway, the worker counts
     and the jachammer commands below belong to the earlier deployment, which
-    ran the app on jaclang.
+    ran the app on jaclang. The neojac build is not deployable on jachammer,
+    so the page of jachammer's deploy steps was removed; it is in the
+    repository's history.
 
     What is verified for neojac: the app is one program, built with
     `neojac build flowline`, configured by environment
     variables ([Configuration](../get-started/configuration.md)) and run
-    beside Postgres 17 once the store plugin is switched back on
+    beside Postgres 17
     ([The database](../get-started/run-locally.md#the-database)). neojac
     has a hosting command of its own, `neojac launch`; it has not been tried
     with flowline.
@@ -44,26 +46,11 @@ The platform hands every deploy to the Jac release pinned in `jac.toml`
 bundle. What runs in production is decided by that pin, not by the `jac` on
 your machine.
 
-## Choose a path
+## Your own cluster
 
-<div class="grid cards" markdown>
-
--   :material-hammer-wrench:{ .lg .middle } **[Deploy with jachammer](jachammer.md)**
-
-    ---
-
-    `jachammer deploy` from the repo: preview URLs, production with a vanity
-    domain, environment variables, rollbacks and CI tokens.
-
--   :material-kubernetes:{ .lg .middle } **Your own cluster**
-
-    ---
-
-    `jac scale deploy main.jac` targets the current Kubernetes context. Render
-    and review the manifests first with
-    `jac scale deploy --dry-run --show-yaml main.jac`.
-
-</div>
+`jac scale deploy main.jac` targets the current Kubernetes context. Render
+and review the manifests first with
+`jac scale deploy --dry-run --show-yaml main.jac`.
 
 ## Environments
 
