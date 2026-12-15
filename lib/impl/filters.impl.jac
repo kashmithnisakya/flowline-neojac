@@ -23,8 +23,8 @@ impl trimFilters(picked: dict[str, str]) -> dict[str, str] {
 
 impl defaultProject(projects: list[Project]) -> str {
     live = [p for p in projects if p.active];
-    live.sort(key=lambda (p: Project) { jid(p); });
-    live.sort(key=lambda (p: Project) { p.name.lower(); });
+    live.sort(key=lambda (p: Project) { jid(p) });
+    live.sort(key=lambda (p: Project) { p.name.lower() });
     live.sort(key=lambda (p: Project) { p.created_at });
     return jid(live[0]) if len(live) > 0 else "";
 }
