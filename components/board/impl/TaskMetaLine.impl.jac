@@ -3,9 +3,6 @@ impl TaskMetaLine(task: TaskRow, today: str) -> JsxElement {
     if task.priority == "High" {
         parts.append("High");
     }
-    if task.checklist_total > 0 {
-        parts.append(str(task.checklist_done) + "/" + str(task.checklist_total));
-    }
     num = ghNumber(task);
     if num > 0 {
         parts.append("#" + str(num));
@@ -18,6 +15,11 @@ impl TaskMetaLine(task: TaskRow, today: str) -> JsxElement {
                     key="due"
                     className={"shrink-0 " + ("font-medium text-destructive" if isLate(task, today) else "text-foreground")}
                 >{due}</span>
+            }
+        }
+        {
+            if task.checklist_total > 0 {
+                <ChecklistCount key="ck" done={task.checklist_done} total={task.checklist_total} />
             }
         }
         <span className="min-w-0 flex-1 truncate text-muted-foreground">{" · ".join(parts)}</span>

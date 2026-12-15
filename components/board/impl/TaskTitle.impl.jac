@@ -20,11 +20,9 @@ impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
                 }
                 {
                     if total > 0 {
-                        <span
-                            key="ck"
-                            title={str(task.checklist_done) + " of " + str(total) + " done"}
-                            className="num hidden shrink-0 text-[12px] text-text-tertiary lg:inline"
-                        >{str(task.checklist_done) + "/" + str(total)}</span>
+                        <span key="ck" className="hidden shrink-0 text-[12px] lg:inline-flex">
+                            <ChecklistCount done={task.checklist_done} total={total} />
+                        </span>
                     }
                 }
                 {

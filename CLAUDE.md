@@ -975,7 +975,10 @@ File-based routing, one file a route, flat under `pages/`:
   a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`
   for click, Enter, M and drag-beside, `TaskTitle`, then `TaskCells` from
   lg up on the `ROW_COLUMNS` grid under `ColumnHeads`, or `TaskMetaLine`
-  below lg, and `RowMove`, the step menu, mounted only while open).
+  below lg, and `RowMove`, the step menu, mounted only while open). A row is quiet at rest:
+  its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
+  where the pointer cannot hover; a checklist is `ChecklistCount` (the ring beside its count) and
+  a task nobody holds shows `EmptyAvatar` in the People cell.
   Tailwind only sees class names written out whole in source, so a
   responsive variant is its own literal (`ROW_COLUMNS`), never built by
   string replacement. The rows answer the room they have, not the window: under

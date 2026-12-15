@@ -32,3 +32,4 @@ def:pub initials(name: str) -> str;
 
 def:pub Avatar(name: str, size: str = "sm", className: str = "", color: str = "") -> JsxElement;
 def:pub AvatarStack(names: list[str], max: int = 3, size: str = "xs") -> JsxElement;
+def:pub EmptyAvatar(label: str = "Unassigned", size: str = "sm") -> JsxElement;

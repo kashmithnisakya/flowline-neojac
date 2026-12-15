@@ -869,6 +869,19 @@
 .board-rows {
     container-type: inline-size;
 }
+/* A row's move arrow shows while its row is hovered or focused and while its
+   menu is open. A touch screen has no hover, so there it always shows. */
+@media (hover: hover) and (pointer: fine) {
+    .row-move {
+        opacity: 0;
+    }
+    [data-task-row]:hover .row-move,
+    [data-task-row]:focus-visible .row-move,
+    .row-move:focus-visible,
+    .row-move[aria-expanded="true"] {
+        opacity: 1;
+    }
+}
 @media (min-width: 1024px) {
     .board-rows[data-github="off"] > * {
         --row-cols: var(--row-cols-tight);

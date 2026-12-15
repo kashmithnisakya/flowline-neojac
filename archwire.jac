@@ -385,7 +385,7 @@ graph import {
     components.board.AiChip ++> components.board.TaskCells { AiChip }
     components.board.GitHubChip ++> components.board.TaskCells { ghNumber, ghHref }
     components.board.taskFacts ++> components.board.TaskCells { dueWords, isLate }
-    components.common.Avatar ++> components.board.TaskCells { AvatarStack }
+    components.common.Avatar ++> components.board.TaskCells { AvatarStack, EmptyAvatar }
     models ++> components.board.TaskCells { TaskRow, StepView }
     components.board.AgentRuns ++> components.board.TaskDialog { AgentRuns }
     components.board.Checklist ++> components.board.TaskDialog { ChecklistEditor }
@@ -448,8 +448,10 @@ graph import {
     components.board.GitHubChip ++> components.board.TaskMetaLine { ghNumber }
     components.board.taskFacts ++> components.board.TaskMetaLine { dueWords, isLate }
     components.common.Avatar ++> components.board.TaskMetaLine { AvatarStack }
+    components.common.ProgressRing ++> components.board.TaskMetaLine { ChecklistCount }
     models ++> components.board.TaskMetaLine { TaskRow }
     components.common.PriorityIcon ++> components.board.TaskTitle { PriorityIcon }
+    components.common.ProgressRing ++> components.board.TaskTitle { ChecklistCount }
     components.common.StepBadge ++> components.board.TaskTitle { StepIcon }
     models ++> components.board.TaskTitle { TaskRow }
     lib.dates ++> components.board.TravelLog { todayIso, daysUntil, prettyDay }
