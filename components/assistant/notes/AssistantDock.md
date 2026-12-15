@@ -59,7 +59,11 @@ the column, so an Escape meant for a dialog, menu or the palette leaves it
 open. The sheet (below 1280px) is a Radix dialog that does both itself.
 
 The palette's "Ask" action hands its typed question over as an event. The
-composer takes focus even when the panel was already open.
+composer takes focus even when the panel was already open. A sender names
+only what it has (the Overview's standup button `standup`, the board nothing),
+and reading a property the event's detail lacks raises in the browser. So the
+detail is taken as a dict, which copies it out of JavaScript's object, and each
+key is tested with `in` first.
 
 A quick ask disables the button that ran it, so focus moves on to the
 composer. Not on a phone, where that would raise the keyboard.

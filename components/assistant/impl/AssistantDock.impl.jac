@@ -109,10 +109,11 @@ impl AssistantDock(
     useEffect(
         lambda -> any {
             onAsk = lambda (e: any) {
-                question = str(e.detail.question or "") if e.detail else "";
+                detail: dict[str, any] = e.detail or {};
+                question = str(detail["question"] or "") if "question" in detail else "";
                 if question {
                     launch(quick("ask", question));
-                } elif e.detail and e.detail.standup {
+                } elif "standup" in detail and detail["standup"] {
                     launch(quick("note", "today"));
                 }
                 window.setTimeout(lambda { focusComposer(); }, 30);
