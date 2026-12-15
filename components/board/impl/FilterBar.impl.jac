@@ -1,3 +1,14 @@
+impl countText(openCount: int, doneCount: int, hiddenCount: int) -> str {
+    said = str(openCount) + " open";
+    if doneCount >= 0 {
+        said = said + ", " + str(doneCount) + " done";
+    }
+    if hiddenCount > 0 {
+        said = said + ", " + str(hiddenCount) + " hidden";
+    }
+    return said;
+}
+
 impl FilterBar(
     members: list[MemberView],
     project: str,
@@ -18,7 +29,9 @@ impl FilterBar(
     query: str = "",
     onQuery: Callable[[str], any] = None,
     onClear: Callable[[], any] = None,
-    shownCount: int = 0,
+    openCount: int = 0,
+    doneCount: int = 0,
+    doneAll: bool = False,
     hiddenCount: int = 0,
     doneDays: int = 7,
     hideEmpty: bool = False,
@@ -68,11 +81,11 @@ impl FilterBar(
     active = [f for f in facets if f["value"] != "All"];
     picked = len(active);
     anything = picked > 0 or bool(query.strip());
-    countLabel = str(shownCount) + (" task" if shownCount == 1 else " tasks");
-    if hiddenCount > 0 and anything {
-        countLabel = countLabel + ", " + str(hiddenCount) + " hidden";
-    }
+    countLabel = countText(
+        openCount, -1 if hideDone else doneCount, hiddenCount if anything else 0
+    );
     doneLabel = "Done from last " + str(doneDays) + " days";
+    countNote = "" if hideDone or doneAll else "Done in the last " + str(doneDays) + " days";
 
     return <div className="min-w-0 flex-1">
         <div className="hidden flex-wrap items-center gap-2 md:flex">
@@ -106,9 +119,11 @@ impl FilterBar(
                     onExpandAll={onExpandAll}
                     onCollapseAll={onCollapseAll}
                 />
-                <span className="num text-xs whitespace-nowrap text-text-tertiary">
-                    {countLabel}
-                </span>
+                <span
+                    data-board-count="true"
+                    title={countNote}
+                    className="num text-xs whitespace-nowrap text-text-tertiary"
+                >{countLabel}</span>
             </div>
         </div>
         <div className="flex items-center gap-2 md:hidden">
