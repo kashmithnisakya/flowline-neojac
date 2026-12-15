@@ -22,7 +22,7 @@ JAC_FLOWLINE_LISTEN=127.0.0.1:8000 JAC_FLOWLINE_DATA=$PWD/.gate-data \
 neojac docs <page> | neojac docs search <text>  # the manual, and what defines a word or a diagnostic
 ```
 
-Verification is a **hand-written gate suite** (`tests/smoke/`: four API gates
+Verification is a **hand-written gate suite** (`tests/smoke/`: six API gates
 and a Playwright browser gate) plus **browser QA** (see Verification below).
 
 ### Running with credentials
@@ -222,8 +222,13 @@ are roster members.
 - **`services/`**: the API, one folder per section (`projects`, `roster`,
   `tasks`, `board`, `log`, `flowlines`, `insights`, `assistant`,
   `roadmap` (`RoadmapSnapshot`, one project's dated tasks; `assistant`'s
-  `AskOrPropose` is Ask's one input: `wants_change` decides question or change,
-  then it answers or proposes, and it writes nothing), `agents` (a
+  `AskOrPropose` is Ask's one input: `read_intent` says new task, move or
+  neither, then `draft_task` / `draft_move` fill a draft from the board's own
+  lists (`BoardFacts`, under `CHANGE_RULES`, never the snapshot's rules) or
+  `answer_question` answers from the snapshot; `task_proposal` /
+  `move_proposal` look every name up themselves, resolve the step and the
+  task to ids, check the entry rules and answer what cannot be proposed with
+  a sentence of their own, and it writes nothing), `agents` (a
   role's AI responsibilities, the workspace's AI switch on the `AgentRuns`
   box, off by default, and a task's runs; `ListResponsibilities` is a
   declared reader, `ListRuns` never cached; `runs.jac` queues a role's
@@ -522,8 +527,11 @@ Each step carries a semantic `kind` (`start` / `active` / `handoff` /
 behavior on what a status MEANS** (`Done` is terminal, `Blocked` needs
 attention, `Review` is a handoff), so every task write sets `step_id` *and*
 the mapped legacy `status` via `KIND_STATUS`. Insights, GitHub sync, the
-assistant and the log therefore never learn what a step is; keep it that way
-rather than teaching them.
+assistant's answers and the log therefore never learn what a step is; keep it
+that way rather than teaching them. The one exception is a proposal from Ask
+(`task_proposal`, `move_proposal` in `services/assistant`): it finds the step
+the user named, so the change lands there, and takes the status from
+`KIND_STATUS` like every task write.
 
 **Write `status` through `Task.set_status(status, stamp)`, never by
 assignment** (a constructor passes `done_at` itself). It stamps `done_at`
@@ -1240,13 +1248,19 @@ kept apart, the scheduled pass), `automation_gate.py` (entry rules and the
 label, merge and review triggers), `agents_gate.py` (AI responsibilities,
 the runner, a server killed mid review), `mcp_gate.py` (access tokens, both
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
-the per-token limit, two workspaces' tokens kept apart) and `browser_gate.py` (Playwright:
+the per-token limit, two workspaces' tokens kept apart), `ask_gate.py`
+(Ask's server route with the model stood in by `tests/smoke/model_stub.py`,
+which the server reaches through `JAC_LLM_ADDRESS`: the gate scripts what the
+model says and checks what the server does with it, so it holds the route, the
+name checks and the isolation, and says nothing of how a real model reads a
+message) and `browser_gate.py` (Playwright:
 the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, the task sheet docked beside the list, the
 flow line, roadmap and overview, the
-workspace cache, the AI switch, an Ask proposal, an MCP token made and
+workspace cache, the AI switch, an Ask proposal drawn on its step and a
+proposed move applied by id (the server's reply stood in), an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`). Each
 gate account names a client address of its own in `X-Gate-Client`, which the

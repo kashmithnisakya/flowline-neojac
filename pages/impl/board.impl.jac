@@ -1521,6 +1521,9 @@ impl page -> JsxPage {
                 proposalKey = k;
             }
         }
+        if proposal.step_id and proposal.step_id in colKeys {
+            proposalKey = proposal.step_id;
+        }
     }
 
     def askAgain {

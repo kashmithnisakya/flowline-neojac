@@ -1,21 +1,31 @@
 # Assistant
 
-An LLM assistant that reads the whole workspace and never writes
-to it. Each call builds the deterministic [snapshot](insights.md#digest)
-and passes it to one function the model answers (`by llm()`). Source:
+An LLM assistant that reads the workspace and never writes to it. The server
+reads the facts first and passes them to one function the model answers
+(`by llm()`): the deterministic [snapshot](insights.md#digest) for a question
+or a standup, the board's own lists for a change. Source:
 `services/assistant/assistant.jac`.
 { .fl-lede }
 
 ## How it stays grounded
 
-- **One snapshot, no tools.** Every call gets the [`Snapshot`](types.md#snapshot)
-  for its date range (default: today) and nothing else. There is no tool use
-  and no browsing.
-- **The system prompt** is `ASSISTANT_RULES` in
-  `services/assistant/assistant.jac`, passed to every call as
-  `system_prompt`. It tells the model to answer only from the snapshot, never
-  invent tasks, people, projects or dates, say plainly when the snapshot
-  lacks the answer, and write about members in the third person.
+- **One snapshot, no tools.** A question or a standup gets the
+  [`Snapshot`](types.md#snapshot) for its date range (default: today) and
+  nothing else. There is no tool use and no browsing.
+- **The system prompt** for those is `ASSISTANT_RULES` in
+  `services/assistant/assistant.jac`. It tells the model to answer only from
+  the snapshot, never invent tasks, people, projects or dates, say plainly
+  when the snapshot lacks the answer, and write about members in the third
+  person.
+- **A change is drafted from the board's lists, then checked.** An instruction
+  to add or move a task runs under `CHANGE_RULES` instead, since a new task is
+  by definition not in the snapshot. The model is given the steps, the
+  projects, the people, the categories and a two-week calendar (for a move,
+  the tasks with the step each is on) and fills in a draft. The server then
+  looks every name up itself: a project, person, step, priority, category or
+  date the board does not have is dropped, a task and a step are resolved to
+  their ids, and the step's entry rules are checked. What it cannot propose it
+  answers with a sentence of its own, never with the model's.
 - **Up to three output retries** (`ANSWER_RETRIES`) for a reply that does not
   fit the declared result.
 - **Model**: `jac.toml` names the `openai` model plugin and `gpt-4o-mini`
@@ -33,11 +43,26 @@ and passes it to one function the model answers (`by llm()`). Source:
 
 ::: walker AskOrPropose
 
-What Ask's one input calls. It decides whether the message is a question or a
-board change, then answers or proposes. Like `ProposeAction` it writes nothing.
+What Ask's one input calls. One model call says whether the message asks for
+a new task, a move or neither; a second drafts the task, drafts the move or
+answers the question. Like `ProposeAction` it writes nothing.
+
+`project_id` is the project the page is on: a new task with no project named
+is proposed there. `to_date` is the caller's today, the day the draft's
+calendar starts on, so "Friday" is the next Friday from it.
 
 **Reports** one [`AssistantReply`](types.md#assistantreply): `kind` is `answer`
 with `text`, or `change` with `proposal`. A blank `message` reports nothing.
+
+| The message | The reply |
+| --- | --- |
+| A question | `answer`: the model's answer from the snapshot |
+| Add a task | `change`: a `create_task` proposal with `project`, `assignee`, `step`, `step_id`, `status` and `due_date` as the board has them |
+| Move a task | `change`: a `move_task` proposal with the task's `title` and `task_id` and the step's `step`, `step_id` and `status` |
+| A new task with no title, or no project in the workspace | `answer`: a sentence saying what is missing |
+| A move whose task is not on the board, or matches several | `answer`: a sentence naming what was asked, or the tasks that match |
+| A move with no step the flow line has, or to the step the task is on | `answer`: a sentence listing the steps, or saying it is already there |
+| A step whose entry rule refuses the task | `answer`: the rule, such as "Ready needs a due date" |
 
 ::: walker AskAssistant
 
@@ -64,18 +89,19 @@ snapshot window comes from `from_date` and `to_date`.
 ::: walker ProposeAction
 
 Turns an instruction such as *"add a task for Nadia on the docs site"* into
-**one proposed change**. It writes nothing.
+**one proposed change**, by the same two calls and the same checks as
+`AskOrPropose`. It writes nothing.
 
 **Reports** one [`ProposedAction`](types.md#proposedaction). A blank
 `instruction` reports nothing.
 
 | `kind` | The client, after the user confirms |
 | --- | --- |
-| `create_task` | Resolves `project` and `assignee` by exact name, then calls [`CreateTask`](tasks.md#createtask) |
-| `move_task` | Finds the task by title with [`ListTasks`](tasks.md#listtasks), then calls [`MoveTask`](tasks.md#movetask) with the proposed status |
-| `none` | Shows the model's `note`; the request was not a board change |
+| `create_task` | Resolves `project` and `assignee` by name, then calls [`CreateTask`](tasks.md#createtask) with the proposal's `step_id` |
+| `move_task` | Calls [`MoveTask`](tasks.md#movetask) with the proposal's `task_id` and `step_id` |
+| `none` | Shows the server's `note`: the message asked for no change, or for one that cannot be proposed |
 
-Before reporting, the server blanks a `status` that is not one of the legacy
-statuses and a `priority` that is not `High`, `Medium` or `Low`. Other fields
-pass through as the model wrote them, which is why the client matches names
-exactly and a human confirms.
+Every name in a proposal is one the server found on the board, spelled as the
+board spells it, and `step_id` and `task_id` are its own lookups. `MoveTask`
+and `CreateTask` still check the step's entry rules when the change is
+applied, since the board can change between the proposal and the confirmation.

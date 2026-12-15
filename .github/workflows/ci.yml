@@ -131,6 +131,15 @@ jobs:
             echo "FLOWLINE_GATE_RESTART=bash tests/smoke/serve.sh"
           } >> "$GITHUB_ENV"
 
+      # A local stand-in for the model behind Ask: the Ask gate scripts what
+      # it says, so the server's side of Ask runs with no key. Every other
+      # gate leaves it unscripted, and an unscripted call fails as a model
+      # that is down does.
+      - name: Model stub (background) and the address the server asks
+        run: |
+          nohup python3 tests/smoke/model_stub.py 8098 > model.log 2>&1 &
+          echo "JAC_LLM_ADDRESS=http://127.0.0.1:8098/v1" >> "$GITHUB_ENV"
+
       - name: Serve the built program (background)
         run: bash tests/smoke/serve.sh
 
@@ -148,6 +157,9 @@ jobs:
 
       - name: MCP gate (access tokens, both protocol shapes, every tool, a read-only token, two workspaces kept apart)
         run: python3 tests/smoke/mcp_gate.py http://127.0.0.1:8000
+
+      - name: Ask gate (a question, a proposed task and a proposed move from scripted model answers, two workspaces kept apart)
+        run: python3 tests/smoke/ask_gate.py http://127.0.0.1:8000 http://127.0.0.1:8098
 
       - name: Install Playwright
         run: |
@@ -170,3 +182,4 @@ jobs:
         run: |
           tail -n 150 serve.log || true
           tail -n 20 stub.log || true
+          tail -n 20 model.log || true

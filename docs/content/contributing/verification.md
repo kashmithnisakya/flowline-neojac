@@ -57,6 +57,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        endpoints the app calls, and exports App variables pointing at it
        (`GITHUB_API_BASE`, `GITHUB_WEB_BASE`, a generated private key), with
        the [knobs the gates use](../get-started/configuration.md#knobs-the-gates-use).
+       It also starts `tests/smoke/model_stub.py`, a stand-in for the model
+       behind Ask that answers only what a gate scripts, and points the
+       server at it with `JAC_LLM_ADDRESS`.
     4. Starts the built program with `tests/smoke/serve.sh`, on
        `127.0.0.1:8000`, with its data in `.gate-data` and
        `JAC_TRANSPORT_CLIENT_HEADER=x-gate-client`, so each gate account
@@ -84,17 +87,26 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        what it should, every tool does what its walker does, a read-only
        token writes nothing, a token's calls are limited, and two
        workspaces' tokens reach nothing of each other.
-    10. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): sign up,
+    10. **Ask gate** (`tests/smoke/ask_gate.py`): Ask's server route with
+       the model stood in by `tests/smoke/model_stub.py`. The gate scripts
+       what the model says and checks what the server does with it: a
+       question is answered from the snapshot, an instruction becomes a
+       proposal whose every name is one the board has, a change that cannot
+       be proposed gets a plain sentence, and one workspace's board is in
+       none of another's model calls. It says nothing about how well a real
+       model reads a message.
+    11. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): sign up,
        finish the three-step setup on the Simple template, land on the board
        with the new-task dialog open, create a task from the board and see
        it survive a reload, check the pages read the account once, turn on
        AI and give a role code review, check a proposal from Ask is drawn
-       dashed until it is applied, make an MCP access token on the
+       dashed on its step until it is applied and a proposed move moves its
+       task, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then
        land on GitHub's install redirect against the stub and check the
        page completes it with exactly one callback. A failure uploads a
        screenshot.
-    11. Prints the tail of the server's and the stub's logs, pass or fail.
+    12. Prints the tail of the server's and the stubs' logs, pass or fail.
 
 === "docs: build"
 
@@ -105,10 +117,12 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
 
 ## Run the gates yourself
 
-The gates take the server's address and, all but the API and MCP gates, the stub's:
+The gates take the server's address and, all but the API and MCP gates, a stub's:
 
 ```bash
 python3 tests/smoke/github_stub.py 8099 &             # the GitHub stand-in
+python3 tests/smoke/model_stub.py 8098 &              # the model stand-in, for the Ask gate
+export JAC_LLM_ADDRESS=http://127.0.0.1:8098/v1       # where the server asks its model
 # export the App variables and the gate knobs the CI job sets, then:
 bash tests/smoke/serve.sh                             # the built program, in the background
 python3 tests/smoke/api_gate.py        http://127.0.0.1:8000
@@ -116,6 +130,7 @@ python3 tests/smoke/webhook_gate.py    http://127.0.0.1:8000 http://127.0.0.1:80
 python3 tests/smoke/automation_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 python3 tests/smoke/agents_gate.py     http://127.0.0.1:8000 http://127.0.0.1:8099
 python3 tests/smoke/mcp_gate.py        http://127.0.0.1:8000
+python3 tests/smoke/ask_gate.py        http://127.0.0.1:8000 http://127.0.0.1:8098
 ```
 
 The browser gate needs Playwright and its Chromium once:

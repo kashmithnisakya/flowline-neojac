@@ -198,11 +198,12 @@ graph import {
     components.ui.button ++> components.assistant.AssistantDock { Button }
     components.ui.sheet ++> components.assistant.AssistantDock { Sheet, SheetContent, SheetTitle }
     lib.dates ++> components.assistant.AssistantDock { prettyDay }
+    lib.project ++> components.assistant.AssistantDock { currentProject }
     lib.proposal ++> components.assistant.AssistantDock { showProposal, clearProposal }
     lib.run ++> components.assistant.AssistantDock { launch }
     lib.voice ++> components.assistant.AssistantDock { hasVoice, startVoice, stopVoice }
     lib.workspace ++> components.assistant.AssistantDock { recountProjects }
-    models ++> components.assistant.AssistantDock { TaskPage, TaskTitle }
+    models ++> components.assistant.AssistantDock { TaskTitle }
     services.assistant.assistant ++> components.assistant.AssistantDock {
         AskAssistant,
         AskOrPropose,
@@ -211,7 +212,6 @@ graph import {
     services.projects.projects ++> components.assistant.AssistantDock { ListProjects }
     services.roster.roster ++> components.assistant.AssistantDock { ListMembers }
     services.tasks.tasks ++> components.assistant.AssistantDock {
-        ListTasks,
         ListTaskTitles,
         CreateTask,
         MoveTask,
@@ -1833,9 +1833,25 @@ graph import {
         settle_ai,
     }
     services.sharedindex ++> services.agents.runs { note_queued }
-    constants ++> services.assistant.assistant { STATUSES, PRIORITIES }
+    constants ++> services.assistant.assistant { STATUSES, PRIORITIES, KIND_STATUS }
+    models ++> services.assistant.assistant {
+        Project,
+        Task,
+        WorkflowStep,
+        steps_of,
+        projects_of,
+        members_of,
+        working_tasks,
+        categories_of,
+    }
     services.insights.insights ++> services.assistant.assistant { Snapshot, build_snapshot }
-    services.util ++> services.assistant.assistant { now_iso }
+    services.util ++> services.assistant.assistant {
+        now_iso,
+        iso_day,
+        done_cutoff,
+        order_working,
+        ensure_tallies,
+    }
     models ++> services.board.board {
         Project,
         Task,
