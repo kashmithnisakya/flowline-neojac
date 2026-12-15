@@ -3,7 +3,8 @@
 as a visitor (links only, no stand-in text), sign up, finish the three-step
 setup wizard on the Simple template, land on the board with the create dialog
 open, create a task from the board's New task button and see its card survive
-a reload, delete a second task only once its question is answered, see the
+a reload, see the GitHub and AI columns stay away until each can fill,
+delete a second task only once its question is answered, see the
 sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page and
@@ -198,6 +199,13 @@ def run(page, tag: str) -> list[str]:
     expect(card).to_be_visible()
     page.reload()
     expect(page.get_by_role("button", name=title)).to_be_visible()
+
+    # Nothing is connected and AI is off: neither column can fill, so neither
+    # keeps its room, and the cells that stay sit under their heads.
+    step("board: the GitHub and AI columns stay away while neither can fill")
+    expect(page.locator("[data-board-heads]").get_by_text("Due", exact=True)).to_be_visible()
+    shown = board_columns(page)
+    assert shown == {"People": 0, "Due": 0}, f"the board's data columns are {shown}"
 
     step("board: the row opens the sheet, and Save shows only after an edit")
     page.get_by_role("button", name=title).first.click()
@@ -699,6 +707,26 @@ def github_install_once(page) -> None:
     settle(page, "/board", "Board")
     page.wait_for_timeout(3000)
     assert not syncs, f"the board open called {syncs}"
+    shown = board_columns(page)
+    assert shown.get("GitHub") == 0, f"GitHub is connected, the board's data columns are {shown}"
+
+
+def board_columns(page) -> dict:
+    """The board's data columns on screen, by label: how far the first row's
+    cell sits from its head (0 when they line up, None for a hidden cell)."""
+    return page.evaluate("""() => {
+        const row = document.querySelector('[data-task-row]');
+        const cellOf = {1: 0, 2: 1, 3: 2, 4: 3};
+        const out = {};
+        for (const head of document.querySelectorAll('[data-board-heads] [data-head]')) {
+            const i = Number(head.dataset.head);
+            if (!(i in cellOf) || head.getBoundingClientRect().width === 0) continue;
+            const cell = row.querySelector(`[data-col="${cellOf[i]}"]`).getBoundingClientRect();
+            out[head.innerText.trim()] = cell.width > 0
+                ? Math.round(cell.left - head.getBoundingClientRect().left) : null;
+        }
+        return out;
+    }""")
 
 
 def api(page, name: str, body: dict):
@@ -780,6 +808,8 @@ def ai_run_once(page) -> None:
     # The settled run refetches the task, so the row's chip settles with it.
     row = page.locator(f"[data-task-row='{made['id']}']")
     expect(row.locator(".ai-chip").filter(visible=True)).to_have_text("Reviewed", timeout=15_000)
+    shown = board_columns(page)
+    assert shown.get("AI") == 0, f"a row carries a review, the board's data columns are {shown}"
     ai_chip_catches_up(page, made["id"])
 
     step("ai: the AI page lists the run with its task")
