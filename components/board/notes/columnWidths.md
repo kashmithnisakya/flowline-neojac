@@ -2,14 +2,18 @@
 
 The board's column widths (title, then people, due, GitHub, AI), kept in
 this browser and applied as the --row-cols variable that
-every row and the column heads lay out on. A title width of 0 means it fills
-the row; once set, the columns sit left and the slack goes to the end.
+every row and the column heads lay out on. A title width of 0 means its
+default: as wide as the row allows, up to --row-title in styles/global.css.
+The columns sit left after the title and the slack goes to the end of the row.
 
 ## COLUMN_WIDTHS_KEY
 
 The column a tight row drops (see .board-rows in styles/global.css).
 
 The AI column, which goes with GitHub while it has nothing to show.
+
+TITLE_CAP is the title's track while no width is kept for it: the CSS
+variable, so the cap has one definition.
 
 ## clampWidth
 

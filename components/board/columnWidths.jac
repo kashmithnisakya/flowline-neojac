@@ -7,7 +7,8 @@ glob:pub COLUMN_WIDTHS_KEY: str = "flowline-board-columns-v2",
          MIN_WIDTH: int = 48,
          MAX_WIDTH: int = 360,
          MIN_TITLE: int = 160,
-         MAX_TITLE: int = 1200;
+         MAX_TITLE: int = 1200,
+         TITLE_CAP: str = "var(--row-title)";
 def:pub clampWidth(idx: int, w: float) -> int;
 
 def:pub loadWidths -> list[int];

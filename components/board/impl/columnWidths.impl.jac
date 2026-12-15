@@ -42,7 +42,7 @@ impl keepWidths(widths: list[int]) {
 
 impl applyWidths(widths: list[int]) {
     title = widths[0];
-    cols = "28px minmax(0," + ((str(title) + "px") if title > 0 else "1fr") + ")";
+    cols = "28px minmax(0," + ((str(title) + "px") if title > 0 else TITLE_CAP) + ")";
     tight = cols;
     plain = cols;
     bare = cols;
@@ -59,7 +59,7 @@ impl applyWidths(widths: list[int]) {
             bare = bare + track;
         }
     }
-    tail = " minmax(40px,1fr)" if title > 0 else " 40px";
+    tail = " minmax(40px,1fr)";
     page: any = document.documentElement;
     page.style.setProperty("--row-cols", cols + tail);
     page.style.setProperty("--row-cols-tight", tight + tail);
