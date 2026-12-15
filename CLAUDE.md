@@ -944,9 +944,12 @@ File-based routing, one file a route, flat under `pages/`:
   and the server drops any other key.
 - **The board is the flow line's steps, stacked.** `components/board/`:
   `FilterBar` (one Filter menu, active filters as chips, then search and
-  Display), `StepGroup` (a `StepHeader` bar, then its rows; a drop
-  on the group moves the task there, and Done folds by default and pages
-  its older history through `OlderDone`), `TaskLine` (a row: `RowShell`
+  Display), `StepGroup` (a `StepHeader`, then its rows; a drop
+  on the group moves the task there (`StepDrop`), and Done folds by default and pages
+  its older history through `OlderDone`; the header has no fill, only a hairline,
+  and sticks under the column heads; a step that shows nothing is one 30px line,
+  `EmptyStep`, still a drop target, which the page decides through `groupFold`, and
+  a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`
   for click, Enter, M and drag-beside, `TaskTitle`, then `TaskCells` from
   lg up on the `ROW_COLUMNS` grid under `ColumnHeads`, or `TaskMetaLine`
   below lg, and `RowMove`, the step menu, mounted only while open).
@@ -1257,7 +1260,8 @@ message) and `browser_gate.py` (Playwright:
 the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
-until each can fill and its title column capped, the task sheet docked beside the list, the
+until each can fill and its title column capped, an empty step folded to a line that takes a
+drop, the task sheet docked beside the list, the
 flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), an MCP token made and

@@ -1,9 +1,11 @@
 # StepGroup
 
-One flow line step on the board: its header bar, then its tasks as rows
-while open. A task dropped on the group moves to this step; the Done group
-passes its history footer.
+One flow line step on the board: its header, then its tasks as rows while
+open. A task dropped on the group moves to this step (StepDrop); the Done
+group passes its history footer.
 
 ## StepGroup
 
-A row inside the group fires dragleave on it too.
+`fold` is the sentence an empty step shows in place of its header and
+rows (EmptyStep), and "" for a step with something to show. The page
+decides, since only it knows whether the Done footer or a proposal shows.

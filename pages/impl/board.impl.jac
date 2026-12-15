@@ -1525,6 +1525,18 @@ impl page -> JsxPage {
             proposalKey = proposal.step_id;
         }
     }
+    firstTask = len(tasks) == 0 and olderTotal == 0 and not anyFilter and not proposalKey;
+    groupFold: list[str] = [];
+    for (gi, gkey) in enumerate(colKeys) {
+        foldTail = "";
+        if groupCounts[gi] == 0
+            and gkey != proposalKey
+            and not (gkey == doneKey and not hideDone and (olderTotal != 0 or showAllDone))
+        {
+            foldTail = foldNote(gkey == doneKey, hideDone, anyFilter, shownCount > 0);
+        }
+        groupFold.append(foldTail);
+    }
 
     def askAgain {
         w: any = window;
@@ -1660,7 +1672,14 @@ impl page -> JsxPage {
                             data-ai={"on" if aiColumn(tasks + olderDone, steps) else "off"}
                         >
                             {
-                                if not (anyFilter and shownCount == 0) {
+                                if firstTask {
+                                    <FirstTask
+                                        key="first"
+                                        project={projectName}
+                                        step={colLabels[0] if len(colLabels) > 0 else ""}
+                                        onAdd={lambda { openCreate(""); }}
+                                    />
+                                } elif not (anyFilter and shownCount == 0) {
                                     <ColumnHeads key="heads" />
                                 }
                             }
@@ -1669,15 +1688,7 @@ impl page -> JsxPage {
                                     for (ci, key) in enumerate(colKeys) {
                                         <>
                                             {
-                                                if (not hideEmpty)
-                                                    or groupCounts[ci] > 0
-                                                    or key == proposalKey
-                                                    or (
-                                                        key == doneKey
-                                                        and not hideDone
-                                                        and (olderTotal != 0 or showAllDone)
-                                                    )
-                                                {
+                                                if (not hideEmpty) or groupFold[ci] == "" {
                                                     <StepGroup
                                                         key={key}
                                                         columnKey={key}
@@ -1700,7 +1711,8 @@ impl page -> JsxPage {
                                                         onDropTask={lambda (taskId: str, columnKey: str) { moveTo(taskId, columnKey) }}
                                                         onDropBeside={moveBeside}
                                                         onAdd={openCreate if key != doneKey else None}
-                                                        empty={"Done tasks are hidden" if hideDone and key == doneKey else "No tasks here"}
+                                                        empty="No tasks here"
+                                                        fold={groupFold[ci]}
                                                         footer={<OlderDone total={olderTotal if not hideDone else 0} showing={showAllDone and not hideDone} shown={len(olderShown)} more={olderMore} loading={loadingOlder} onToggle={toggleOlder} onMore={lambda { loadOlder(olderPage + 1, fProject, fAssignee, fCategory) }} /> if key == doneKey else None}
                                                     />
                                                 }
