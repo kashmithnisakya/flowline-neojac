@@ -35,18 +35,18 @@ to `curl` without an HTML `Accept` header. That is expected.
 
 ## Signals
 
-**Pods and resources.** `jachammer inspect [--prod]` lists pods and recent
-Kubernetes events; `jachammer top [--prod] --json` reports CPU and memory per
-pod.
+**Pods and resources.** `kubectl get pods` lists the pods and
+`kubectl get events` the recent Kubernetes events; `kubectl top pods` reports
+CPU and memory per pod.
 
-**Metrics.** A jachammer deploy serves no `/metrics`. `[scale.monitoring]` is
-off in `jac.toml` because jachammer refuses a deploy whose app runs its own
-Prometheus and Grafana, and that one switch also gates the endpoint. Where it
-is on (CI, or a cluster of your own), `/metrics` (Prometheus format, with
-per-walker metrics) requires admin authentication and merges every worker's
-series (before Jac 0.37.22 it answered `200` with an empty body whenever more
-than one worker ran, jaseci-labs/jac#9190). `jachammer top` reports CPU and
-memory per pod either way.
+**Metrics.** `[scale.monitoring]` is off in `jac.toml`: the shared cluster
+the app ran on refused a deploy whose app runs its own Prometheus and Grafana.
+That one switch also gates `/metrics`, so a deploy with it off serves none.
+Where it is on (CI, or a cluster of your own), `/metrics` (Prometheus format,
+with per-walker metrics) requires admin authentication and merges every
+worker's series (before Jac 0.37.22 it answered `200` with an empty body
+whenever more than one worker ran, jaseci-labs/jac#9190). `kubectl top pods`
+reports CPU and memory per pod either way.
 
 **Application logs.** The app logs to named loggers:
 
@@ -113,11 +113,12 @@ review service, its own pod (`pr-review`).
 
 The `flowline_ai_*` series sit on the app's `/metrics` when
 `[scale.monitoring]` is on and the app serves more than one worker: the
-endpoint merges all workers' metric files. A jachammer deploy has the switch
-off, so there the log line above is the record of a run. A single-worker
+endpoint merges all workers' metric files. With the switch off, the log
+line above is the record of a run. A single-worker
 `jac run` shows Jac's own series only.
 
-**Kill switch.** Set `FLOWLINE_AGENTS_PAUSED=1` on the project and deploy:
+**Kill switch.** Set `FLOWLINE_AGENTS_PAUSED=1` in the deployment's
+environment and deploy:
 the runner claims nothing and logs that it is paused, moves keep queuing,
 and every queued run waits until the variable is removed. To stop new runs
 for one workspace, its owner turns AI off under Workspace, Organization.
@@ -126,12 +127,12 @@ for one workspace, its owner turns AI off under Workspace, Organization.
 
 | Change | How |
 | --- | --- |
-| An environment variable | `jachammer env add KEY=VALUE`, then `jachammer redeploy --prod` |
-| Code | Merge to the environment's branch, then `jachammer deploy --prod` from it |
-| Roll back | `jachammer rollback --list`, then `jachammer rollback <commit>` (a redeploy of an earlier version, not an instant traffic switch) |
-| Restart pods | `jachammer redeploy --prod` |
+| An environment variable | Change it in the cluster's Secret, then restart the pods: a pod reads its environment once, at start |
+| Code | Merge to the environment's branch, then deploy from it (`jac scale deploy main.jac`) |
+| Roll back | Deploy the earlier commit again (a redeploy of an earlier version, not an instant traffic switch) |
+| Restart pods | `kubectl rollout restart deployment <name>` |
 
-A redeploy restarts pods and reseeds the bundle. During the rollout the old
+A deploy restarts pods and reseeds the bundle. During the rollout the old
 pods keep answering some requests for a few minutes, so check a new build with
 a cache-busting query string.
 
@@ -146,7 +147,8 @@ them through its own class registry. Treat a pin bump as a data migration:
    card, drain GitHub). A page returning `200` proves nothing: a store written
    by a different build can let login succeed while every walker fails with
    `unregistered class Root`.
-3. Only then deploy production, and keep `jachammer rollback` ready.
+3. Only then deploy production, and keep the earlier commit ready to deploy
+   again.
 
 ## Troubleshooting
 
@@ -156,5 +158,5 @@ them through its own class registry. Treat a pin bump as a data migration:
 | GitHub changes stopped arriving | The delivery log: `401` (secret mismatch), `415` (content type), `unknown_installation` (reconnect the workspace), or no deliveries at all (webhook URL). |
 | The assistant is "not available" | `flowline.assistant` in the logs. |
 | `500` `EXECUTION_ERROR` from a walker | An uncaught exception, with its traceback in the server log; usually a name missing from an import. `jac check` does not catch those, so reproduce with the API gate locally. |
-| High replica count with low traffic | Memory requests versus idle usage (`jachammer top`). |
+| High replica count with low traffic | Memory requests versus idle usage (`kubectl top pods`). |
 | `503 transport_error` | A call outlasting the gateway's forward timeout. |
