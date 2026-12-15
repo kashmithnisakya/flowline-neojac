@@ -16,7 +16,8 @@ check a proposal from Ask is drawn dashed until it is applied, make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
 callback, read the flow line's count of roles beside its key, open the
-Overview with a task waiting on review and a blocked one,
+Overview with a task waiting on review and a blocked one, press its standup
+button and see the wait count and Stop drop the answer that comes late,
 then fail its load three ways and read what the panel says. Every step is a real click or keystroke, so a dead button fails here.
 Usage: browser_gate.py [base_url] [stub_url]"""
 import json
@@ -336,6 +337,7 @@ def run(page, tag: str) -> list[str]:
     ai_run_once(page)
     flow_roles_once(page)
     overview_worklist_once(page)
+    ask_wait_once(page)
     load_failure_once(page)
     return []
 
@@ -949,6 +951,52 @@ def overview_worklist_once(page) -> None:
         group = page.get_by_role("group", name=label, exact=True)
         expect(group.get_by_text(title, exact=True)).to_be_visible()
     expect(page.get_by_text("Could not load the overview")).to_have_count(0)
+
+
+def ask_wait_once(page) -> None:
+    # The Overview's standup button, with the server's answer held back: CI has
+    # no model, and what is under test is the wait. The line says what is being
+    # done and counts, Stop gives the composer back, and the answer that comes
+    # after Stop is dropped. The button once asked nothing at all.
+    held: list = []
+    headline = "Held back by the gate"
+
+    def release() -> None:
+        while not held:
+            page.wait_for_timeout(100)
+        held.pop().fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "data": {"fields": {
+            "period": "today", "from_date": "", "to_date": "", "reports": [{
+                "headline": headline, "shipped": [], "in_flight": [], "blocked": [], "needs_attention": []}]}}}))
+
+    step("ask: the Overview's standup button asks, and the wait says what it is doing and counts")
+    page.route("**/WriteStandup", held.append)
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    page.get_by_role("button", name="Write today's standup").click()
+    waiting = page.locator("[data-ask-waiting]")
+    expect(waiting).to_contain_text("Writing the standup note")
+    expect(waiting.locator("[data-ask-waited]")).to_have_text(re.compile(r"^\d+ s$"))
+
+    step("ask: Stop gives the composer back, and the answer that comes late is dropped")
+    waiting.get_by_role("button", name="Stop", exact=True).click()
+    expect(page.locator("[data-ask-stopped]")).to_have_count(1)
+    expect(waiting).to_have_count(0)
+    composer = page.get_by_label("Ask, or describe a change", exact=True)
+    expect(composer).to_be_editable()
+    expect(composer).to_be_focused()
+    release()
+    page.wait_for_timeout(1500)
+    expect(page.get_by_text(headline)).to_have_count(0)
+
+    step("ask: an answer that is not stopped lands, and the wait line goes")
+    page.get_by_role("button", name="Today's standup", exact=True).click()
+    expect(waiting).to_be_visible()
+    release()
+    expect(page.get_by_text(headline)).to_be_visible()
+    expect(waiting).to_have_count(0)
+    expect(page.locator("[data-ask-stopped]")).to_have_count(1)
+    page.unroute("**/WriteStandup")
+    page.get_by_role("button", name="Close Ask", exact=True).click()
 
 
 def load_failure_once(page) -> None:
