@@ -63,7 +63,9 @@ impl AssistantDock(
     has turns: list[dict[str, any]] = [],
         draft: str = "",
         busy: bool = False,
+        waiting: str = "",
         listening: bool = False,
+        askRef: Ref[int] = Ref(0),
         logRef: Ref[any] = Ref(),
         inputRef: Ref[any] = Ref(),
         panelRef: Ref[any] = Ref();
@@ -109,10 +111,11 @@ impl AssistantDock(
     useEffect(
         lambda -> any {
             onAsk = lambda (e: any) {
-                question = str(e.detail.question or "") if e.detail else "";
+                detail: dict[str, any] = e.detail or {};
+                question = str(detail["question"] or "") if "question" in detail else "";
                 if question {
                     launch(quick("ask", question));
-                } elif e.detail and e.detail.standup {
+                } elif "standup" in detail and detail["standup"] {
                     launch(quick("note", "today"));
                 }
                 window.setTimeout(lambda { focusComposer(); }, 30);
@@ -131,11 +134,14 @@ impl AssistantDock(
         draft = "";
         await quick("message", text);
     }
-    async def quick(kind: str, value: str) {
+    async def quick(kind: str, value: str) -> bool {
         if busy {
-            return;
+            return False;
         }
         busy = True;
+        mine = (askRef.current or 0) + 1;
+        askRef.current = mine;
+        waiting = "Writing the standup note" if kind == "note" else "Reading your workspace";
         fromDate = isoDaysAgo(6);
         toDate = isoDaysAgo(0);
         label = value;
@@ -149,6 +155,7 @@ impl AssistantDock(
         turns = history;
         unavailable = "The assistant is not available right now. Try again in a moment.";
         reply: dict[str, any] = {"role": "assistant", "kind": "error", "text": unavailable};
+        proposed: any = None;
         try {
             if kind == "note" {
                 noteRun = await (
@@ -181,7 +188,7 @@ impl AssistantDock(
                         "proposal": said.proposal,
                         "state": "",
                     };
-                    showProposal(said.proposal);
+                    proposed = said.proposal;
                 } elif said and said.text {
                     cites = await citeTasks(said.text);
                     reply = {
@@ -204,8 +211,37 @@ impl AssistantDock(
         } except Exception as e {
             reply = {"role": "assistant", "kind": "error", "text": unavailable};
         }
+        if askRef.current != mine {
+            return False;
+        }
+        if proposed {
+            showProposal(proposed);
+        }
         turns = history + [reply];
+        waiting = "";
         busy = False;
+        return True;
+    }
+    def stopAsk {
+        if not waiting {
+            return;
+        }
+        askRef.current = (askRef.current or 0) + 1;
+        turns = turns + [{"role": "assistant", "kind": "stopped"}];
+        waiting = "";
+        busy = False;
+        if not narrow {
+            window.setTimeout(lambda { focusComposer(); }, 30);
+        }
+    }
+    def clearTurns {
+        askRef.current = (askRef.current or 0) + 1;
+        turns = [];
+        if waiting {
+            waiting = "";
+            busy = False;
+        }
+        clearProposal();
     }
     async def citeTasks(text: str) -> list[dict[str, str]] {
         hay = text.lower();
@@ -366,8 +402,8 @@ impl AssistantDock(
         }
     }
     async def runQuick(kind: str, value: str) {
-        await quick(kind, value);
-        if not narrow {
+        landed = await quick(kind, value);
+        if landed and not narrow {
             focusComposer();
         }
     }
@@ -436,10 +472,7 @@ impl AssistantDock(
                         variant="ghost"
                         size="sm"
                         className={"text-muted-foreground " + ("h-10 px-3" if narrow else "")}
-                        onClick={lambda {
-                            turns = [];
-                            clearProposal();
-                        }}
+                        onClick={lambda { clearTurns(); }}
                     >
                     Clear
                 </Button>
@@ -559,6 +592,14 @@ impl AssistantDock(
                                     clearProposal();
                                 }}
                             />
+                        } elif r["kind"] == "stopped" {
+                            <p
+                                key="stopped"
+                                data-ask-stopped="true"
+                                className="text-muted-foreground"
+                            >
+                                Stopped before an answer came.
+                            </p>
                         } elif r["kind"] == "error" {
                             <p key="err" className="flex items-start gap-2 text-muted-foreground">
                                 <WarnIcon className="mt-1 shrink-0 text-warning" />
@@ -575,12 +616,8 @@ impl AssistantDock(
             }
         }
         {
-            if busy {
-                <p key="busy" className="flex items-center gap-2 text-muted-foreground"><AiMark
-                        running={True}
-                    />
-                Reading your workspace
-            </p>
+            if waiting {
+                <Waiting key="busy" label={waiting} onStop={stopAsk} roomy={narrow} />
             }
         }
     </div>;

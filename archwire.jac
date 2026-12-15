@@ -192,6 +192,7 @@ graph import {
     components.ui.button ++> components.ai.RunList { Button }
     components.ui.skeleton ++> components.ai.RunList { Skeleton }
     models ++> components.ai.RunList { AgentRunLine }
+    components.assistant.Waiting ++> components.assistant.AssistantDock { Waiting }
     components.common.AiMark ++> components.assistant.AssistantDock { AiMark }
     components.common.Markdown ++> components.assistant.AssistantDock { Markdown }
     components.common.glyphs ++> components.assistant.AssistantDock { WarnIcon }
@@ -216,6 +217,8 @@ graph import {
         CreateTask,
         MoveTask,
     }
+    components.common.AiMark ++> components.assistant.Waiting { AiMark }
+    components.ui.button ++> components.assistant.Waiting { Button }
     components.auth.AuthGlyphs ++> components.auth.PasswordField { EyeGlyph, RuleGlyph }
     components.ui.input ++> components.auth.PasswordField { Input }
     components.ui.label ++> components.auth.PasswordField { Label }

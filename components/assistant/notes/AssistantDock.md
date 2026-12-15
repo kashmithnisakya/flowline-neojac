@@ -59,7 +59,11 @@ the column, so an Escape meant for a dialog, menu or the palette leaves it
 open. The sheet (below 1280px) is a Radix dialog that does both itself.
 
 The palette's "Ask" action hands its typed question over as an event. The
-composer takes focus even when the panel was already open.
+composer takes focus even when the panel was already open. A sender names
+only what it has (the Overview's standup button `standup`, the board nothing),
+and reading a property the event's detail lacks raises in the browser. So the
+detail is taken as a dict, which copies it out of JavaScript's object, and each
+key is tested with `in` first.
 
 A quick ask disables the button that ran it, so focus moves on to the
 composer. Not on a phone, where that would raise the keyboard.
@@ -102,6 +106,24 @@ created, so the second append would silently drop the question.
 One user-facing line for every way the model can fail to answer. The
 walkers log the real cause server-side; nothing about keys or billing
 belongs in a browser.
+
+`waiting` is the line shown while the model works, and only an ask sets it:
+Apply is busy too but is a write that takes no time worth counting. Each ask
+takes the next number in `askRef`; an ask that comes back to find a newer
+number was stopped or cleared, so it shows nothing, draws no proposal and
+answers False, which keeps `runQuick` from pulling focus back to the composer
+long after Stop.
+
+## AssistantDock.stopAsk
+
+Stop gives the composer back at once and drops the answer when it comes. The
+walker call has no handle to end it by, so the server still finishes the
+model call; these walkers write nothing, so there is nothing to undo.
+
+## AssistantDock.clearTurns
+
+Clear during a wait ends the wait too, or the answer would land in the
+transcript that was just emptied.
 
 ## AssistantDock.citeTasks
 
