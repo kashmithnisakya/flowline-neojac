@@ -179,10 +179,13 @@
 }
 
 /* The board row grid: glyph, title, four data columns, move button.
-   ColumnHeads overrides it with this browser's widths. */
+   ColumnHeads overrides it with this browser's widths. The other three are
+   the same grid without GitHub (tight), without AI (plain) and without both. */
 :root {
     --row-cols: 28px minmax(0, 1fr) 88px 84px 84px 132px 40px;
     --row-cols-tight: 28px minmax(0, 1fr) 88px 84px 132px 40px;
+    --row-cols-plain: 28px minmax(0, 1fr) 88px 84px 84px 40px;
+    --row-cols-bare: 28px minmax(0, 1fr) 88px 84px 40px;
 }
 
 /* ---- shadcn aliases. The registry reads these names; they point at the
@@ -815,19 +818,43 @@
    still overrides one with an important utility such as `px-4!`. */
 
 /* The board's rows answer the room they have, not the window: with Ask docked or
-   in a small window the GitHub column goes first, so a title stays readable. */
+   in a small window the GitHub column goes first, so a title stays readable.
+   A column with nothing to show stays away too: the page marks the rows
+   data-github="off" or data-ai="off" while no row has a value and the
+   integration is off. A hidden cell takes its track with it, or the cells
+   after it would land one column early. */
 .board-rows {
     container-type: inline-size;
 }
 @media (min-width: 1024px) {
+    .board-rows[data-github="off"] > * {
+        --row-cols: var(--row-cols-tight);
+    }
+    .board-rows[data-ai="off"] > * {
+        --row-cols: var(--row-cols-plain);
+    }
+    .board-rows[data-github="off"][data-ai="off"] > * {
+        --row-cols: var(--row-cols-bare);
+    }
+    .board-rows[data-github="off"] [data-task-row] [data-col="2"],
+    .board-rows[data-github="off"] [data-proposal] [data-col="2"],
+    .board-rows[data-github="off"] [data-head="3"],
+    .board-rows[data-ai="off"] [data-task-row] [data-col="3"],
+    .board-rows[data-ai="off"] [data-proposal] [data-col="3"],
+    .board-rows[data-ai="off"] [data-head="4"] {
+        display: none;
+    }
     @container (max-width: 859px) {
         .board-rows > * {
             --row-cols: var(--row-cols-tight);
         }
+        .board-rows[data-ai="off"] > * {
+            --row-cols: var(--row-cols-bare);
+        }
         .board-rows [data-task-row] [data-col="2"],
         .board-rows [data-proposal] [data-col="2"],
         .board-rows [data-head="3"],
-        .board-rows [data-proposal-note] {
+        .board-rows:not([data-ai="off"]) [data-proposal-note] {
             display: none;
         }
     }

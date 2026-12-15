@@ -943,7 +943,11 @@ File-based routing, one file a route, flat under `pages/`:
   responsive variant is its own literal (`ROW_COLUMNS`), never built by
   string replacement. The rows answer the room they have, not the window: under
   860px of board (Ask docked at 1280 to 1500, or a small window) `.board-rows`
-  drops the GitHub column through `--row-cols-tight`. The grid's widths are the `--row-cols` variable
+  drops the GitHub column through `--row-cols-tight`. A column with nothing to show stays away
+  too: the page marks `.board-rows` `data-github="off"` or `data-ai="off"` while no loaded row has
+  a value and the integration is off (`githubColumn`, `aiColumn` in `TaskCells`), and the CSS drops
+  the head, the cells and the track together (`--row-cols-plain`, `--row-cols-bare`); a new cell in
+  either column needs its `data-col`. The grid's widths are the `--row-cols` variable
   (default in `styles/global.css`); `ColumnHeads` lets the user resize the
   four data columns (People, Due, GitHub, AI; a High flag and the checklist
   count sit beside the title) (a double-click fits one to the cells tagged
@@ -1234,7 +1238,8 @@ protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart) and `browser_gate.py` (Playwright:
 the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
-and see its row survive a reload, the flow line, roadmap and overview, the
+and see its row survive a reload, the board's GitHub and AI columns away
+until each can fill, the flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`). Each

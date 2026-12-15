@@ -377,7 +377,7 @@ graph import {
     components.board.GitHubChip ++> components.board.TaskCells { ghNumber, ghHref }
     components.board.taskFacts ++> components.board.TaskCells { dueWords, isLate }
     components.common.Avatar ++> components.board.TaskCells { AvatarStack }
-    models ++> components.board.TaskCells { TaskRow }
+    models ++> components.board.TaskCells { TaskRow, StepView }
     components.board.AgentRuns ++> components.board.TaskDialog { AgentRuns }
     components.board.Checklist ++> components.board.TaskDialog { ChecklistEditor }
     components.board.MoveMenu ++> components.board.TaskDialog { routeFrom }
@@ -1411,6 +1411,7 @@ graph import {
     components.board.OlderDone ++> pages.board { OlderDone }
     components.board.ProposalRow ++> pages.board { ProposalRow }
     components.board.StepGroup ++> pages.board { StepGroup }
+    components.board.TaskCells ++> pages.board { githubColumn, aiColumn }
     components.board.TaskDialog ++> pages.board { TaskDialog }
     components.common.FilterSets ++> pages.board { FilterSetMenu }
     components.common.LineBar ++> pages.board { LineBar }

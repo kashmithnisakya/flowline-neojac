@@ -1650,7 +1650,11 @@ impl page -> JsxPage {
                                 />
                             }
                         }
-                        <div className="board-rows flex min-w-0 flex-col gap-3">
+                        <div
+                            className="board-rows flex min-w-0 flex-col gap-3"
+                            data-github={"on" if githubColumn(tasks + olderDone, ghConnected) else "off"}
+                            data-ai={"on" if aiColumn(tasks + olderDone, steps) else "off"}
+                        >
                             {
                                 if not (anyFilter and shownCount == 0) {
                                     <ColumnHeads key="heads" />
