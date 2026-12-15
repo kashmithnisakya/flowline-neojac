@@ -259,8 +259,12 @@ def run(page, tag: str) -> list[str]:
 
     # The step line stays on screen while the board scrolls, marks the step
     # in view and scrolls to a step on a click. A short window makes this
-    # board, one task long, scroll.
+    # board, one task long, scroll. The drops above are still being answered:
+    # each reply swaps its row in, so the counts are read once the last one
+    # has said so. In this window "To do" lands on the page's last pixel, and
+    # the page's end still marks the last step.
     step("board: the step line stays pinned, marks the step in view and jumps to a step on a click")
+    expect(page.get_by_text("Moved to To do", exact=True).first).to_be_visible()
     page.set_viewport_size({"width": 1280, "height": 300})
     page.evaluate("() => scrollTo(0, 0)")
     marked = page.locator("[data-step-line] [aria-current=location]")
@@ -276,6 +280,8 @@ def run(page, tag: str) -> list[str]:
     page.mouse.move(700, 200)
     page.mouse.wheel(0, -2000)
     expect(marked).to_contain_text("To do")
+    page.mouse.wheel(0, 2000)
+    expect(marked).to_contain_text("Done")
     page.set_viewport_size({"width": 1280, "height": 900})
 
     # Docked, the sheet covers nothing of the board and the board keeps its
