@@ -884,8 +884,11 @@ File-based routing, one file a route, flat under `pages/`:
   an empty one is a chip that reveals its row (`OPTIONAL_FIELDS`), and the foot
   with Save appears only once a field differs from how the sheet opened. A new
   task is `NewTaskDialog`, a short centred dialog the board alone opens; only the
-  board passes `beside`
-  so it stays non-modal next to the step groups. Clicking a step in the flow line
+  board passes `beside`: where `<main>` is at least 1056 px wide (`DOCK_MIN`: a 1280 px
+  window, or 1640 px with Ask docked) the sheet docks as a full-height pane with no
+  scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
+  rows reflow, down to title and People under 620 px of board (`--row-cols-lean`); in
+  less room it covers the board at full height behind a scrim. Clicking a step in the flow line
   page's view mode floats `StepTasksPanel` over the diagram (a bottom sheet on
   phones), and a row opens the sheet on the same form dict and the same
   `UpdateTask` / `DeleteTask` walkers the board drives it with. `/roadmap`
@@ -1241,7 +1244,8 @@ the per-token limit, two workspaces' tokens kept apart) and `browser_gate.py` (P
 the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
-until each can fill and its title column capped, the flow line, roadmap and overview, the
+until each can fill and its title column capped, the task sheet docked beside the list, the
+flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`). Each

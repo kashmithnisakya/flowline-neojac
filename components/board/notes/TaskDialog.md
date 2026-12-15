@@ -3,7 +3,8 @@
 The task sheet: a right-side Radix dialog (full screen below sm) with the
 route, title, the properties in use, the AI review, notes, checklist and travel
 so far. The page owns the form dict and UpdateTask overwrites every field, so
-every property goes out on Save. Modal unless the page opts into `beside`.
+every property goes out on Save. Modal unless the page opts into `beside`
+and there is room to dock it.
 
 ## PRIORITIES
 
@@ -15,6 +16,15 @@ Fields compared with the opened copy to tell whether Save is worth showing.
 `status` is not among them when the page moves at once (onMove).
 
 A hidden field's chip: [field, label]. A row shows once it has a value.
+
+DOCK_MIN is the narrowest `<main>` the sheet docks beside: a 1280 px window
+less the sidebar. Under it the list would keep too little room for a title
+and People.
+
+## docksBeside
+
+Whether there is room to dock, read from `<main>` at render so the sheet
+never mounts modal and then turns into a pane.
 
 ## TaskDialog
 
@@ -46,9 +56,10 @@ changes when the task does (its updated_at) so the history refreshes.
 
 The linked pull request's GitHub state (open, draft, merged, closed).
 
-Beside the page (md+): no scrim, the page stays usable. Only for a page
-that guards unsaved edits through switchLabel; topAnchor names the
-element whose bottom edge the sheet starts at.
+Beside the page: where there is room the sheet docks as a full-height pane
+with no scrim, and the page stays usable. Only for a page that guards
+unsaved edits through switchLabel. `onDock(True)` asks the page to keep
+`--task-pane` free while the pane is docked, `onDock(False)` gives it back.
 
 The page wants to open something else over unsaved edits: the footer
 asks, onSwitch(True) saves first, onSwitch(False) discards, onStay keeps.
@@ -60,8 +71,8 @@ compares with the form as it opened.
 
 Which repo a new issue goes in when the project tracks several. Notes
 open rendered once written; pendingAction marks which button started
-the shared `saving` flight. topPx and rightPx fit the sheet between the
-app header and the right edge of <main>, so a docked column stays clear.
+the shared `saving` flight. rightPx keeps the sheet off a docked Ask
+column; mainW re-renders this when `<main>` changes width.
 `checklist` and `detailsFor` (the task whose notes and checklist are
 loaded, "" while GetTask is out) are the sheet's own; `failedFor` is the
 task whose load failed, and `loadRef` drops a late answer for a task
@@ -78,8 +89,11 @@ the view goes up so the page's row shows the new counts.
 An AI run settled: fetch the task again so the page's row drops its chip.
 Only the row goes up; the form keeps whatever is being edited.
 
-The anchor moves when the page above it reflows (a filter chip wraps
-the toolbar), so every render re-reads it; writes only on a change.
+`<main>` changes width with no render here (a window resize, Ask docking),
+so a ResizeObserver re-reads it; writes only on a change.
+
+The page hears whether the pane is docked in a layout effect, so its room
+is kept before the first paint with the pane on it.
 
 The unsaved-changes question takes focus so a key or a click on a card
 is answered where it was asked; once answered, focus returns to the sheet.
@@ -109,9 +123,9 @@ Keyboard users land back on the card they opened, when the page has one.
 Escape answers an open unsaved-changes question with "keep editing". In
 a field outside the sheet (the board's title filter) it is that field's.
 
-Beside the page only at md+: below that the sheet covers the board (full
-screen on phones), so it traps focus like any modal. viewW re-renders
-this on a resize.
+Docked only while there is room: in a smaller window, or with Ask docked
+in one under 1640 px, the sheet covers the board at full height behind a
+scrim (full screen on phones) and traps focus like any modal.
 
 Only Close, Cancel, Save and Escape close it. A click on
 the page goes to the page, which asks before it swaps.

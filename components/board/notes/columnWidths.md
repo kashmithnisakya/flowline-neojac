@@ -24,9 +24,10 @@ Column 0 is the title, which has bounds of its own.
 Idempotent, so the heads can call it while rendering and the first paint
 already has the stored widths.
 
-Four grids are written, since a hidden column must take its track with it:
+Five grids are written, since a hidden column must take its track with it:
 all four data columns (--row-cols), without GitHub (-tight), without AI
-(-plain) and without both (-bare). The CSS picks one.
+(-plain), without both (-bare) and People alone (-lean, the list beside the
+docked task pane in a small window). The CSS picks one.
 
 ## resetWidths
 

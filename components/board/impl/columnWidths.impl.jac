@@ -46,6 +46,7 @@ impl applyWidths(widths: list[int]) {
     tight = cols;
     plain = cols;
     bare = cols;
+    lean = cols + " " + str(widths[1]) + "px";
     for j in range(1, len(widths)) {
         track = " " + str(widths[j]) + "px";
         cols = cols + track;
@@ -65,6 +66,7 @@ impl applyWidths(widths: list[int]) {
     page.style.setProperty("--row-cols-tight", tight + tail);
     page.style.setProperty("--row-cols-plain", plain + tail);
     page.style.setProperty("--row-cols-bare", bare + tail);
+    page.style.setProperty("--row-cols-lean", lean + tail);
 }
 
 impl dropWidths {
