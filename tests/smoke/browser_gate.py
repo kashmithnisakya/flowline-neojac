@@ -4,7 +4,10 @@ as a visitor (links only, no stand-in text), sign up, finish the three-step
 setup wizard on the Simple template, land on the board with the create dialog
 open, create a task from the board's New task button and see its card survive
 a reload, see the GitHub and AI columns stay away until each can fill
-and the title column stop at its cap, see the task sheet dock beside the
+and the title column stop at its cap, see step headers carry no fill and an
+empty step fold to one line that takes a dropped task (the drag is sent as
+drag events, the one step that is not a real click or keystroke), see the
+task sheet dock beside the
 list with no column under it and cover the board behind a scrim in a
 smaller window,
 delete a second task only once its question is answered, see the
@@ -173,6 +176,9 @@ def run(page, tag: str) -> list[str]:
     expect(dialog).to_be_visible()
     dialog.get_by_role("button", name="Cancel", exact=True).click()
     expect(dialog).to_be_hidden()
+    # A board with no task says so once, above its steps, and says where the
+    # first one starts.
+    expect(page.locator("[data-first-task]")).to_contain_text("The first one starts in To do.")
     columns = ["To do", "Doing", "Review", "Done"]
     for column in columns:
         expect(page.get_by_text(column, exact=True).filter(visible=True).first).to_be_visible()
@@ -202,6 +208,7 @@ def run(page, tag: str) -> list[str]:
     expect(card).to_be_visible()
     page.reload()
     expect(page.get_by_role("button", name=title)).to_be_visible()
+    expect(page.locator("[data-first-task]")).to_have_count(0)
 
     # Nothing is connected and AI is off: neither column can fill, so neither
     # keeps its room, and the cells that stay sit under their heads.
@@ -224,6 +231,26 @@ def run(page, tag: str) -> list[str]:
             assert wide < grid["cap"] and tail == 40, f"at {width} px the row's tracks are {grid}"
         assert grid["people_after_title"] == grid["gap"], f"at {width} px People is not beside the title: {grid}"
     page.set_viewport_size({"width": 1280, "height": 900})
+
+    # A header is the page's own colour over a hairline and sticks while its
+    # rows scroll; a step with no task is one 30 px line, still a drop target.
+    step("board: step headers carry no fill, and an empty step folds to a line that takes a drop")
+    shape = step_shapes(page)
+    head = shape["To do"]
+    assert (head["fold"], head["filled"], head["hairline"], head["sticky"]) == ("false", False, True, True), (
+        f"the To do header is {head}")
+    for name in ("Doing", "Review", "Done"):
+        assert (shape[name]["fold"], shape[name]["height"]) == ("true", 30), f"the empty step {name} is {shape[name]}"
+    doing = page.locator("[data-step][aria-label='Doing']")
+    expect(doing).to_contain_text("Doing is empty. Drop a task here, or press + to add one.")
+    expect(doing.get_by_role("button", name="Add a task to Doing")).to_be_visible()
+    drop_on(page, title, "Doing")
+    expect(doing.get_by_role("button", name=title)).to_be_visible()
+    shape = step_shapes(page)
+    assert (shape["To do"]["fold"], shape["Doing"]["fold"]) == ("true", "false"), f"after the drop the steps are {shape}"
+    drop_on(page, title, "To do")
+    expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title)).to_be_visible()
+    expect(doing).to_have_attribute("data-fold", "true")
 
     # Docked, the sheet covers nothing of the board and the board keeps its
     # room; in a window too small to dock it covers the board whole, scrimmed.
@@ -768,6 +795,43 @@ def board_columns(page) -> dict:
         }
         return out;
     }""")
+
+
+def step_shapes(page) -> dict:
+    """Each step group on the board, by name: whether it is folded to a line,
+    its height, and whether its first line (a header, or the fold) is filled,
+    sits over a hairline and is sticky."""
+    return page.evaluate("""() => {
+        const canvas = getComputedStyle(document.body).backgroundColor;
+        const out = {};
+        for (const group of document.querySelectorAll('.board-rows [data-step]')) {
+            const head = getComputedStyle(group.firstElementChild);
+            out[group.getAttribute('aria-label')] = {
+                fold: group.dataset.fold || null,
+                height: Math.round(group.getBoundingClientRect().height),
+                filled: ![canvas, 'rgba(0, 0, 0, 0)'].includes(head.backgroundColor),
+                hairline: head.borderBottomWidth === '1px',
+                sticky: head.position === 'sticky',
+            };
+        }
+        return out;
+    }""")
+
+
+def drop_on(page, title: str, label: str) -> None:
+    """Drag the row with this title onto the step with this name, through the
+    drag events the board listens to."""
+    page.evaluate("""([title, label]) => {
+        const row = [...document.querySelectorAll('[data-task-row]')].find(el => el.innerText.includes(title));
+        const target = document.querySelector(`.board-rows [data-step][aria-label="${label}"]`).firstElementChild;
+        const data = new DataTransfer();
+        const fire = (el, type) => el.dispatchEvent(
+            new DragEvent(type, {bubbles: true, cancelable: true, dataTransfer: data}));
+        fire(row, 'dragstart');
+        fire(target, 'dragover');
+        fire(target, 'drop');
+        fire(row, 'dragend');
+    }""", [title, label])
 
 
 def sheet_place(page) -> dict:
