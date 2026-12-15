@@ -2,11 +2,10 @@
 
 import from "react" { useEffect }
 
-glob SETTLE_MS: int = 150;
+glob HOLD_MS: int = 2000,
+     INPUTS: list[str] = ["wheel", "touchstart", "keydown", "pointerdown"];
 
 def jump(key: str) -> bool;
-
-def landed(key: str) -> bool;
 
 def stepInView(keys: list[str]) -> str;
 

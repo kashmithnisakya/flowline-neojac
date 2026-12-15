@@ -6,23 +6,23 @@ step in view marked, and a click that scrolls to that step's group. It finds a
 group by `data-step`, so it serves any page that tags its groups (the board,
 the roadmap).
 
-## SETTLE_MS
+## HOLD_MS
 
-How long the page must stand still before a jump counts as over. A click marks
-its step at once, and the scroll events of the jump it starts must not move the
-mark through every step on the way.
+A click marks its step at once, and the scroll of the jump it starts must not
+move the mark through every step on the way, or off a step near the page's end
+that cannot reach the top. So the clicked step keeps the mark until the person
+scrolls: INPUTS are the events that say they have (a wheel, a touch, a key, a
+pointer press, which covers a scrollbar), heard in the capture phase so no
+component can swallow one. From then on the mark is read from the page again.
+
+HOLD_MS ends the hold without one of them, for a scroll that sends none. It is
+longer than a browser's smooth scroll, and an earlier guess at when the jump had
+stopped (a pause of 150 ms) lost the mark on a slow machine.
 
 ## jump
 
 True when the step has a group on the page. A step without one (the roadmap
 draws no empty step, the board can hide them) is not marked on a click.
-
-## landed
-
-Whether a group is where a jump leaves it: at its scroll margin, or the page is
-at its end (a step near the end cannot reach the top). When a jump comes to
-rest there the clicked step keeps the mark until the next scroll; anywhere else
-the person scrolled away meanwhile, and the mark is read from the page.
 
 ## stepInView
 

@@ -6,17 +6,6 @@ impl jump(key: str) -> bool {
     return bool(el);
 }
 
-impl landed(key: str) -> bool {
-    w: any = window;
-    page: any = document.documentElement;
-    el: any = document.querySelector('[data-step="' + key + '"]');
-    if not el {
-        return False;
-    }
-    gap = el.getBoundingClientRect().top - w.parseFloat(w.getComputedStyle(el).scrollMarginTop);
-    return (gap > -2 and gap < 2) or page.scrollHeight - w.innerHeight - w.scrollY < 2;
-}
-
 impl stepInView(keys: list[str]) -> str {
     w: any = window;
     page: any = document.documentElement;
@@ -92,23 +81,12 @@ impl LineBar(
     peak = busiest(counts);
     shape = ",".join(keys) + "|" + ",".join([str(c) for c in counts]);
 
-    def settle {
-        if pickedRef.current != "" and not landed(pickedRef.current) {
-            current = stepInView(keys);
-        }
-        pickedRef.current = "";
-    }
-
-    def hold {
-        window.clearTimeout(timerRef.current);
-        timerRef.current = window.setTimeout(settle, SETTLE_MS);
-    }
-
     def pick(key: str) {
         if jump(key) {
             pickedRef.current = key;
             current = key;
-            hold();
+            window.clearTimeout(timerRef.current);
+            timerRef.current = window.setTimeout(lambda { pickedRef.current = ""; }, HOLD_MS);
         }
     }
 
@@ -118,14 +96,16 @@ impl LineBar(
             watch: any = None;
             main: any = document.querySelector("main");
             onMove: any = lambda {
-                if pickedRef.current != "" {
-                    hold();
-                } else {
+                if pickedRef.current == "" {
                     current = stepInView(keys);
                 }
             };
+            onInput: any = lambda { pickedRef.current = ""; };
             w.addEventListener("scroll", onMove, {"passive": True});
             w.addEventListener("resize", onMove);
+            for kind in INPUTS {
+                w.addEventListener(kind, onInput, {"passive": True, "capture": True});
+            }
             if main and w.ResizeObserver {
                 watch = new(w.ResizeObserver, onMove);
                 watch.observe(main);
@@ -134,6 +114,9 @@ impl LineBar(
             return lambda {
                 w.removeEventListener("scroll", onMove);
                 w.removeEventListener("resize", onMove);
+                for kind in INPUTS {
+                    w.removeEventListener(kind, onInput, True);
+                }
                 w.clearTimeout(timerRef.current);
                 pickedRef.current = "";
                 if watch {
