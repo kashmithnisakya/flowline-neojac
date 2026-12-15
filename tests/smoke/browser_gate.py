@@ -21,7 +21,8 @@ check a proposal from Ask is drawn dashed on its step until it is applied
 and a proposed move moves its task, make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
-callback, read the flow line's count of roles beside its key, open the
+callback, save two filter sets on the board, rename one and read both back,
+read the flow line's count of roles beside its key, open the
 Overview with a task waiting on review and a blocked one, press its standup
 button and see the wait count and Stop drop the answer that comes late,
 then fail its load three ways and read what the panel says, and last add a
@@ -395,6 +396,7 @@ def run(page, tag: str) -> list[str]:
     ask_proposal_once(page)
     mcp_token_once(page)
     github_install_once(page)
+    filter_sets_once(page)
     ai_run_once(page)
     flow_roles_once(page)
     overview_worklist_once(page)
@@ -487,6 +489,52 @@ def sidebar_count_once(page, title: str) -> None:
     expect(shown).to_have_text("1 open, 0 done")
     sheet.get_by_role("button", name="Close", exact=True).click()
     expect(sheet).to_be_hidden()
+
+
+def filter_sets_once(page) -> None:
+    # A save's reply once reached the board as a dict its handler refused, and
+    # a second set met a sort key that gave nothing: the dialog said it could
+    # not save a set the server had kept. Two sets, so the sort compares.
+    trigger = page.locator("button[aria-label^='Saved filters']").filter(visible=True).first
+    dialog = page.locator("[role=dialog][data-state=open]")
+
+    def priority(value: str) -> None:
+        page.get_by_role("button", name=re.compile(r"^Filter( \d+)?$")).filter(visible=True).first.click()
+        page.get_by_role("menuitem", name="Priority").click()
+        page.get_by_role("menuitemradio", name=value, exact=True).click()
+        # A menu opened while this one is still closing is dismissed with it.
+        expect(page.get_by_role("menu")).to_have_count(0)
+
+    def name_it(item: str, name: str) -> None:
+        trigger.click()
+        page.get_by_role("menuitem", name=item).click()
+        dialog.get_by_placeholder("My open work").fill(name)
+        dialog.get_by_role("button", name="Save", exact=True).click()
+        expect(dialog).to_have_count(0)
+        expect(trigger).to_have_attribute("aria-label", f"Saved filters: {name}")
+
+    step("board: two filter sets save, and one renames")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    priority("High")
+    name_it("Save filters as", "High ones")
+    priority("Low")
+    name_it("Save filters as", "Low ones")
+    name_it("Rename", "Low priority")
+    # The board keeps its filters on the account 800 ms after a change.
+    page.wait_for_timeout(1500)
+
+    step("board: both sets read back after a reload, and All tasks clears the filters")
+    page.reload()
+    settle(page, "/board", "Board")
+    expect(trigger).to_have_attribute("aria-label", "Saved filters: Low priority")
+    trigger.click()
+    expect(page.get_by_role("menuitemradio")).to_have_text(
+        [re.compile("^All tasks"), re.compile("^High ones"), re.compile("^Low priority")])
+    # Later steps want no filter, so wait for the account to hold none.
+    with page.expect_response(lambda r: called(r.url, "SetBoardFilters")):
+        page.get_by_role("menuitemradio", name="All tasks").click()
+    expect(trigger).to_have_attribute("aria-label", "Saved filters: All tasks")
 
 
 def roadmap_open(page) -> None:
