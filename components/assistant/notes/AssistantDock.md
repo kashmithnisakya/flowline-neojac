@@ -112,13 +112,14 @@ citation; ListTaskTitles carries ids and titles alone.
 ## AssistantDock.applyProposal
 
 `turns` is list[dict], so the payload arrives untyped; the walker already
-validated status and priority against the real vocabularies.
+checked every name against the board and looked up the ids.
 
-The model returns a title, never a jid. The server ranks an
-exact title first, then a prefix, then a containment match, so
-the first row is the card "the onboarding flow" meant.
+A move names its task and its step by the ids the proposal carries
+(`task_id`, `step_id`), never by a title search. MoveTask checks the step's
+entry rule again, so a move it refuses, or one for a task that is gone, is
+said in a toast and the card stays pending.
 
-A task always has a project: the one the model named, else
+A task always has a project: the one the proposal names, else
 the first active one, and the toast says where it went.
 
 The walker creates nothing (and reports nothing) for a project

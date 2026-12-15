@@ -166,7 +166,12 @@ impl AssistantDock(
                 }
             } elif kind == "message" {
                 msgRun = await (
-                    root spawn AskOrPropose(message=value, from_date=fromDate, to_date=toDate)
+                    root spawn AskOrPropose(
+                        message=value,
+                        from_date=fromDate,
+                        to_date=toDate,
+                        project_id=currentProject(),
+                    )
                 );
                 said: any = msgRun.reports[0] if msgRun.reports else None;
                 if said and said.kind == "change" {
@@ -237,17 +242,21 @@ impl AssistantDock(
         where = "";
         try {
             if p.kind == "move_task" {
-                wanted = p.title.lower().strip();
-                found = await (root spawn ListTasks(scope="all", q=wanted, page_size=5));
-                page: TaskPage | None = found.reports[0] if found.reports else None;
-                hits = page.rows if page else [];
-                taskId = hits[0].id if len(hits) > 0 and wanted else "";
-                if not taskId {
-                    toast.error("No task called \"" + p.title + "\" on the board");
+                moveRun = await (
+                    root spawn MoveTask(
+                        task_id=str(p.task_id or ""),
+                        step_id=str(p.step_id or ""),
+                        status=p.status or "In Progress",
+                    )
+                );
+                landedAt: any = moveRun.reports[0] if moveRun.reports else None;
+                if not landedAt or landedAt.refused {
+                    toast.error(
+                        landedAt.refused if landedAt else "Could not move “" + p.title + "”"
+                    );
                     busy = False;
                     return;
                 }
-                await (root spawn MoveTask(task_id=taskId, status=p.status or "In Progress"));
             } else {
                 mResult = await (root spawn ListMembers());
                 pResult = await (root spawn ListProjects());
@@ -285,6 +294,7 @@ impl AssistantDock(
                         category=p.category,
                         priority=p.priority or "Medium",
                         status=p.status or "Backlog",
+                        step_id=str(p.step_id or ""),
                         due_date=p.due_date,
                         notes=p.note,
                         assignee_ids=assignees,
@@ -748,8 +758,8 @@ impl ProposalCard(
     if proposal.assignee {
         facts.append({"k": "Assignee", "v": proposal.assignee});
     }
-    if proposal.status {
-        facts.append({"k": "Column", "v": proposal.status});
+    if proposal.step or proposal.status {
+        facts.append({"k": "Step", "v": proposal.step or proposal.status});
     }
     if proposal.priority {
         facts.append({"k": "Priority", "v": proposal.priority});
