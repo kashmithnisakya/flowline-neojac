@@ -1321,6 +1321,11 @@ so check a config fix in a new tab.
 - **No `Co-Authored-By: Claude` trailers** in commits.
 - `PLAN.md` (current working plan) is gitignored; shipped plans are archived in
   `plan-archive/`.
+- **UI rules live in `.claude/rules/ui.md`**, which Claude Code loads when a file
+  under `components/`, `pages/` or `styles/` is opened, and the routine for a UI
+  change (measure on `dev`, verify, gate, pictures) is the `ui-change` skill in
+  `.claude/skills/ui-change/`. A rule or a check that a fix teaches goes there
+  with its issue number, not into this file.
 - Product copy must describe what the app actually does. The source design mock
   carries invented testimonials, usage metrics, pricing and integrations
   (Slack/Teams, blocker alerts, a 14-day trial); none of that shipped, and the

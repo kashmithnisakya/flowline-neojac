@@ -1,0 +1,108 @@
+---
+paths:
+  - "components/**"
+  - "pages/**"
+  - "styles/**"
+---
+
+# UI rules
+
+What Flowline's screens have to keep. Each rule came out of the December 2026
+UI audit (#68) or one of its fixes, and carries the issue that taught it. For a
+whole UI change (measure, build, verify, gate, pictures) use the `ui-change`
+skill. The tokens, the component rules and the Jac and Tailwind traps are in
+`CLAUDE.md` and are not repeated here.
+
+When a mockup and a rule disagree, the rule wins and the PR says so.
+
+## Tell the truth
+
+- **Every state is drawn**: first load, empty, nothing matches the filter,
+  failed, stale. Test with the awkward data too: a task waiting on review, a
+  blocked task, nobody assigned, a very long title, no task at all, a second
+  project (#69).
+- **A failure says which kind it was** and offers an action that can work
+  (`failureOf`, `LoadFailed`). One sentence for every failure is wrong for
+  most of them (#70).
+- **A number carries its noun, and two numbers for one thing agree**: "16
+  open", "4 of 8 roles own a step", a checklist count beside its ring
+  (`ChecklistCount`) (#72, #78).
+- **Nothing ships as a stand-in**: no bracketed placeholder, no link to a page
+  that does not exist, no copy for what is not built (#71).
+
+## Use the room
+
+- **Facts sit within a glance of what they describe.** Cap a text column and
+  let the spare room trail the row (`--row-title`); never stretch one column
+  across a wide screen (#73).
+- **A column or control that cannot have a value stays away**, and its grid
+  track goes with it. Decide from every loaded row, not the filtered ones, so
+  a filter never makes it come and go (#74).
+- **An empty group costs one line** that says why it is empty and what to do
+  (`EmptyStep`). An empty page leads with one invitation (`FirstTask`) (#76).
+- **A detail view does not cover the list it came from.** Dock it where there
+  is room; where there is not, cover the whole list behind a scrim (#75).
+- **Answer the room the component has, not the window.** Ask and the task pane
+  both take width from `<main>`, so use a container query or measure `<main>`
+  (#74, #75).
+- **Fit a view to its content** before drawing a fixed grid of mostly empty
+  cells (#79).
+
+## Say it once, quietly
+
+- **One fact, one place on a screen.** When two elements show the same name
+  and count, one gets another job or goes. The step line navigates and shows
+  load; the step headers went quiet (#76, #77).
+- **A per-row action waits.** It shows on hover, on keyboard focus and while
+  its menu is open, and always where the pointer cannot hover (`.row-move`).
+  Hide it by opacity, so its room stays and nothing moves (#78).
+- **An empty value is a quiet shape with a label**, not a word in a column of
+  pictures (`EmptyAvatar`) (#78).
+- **Chrome is the page's own colour over a hairline**: no filled bands, washes
+  or tinted headers (#76).
+- **Colour is information.** A step's colour shows on its 14 px icon only, the
+  accent on the primary button, focus rings, checked controls and the logo
+  only, and dashed teal means AI only (#90). One primary button in a view
+  (#92). A new bar, ring or track is neutral, even where a mockup colours it
+  (#77, #78).
+
+## Keep people placed
+
+- **What a person steers by stays on screen**, marks where they are
+  (`aria-current`) and takes them there on a click (#77).
+- **A jump lands flush under what is pinned.** The target's
+  `scroll-margin-top` is the height of the pinned bars, so a new pinned bar is
+  added to it (`StepDrop`, `RoadmapGroup`) (#77).
+- **Pinned bars are a budget.** From lg up 106 px is pinned above the board's
+  rows. Below lg one bar pins under the phone's header: never a second bar
+  that says what the first says (#77, #99).
+- **A strip that overflows scrolls itself sideways**, never the page (#77).
+- **Nothing moves under the pointer.** A hover, a chip that changes width or a
+  section switch must not shift the layout (#10, #78, #81).
+
+## Stay on one scale
+
+- **Add no new size.** Use a type size, spacing step, control height and
+  radius already on the scale (`scale.md` in the `ui-change` skill); #86, #87
+  and #88 are collapsing the extras.
+- **Nothing renders under 12 px, labels are sentence case, and only floating
+  layers cast a shadow.**
+- **One surface per role**: canvas for the page, one card surface, the well
+  for table heads and selected rows (#89).
+
+## Work for every hand and eye
+
+- **Anything a mouse can do, the keyboard can.** A control that appears on
+  hover appears on focus, focus goes back where it came from when a menu or
+  dialog closes, and a row's shortcut works on the focused row (#78).
+- **Below lg, design for a thumb**: no hover-only affordance, 44 px targets
+  (#96), a row shape that does not change with its text (#101).
+- **Every control has a name of its own** (#98), and no control sits inside
+  another control (#97).
+- **Text is 4.5:1 and a meaningful shape 3:1 on every surface it can sit on**,
+  hovered and selected rows included, in both themes. Measure it; do not
+  assume (#78).
+- **Motion stops under reduced motion.**
+
+A rule that a fix teaches is added here with its issue number, not to
+`CLAUDE.md`.

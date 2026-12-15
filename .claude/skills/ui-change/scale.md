@@ -1,0 +1,81 @@
+# The sizes to build with
+
+`styles/global.css` is the source of truth for colour, radius and the layout
+tokens. The type and spacing tables below are the audit's target (#68): the
+code still holds more values than these, and #86 (type), #87 (space) and #88
+(control heights) move it over. Until then use a value from these tables, or
+match the neighbours of what you are changing. Never add a value that is on
+neither.
+
+## Type
+
+| Role | Size / line | Weight | Used for |
+| --- | --- | --- | --- |
+| Meta | 12 / 16 | 400 | Captions, column heads, chips |
+| Interface | 13 / 18 | 400, 500 | Rows, nav, buttons, inputs |
+| Reading | 15 / 22 | 400 | Notes, descriptions, empty states |
+| Section | 17 / 22 | 600 | Card and panel titles |
+| Page | 22 / 26 | 600 | Page titles (`.page-title` is 20 today) |
+| Display | 34 and up | 700 | Setup, sign-in, landing |
+
+- Nothing renders under 12 px. Labels are sentence case.
+- Geist for the interface; Geist Mono only for data. `.num` gives counts and
+  dates tabular figures.
+
+## Space
+
+| Step | Use |
+| --- | --- |
+| 4 | Icon to its label, chip padding |
+| 8 | Between controls in a toolbar, cell gaps |
+| 12 | Inside a row or a small card |
+| 16 | Card padding, between cards |
+| 24 | Page gutter, between groups |
+| 32 | Between sections of a page |
+| 48 | Top of a page, around an empty state |
+
+## Controls and radius (in the code today)
+
+| What | Value |
+| --- | --- |
+| A toolbar control | 28 px high, one solid border |
+| A board row | 40 px from lg up |
+| A touch target below lg | 44 px at least (the target of #96) |
+| Radius | 4 px keys, 6 px controls and rows, 8 px menus, 12 px dialogs |
+| Round | Avatars, dots and progress only |
+| Shadow | Floating layers only: menus, dialogs, toasts |
+
+## Layout (tokens in `styles/global.css`)
+
+| What | Value | Token or constant |
+| --- | --- | --- |
+| The board's title column | at most 40rem | `--row-title` |
+| The docked task pane | `min(480px, 32vw)`, where `<main>` is 1056 px or more | `--task-pane`, `DOCK_MIN` |
+| The pinned step line | 2.5rem | `--line-h` |
+| The row grid | five variants, by which columns show | `--row-cols`, `-tight`, `-plain`, `-bare`, `-lean` |
+| The phone layout | below lg (1024 px) | |
+| Reading text | at most 66ch (the audit's target) | |
+
+## Surfaces
+
+| Surface | Token | Use |
+| --- | --- | --- |
+| Canvas | `--bg-canvas` | The page |
+| Card | `--bg-elevated` | Cards, tables and panels, with a hairline (the target of #89) |
+| Well | `--bg-surface` | Table heads, selected rows, inset groups |
+| Sidebar | `--bg-sidebar` | Navigation only |
+| Floating | `--bg-elevated` and a shadow | Menus, dialogs, toasts |
+| Hover, selected | `--bg-hover`, `--bg-selected` | A row under the pointer, the open row |
+
+## Colour that means something
+
+| Colour | Shows on | Nothing else |
+| --- | --- | --- |
+| The accent | The primary button, focus rings, checked controls, the logo | No accent text, borders or fills elsewhere |
+| A step's colour | Its 14 px status icon | No washes, pills or tinted bands |
+| Dashed teal (`--ai`) | What AI drew or is working on | No other dashed outline |
+| `--danger` | Late, blocked, a destructive action | |
+| Neutral (`--text-tertiary`, `--border`) | Bars, rings, tracks, empty shapes | |
+
+Contrast is measured, not assumed: text 4.5:1 and a meaningful shape 3:1 on
+every surface it can sit on, in both themes.
