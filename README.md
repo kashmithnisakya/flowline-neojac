@@ -11,7 +11,7 @@ This repository is Flowline on neojac. The jaclang release it was ported from
 is [kashmithnisakya/flowline](https://github.com/kashmithnisakya/flowline).
 
 **Documentation:** <https://kashmithnisakya.github.io/flowline-neojac/> covers running
-it, the data graph, every API walker and deploying with jachammer (sources in
+it, the data graph, every API walker and deploying it (sources in
 [`docs/`](docs/)).
 
 ![A tour of Flowline: sign in to the board, tick a task's checklist and read how it got there, a move the next step's rule refuses, the flow line with its automatic arrows and its role lanes, the roadmap and the Overview](assets/demo/flowline-demo.gif)

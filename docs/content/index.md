@@ -42,7 +42,7 @@ hide:
     ---
 
     One program beside Postgres, configured by environment variables, and
-    the notes from the earlier jachammer deployment.
+    the notes from the earlier jaclang deployment.
 
     [:octicons-arrow-right-24: Deploy](deploy/index.md)
 
