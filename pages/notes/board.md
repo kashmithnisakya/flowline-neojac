@@ -248,6 +248,10 @@ colour, shared by the strip, the groups and the move menus.
 
 The step a proposal would land on, when it belongs to this project.
 
+paneDocked is the sheet's word that it is docked beside the board. The
+page then keeps `--task-pane` free on its right, header and toolbar
+included, so the pane covers nothing and the rows reflow in what is left.
+
 ## BoardPage.boot
 
 One load carries the onboarding gate too: the wizard opens when the

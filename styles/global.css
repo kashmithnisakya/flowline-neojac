@@ -179,15 +179,17 @@
 }
 
 /* The board row grid: glyph, title, four data columns, move button; the
-   other three drop GitHub (tight), AI (plain) or both. ColumnHeads overrides
-   them with this browser's widths. The title stops at --row-title and the
-   spare room trails the row, so the facts stay beside their title. */
+   others drop GitHub (tight), AI (plain), both (bare) or all but People
+   (lean). ColumnHeads overrides them with this browser's widths. The title
+   stops at --row-title and the spare room trails the row. */
 :root {
     --row-title: 40rem;
+    --task-pane: min(480px, 32vw);
     --row-cols: 28px minmax(0, var(--row-title)) 88px 84px 84px 132px minmax(40px, 1fr);
     --row-cols-tight: 28px minmax(0, var(--row-title)) 88px 84px 132px minmax(40px, 1fr);
     --row-cols-plain: 28px minmax(0, var(--row-title)) 88px 84px 84px minmax(40px, 1fr);
     --row-cols-bare: 28px minmax(0, var(--row-title)) 88px 84px minmax(40px, 1fr);
+    --row-cols-lean: 28px minmax(0, var(--row-title)) 88px minmax(40px, 1fr);
 }
 
 /* ---- shadcn aliases. The registry reads these names; they point at the
@@ -855,8 +857,29 @@
         }
         .board-rows [data-task-row] [data-col="2"],
         .board-rows [data-proposal] [data-col="2"],
-        .board-rows [data-head="3"],
+        .board-rows [data-head="3"] {
+            display: none;
+        }
+    }
+    @container (min-width: 620px) and (max-width: 859px) {
         .board-rows:not([data-ai="off"]) [data-proposal-note] {
+            display: none;
+        }
+    }
+    /* Beside the docked task pane in a small window: the title and People only. */
+    @container (max-width: 619px) {
+        .board-rows > *,
+        .board-rows[data-github="off"] > *,
+        .board-rows[data-ai="off"] > *,
+        .board-rows[data-github="off"][data-ai="off"] > * {
+            --row-cols: var(--row-cols-lean);
+        }
+        .board-rows [data-task-row] [data-col="1"],
+        .board-rows [data-proposal] [data-col="1"],
+        .board-rows [data-head="2"],
+        .board-rows [data-task-row] [data-col="3"],
+        .board-rows [data-proposal] [data-col="3"],
+        .board-rows [data-head="4"] {
             display: none;
         }
     }
@@ -956,6 +979,11 @@
 }
 [data-slot="sheet-content"] {
     background-color: var(--card);
+}
+/* The task sheet docked beside the board is part of the page, not a layer
+   over it: its edge is a border, and the board keeps --task-pane free. */
+[data-slot="sheet-content"][data-beside="true"] {
+    --tw-shadow: 0 0 #0000;
 }
 [data-slot="dialog-overlay"],
 [data-slot="sheet-overlay"] {

@@ -1,3 +1,8 @@
+impl docksBeside -> bool {
+    main: any = document.querySelector("main");
+    return bool(main) and float(main.getBoundingClientRect().width) >= float(DOCK_MIN);
+}
+
 impl TaskDialog(
     open: bool,
     editing: bool,
@@ -35,7 +40,7 @@ impl TaskDialog(
     historyKey: str = "",
     prState: str = "",
     beside: bool = False,
-    topAnchor: str = "",
+    onDock: Callable[[bool], any] = None,
     switchLabel: str = "",
     onSwitch: Callable[[bool], any] = None,
     onStay: Callable[[], any] = None,
@@ -49,9 +54,8 @@ impl TaskDialog(
         confirmOpen: bool = False,
         askRef: Ref[any] = Ref(),
         moveOpen: bool = False,
-        topPx: int = 0,
         rightPx: int = 0,
-        viewW: int = 0,
+        mainW: int = 0,
         checklist: list[dict[str, any]] = [],
         detailsFor: str = "",
         failedFor: str = "",
@@ -102,59 +106,55 @@ impl TaskDialog(
 
     def placeSheet {
         w: any = window;
-        header: any = document.querySelector("header");
         main: any = document.querySelector("main");
-        anchor: any = document.querySelector(topAnchor) if beside and topAnchor else None;
-        wide = int(w.innerWidth);
-        bottom = 0;
         inset = 0;
-        if wide >= 640 {
-            if header {
-                bottom = int(header.getBoundingClientRect().bottom);
-            }
-            if anchor and wide >= 768 and anchor.offsetParent {
-                below = int(anchor.getBoundingClientRect().bottom);
-                bottom = below if below > bottom else bottom;
-            }
-            if main {
-                inset = int(
-                    document.documentElement.clientWidth - main.getBoundingClientRect().right
-                );
+        room = 0;
+        if main {
+            rect: any = main.getBoundingClientRect();
+            room = int(rect.width);
+            if int(w.innerWidth) >= 640 {
+                inset = int(document.documentElement.clientWidth - rect.right);
             }
         }
-        top = bottom if bottom > 0 else 0;
         right = inset if inset > 0 else 0;
-        if top != topPx {
-            topPx = top;
-        }
         if right != rightPx {
             rightPx = right;
         }
-        if wide != viewW {
-            viewW = wide;
+        if room != mainW {
+            mainW = room;
         }
     }
+    dockedNow = beside and docksBeside();
 
     useEffect(
         lambda -> any {
+            w: any = window;
             onResize: any = lambda { placeSheet(); };
+            watch: any = None;
+            main: any = document.querySelector("main");
             if open {
-                window.addEventListener("resize", onResize);
-                window.addEventListener("scroll", onResize);
+                w.addEventListener("resize", onResize);
+                if main and w.ResizeObserver {
+                    watch = new(w.ResizeObserver, onResize);
+                    watch.observe(main);
+                }
             }
             return lambda {
-                window.removeEventListener("resize", onResize);
-                window.removeEventListener("scroll", onResize);
+                w.removeEventListener("resize", onResize);
+                if watch {
+                    watch.disconnect();
+                }
             };
         },
         [open],
     );
-    useEffect(
+    useLayoutEffect(
         lambda {
-            if open {
-                placeSheet();
+            if onDock {
+                launch(onDock(open and dockedNow));
             }
         },
+        [open, dockedNow],
     );
     useEffect(
         lambda -> any {
@@ -452,18 +452,16 @@ impl TaskDialog(
             closing = True;
         }
     }
-    win: any = window;
-    besideNow = beside and int(win.innerWidth) >= 768;
 
-    return <Sheet open={open} onOpenChange={onOpenChange} modal={not besideNow}>
+    return <Sheet open={open} onOpenChange={onOpenChange} modal={not dockedNow}>
         <SheetContent
             side="right"
             data-task-sheet="true"
-            data-beside={"true" if besideNow else "false"}
-            aria-modal={"false" if besideNow else "true"}
+            data-beside={"true" if dockedNow else "false"}
+            aria-modal={"false" if dockedNow else "true"}
             showCloseButton={False}
-            className="gap-0 bg-bg-elevated p-0 text-text-primary outline-none data-[side=right]:w-full data-[side=right]:sm:max-w-[480px]"
-            style={{"top": str(topPx) + "px", "right": str(rightPx) + "px", "height": "auto", "bottom": "0px"}}
+            className={"gap-0 bg-bg-elevated p-0 text-text-primary outline-none data-[side=right]:w-full " + ("data-[side=right]:sm:max-w-(--task-pane)" if dockedNow else "data-[side=right]:sm:max-w-[480px]")}
+            style={{"right": str(rightPx) + "px"}}
             onOpenAutoFocus={lambda (e: Event) {
                 e.preventDefault();
                 box: any = e.target;

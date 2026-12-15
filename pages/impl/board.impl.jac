@@ -43,6 +43,7 @@ impl page -> JsxPage {
         hideEmpty: bool = loadHideEmpty(),
         hideDone: bool = False,
         dialogOpen: bool = False,
+        paneDocked: bool = False,
         editingId: str = "",
         form: dict[str, str] = BLANK_TASK,
         fAssignees: list[str] = [],
@@ -1551,7 +1552,10 @@ impl page -> JsxPage {
         }
     }
 
-    return <div className="flex min-w-0 flex-col gap-3">
+    return <div
+        data-pane={"docked" if paneDocked else "off"}
+        className={"flex min-w-0 flex-col gap-3" + (" pr-(--task-pane)" if paneDocked else "")}
+    >
         <ProjectHead
             projects={activeProjects}
             project={fProject}
@@ -1606,10 +1610,7 @@ impl page -> JsxPage {
                     <NoFlowLine key="noflowline" />
                 } else {
                     <div key="board" className="flex min-w-0 flex-col gap-3">
-                        <div
-                            data-board-toolbar="true"
-                            className="flex flex-wrap items-center gap-2"
-                        >
+                        <div className="flex flex-wrap items-center gap-2">
                             <FilterBar
                                 members={activeMembers}
                                 project={fProject}
@@ -1763,7 +1764,7 @@ impl page -> JsxPage {
             historyKey={editingUpdated}
             prState={editingPrState}
             beside={True}
-            topAnchor="[data-board-toolbar]"
+            onDock={lambda (v: bool) { paneDocked = v; }}
             switchLabel={switchLabel}
             onSwitch={resolveSwitch}
             onStay={lambda { switchTo = NO_SWITCH; }}

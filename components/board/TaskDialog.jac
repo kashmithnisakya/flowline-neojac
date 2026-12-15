@@ -1,6 +1,6 @@
 """The task sheet: a right-side sheet with a task's route, properties, AI review, notes, checklist and travel so far."""
 
-import from "react" { useEffect }
+import from "react" { useEffect, useLayoutEffect }
 
 glob PRIORITIES: list[str] = ["High", "Medium", "Low"],
      LEGACY_COLOR: dict[str, str] = {
@@ -37,7 +37,10 @@ glob PRIORITIES: list[str] = ["High", "Medium", "Low"],
          ["pr", "Pull request"],
          ["issue", "Issue"],
          ["project", "Change project"],
-     ];
+     ],
+     DOCK_MIN: int = 1056;
+
+def docksBeside -> bool;
 
 def:pub TaskDialog(
     open: bool,
@@ -76,7 +79,7 @@ def:pub TaskDialog(
     historyKey: str = "",
     prState: str = "",
     beside: bool = False,
-    topAnchor: str = "",
+    onDock: Callable[[bool], any] = None,
     switchLabel: str = "",
     onSwitch: Callable[[bool], any] = None,
     onStay: Callable[[], any] = None,
