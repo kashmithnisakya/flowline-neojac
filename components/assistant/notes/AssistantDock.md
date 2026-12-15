@@ -107,6 +107,24 @@ One user-facing line for every way the model can fail to answer. The
 walkers log the real cause server-side; nothing about keys or billing
 belongs in a browser.
 
+`waiting` is the line shown while the model works, and only an ask sets it:
+Apply is busy too but is a write that takes no time worth counting. Each ask
+takes the next number in `askRef`; an ask that comes back to find a newer
+number was stopped or cleared, so it shows nothing, draws no proposal and
+answers False, which keeps `runQuick` from pulling focus back to the composer
+long after Stop.
+
+## AssistantDock.stopAsk
+
+Stop gives the composer back at once and drops the answer when it comes. The
+walker call has no handle to end it by, so the server still finishes the
+model call; these walkers write nothing, so there is nothing to undo.
+
+## AssistantDock.clearTurns
+
+Clear during a wait ends the wait too, or the answer would land in the
+transcript that was just emptied.
+
 ## AssistantDock.citeTasks
 
 The working tasks whose titles the text names as whole words, in the order it
