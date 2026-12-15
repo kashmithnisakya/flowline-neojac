@@ -178,14 +178,16 @@
     --float-2: var(--shadow-float);
 }
 
-/* The board row grid: glyph, title, four data columns, move button.
-   ColumnHeads overrides it with this browser's widths. The other three are
-   the same grid without GitHub (tight), without AI (plain) and without both. */
+/* The board row grid: glyph, title, four data columns, move button; the
+   other three drop GitHub (tight), AI (plain) or both. ColumnHeads overrides
+   them with this browser's widths. The title stops at --row-title and the
+   spare room trails the row, so the facts stay beside their title. */
 :root {
-    --row-cols: 28px minmax(0, 1fr) 88px 84px 84px 132px 40px;
-    --row-cols-tight: 28px minmax(0, 1fr) 88px 84px 132px 40px;
-    --row-cols-plain: 28px minmax(0, 1fr) 88px 84px 84px 40px;
-    --row-cols-bare: 28px minmax(0, 1fr) 88px 84px 40px;
+    --row-title: 40rem;
+    --row-cols: 28px minmax(0, var(--row-title)) 88px 84px 84px 132px minmax(40px, 1fr);
+    --row-cols-tight: 28px minmax(0, var(--row-title)) 88px 84px 132px minmax(40px, 1fr);
+    --row-cols-plain: 28px minmax(0, var(--row-title)) 88px 84px 84px minmax(40px, 1fr);
+    --row-cols-bare: 28px minmax(0, var(--row-title)) 88px 84px minmax(40px, 1fr);
 }
 
 /* ---- shadcn aliases. The registry reads these names; they point at the

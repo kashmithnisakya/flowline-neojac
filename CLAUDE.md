@@ -952,7 +952,9 @@ File-based routing, one file a route, flat under `pages/`:
   four data columns (People, Due, GitHub, AI; a High flag and the checklist
   count sit beside the title) (a double-click fits one to the cells tagged
   `data-col`, the Display menu resets) and keeps them in this browser
-  (`columnWidths.jac`).
+  (`columnWidths.jac`). The title's track stops at `--row-title` (40rem) and the spare room
+  trails the row (the last track is `minmax(40px, 1fr)`), so People and Due stay beside the
+  title on a wide screen; in a narrow board the title gives way first, as before.
 - **Board deep links**: `/board?task=<id>` opens a task, `/board?new=1` the
   new-task sheet (setup lands there after applying a template); an already
   mounted board listens for `flowline:open-task` / `flowline:new-task` instead
@@ -1239,7 +1241,7 @@ the per-token limit, two workspaces' tokens kept apart) and `browser_gate.py` (P
 the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
-until each can fill, the flow line, roadmap and overview, the
+until each can fill and its title column capped, the flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`). Each
