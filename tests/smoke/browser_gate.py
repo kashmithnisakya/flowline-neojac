@@ -4,7 +4,9 @@ as a visitor (links only, no stand-in text), sign up, finish the three-step
 setup wizard on the Simple template, land on the board with the create dialog
 open, create a task from the board's New task button and see its card survive
 a reload, see the GitHub and AI columns stay away until each can fill
-and the title column stop at its cap,
+and the title column stop at its cap, see the task sheet dock beside the
+list with no column under it and cover the board behind a scrim in a
+smaller window,
 delete a second task only once its question is answered, see the
 sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
@@ -224,6 +226,29 @@ def run(page, tag: str) -> list[str]:
             assert wide < grid["cap"] and tail == 40, f"at {width} px the row's tracks are {grid}"
         assert grid["people_after_title"] == grid["gap"], f"at {width} px People is not beside the title: {grid}"
     page.set_viewport_size({"width": 1280, "height": 900})
+
+    # Docked, the sheet covers nothing of the board and the board keeps its
+    # room; in a window too small to dock it covers the board whole, scrimmed.
+    step("board: the task sheet docks beside the list and hides no column")
+    page.get_by_role("button", name=title).first.click()
+    pane = page.locator("[data-task-sheet]")
+    expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
+    page.wait_for_timeout(400)
+    placed = sheet_place(page)
+    assert placed == {"beside": "true", "scrim": False, "pane": "docked", "full_height": True, "under": 0}, (
+        f"at 1280 px the task sheet is {placed}")
+    page.set_viewport_size({"width": 1100, "height": 900})
+    expect(page.locator("[data-slot=sheet-overlay]")).to_be_visible()
+    page.wait_for_timeout(400)
+    placed = sheet_place(page)
+    assert (placed["beside"], placed["scrim"], placed["pane"], placed["full_height"]) == ("false", True, "off", True), (
+        f"at 1100 px the task sheet is {placed}")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    expect(page.locator("[data-slot=sheet-overlay]")).to_have_count(0)
+    expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
+    pane.get_by_role("button", name="Close", exact=True).click()
+    expect(pane).to_be_hidden()
+    expect(page.locator("[data-pane=off]")).to_have_count(1)
 
     step("board: the row opens the sheet, and Save shows only after an edit")
     page.get_by_role("button", name=title).first.click()
@@ -788,6 +813,34 @@ def board_columns(page) -> dict:
     }""")
 
 
+def sheet_place(page) -> dict:
+    """Where the open task sheet sits: docked or over a scrim, full height or
+    not, whether the board keeps room for it, and how many parts of the board
+    (heads, rows and their cells, the toolbar's right end, New task) it covers."""
+    return page.evaluate("""() => {
+        const box = el => el.getBoundingClientRect();
+        const sheet = document.querySelector('[data-task-sheet]');
+        const s = box(sheet);
+        const parts = [...document.querySelectorAll('[data-board-heads] [data-head], [data-task-row], '
+            + '[data-task-row] [data-col], [data-board-count], [data-board-search]')];
+        for (const b of document.querySelectorAll('main button')) {
+            if (/^New task/.test(b.innerText.trim())) parts.push(b);
+        }
+        const covered = parts.filter(el => {
+            const b = box(el);
+            return b.width > 0 && b.right > s.left + 0.5 && b.left < s.right;
+        });
+        const page = document.querySelector('[data-pane]');
+        return {
+            beside: sheet.dataset.beside,
+            scrim: !!document.querySelector('[data-slot=sheet-overlay]'),
+            pane: page ? page.dataset.pane : 'none',
+            full_height: Math.round(s.top) === 0 && Math.round(s.bottom) === innerHeight,
+            under: covered.length,
+        };
+    }""")
+
+
 def row_tracks(page) -> dict:
     """The first board row's grid: its tracks in px, the title's cap from the
     stylesheet, the column gap, and how far People starts after the title."""
@@ -876,6 +929,8 @@ def ai_run_once(page) -> None:
     page.goto(f"{BASE}/flowlines")
     settle(page, "/flowlines", "Flow line")
     expect(page.locator(f"[data-step='{steps['Review']['id']}'] [data-step-ai]")).to_be_visible()
+    # Wide enough that the list keeps its AI column beside the docked sheet.
+    page.set_viewport_size({"width": 1600, "height": 900})
     page.goto(f"{BASE}/board?task={made['id']}")
     settle(page, "/board", "Board")
     runs = page.get_by_role("region", name="AI reviews")
@@ -888,6 +943,7 @@ def ai_run_once(page) -> None:
     shown = board_columns(page)
     assert shown.get("AI") == 0, f"a row carries a review, the board's data columns are {shown}"
     ai_chip_catches_up(page, made["id"])
+    page.set_viewport_size({"width": 1280, "height": 900})
 
     step("ai: the AI page lists the run with its task")
     page.goto(f"{BASE}/ai?tab=runs")

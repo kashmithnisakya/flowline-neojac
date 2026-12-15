@@ -21,7 +21,7 @@ impl ProposalRow(
                 }
             }
         </span>
-        <span className="num hidden text-[12px] text-text-secondary lg:inline">
+        <span data-col="1" className="num hidden text-[12px] text-text-secondary lg:inline">
             {prettyDay(due) if due else ""}
         </span>
         <span data-col="2" className="hidden lg:inline" />
