@@ -11,7 +11,7 @@ impl StepHeader(
     ai: list[str] = [],
 ) -> JsxElement {
     return <div
-        className="sticky top-14 z-20 flex h-9 items-center gap-2 border-b border-border bg-bg-canvas pr-1 pl-2 lg:top-[30px]"
+        className="z-20 flex h-9 items-center gap-2 border-b border-border bg-bg-canvas pr-1 pl-2 lg:sticky lg:top-[calc(var(--line-h)+30px)]"
     >
         <button
             type="button"

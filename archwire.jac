@@ -616,8 +616,9 @@ graph import {
     lib.workspace ++> components.common.FilterSets { forgetWorkspace }
     models ++> components.common.FilterSets { MemberView, FilterSetView }
     services.filters.filters ++> components.common.FilterSets { SaveFilterSet, DeleteFilterSet }
-    components.common.AiMark ++> components.common.LineBar { AiMark }
-    components.common.StepBadge ++> components.common.LineBar { StepIcon }
+    components.common.LineStep ++> components.common.LineBar { LineStep }
+    components.common.AiMark ++> components.common.LineStep { AiMark }
+    components.common.StepBadge ++> components.common.LineStep { StepIcon }
     components.common.glyphs ++> components.common.LoadFailed { WarnIcon, OfflineIcon, Spinner }
     components.ui.button ++> components.common.LoadFailed { Button }
     lib.failure ++> components.common.LoadFailed { failureText, offersWayOut }

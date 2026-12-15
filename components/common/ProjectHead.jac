@@ -1,4 +1,4 @@
-"""The header every project page shares: the project's name, its three views as tabs, and the page's actions."""
+"""The header every project page shares: the project's name, its views as tabs, its actions and the pinned step line."""
 
 import from "@jac/runtime" { Link }
 
@@ -9,5 +9,10 @@ glob VIEWS: list[dict[str, str]] = [
 ];
 
 def:pub ProjectHead(
-    projects: list[Project], project: str, view: str, actions: any = None, children: any = None
+    projects: list[Project],
+    project: str,
+    view: str,
+    actions: any = None,
+    lined: bool = False,
+    children: any = None,
 ) -> JsxElement;

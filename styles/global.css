@@ -185,6 +185,7 @@
 :root {
     --row-title: 40rem;
     --task-pane: min(480px, 32vw);
+    --line-h: 2.5rem;
     --row-cols: 28px minmax(0, var(--row-title)) 88px 84px 84px 132px minmax(40px, 1fr);
     --row-cols-tight: 28px minmax(0, var(--row-title)) 88px 84px 132px minmax(40px, 1fr);
     --row-cols-plain: 28px minmax(0, var(--row-title)) 88px 84px 84px minmax(40px, 1fr);
@@ -510,7 +511,8 @@
         background: transparent;
         color: var(--text-secondary);
     }
-    /* The line bar: a project's steps joined by one line, under its header. */
+    /* The line bar: steps joined by one line. The setup wizard's progress
+       and the landing page's product picture draw it. */
     .line-bar {
         display: flex;
         align-items: center;
@@ -536,6 +538,43 @@
     }
     .line-step:last-child::after {
         display: none;
+    }
+    /* The step line: a project's steps under its header, pinned while the
+       page scrolls (under the phone's header below lg). The tracks side by
+       side are the line; each fills with its share of the busiest step. */
+    .line-strip {
+        @apply sticky top-14 z-30 -mt-1 bg-bg-canvas pt-1 lg:top-0;
+        height: var(--line-h);
+    }
+    .line-steps {
+        display: flex;
+        gap: 2px;
+        height: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .line-steps::-webkit-scrollbar {
+        display: none;
+    }
+    .line-tab {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: max-content;
+    }
+    .line-load {
+        display: block;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--border);
+    }
+    .line-load > span {
+        display: block;
+        height: 100%;
+        border-radius: 1px;
+        background: var(--text-tertiary);
+        transition: width 200ms ease-out;
     }
     /* The sign-in and callback pages' header container. */
     .landing-wrap {
