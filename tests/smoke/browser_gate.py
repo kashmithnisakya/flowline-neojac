@@ -11,7 +11,8 @@ give a role code review,
 check a proposal from Ask is drawn dashed until it is applied, make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
-callback, open the Overview with a task waiting on review and a blocked one,
+callback, read the flow line's count of roles beside its key, open the
+Overview with a task waiting on review and a blocked one,
 then fail its load three ways and read what the panel says. Every step is a real click or keystroke, so a dead button fails here.
 Usage: browser_gate.py [base_url] [stub_url]"""
 import json
@@ -39,8 +40,10 @@ MODULES = {
     "GetFlowLine": "services.flowlines.flowlines",
     "GetWorkspace": "services.workspace.workspace",
     "ListProjects": "services.projects.projects",
+    "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
+    "SaveRole": "services.roster.roster",
     "SaveStep": "services.flowlines.flowlines",
     "StartGithubInstall": "services.github.github",
     "SyncGithub": "services.github.github",
@@ -282,6 +285,7 @@ def run(page, tag: str) -> list[str]:
     mcp_token_once(page)
     github_install_once(page)
     ai_run_once(page)
+    flow_roles_once(page)
     overview_worklist_once(page)
     load_failure_once(page)
     return []
@@ -350,18 +354,24 @@ def delete_task_once(page, tag: str, kept: str) -> None:
 def sidebar_count_once(page, title: str) -> None:
     # The sidebar's open count comes from the cached workspace, which a move
     # does not read again by itself: the count must follow with no reload.
-    step("board: a move to Done drops the sidebar's open count at once, and a move back restores it")
+    # The toolbar once said "1 task" beside it, open and Done added up; it
+    # says each apart now, so its open figure is the sidebar's.
+    step("board: a move to Done drops the sidebar's open count at once, the toolbar agrees, and a move back restores both")
     count = page.locator("aside[aria-label=Navigation] button", has_text="CI Project").locator("[data-open-count]")
-    expect(count).to_have_text("1")
+    shown = page.locator("[data-board-count]")
+    expect(count).to_have_text("1 open")
+    expect(shown).to_have_text("1 open, 0 done")
     page.get_by_role("button", name=title).first.click()
     sheet = page.locator("[data-task-sheet]")
     expect(sheet.get_by_label("Title", exact=True)).to_have_value(title)
     sheet.get_by_role("button", name="Move", exact=False).first.click()
     page.get_by_role("menuitem").filter(has_text="Done").first.click()
-    expect(count).to_have_text("0")
+    expect(count).to_have_text("0 open")
+    expect(shown).to_have_text("0 open, 1 done")
     sheet.get_by_role("button", name="Move", exact=False).first.click()
     page.get_by_role("menuitem").filter(has_text="To do").first.click()
-    expect(count).to_have_text("1")
+    expect(count).to_have_text("1 open")
+    expect(shown).to_have_text("1 open, 0 done")
     sheet.get_by_role("button", name="Close", exact=True).click()
     expect(sheet).to_be_hidden()
 
@@ -776,6 +786,27 @@ def ai_run_once(page) -> None:
     page.goto(f"{BASE}/ai?tab=runs")
     expect(page.get_by_role("link", name="Reviewed by AI", exact=True)).to_be_visible()
     expect(page.get_by_text("Commented", exact=True)).to_be_visible()
+
+
+def flow_roles_once(page) -> None:
+    # The header once counted the roles that own a step and the key under the
+    # diagram every role, both as a bare number of roles. The header says how
+    # many of the workspace's roles own a step, so the two agree.
+    step("flow line: the header says how many of the workspace's roles own a step")
+    # Two roles with no AI of their own: one owns the first step, one nothing.
+    for name in ("Gate owner", "Gate idler"):
+        api(page, "SaveRole", {"name": name, "color": "sky"})
+    first = api(page, "GetFlowLine", {"with_counts": False})[0]
+    api(page, "SaveStep", {"step_id": first["id"], "owner": "Gate owner"})
+    names = [r["name"] for r in api(page, "ListRoles", {})]
+    owners = {st["owner"] for st in api(page, "GetFlowLine", {"with_counts": False})}
+    owning = sum(1 for name in names if name in owners)
+    assert 0 < owning < len(names), f"{owning} of {len(names)} roles own a step: the check needs both kinds"
+    said = f"{owning} of {len(names)} roles {'owns' if owning == 1 else 'own'} a step"
+    page.goto(f"{BASE}/flowlines")
+    settle(page, "/flowlines", "Flow line")
+    expect(page.get_by_text(said, exact=False).first).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile(r"^Roles"))).to_have_text(re.compile(rf"^Roles\s*{len(names)}$"))
 
 
 def overview_worklist_once(page) -> None:
