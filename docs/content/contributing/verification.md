@@ -91,6 +91,8 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        AI and give a role code review, check a proposal from Ask is drawn
        dashed until it is applied, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then
+       press the Overview's standup button and see the wait count and Stop
+       drop the answer that comes late, and
        land on GitHub's install redirect against the stub and check the
        page completes it with exactly one callback. A failure uploads a
        screenshot.

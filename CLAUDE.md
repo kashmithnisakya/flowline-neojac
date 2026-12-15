@@ -166,6 +166,11 @@ about the runtime is replaced by this list wherever the two disagree:
   JavaScript promise comes back a plain object: hence `shared` and `Kept`.
 - **A missing dict key raises in the browser** (`d["k"]` on a dict without
   `k`); test with `"k" in d`.
+- **What JavaScript hands over is JavaScript's object, not a dict.** Held as
+  `any`, reading a property it lacks raises (`e.detail.question` on a detail
+  without one) and `in` raises too. Take it as `dict[str, any]`, which copies
+  it, then test with `in` (the dock's `flowline:ask` listener; the Overview's
+  standup button did nothing from the port until 2026-12-15 for this).
 - **Tailwind scans the sources named by the `@source` lines** at the top of
   `styles/global.css`; a new top-level folder of pages or components needs
   a line there or its classes are dropped from the bundle.
@@ -755,6 +760,10 @@ File-based routing, one file a route, flat under `pages/`:
   `CommandPalette.jac` still lists every page, for the palette and the phone's
   title. `components/assistant/AssistantDock`
   (Ask) is mounted once: a docked column at 1280px and up, a sheet below.
+  While an answer is on its way it shows `Waiting` (what is being done, the
+  seconds so far, Stop). A walker call cannot be ended from the browser, so
+  Stop gives the composer back and the reply is dropped when it comes: each
+  ask takes a number in `askRef` and shows nothing if a newer one is out.
   `/setup` gets only the setup bar (mark and Sign out).
 - **`/workspace` is every setting, one section at a time**: Organization, People,
   Projects, Roles, GitHub, MCP (the access tokens an AI client connects with:
@@ -1248,7 +1257,8 @@ until each can fill and its title column capped, the task sheet docked beside th
 flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
-stub with exactly one `CompleteGithubInstall`). Each
+stub with exactly one `CompleteGithubInstall`, and the Overview's standup
+button with its wait counted and stopped). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit
 counts them apart. **Format with the release CI installs**: the formatter's
