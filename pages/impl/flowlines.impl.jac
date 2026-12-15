@@ -1698,7 +1698,11 @@ impl page -> JsxPage {
         }
     }
     roleList: list[dict[str, any]] = [];
+    rolesOwning = 0;
     for rr in roleRows {
+        if rr.name in ownerNames {
+            rolesOwning = rolesOwning + 1;
+        }
         held: list[str] = [];
         for m in roleMembers {
             if m.active and rr.name in m.roles {
@@ -1927,7 +1931,7 @@ impl page -> JsxPage {
             projects={activeProjects}
             project={projectId}
             view="flowline"
-            actions={None if showFailed or showPicker else <FlowTitle lineName={lineName} steps={len(steps)} transitions={linkCount} roles={len(ownerNames)} renaming={renaming} nameDraft={nameDraft} pending={loading} onDraft={lambda (v: str) { nameDraft = v; }} onRename={saveRename} />}
+            actions={None if showFailed or showPicker else <FlowTitle lineName={lineName} steps={len(steps)} transitions={linkCount} roles={rolesOwning} roleTotal={len(roleRows)} renaming={renaming} nameDraft={nameDraft} pending={loading} onDraft={lambda (v: str) { nameDraft = v; }} onRename={saveRename} />}
         />
         <Reveal ready={not loading} frame={loadFrame()} className="min-w-0">
             {

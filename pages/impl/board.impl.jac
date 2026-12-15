@@ -1463,6 +1463,7 @@ impl page -> JsxPage {
         "steps": steps,
     };
     shownCount = len(visible) + len(olderShown);
+    openShown = len([t for t in visible if t.status != "Done"]);
     selectedId = editingId if dialogOpen else "";
     editingCreated = "";
     editingUpdated = "";
@@ -1629,7 +1630,9 @@ impl page -> JsxPage {
                                 query={boardQuery}
                                 onQuery={lambda (v: str) { boardQuery = v; }}
                                 onClear={clearFilters}
-                                shownCount={shownCount}
+                                openCount={openShown}
+                                doneCount={shownCount - openShown}
+                                doneAll={len(olderShown) > 0}
                                 hiddenCount={hiddenByFilters}
                                 hideEmpty={hideEmpty}
                                 onHideEmpty={toggleEmpty}

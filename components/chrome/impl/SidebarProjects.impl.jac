@@ -26,7 +26,7 @@ impl SidebarProjects(path: str) -> JsxElement {
         rows.append({
             "id": jid(p),
             "name": p.name,
-            "open": str(p.task_total - p.done_total),
+            "open": str(p.task_total - p.done_total) + " open",
             "tile": projectDot(len(rows)),
         });
     }

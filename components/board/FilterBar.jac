@@ -1,5 +1,7 @@
 """The board's toolbar: the Filter menu with its active chips, saved sets, the title filter, Display and the count."""
 
+def countText(openCount: int, doneCount: int, hiddenCount: int) -> str;
+
 def:pub FilterBar(
     members: list[MemberView],
     project: str,
@@ -20,7 +22,9 @@ def:pub FilterBar(
     query: str = "",
     onQuery: Callable[[str], any] = None,
     onClear: Callable[[], any] = None,
-    shownCount: int = 0,
+    openCount: int = 0,
+    doneCount: int = 0,
+    doneAll: bool = False,
     hiddenCount: int = 0,
     doneDays: int = 7,
     hideEmpty: bool = False,

@@ -2,11 +2,25 @@ impl plural(n: int, noun: str) -> str {
     return str(n) + " " + noun + ("" if n == 1 else "s");
 }
 
+impl rolesText(owning: int, total: int) -> str {
+    if total == 0 {
+        return "no roles yet";
+    }
+    return (
+        str(owning)
+        + " of "
+        + plural(total, "role")
+        + (" owns" if owning == 1 else " own")
+        + " a step"
+    );
+}
+
 impl FlowTitle(
     lineName: str,
     steps: int = 0,
     transitions: int = 0,
     roles: int = 0,
+    roleTotal: int = 0,
     renaming: bool = False,
     nameDraft: str = "",
     pending: bool = False,
@@ -14,7 +28,11 @@ impl FlowTitle(
     onRename: Callable[[], any] = None,
 ) -> JsxElement {
     summary = (
-        plural(steps, "step") + ", " + plural(transitions, "arrow") + ", " + plural(roles, "role")
+        plural(steps, "step")
+        + ", "
+        + plural(transitions, "arrow")
+        + ", "
+        + rolesText(roles, roleTotal)
     );
     if pending {
         return <Skeleton className="h-3 w-52" />;
