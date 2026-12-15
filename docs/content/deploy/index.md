@@ -8,11 +8,11 @@ provisioned. The neojac build is one program beside Postgres.
 !!! warning "This section describes the jaclang deployment"
 
     flowline now builds with neojac, and the deploy pages have not been
-    carried over. The Kubernetes application, the gateway, the worker counts
-    and the jachammer commands below belong to the earlier deployment, which
-    ran the app on jaclang. The neojac build is not deployable on jachammer,
-    so the page of jachammer's deploy steps was removed; it is in the
-    repository's history.
+    carried over. The Kubernetes application, the gateway and the worker
+    counts below belong to the earlier deployment, which ran the app on
+    jaclang. The neojac build is not deployable on jachammer, so the page of
+    jachammer's deploy steps and its commands on the other pages were
+    removed; they are in the repository's history.
 
     What is verified for neojac: the app is one program, built with
     `neojac build flowline`, configured by environment
