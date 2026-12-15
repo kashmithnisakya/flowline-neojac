@@ -1,7 +1,8 @@
 # TaskCells
 
 A board row's data cells from lg up: people, due date, the GitHub number and
-the AI chip, on the same grid as the column heads.
+the AI chip, on the same grid as the column heads. A task nobody holds shows
+`EmptyAvatar` in the people cell.
 
 ## githubColumn
 

@@ -33,7 +33,7 @@ impl TaskCells(task: TaskRow, today: str) -> JsxElement {
                 if len(task.assignee_names) > 0 {
                     <AvatarStack key="who" names={task.assignee_names} />
                 } else {
-                    <span key="none" className="text-xs text-subtle">Nobody</span>
+                    <EmptyAvatar key="none" />
                 }
             }
         </span>

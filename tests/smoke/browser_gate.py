@@ -8,7 +8,8 @@ and the title column stop at its cap, see step headers carry no fill and an
 empty step fold to one line that takes a dropped task (the drag is sent as
 drag events, the one step that is not a real click or keystroke), see the
 step line stay pinned while the board scrolls, mark the step in view and jump
-to a step on a click, see the
+to a step on a click, see a row keep its move arrow for hover and keyboard
+focus, draw its checklist as a ring and nobody as a hollow avatar, see the
 task sheet dock beside the
 list with no column under it and cover the board behind a scrim in a
 smaller window,
@@ -46,6 +47,7 @@ STEP_TIMEOUT_MS = 45_000
 # A walker is served at /__jac/spawn/<space>/<module>/<name>.
 SPACE = "api"
 MODULES = {
+    "AddChecklistItem": "services.tasks.tasks",
     "AskOrPropose": "services.assistant.assistant",
     "BoardSnapshot": "services.board.board",
     "CompleteGithubInstall": "services.github.github",
@@ -61,6 +63,7 @@ MODULES = {
     "SaveProject": "services.projects.projects",
     "SaveRole": "services.roster.roster",
     "SaveStep": "services.flowlines.flowlines",
+    "SetChecklistItem": "services.tasks.tasks",
     "StartGithubInstall": "services.github.github",
     "SyncGithub": "services.github.github",
     "UpdateTask": "services.tasks.tasks",
@@ -287,6 +290,45 @@ def run(page, tag: str) -> list[str]:
     page.mouse.wheel(0, 2000)
     expect(marked).to_contain_text("Done")
     page.set_viewport_size({"width": 1280, "height": 900})
+
+    # A row is quiet at rest: its move arrow waits for the pointer or for
+    # keyboard focus and stays while its menu is open, its checklist is a ring
+    # beside the count, and a task nobody holds shows a hollow avatar.
+    step("board: a row's arrow waits for hover or focus, its checklist is a ring and nobody a hollow avatar")
+    row = page.locator("[data-task-row]").filter(has_text=title).first
+    task_id = row.get_attribute("data-task-row")
+    made = api(page, "AddChecklistItem", {"task_id": task_id, "text": "Write the test"})
+    api(page, "AddChecklistItem", {"task_id": task_id, "text": "Make it pass"})
+    api(page, "SetChecklistItem", {"task_id": task_id, "item_id": made["checklist"][0]["id"], "done": "yes"})
+    page.reload()
+    ring = row.locator("[data-checklist]").filter(visible=True)
+    expect(ring).to_have_attribute("data-checklist", "1/2")
+    expect(ring).to_have_attribute("aria-label", "Checklist: 1 of 2 done")
+    expect(ring.locator("svg")).to_have_count(1)
+    expect(row.locator("[data-nobody]").filter(visible=True)).to_have_attribute("aria-label", "Unassigned")
+    expect(row.get_by_text("Nobody", exact=True)).to_have_count(0)
+    arrow = row.locator(".row-move")
+    page.mouse.move(640, 8)
+    expect(arrow).to_have_css("opacity", "0")
+    row.hover()
+    expect(arrow).to_have_css("opacity", "1")
+    page.mouse.move(640, 8)
+    expect(arrow).to_have_css("opacity", "0")
+    page.locator("[data-board-search]").first.click()
+    page.mouse.move(640, 8)
+    for _ in range(30):
+        if page.evaluate("() => document.activeElement.hasAttribute('data-task-row')"):
+            break
+        page.keyboard.press("Tab")
+    expect(row).to_be_focused()
+    expect(arrow).to_have_css("opacity", "1")
+    page.keyboard.press("m")
+    expect(page.get_by_role("menu")).to_be_visible()
+    expect(arrow).to_have_css("opacity", "1")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("menu")).to_be_hidden()
+    page.evaluate("() => document.activeElement.blur()")
+    expect(arrow).to_have_css("opacity", "0")
 
     # Docked, the sheet covers nothing of the board and the board keeps its
     # room; in a window too small to dock it covers the board whole, scrimmed.
