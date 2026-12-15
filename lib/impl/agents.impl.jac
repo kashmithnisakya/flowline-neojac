@@ -34,6 +34,14 @@ impl draftOf(a: AgentView) -> dict[str, any] {
     };
 }
 
+impl offeredTools -> list[dict[str, str]] {
+    return [t for t in AGENT_TOOLS if "needs" not in t];
+}
+
+impl offeredDuties -> list[dict[str, any]] {
+    return [d for d in AGENT_DUTIES if "needs" not in d];
+}
+
 impl toolKind(key: str) -> str {
     for t in AGENT_TOOLS {
         if t["key"] == key {

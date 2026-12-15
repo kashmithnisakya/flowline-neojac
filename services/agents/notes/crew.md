@@ -9,8 +9,23 @@ agent (read_pr and comment_on_pr) runs yet.
 ## setup_problem
 
 Why this setup cannot be saved, as a refusal, or {} when it can. `f` holds
-the walker's fields: name, role_id, event, tools, access, mode, prompt, rules
-and model.
+the walker's fields: name, role_id, event, tools, access, mode, prompt, rules,
+model, duties and runner. A setup that needs a sandbox is refused first for the
+server having none, then for access, then for its runner.
+
+## sandbox_ready
+
+Does FLOWLINE_SANDBOX name a host? Unset, no coding agent can be saved.
+
+## needs_sandbox
+
+Does this setup work in a repository's checkout: the Implement responsibility,
+or any of the four repository tools?
+
+## runner_problem
+
+Why this coding agent cannot be used here, or {}: it is not one of ACP_AGENTS,
+or the workspace has no key for its provider.
 
 ## model_ready
 
@@ -28,6 +43,10 @@ Every agent of the workspace, oldest first.
 
 Create or update an agent. An empty agent_id creates one. Setup only:
 whether it is on is SetAgentEnabled's, and the canvas is SaveAgentCanvas's.
+
+## SaveAgent.runner
+
+An ACP_AGENTS key. Checked here for a coding agent and not stored yet.
 
 ## SetAgentEnabled.agent_id
 

@@ -8,6 +8,11 @@ Pure data, no walker calls and nothing from the browser.
 
 A saved agent as an editable draft.
 
+## offeredTools
+
+The tools the pages offer: every one but those that need a sandbox, which no
+page can set up yet. `offeredDuties` is the same for responsibilities.
+
 ## covers
 
 Does this access cover tools of this kind?

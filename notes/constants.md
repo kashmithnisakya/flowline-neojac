@@ -59,12 +59,26 @@ Caps on what one workspace's AI may do: runs per day, what one review
 reads (files, changed lines, input tokens, file calls in flight), the
 comments it posts and the length of a team's instructions.
 
+`waiting` is a run that asked a person something. Nothing sets it yet.
+
 What an agent may be given. A tool's kind is the access it needs: read
-always, suggest and write only when the agent's access allows them.
+always, suggest and write only when the agent's access allows them. A row
+(a tool or a responsibility) whose `needs` is "sandbox" works in a checkout
+of a repository: it is refused while the server has no sandbox host, and the
+pages leave it out (`offeredTools` and `offeredDuties` in lib/agents).
 
 Responsibility templates an agent starts from. `kind` names the flow line
 step kind it usually wakes on; the page resolves it to this workspace's
 steps. Only a read_pr plus comment_on_pr agent runs today (a review).
+
+The coding agents a sandbox can start, each over the Agent Client Protocol:
+the command, the provider whose key it runs on and the variable it reads that
+key from. A row is added once the agent has run with no person and no
+terminal. --hide-claude-auth keeps it on that key, never on a Claude login.
+
+Caps on one coding run: sandboxes at once a workspace, minutes of work,
+minutes an ask waits for a person, seconds without a sync before the sandbox
+counts as gone, events kept, bytes of one diff, and rounds with a review.
 
 Bounds on what an agent's setup and canvas may hold.
 

@@ -1,7 +1,12 @@
 """The agent walkers: an AI teammate that plays one role, its setup and its drawn canvas."""
 
+import os;
 import from stdjac { encode }
+
 def tool_kind(key: str) -> str;
+def sandbox_ready -> bool;
+def needs_sandbox(duties: list[str], tools: list[str]) -> bool;
+def runner_problem(holder: Root, runner: str) -> dict[str, any];
 
 def kept_ids(holder: Root, ids: list[str], steps: bool) -> list[str];
 def setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any];
@@ -29,7 +34,8 @@ walker:prot SaveAgent {
         duties: list[str] = [],
         prompt: str = "",
         rules: str = "",
-        model: str = "";
+        model: str = "",
+        runner: str = "";
 
     can start with Root entry;
 

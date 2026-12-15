@@ -435,6 +435,7 @@ def run(page, tag: str) -> list[str]:
     ai_agents_once(page)
     ai_switch_once(page)
     ai_responsibility_once(page)
+    ai_agent_dialog_once(page)
     ask_proposal_once(page)
     mcp_token_once(page)
     github_install_once(page)
@@ -652,6 +653,24 @@ def ai_responsibility_once(page) -> None:
     expect(dialog.get_by_label("Instructions")).to_have_value("Check error handling.")
     expect(dialog.get_by_role("button", name="Request changes", exact=True)).to_have_attribute("aria-pressed", "true")
     dialog.get_by_role("button", name="Cancel", exact=True).click()
+    expect(dialog).to_be_hidden()
+
+
+def ai_agent_dialog_once(page) -> None:
+    # An agent that writes code cannot be set up yet, so the dialog must not
+    # offer what the registries already hold for one.
+    step("ai: the create dialog offers no tool or duty that needs a sandbox")
+    page.goto(f"{BASE}/ai")
+    page.get_by_role("button", name="Create agent", exact=True).first.click()
+    dialog = page.locator("[role=dialog][data-state=open]")
+    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    for _ in range(2):
+        dialog.get_by_role("button", name="Next", exact=True).click()
+    expect(dialog.get_by_role("button", name="comment_on_pr", exact=True)).to_be_visible()
+    expect(dialog.get_by_role("button", name="Review pull requests", exact=True)).to_be_visible()
+    for name in ("Implement the task", "read_repo", "edit_repo", "run_commands", "open_pr"):
+        expect(dialog.get_by_role("button", name=name, exact=True)).to_have_count(0)
+    page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
 
 

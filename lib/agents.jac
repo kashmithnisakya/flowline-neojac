@@ -3,6 +3,9 @@
 def:pub blankAgent(model: str) -> dict[str, any];
 def:pub draftOf(a: AgentView) -> dict[str, any];
 
+def:pub offeredTools -> list[dict[str, str]];
+def:pub offeredDuties -> list[dict[str, any]];
+
 def:pub toolKind(key: str) -> str;
 def:pub covers(access: dict[str, bool], kind: str) -> bool;
 def:pub agentOf(agents: list[AgentView], roleId: str) -> bool;
