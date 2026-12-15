@@ -300,6 +300,7 @@ impl AssistantDock(
             setTurnState(index, "applied");
             clearProposal();
             announceRefresh();
+            recountProjects();
             toast.success("Applied", {"description": p.title + where});
         } except Exception as e {
             toast.error("Could not apply that");

@@ -5,7 +5,8 @@ for a minute in module state. The runtime's own reader cache is flushed by
 any walker it cannot classify (every task list, by design), and a page fires
 one in the same batch, so this cell is what actually serves a second mount;
 BoardSnapshot primes it from the board's own result and every roster writer
-calls forgetWorkspace() after its write.
+calls forgetWorkspace() after its write. A task write that can change a
+project's open count calls recountProjects() instead.
 
 ## emptyWorkspace
 
@@ -46,3 +47,17 @@ write, before any refetch, and a session change does too.
 The workspace view: the cached one while it is younger than TTL_MS,
 otherwise one GetWorkspace shared by every caller until it lands. A
 failed read is the empty shape and leaves nothing cached.
+
+## recountProjects
+
+Read the projects' counts again, without waiting: a move into or out of
+Done, a new task, a delete or a save from the sheet changes a project's
+tallies, and the sidebar and the Workspace page's table show them from this
+cache. A plain function, so a caller cannot drop its coroutine.
+
+## fetchCounts
+
+ListProjects (the roster's projects, tallies included) put into the cached
+view, then `flowline:workspace` so the sidebar redraws. Only the newest
+ask is kept, and a view that was forgotten is read whole instead: a roster
+write dropped it and nothing else on the page reads it again.

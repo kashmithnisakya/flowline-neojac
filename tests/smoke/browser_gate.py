@@ -3,7 +3,8 @@
 as a visitor (links only, no stand-in text), sign up, finish the three-step
 setup wizard on the Simple template, land on the board with the create dialog
 open, create a task from the board's New task button and see its card survive
-a reload, delete a second task only once its question is answered,
+a reload, delete a second task only once its question is answered, see the
+sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page and
 give a role code review,
@@ -262,6 +263,7 @@ def run(page, tag: str) -> list[str]:
     page.get_by_role("menuitem").filter(has_text="To do").first.click()
 
     delete_task_once(page, tag, title)
+    sidebar_count_once(page, title)
 
     step("flow line, roadmap and overview pages render")
     page.get_by_role("link", name="Flow line", exact=True).click()
@@ -343,6 +345,25 @@ def delete_task_once(page, tag: str, kept: str) -> None:
     expect(page.get_by_role("button", name=kept).first).to_be_visible()
     page.remove_listener("request", record)
     assert len(deletes) == 1, f"one delete was confirmed, DeleteTask ran {len(deletes)} times"
+
+
+def sidebar_count_once(page, title: str) -> None:
+    # The sidebar's open count comes from the cached workspace, which a move
+    # does not read again by itself: the count must follow with no reload.
+    step("board: a move to Done drops the sidebar's open count at once, and a move back restores it")
+    count = page.locator("aside[aria-label=Navigation] button", has_text="CI Project").locator("[data-open-count]")
+    expect(count).to_have_text("1")
+    page.get_by_role("button", name=title).first.click()
+    sheet = page.locator("[data-task-sheet]")
+    expect(sheet.get_by_label("Title", exact=True)).to_have_value(title)
+    sheet.get_by_role("button", name="Move", exact=False).first.click()
+    page.get_by_role("menuitem").filter(has_text="Done").first.click()
+    expect(count).to_have_text("0")
+    sheet.get_by_role("button", name="Move", exact=False).first.click()
+    page.get_by_role("menuitem").filter(has_text="To do").first.click()
+    expect(count).to_have_text("1")
+    sheet.get_by_role("button", name="Close", exact=True).click()
+    expect(sheet).to_be_hidden()
 
 
 def roadmap_open(page) -> None:

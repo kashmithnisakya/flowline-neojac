@@ -9,7 +9,9 @@ Source: `services/projects/projects.jac`.
 
 **Reports** one list of raw [`Project`](../concepts/data-graph.md#project) nodes
 sorted by name, archived projects included. A workspace with no projects
-reports `[]` and creates nothing.
+reports `[]` and creates nothing. The client also calls it after a task write
+that can change a project's open count (`task_total - done_total`), so the
+sidebar's number follows without a reload.
 
 ```json title="reports"
 [

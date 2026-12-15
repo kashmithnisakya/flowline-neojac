@@ -682,12 +682,14 @@ impl page -> JsxPage {
         }
         oldKey = "";
         oldLabel = "";
+        wasDone = False;
         peak = 0.0;
         positioned = False;
         for t in working {
             if t.id == taskId {
                 oldKey = columnKeyOf(t);
                 oldLabel = columnLabel(oldKey);
+                wasDone = t.status == "Done";
             }
             if anchorId and t.id == anchorId and columnKeyOf(t) == columnKey {
                 positioned = True;
@@ -812,6 +814,9 @@ impl page -> JsxPage {
                 }
             }
             tasks = swapped;
+            if (landed[0].status == "Done") != wasDone {
+                recountProjects();
+            }
         }
         if reorder {
             return;
