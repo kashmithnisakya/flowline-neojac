@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Playwright smoke against a running server: sign up, finish the three-step
+"""Playwright smoke against a running server: read the landing page's footer
+as a visitor (links only, no stand-in text), sign up, finish the three-step
 setup wizard on the Simple template, land on the board with the create dialog
 open, create a task from the board's New task button and see its card survive
 a reload, delete a second task only once its question is answered,
@@ -114,6 +115,7 @@ def run(page, tag: str) -> list[str]:
     password = f"Pw-{tag}-Xy7!"
     title = f"UI task {tag}"
 
+    landing_footer_once(page)
     step("signed out: an app page goes to sign-in")
     page.goto(f"{BASE}/board")
     page.wait_for_url("**/login")
@@ -281,6 +283,23 @@ def run(page, tag: str) -> list[str]:
     overview_worklist_once(page)
     load_failure_once(page)
     return []
+
+
+def landing_footer_once(page) -> None:
+    # The footer once shipped three bracketed stand-ins as plain text. Every
+    # item is a link with an address, a link into the page has its target, and
+    # the page holds no bracketed words.
+    step("signed out: the landing page's footer holds links only, no stand-in text")
+    page.goto(f"{BASE}/")
+    nav = page.get_by_role("navigation", name="Footer")
+    expect(nav).to_be_visible()
+    expect(nav.locator(":scope > :not(a[href]), :scope > a[href='']")).to_have_count(0)
+    expect(nav.get_by_role("link", name="Contact", exact=True)).to_have_attribute(
+        "href", re.compile(r"^https://github\.com/[^/]+/[^/]+/issues$"))
+    for href in nav.locator(":scope > a[href^='#']").evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        expect(page.locator(href)).to_have_count(1)
+    stand_ins = re.findall(r"\[[A-Za-z][^\]\n]*\]", page.locator("body").inner_text())
+    assert not stand_ins, f"the landing page shows stand-in text: {stand_ins}"
 
 
 def delete_task_once(page, tag: str, kept: str) -> None:
