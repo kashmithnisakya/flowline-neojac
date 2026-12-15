@@ -81,7 +81,11 @@ about the runtime is replaced by this list wherever the two disagree:
   the reports are at `data.fields.reports` when the walker declares a
   `reports` field, else at `data.reports`. A walker whose reports are
   undeclared reports JSON values only, so views inside its replies are
-  encoded. Accounts are `/__jac/auth/register`, `/__jac/auth/login` and
+  encoded. In the browser such a view is a dict: make the object with
+  `decode[T]` of `stdjac` before a parameter typed for the view takes it,
+  or the call is refused (`expected FilterSetView, found dict`; a saved
+  filter set said it could not save until 2026-12-15 for this). Accounts
+  are `/__jac/auth/register`, `/__jac/auth/login` and
   `/__jac/auth/me`; there is no `/walker/` and no `/user/me`.
 - **Accounts and the organization.** Sign-up registers a generated user name
   (`usernameFor` in `lib/auth`: a user name is never an email address) with
@@ -1288,7 +1292,8 @@ drop, the step line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the task sheet docked beside the list, the
 flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal drawn on its step and a
-proposed move applied by id (the server's reply stood in), an MCP token made and
+proposed move applied by id (the server's reply stood in), two filter sets
+saved on the board and one renamed, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, the Overview's standup
 button with its wait counted and stopped, and last a second project: a page

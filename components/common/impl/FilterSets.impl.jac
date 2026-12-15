@@ -137,7 +137,7 @@ impl FilterSetMenu(
             payload: any = result.reports[0] if result.reports else None;
             if payload and payload["ok"] {
                 forgetWorkspace();
-                launch(onSaved(payload["set"]));
+                launch(onSaved(decode[FilterSetView](payload["set"])));
                 if note {
                     toast.success(note);
                 }

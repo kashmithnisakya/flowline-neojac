@@ -98,7 +98,8 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
     11. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): sign up,
        finish the three-step setup on the Simple template, land on the board
        with the new-task dialog open, create a task from the board and see
-       it survive a reload, check the pages read the account once, turn on
+       it survive a reload, save two filter sets on the board and rename
+       one, check the pages read the account once, turn on
        AI and give a role code review, check a proposal from Ask is drawn
        dashed on its step until it is applied and a proposed move moves its
        task, make an MCP access token on the
