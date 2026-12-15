@@ -3,7 +3,8 @@
 as a visitor (links only, no stand-in text), sign up, finish the three-step
 setup wizard on the Simple template, land on the board with the create dialog
 open, create a task from the board's New task button and see its card survive
-a reload, see the GitHub and AI columns stay away until each can fill,
+a reload, see the GitHub and AI columns stay away until each can fill
+and the title column stop at its cap,
 delete a second task only once its question is answered, see the
 sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
@@ -206,6 +207,21 @@ def run(page, tag: str) -> list[str]:
     expect(page.locator("[data-board-heads]").get_by_text("Due", exact=True)).to_be_visible()
     shown = board_columns(page)
     assert shown == {"People": 0, "Due": 0}, f"the board's data columns are {shown}"
+
+    # A wide row's spare room trails it, so People stays beside the title; in
+    # a narrow board the title gives way before any other column does.
+    step("board: the title column stops at its cap and the spare room trails the row")
+    for width, capped in ((1280, True), (1920, True), (1100, False)):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.wait_for_timeout(300)
+        grid = row_tracks(page)
+        wide, tail = grid["tracks"][1], grid["tracks"][-1]
+        if capped:
+            assert wide == grid["cap"] and tail > 40, f"at {width} px the row's tracks are {grid}"
+        else:
+            assert wide < grid["cap"] and tail == 40, f"at {width} px the row's tracks are {grid}"
+        assert grid["people_after_title"] == grid["gap"], f"at {width} px People is not beside the title: {grid}"
+    page.set_viewport_size({"width": 1280, "height": 900})
 
     step("board: the row opens the sheet, and Save shows only after an edit")
     page.get_by_role("button", name=title).first.click()
@@ -726,6 +742,24 @@ def board_columns(page) -> dict:
                 ? Math.round(cell.left - head.getBoundingClientRect().left) : null;
         }
         return out;
+    }""")
+
+
+def row_tracks(page) -> dict:
+    """The first board row's grid: its tracks in px, the title's cap from the
+    stylesheet, the column gap, and how far People starts after the title."""
+    return page.evaluate("""() => {
+        const row = document.querySelector('[data-task-row]');
+        const style = getComputedStyle(row);
+        const base = getComputedStyle(document.documentElement);
+        const title = row.children[0].getBoundingClientRect();
+        const people = row.querySelector('[data-col="0"]').getBoundingClientRect();
+        return {
+            tracks: style.gridTemplateColumns.split(' ').map(parseFloat),
+            cap: parseFloat(base.getPropertyValue('--row-title')) * parseFloat(base.fontSize),
+            gap: parseFloat(style.columnGap),
+            people_after_title: Math.round(people.left - title.right),
+        };
     }""")
 
 
