@@ -10,7 +10,8 @@ sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page and
 give a role code review,
-check a proposal from Ask is drawn dashed until it is applied, make an MCP
+check a proposal from Ask is drawn dashed on its step until it is applied
+and a proposed move moves its task, make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
 callback, read the flow line's count of roles beside its key, open the
@@ -40,6 +41,7 @@ MODULES = {
     "CreateTask": "services.tasks.tasks",
     "DrainGithubEvents": "services.github.events",
     "GetFlowLine": "services.flowlines.flowlines",
+    "GetTask": "services.tasks.tasks",
     "GetWorkspace": "services.workspace.workspace",
     "ListProjects": "services.projects.projects",
     "ListRoles": "services.roster.roster",
@@ -477,31 +479,47 @@ def ai_responsibility_once(page) -> None:
 
 
 def ask_proposal_once(page) -> None:
-    # Ask's one input, with the model's answer stood in: CI has no model, and
-    # what is under test is what the client does with a proposal. It is drawn
-    # dashed on the board, nothing is saved, and Apply creates it.
+    # Ask's one input, with the server's reply stood in (ask_gate.py drives
+    # the server's side): what is under test is what the client does with a
+    # proposal. It is drawn dashed on the step it names, nothing is saved, and
+    # Apply creates or moves by the ids the proposal carries.
     title = "Proposed by the gate"
-    reply = {"kind": "change", "text": "", "proposal": {
-        "kind": "create_task", "title": title, "project": "", "assignee": "", "status": "",
-        "priority": "", "category": "", "due_date": "", "note": "", "confidence": "high"}}
+    steps = api(page, "GetFlowLine", {}) or []
+    first = next(s for s in steps if s["kind"] == "start")
+    active = next(s for s in steps if s["kind"] == "active")
+    said = {"reply": {"kind": "change", "text": "", "proposal": {
+        "kind": "create_task", "title": title, "project": "", "assignee": "", "status": "In Progress",
+        "priority": "", "category": "", "due_date": "", "note": "", "confidence": "high",
+        "step": active["name"], "step_id": active["id"], "task_id": ""}}}
+
+    def move_to(step: dict, task_id: str) -> dict:
+        return {"kind": "change", "text": "", "proposal": {
+            "kind": "move_task", "title": title, "project": "", "assignee": "", "status": "Backlog",
+            "priority": "", "category": "", "due_date": "", "note": "", "confidence": "high",
+            "step": step["name"], "step_id": step["id"], "task_id": task_id}}
 
     def answer(route) -> None:
         route.fulfill(status=200, content_type="application/json",
                       body=json.dumps({"ok": True, "data": {"fields": {
-                          "message": "", "from_date": "", "to_date": "", "reports": [reply]}}}))
+                          "message": "", "from_date": "", "to_date": "", "project_id": "", "reports": [said["reply"]]}}}))
 
-    step("ask: one input, and a change comes back as a dashed row on the board")
+    def tell(text: str) -> None:
+        composer = page.get_by_label("Ask, or describe a change", exact=True)
+        composer.fill(text)
+        composer.press("Enter")
+
+    step("ask: one input, and a change comes back as a dashed row on the step it names")
     page.route("**/AskOrPropose", answer)
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
     page.get_by_role("button", name=re.compile(r"^Ask")).first.click()
-    composer = page.get_by_label("Ask, or describe a change", exact=True)
-    composer.fill("Add a task for the gate")
-    composer.press("Enter")
+    tell("Add a task for the gate")
     card = page.locator("[data-proposal-card=pending]")
     expect(card.get_by_text(title, exact=True)).to_be_visible()
+    expect(card.get_by_text(active["name"], exact=True)).to_be_visible()
     row = page.locator("[data-proposal]")
     expect(row.get_by_text(title, exact=True)).to_be_visible()
+    expect(page.locator(f"[data-step='{active['id']}'] [data-proposal]")).to_have_count(1)
     # The gate's window is 1280 wide, where docked Ask leaves the board the least
     # room: the columns give way so the title still reads in full.
     assert row.get_by_text(title, exact=True).evaluate("e => e.scrollWidth <= e.clientWidth"), "docked Ask squeezed the title"
@@ -510,11 +528,36 @@ def ask_proposal_once(page) -> None:
     expect(heads.get_by_text("GitHub", exact=True)).to_be_hidden()
     assert api(page, "ListTasks", {"scope": "all", "q": title}).get("total") == 0, "a proposal saved a task"
 
-    step("ask: Apply makes it a real task and the dashed row goes")
+    step("ask: Apply makes it a real task on that step and the dashed row goes")
     card.get_by_role("button", name="Apply", exact=True).click()
-    expect(page.locator("[data-proposal-card=applied]")).to_be_visible()
+    expect(page.locator("[data-proposal-card=applied]")).to_have_count(1)
     expect(row).to_have_count(0)
     expect(page.get_by_role("button", name=title)).to_be_visible()
+    made = (api(page, "ListTasks", {"scope": "all", "q": title}).get("rows") or [{}])[0]
+    assert made.get("step_id") == active["id"], f"the task was made on {made.get('step_id')}, not the proposal's step"
+
+    step("ask: a proposed move is drawn on the step it lands on and Apply moves that task")
+    said["reply"] = move_to(first, made.get("id", ""))
+    tell("Move it back to the start")
+    expect(card.get_by_text("Proposed move", exact=True)).to_be_visible()
+    expect(page.locator(f"[data-step='{first['id']}'] [data-proposal]")).to_have_count(1)
+    assert api(page, "GetTask", {"task_id": made.get("id", "")}).get("step_id") == active["id"], "a proposal moved a task"
+    card.get_by_role("button", name="Apply", exact=True).click()
+    expect(page.locator("[data-proposal-card=applied]")).to_have_count(2)
+    expect(row).to_have_count(0)
+    assert api(page, "GetTask", {"task_id": made.get("id", "")}).get("step_id") == first["id"], "Apply did not move the task"
+
+    step("ask: a move the server does not make is said so and stays unapplied")
+    said["reply"] = move_to(active, "not-a-task")
+    tell("Move it again")
+    expect(card.get_by_text("Proposed move", exact=True)).to_be_visible()
+    card.get_by_role("button", name="Apply", exact=True).click()
+    expect(page.get_by_text(re.compile(r"^Could not ")).first).to_be_visible()
+    expect(card).to_have_count(1)
+    expect(page.locator("[data-proposal-card=applied]")).to_have_count(2)
+    assert api(page, "GetTask", {"task_id": made.get("id", "")}).get("step_id") == first["id"], "a failed Apply moved the task"
+    card.get_by_role("button", name="Dismiss", exact=True).click()
+    expect(row).to_have_count(0)
     page.unroute("**/AskOrPropose")
     page.get_by_role("button", name="Close Ask", exact=True).click()
 
