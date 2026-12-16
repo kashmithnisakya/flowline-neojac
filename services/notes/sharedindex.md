@@ -4,8 +4,9 @@ What Flowline keeps for no one workspace, under `root.shared`: which
 workspace a GitHub App installation is bound to, the webhook deliveries
 waiting for their workspace, the cached lists of a repository's issues and
 pull requests, the workspaces with AI runs queued, the leases that keep
-two instances off one workspace's background pass, and the access tokens an
-outside AI client reaches a workspace with.
+two instances off one workspace's background pass, the access tokens an
+outside AI client reaches a workspace with, and the tokens a coding run's
+sandbox calls back with.
 
 On jaclang these were rows of the runtime's `jac_docs` table, written by SQL
 of the app's own. neojac's store answers rows by their ids and has no query
@@ -53,3 +54,19 @@ The token whose digest this is. A walk of the box, as find_installation is.
 ## access_tokens_of
 
 A workspace's tokens, oldest first.
+
+## RunToken
+
+One of the two tokens of a coding run (services/agents/runtokens). It is here
+for AccessToken's reason: the sandbox calls with no signed-in caller. `scope`
+is "bridge" or "agent", and only the token's SHA-256 `digest` is kept.
+
+## find_run_token
+
+The run token whose digest this is, or None once it has expired. A row with no
+`expires_at` reads as expired.
+
+## void_run_tokens
+
+Forget a run's tokens, at once. It drops every expired row as well, so a run
+that never settled leaves none behind: each call walks the whole box.

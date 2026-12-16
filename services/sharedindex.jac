@@ -1,4 +1,4 @@
-"""What Flowline keeps for no one workspace: installations, queued deliveries, repo lists, leases and access tokens."""
+"""What Flowline keeps for no one workspace: installations, queued deliveries, repo lists, leases and tokens."""
 
 import json;
 import time;
@@ -68,6 +68,16 @@ node AccessToken {
         last_used_at: str = "";
 }
 
+node RunTokens {}
+
+node RunToken {
+    has digest: str,
+        run_jid: str,
+        root_jid: str,
+        scope: str,
+        expires_at: str;
+}
+
 def installations_box -> Installations;
 def deliveries_box -> Deliveries;
 def repo_lists_box -> RepoLists;
@@ -103,5 +113,8 @@ def drop_queued(root_jid: str);
 def access_tokens_box -> AccessTokens;
 def find_access_token(digest: str) -> AccessToken | None;
 def access_tokens_of(root_jid: str) -> list[AccessToken];
+def run_tokens_box -> RunTokens;
+def find_run_token(digest: str) -> RunToken | None;
+def void_run_tokens(run_jid: str);
 def acquire_lease(key: str, ttl_seconds: int, owner: str) -> bool;
 def release_lease(key: str, owner: str);

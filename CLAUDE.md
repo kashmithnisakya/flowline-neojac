@@ -24,6 +24,9 @@ neojac docs <page> | neojac docs search <text>  # the manual, and what defines a
 
 Verification is a **hand-written gate suite** (`tests/smoke/`: six API gates
 and a Playwright browser gate) plus **browser QA** (see Verification below).
+There are no `test` blocks on purpose: on neojac 0.6.13 to 0.6.15 a `neojac test`
+run leaves records in the machine's cache that crash every later `neojac build
+flowline` ("is read where it is not held").
 
 ### Running with credentials
 
@@ -515,7 +518,10 @@ are roster members.
   `setup_problem` while `FLOWLINE_SANDBOX` is unset, and the pages draw
   `offeredTools` / `offeredDuties` (`lib/agents`), never the registries.
   `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
-  objects, never `any` (E1229), hence `RunAsk` and `RunResult`. **The canvas is a design:**
+  objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
+  calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
+  `root.shared`): `read_run_token(token, scope)` takes the scope the route needs.
+  `make_run_tokens` deletes the run's old pair first; nothing calls it yet. **The canvas is a design:**
   `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with

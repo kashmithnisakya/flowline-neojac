@@ -387,3 +387,32 @@ impl access_tokens_of(root_jid: str) -> list[AccessToken] {
     held.sort(key=lambda (t: AccessToken) -> str { t.created_at });
     return held;
 }
+
+impl run_tokens_box -> RunTokens {
+    found = [root.shared --> [?:RunTokens]];
+    if found {
+        found.sort(key=lambda (b: RunTokens) -> str { jid(b) });
+        return found[0];
+    }
+    fresh = RunTokens();
+    root.shared ++> fresh;
+    return fresh;
+}
+
+impl find_run_token(digest: str) -> RunToken | None {
+    if not digest {
+        return None;
+    }
+    wanted = digest;
+    found = [run_tokens_box() --> [?:RunToken, digest == wanted]];
+    return found[0] if found and found[0].expires_at > utc_stamp() else None;
+}
+
+impl void_run_tokens(run_jid: str) {
+    now = utc_stamp();
+    for held in [run_tokens_box() --> [?:RunToken]] {
+        if held.run_jid == run_jid or held.expires_at <= now {
+            del held;
+        }
+    }
+}

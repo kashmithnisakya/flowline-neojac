@@ -129,6 +129,8 @@ store's **shared root** (`root.shared`), declared in
 | `RepoLists` / `RepoList` | repo, kind and state | The page of open issues or pull requests the last sync stored for the GitHub section |
 | `AiQueue` / `QueuedWorkspace` | workspace root | The workspaces with AI runs queued |
 | `Leases` / `Lease` | a name | Who holds a workspace's background pass, and until when, so two instances never run one pass at once |
+| `AccessTokens` / `AccessToken` | SHA-256 digest | The workspace and the scope of a token an AI client connects with ([MCP server](../api/mcp.md)). Never the token. |
+| `RunTokens` / `RunToken` | SHA-256 digest | The run, the workspace, the scope and the expiry of a token a coding run's sandbox will call back with. Nothing makes one yet. |
 
 A write here is kept with the rest of the call's graph, when the call
 returns. A lease is the exception: taking and releasing one commits at once.
