@@ -46,7 +46,17 @@ whether it is on is SetAgentEnabled's, and the canvas is SaveAgentCanvas's.
 
 ## SaveAgent.runner
 
-An ACP_AGENTS key. Checked here for a coding agent and not stored yet.
+The coding agent, the commands it may run without asking and its repository.
+Stored for an agent that works in a repository, and emptied on any other.
+
+## kept_commands
+
+The commands worth keeping: one line each, once. One too long is dropped, not
+cut, since the cut would be another command that runs without asking.
+
+## kept_repo
+
+The workspace's own Repo by jid, or "" for one it does not own.
 
 ## SetAgentEnabled.agent_id
 

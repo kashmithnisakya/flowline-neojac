@@ -446,9 +446,18 @@ def agent_suite():
     done = settle(second)
     check("agent: the run is reviewed with the workspace's key", bool(done) and done[0].get("status") == "done"
           and done[0].get("head_sha") == "sha-22", done)
+    ran = (done or [{}])[0]
+    check("agent: a review is not a coding run", ran.get("kind") == "" and ran.get("agent") == ""
+          and ran.get("branch") == "" and ran.get("seq") == 0, ran)
+    page = walker("ListRunEvents", {"run_id": ran.get("id", "")})
+    check("agent: a run with no events reads as one empty page",
+          page == {"rows": [], "last_seq": 0, "has_more": False}, page)
     check("agent: a run never carries the key", SECRET not in json.dumps(done), done)
 
-    walker("SaveAgent", {**setup, "agent_id": aid, "projects": [other_pid]})
+    kept = walker("SaveAgent", {**setup, "agent_id": aid, "projects": [other_pid], "runner": "claude",
+                                "commands": ["make test"], "repo_id": pid}).get("agent") or {}
+    check("agent: a review agent keeps no coding setup", [kept.get(k) for k in ("runner", "commands", "repo_id")]
+          == ["", [], ""], kept)
     third = landed("Wrong project", 23)
     check("agent: a project it is not set to queues nothing", runs(third) == [], runs(third))
     walker("SaveAgent", {**setup, "agent_id": aid, "projects": [pid]})
@@ -468,6 +477,9 @@ def agent_suite():
           and not any(p.get("connected") for p in walker("ListAiKeys").get("providers", [])))
     foreign = walker("SetAgentEnabled", {"agent_id": aid, "enabled": True})
     check("agent: another workspace cannot switch it on", foreign.get("error") == "not_found", foreign)
+    foreign = walker("ListRunEvents", {"run_id": ran.get("id", "")})
+    check("agent: another workspace cannot read a run's events", foreign.get("error") == "not_found"
+          and "rows" not in foreign, foreign)
     wg.TOKEN = home
 
 

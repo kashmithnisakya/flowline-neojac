@@ -42,6 +42,7 @@ impl is_container(owner: Node) -> bool {
         or isinstance(owner, FilterSets)
         or isinstance(owner, Role)
         or isinstance(owner, AgentRuns)
+        or isinstance(owner, AgentRun)
         or isinstance(owner, Agents)
         or isinstance(owner, AiProviders)
     );
@@ -240,6 +241,10 @@ impl agent_reviews(a: Agent) -> bool {
     return "read_pr" in a.tools and "comment_on_pr" in a.tools;
 }
 
+impl agent_implements(a: Agent) -> bool {
+    return "read_repo" in a.tools and "edit_repo" in a.tools;
+}
+
 impl agent_view(a: Agent) -> AgentView {
     return AgentView(
         id=jid(a),
@@ -259,6 +264,9 @@ impl agent_view(a: Agent) -> AgentView {
         runs=agent_reviews(a),
         canvas=a.canvas,
         updated_at=a.updated_at,
+        runner=a.runner,
+        commands=list(a.commands),
+        repo_id=a.repo_id,
     );
 }
 
@@ -306,6 +314,26 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
         queued_at=r.queued_at,
         started_at=r.started_at,
         finished_at=r.finished_at,
+        kind=r.kind,
+        agent=r.agent,
+        branch=r.branch,
+        seq=r.seq,
+    );
+}
+
+impl run_event_view(e: RunEvent) -> RunEventView {
+    return RunEventView(
+        seq=e.seq,
+        first_seq=e.first_seq,
+        attempt=e.attempt,
+        kind=e.kind,
+        ref=e.ref,
+        tool=e.tool,
+        status=e.status,
+        title=e.title,
+        path=e.path,
+        body=e.body,
+        at=e.at,
     );
 }
 
@@ -495,6 +523,12 @@ impl ai_enabled(holder: Root) -> bool {
 
 impl agent_run_key(task_id: str, responsibility_id: str, head_sha: str) -> str {
     return task_id + ":" + responsibility_id + ":" + head_sha;
+}
+
+impl events_of(run: AgentRun, after: int) -> list[RunEvent] {
+    out = list([run --> [?:RunEvent, seq > after]]);
+    out.sort(key=lambda (e: RunEvent) { e.seq });
+    return out;
 }
 
 impl days_between(holder: Root, since: str, until: str) -> list[LogDay] {

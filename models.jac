@@ -34,6 +34,31 @@ obj Canvas {
         edges: list[CanvasEdge];
 }
 
+obj AskOption {
+    has id: str,
+        name: str = "",
+        kind: str = "";
+}
+
+obj RunAsk {
+    has ref: str = "",
+        tool: str = "",
+        title: str = "",
+        body: str = "",
+        options: list[AskOption] = [],
+        answer: str = "";
+}
+
+obj RunResult {
+    has stop: str = "",
+        changed: bool = False,
+        branch: str = "",
+        head_sha: str = "",
+        files: int = 0,
+        summary: str = "",
+        error: str = "";
+}
+
 node Organization {
     has name: str = "";
 }
@@ -215,6 +240,9 @@ node Agent {
         model: str = "",
         enabled: bool = False,
         canvas: Canvas = Canvas(nodes=[], edges=[]),
+        runner: str = "",
+        commands: list[str] = [],
+        repo_id: str = "",
         created_at: str = "",
         updated_at: str = "";
 }
@@ -261,7 +289,31 @@ node AgentRun {
         job_id: str = "",
         queued_at: str = "",
         started_at: str = "",
-        finished_at: str = "";
+        finished_at: str = "",
+        kind: str = "",
+        agent: str = "",
+        session_id: str = "",
+        branch: str = "",
+        base: str = "",
+        ask: RunAsk = RunAsk(),
+        ask_until: str = "",
+        seq: int = 0,
+        cancel: bool = False,
+        result: RunResult = RunResult();
+}
+
+node RunEvent {
+    has seq: int,
+        first_seq: int,
+        attempt: int = 1,
+        kind: str = "",
+        ref: str = "",
+        tool: str = "",
+        status: str = "",
+        title: str = "",
+        path: str = "",
+        body: str = "",
+        at: str = "";
 }
 
 node WorkflowStep {
@@ -524,7 +576,31 @@ obj AgentRunView {
         next_try_at: str,
         queued_at: str,
         started_at: str,
-        finished_at: str;
+        finished_at: str,
+        kind: str = "",
+        agent: str = "",
+        branch: str = "",
+        seq: int = 0;
+}
+
+obj RunEventView {
+    has seq: int,
+        first_seq: int,
+        attempt: int,
+        kind: str,
+        ref: str,
+        tool: str,
+        status: str,
+        title: str,
+        path: str,
+        body: str,
+        at: str;
+}
+
+obj RunEventPage {
+    has rows: list[RunEventView],
+        last_seq: int = 0,
+        has_more: bool = False;
 }
 
 obj AgentRunLine(AgentRunView) {
@@ -562,7 +638,10 @@ obj AgentView {
         enabled: bool,
         runs: bool,
         canvas: Canvas,
-        updated_at: str;
+        updated_at: str,
+        runner: str = "",
+        commands: list[str] = [],
+        repo_id: str = "";
 }
 
 obj AccessTokenView {
@@ -594,11 +673,13 @@ obj AiKeys {
 }
 
 def agent_reviews(a: Agent) -> bool;
+def agent_implements(a: Agent) -> bool;
 
 def agent_view(a: Agent) -> AgentView;
 def responsibility_view(r: Responsibility, role_id: str = "") -> ResponsibilityView;
 
 def agent_run_view(r: AgentRun) -> AgentRunView;
+def run_event_view(e: RunEvent) -> RunEventView;
 
 def role_view(r: Role) -> RoleView;
 
@@ -684,6 +765,7 @@ def agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[Ag
 def runs_of_task(holder: Root, tid: str) -> list[AgentRun];
 def run_by_key(holder: Root, said: str) -> list[AgentRun];
 def active_run(holder: Root, tid: str, rid: str) -> list[AgentRun];
+def events_of(run: AgentRun, after: int) -> list[RunEvent];
 def settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str);
 def note_ai_outcome(t: Task, run: AgentRun);
 def open_run_count(holder: Root) -> int;

@@ -1768,6 +1768,7 @@ graph import {
         AGENT_SETUP,
     }
     models ++> services.agents.crew {
+        Repo,
         Agent,
         Agents,
         AgentView,
@@ -1791,6 +1792,9 @@ graph import {
         is_connected,
     }
     services.util ++> services.agents.crew { now_iso }
+    models ++> services.agents.events { AgentRun, RunEventPage, events_of, run_event_view }
+    services.agents.agents ++> services.agents.events { find_run }
+    services.util ++> services.agents.events { page_bounds }
     constants ++> services.agents.keys { AI_PROVIDERS }
     models ++> services.agents.keys {
         Agent,

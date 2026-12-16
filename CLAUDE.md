@@ -211,7 +211,9 @@ are roster members.
   `root ++> Roles ++> Role ++> Responsibility` (a role's AI responsibilities,
   an `AI_RESPONSIBILITIES` key each) and `root ++> AgentRuns ++> AgentRun`
   (one run of a responsibility on a task, naming both by jid; readers
-  `responsibilities_on_step`, `runs_of_task`, `run_by_key`); `Repo` and
+  `responsibilities_on_step`, `runs_of_task`, `run_by_key`), and under a run its
+  `RunEvent` rows (`events_of`, read by `ListRunEvents`; a rewritten row takes
+  the run's newest `seq` and keeps its `first_seq`; nothing writes one yet); `Repo` and
   `GithubConnection` hang off the root directly.
   Typed edges: `AssignedTo`, `OnProject`, `HasRole` (a member's roles are
   edges to `Role` nodes; `MemberView.roles` and the `SaveMember` /
@@ -512,7 +514,8 @@ are roster members.
   saved yet:** a tool or duty row with `needs: "sandbox"` is refused by
   `setup_problem` while `FLOWLINE_SANDBOX` is unset, and the pages draw
   `offeredTools` / `offeredDuties` (`lib/agents`), never the registries.
-  `ACP_AGENTS` and `RUN_LIMITS` are its registries. **The canvas is a design:**
+  `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
+  objects, never `any` (E1229), hence `RunAsk` and `RunResult`. **The canvas is a design:**
   `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with
@@ -625,7 +628,7 @@ identity), **but resolution is still not authorization.** Every jid-addressed
 mutation must call `owned(holder, target)` (or go through the `find_task`
 lookup base) before touching anything. `owned` climbs
 container edges (at most three hops: task, project, box; log entry, day,
-box; or responsibility, role, box) and compares each
+box; responsibility, role, box; or event, run, box) and compares each
 parent's jid with the caller's root. `home_of(target)` in `models.jac` makes
 the same climb and answers the root it reaches. That gate is also why
 the webhook receiver cannot apply a delivery itself: it queues, the tenant

@@ -13,6 +13,9 @@ impl blankAgent(model: str) -> dict[str, any] {
         "prompt": "",
         "rules": "",
         "model": model,
+        "runner": "",
+        "commands": [],
+        "repo_id": "",
     };
 }
 
@@ -31,6 +34,9 @@ impl draftOf(a: AgentView) -> dict[str, any] {
         "prompt": a.prompt,
         "rules": a.rules,
         "model": a.model,
+        "runner": a.runner,
+        "commands": a.commands,
+        "repo_id": a.repo_id,
     };
 }
 
