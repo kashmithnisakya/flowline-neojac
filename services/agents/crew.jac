@@ -5,7 +5,7 @@ import from stdjac { encode }
 def tool_kind(key: str) -> str;
 def sandbox_ready -> bool;
 def needs_sandbox(duties: list[str], tools: list[str]) -> bool;
-def runner_problem(holder: Root, runner: str) -> dict[str, any];
+def runner_problem(holder: Root, runner: str, model: str) -> dict[str, any];
 
 def kept_ids(holder: Root, ids: list[str], steps: bool) -> list[str];
 def kept_commands(raw: list[str]) -> list[str];

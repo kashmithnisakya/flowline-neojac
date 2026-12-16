@@ -137,7 +137,11 @@ Revoking deletes the row, so the next call is `401`.
 The [run API](../api/agents.md#run-api) works the same way, with a token made for
 one run. The route still checks that the run is the named workspace's own, that it
 is open, and that the token belongs to the bridge and not to the coding agent.
-Nothing makes such a token yet.
+The tokens are made when the run starts. They are deleted when it ends, and when
+it is started again.
+
+A repository cannot widen what the agent in it may do. Its own agent settings
+(hooks, allowed commands, tool servers, a key helper, a model) are not loaded.
 
 ## GitHub credentials
 

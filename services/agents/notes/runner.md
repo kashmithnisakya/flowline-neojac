@@ -1,6 +1,7 @@
 # runner
 
-The AI runner: a scheduled function, like the GitHub sync. A scheduled
+The AI runner's reviews: a scheduled function, like the GitHub sync. Coding runs
+have one of their own (coding.jac), so neither holds the other up. A scheduled
 function runs on the thread that listens, so a tick only touches the graph:
 it writes the answers that have come back onto their runs, then takes the
 workspaces the `ai_queue` index names and, for each one under a lease, claims
@@ -27,7 +28,7 @@ GitHub sync does. A root that no longer exists drops its queue row.
 
 ## due_runs
 
-The runs due now: queued ones whose wait is over, and running ones whose
+The reviews due now: queued ones whose wait is over, and running ones whose
 claim lapsed (the pod that held them died), oldest first.
 
 ## settle_tasks
@@ -36,7 +37,7 @@ Settle ai_state on each task whose runs this request moved.
 
 ## has_open
 
-Whether the workspace has a run queued or running. Read before any write of
+Whether the workspace has a review queued or running. Read before any write of
 this request: a pushed query does not see this request's own writes.
 
 ## agent_brief

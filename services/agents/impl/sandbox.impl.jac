@@ -1,3 +1,18 @@
+impl acp_agent(key: str) -> dict[str, any] {
+    for row in ACP_AGENTS {
+        if row["key"] == key {
+            return row;
+        }
+    }
+    return {};
+}
+
+impl own_address -> str {
+    named = os.environ.get("JAC_AUTH_ORIGIN", "").strip().rstrip("/");
+    at = os.environ.get("JAC_FLOWLINE_LISTEN", "").strip() or "127.0.0.1:8000";
+    return named or "http://" + at;
+}
+
 impl sandbox_host -> str {
     named = os.environ.get("FLOWLINE_SANDBOX", "").strip();
     return named if named in SANDBOX_HOSTS else "";
@@ -147,12 +162,8 @@ impl seen_from_docker(url: str) -> str {
 }
 
 impl way_out(job: dict[str, any]) -> list[str] {
-    model = "";
-    for row in ACP_AGENTS {
-        if row["key"] == job["agent"]["key"] {
-            model = str(provider_info(row["provider"])["base"]);
-        }
-    }
+    row = acp_agent(str(job["agent"]["key"]));
+    model = str(provider_info(row["provider"])["base"]) if row else "";
     reach = [address_of(str(job["flowline"])), address_of(GITHUB_WEB), address_of(model)];
     return reach if all(reach) else [];
 }
@@ -289,11 +300,16 @@ impl docker_see_out(name: str) {
 }
 
 impl docker_stop(name: str) {
-    for step in [["rm", "--force", "--volumes", name, name + "-egress"], ["network", "rm", name]] {
-        done = docker(step);
-        why = str(done["why"]);
-        if not done["ok"] and "No such" not in why and "not found" not in why {
-            log.warning("sandbox " + name + ": docker " + step[0] + ": " + why);
+    with tidying {
+        for step in [
+            ["rm", "--force", "--volumes", name, name + "-egress"],
+            ["network", "rm", name],
+        ] {
+            done = docker(step);
+            why = str(done["why"]);
+            if not done["ok"] and "No such" not in why and "not found" not in why {
+                log.warning("sandbox " + name + ": docker " + step[0] + ": " + why);
+            }
         }
     }
 }

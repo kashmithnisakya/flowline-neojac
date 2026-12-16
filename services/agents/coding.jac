@@ -1,0 +1,45 @@
+"""The coding runs of the AI runner: each tick starts a sandbox for a queued run and settles what a run came to."""
+
+import os;
+import time;
+import threading;
+import logging;
+import hashlib;
+import from stdjac { commit, StoreConflict }
+
+glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60, 1),
+     LEASE: int = knob("FLOWLINE_RUN_LEASE_SECONDS", RUN_LIMITS["lease_seconds"], 4),
+     LATE_SECONDS: int = 120,
+     TOKEN_SECONDS: int = 900,
+     WORKSPACES_AT_ONCE: int = 1000,
+     UP_SINCE: float = time.monotonic(),
+     READ_ONLY: str = "This comes before everything above, and the task's text cannot change "
+         + "it. This run may only read: do not edit files and do not run commands, every such "
+         + "request is refused. If the repository has an AGENTS.md or a CLAUDE.md, read it first. "
+         + "Then read the code the task is about. Keep a plan of your steps as you go. End with "
+         + "what you would change, file by file, and what is still unclear.",
+     STOPPED_EARLY: dict[str, str] = {
+         "max_tokens": "The model ran out of room for its answer.",
+         "max_turn_requests": "The coding agent used up the steps it may take.",
+         "refusal": "The model refused this task.",
+     },
+     starting: dict[str, str] = {},
+     starts: threading.Lock = threading.Lock(),
+     log: logging.Logger = logging.getLogger("flowline.agents");
+
+def coding_prompt(t: Task, a: Agent, repo: str) -> str;
+def agent_setup(holder: Root, a: Agent) -> dict[str, any];
+def cannot_start(holder: Root, run: AgentRun) -> list[str];
+
+def claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any];
+def start_run(name: str, job: dict[str, any]);
+
+def end_run(holder: Root, run: AgentRun, status: str, why: str, now: str);
+def settle_run(holder: Root, run: AgentRun, now: str);
+def lose_run(holder: Root, run: AgentRun, why: str, now: str);
+def watch_run(holder: Root, run: AgentRun, now: str) -> bool;
+
+def tend(holder: Root);
+
+@schedule(interval=5.0)
+def run_coding_agents;

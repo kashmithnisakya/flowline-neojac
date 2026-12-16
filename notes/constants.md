@@ -69,12 +69,22 @@ pages leave it out (`offeredTools` and `offeredDuties` in lib/agents).
 
 Responsibility templates an agent starts from. `kind` names the flow line
 step kind it usually wakes on; the page resolves it to this workspace's
-steps. Only a read_pr plus comment_on_pr agent runs today (a review).
+steps. Two kinds of agent run: a review (read_pr plus comment_on_pr), and one that
+writes code (read_repo plus edit_repo).
 
 The coding agents a sandbox can start, each over the Agent Client Protocol:
 the command, the provider whose key it runs on and the variable it reads that
 key from. A row is added once the agent has run with no person and no
 terminal. --hide-claude-auth keeps it on that key, never on a Claude login.
+`model_env` names the variable it reads its model from, and `ask_mode` the mode in
+which it asks before it acts.
+
+`session_meta` goes out when its session opens. Here it turns off the settings file
+a repository can carry, which could allow every command, run hooks of its own, start
+MCP servers and pick the model, all without an ask (tried on 2026-12-16). The agent
+then does not load a CLAUDE.md either, so a run's prompt tells it to read one.
+
+What a run is called where it is no responsibility, as the log line says it.
 
 Caps on one coding run: sandboxes at once a workspace, minutes of work,
 minutes an ask waits for a person, seconds without a sync before the sandbox

@@ -1,0 +1,336 @@
+impl coding_prompt(t: Task, a: Agent, repo: str) -> str {
+    parts = [
+        "You are in a checkout of " + repo + ", the current folder.",
+        "# The task\n\n" + t.title,
+    ];
+    if t.notes.strip() {
+        parts.append(t.notes.strip());
+    }
+    if t.checklist {
+        rows = [("- [x] " if i.done else "- [ ] ") + i.text for i in t.checklist];
+        parts.append("Its checklist:\n\n" + "\n".join(rows));
+    }
+    step = resolve(t.step_id) if t.step_id else None;
+    asked = agent_brief(a);
+    for (name, value) in {
+        "{task.title}": t.title,
+        "{task.notes}": t.notes,
+        "{step.name}": step.name if isinstance(step, WorkflowStep) else "",
+        "{pr.diff}": "",
+    }.items() {
+        asked = asked.replace(name, value);
+    }
+    if asked {
+        parts.append("# What to do\n\n" + asked);
+    }
+    parts.append("# This run\n\n" + READ_ONLY);
+    return "\n\n".join(parts);
+}
+
+impl agent_setup(holder: Root, a: Agent) -> dict[str, any] {
+    problem = runner_problem(holder, a.runner, a.model);
+    if problem {
+        return {"error": problem["message"]};
+    }
+    creds = provider_credentials(holder, a.model);
+    if not creds["ok"] {
+        return {"error": creds["error"]};
+    }
+    row = acp_agent(a.runner);
+    return {
+        "key": a.runner,
+        "command": row["command"],
+        "env": {row["key_env"]: creds["api_key"]},
+        "open_env": {row["model_env"]: a.model.split(":", 1)[1]},
+        "ask_mode": row["ask_mode"],
+        "session_meta": row["session_meta"],
+    };
+}
+
+impl cannot_start(holder: Root, run: AgentRun) -> list[str] {
+    t = resolve(run.task_id);
+    a = resolve(run.responsibility_id);
+    if not isinstance(t, Task) or not owned(holder, t) {
+        return ["skipped", "The task is gone."];
+    }
+    if not isinstance(a, Agent)
+        or not owned(holder, a)
+        or not a.enabled
+        or not agent_implements(a)
+    {
+        return ["skipped", "The agent is off or gone."];
+    }
+    if not sandbox_host() {
+        return ["skipped", "This server runs no coding agents."];
+    }
+    if not tokens_left(holder) {
+        return ["skipped", "The daily token budget is used up."];
+    }
+    return [];
+}
+
+impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
+    refused = cannot_start(holder, run);
+    if refused {
+        end_run(holder, run, refused[0], refused[1], now);
+        return {};
+    }
+    t = resolve(run.task_id);
+    a = resolve(run.responsibility_id);
+    setup = agent_setup(holder, a);
+    if setup.get("error") {
+        end_run(holder, run, "failed", str(setup["error"]), now);
+        return {};
+    }
+    prompt = coding_prompt(t, a, run.pr_repo);
+    run.status = "running";
+    run.attempts = run.attempts + 1;
+    run.started_at = now;
+    run.lease_until = stamp_after(LEASE);
+    run.error = "";
+    run.cancel = False;
+    run.result = RunResult();
+    (run.tokens_in, run.tokens_out, run.cost_usd) = (0, 0, 0.0);
+    (run.agent, run.model) = (a.runner, a.model);
+    run.branch = "flowline/task-"
+        + hashlib.sha256(jid(run).encode()).hexdigest()[:8]
+        + "-"
+        + str(run.attempts);
+    return {
+        "run": jid(run),
+        "attempt": run.attempts,
+        "seq": run.seq,
+        "flowline": own_address(),
+        "tokens": make_run_tokens(jid(run), jid(holder), stamp_after(RUN_SECONDS + TOKEN_SECONDS)),
+        "repo": {
+            "full_name": run.pr_repo,
+            "clone_url": GITHUB_WEB + "/" + run.pr_repo + ".git",
+            "clone_token": "",
+            "base": run.base,
+            "branch": run.branch,
+        },
+        "agent": setup,
+        "prompt": prompt,
+        "mode": a.mode,
+        "commands": list(a.commands),
+        "limits": {
+            "minutes": RUN_SECONDS / 60,
+            "ask_minutes": RUN_LIMITS["ask_minutes"],
+            "diff_bytes": RUN_LIMITS["diff_bytes"],
+        },
+    };
+}
+
+impl start_run(name: str, job: dict[str, any]) {
+    up = "";
+    try {
+        up = start_sandbox(job);
+    } except Exception as e {
+        log.warning("sandbox " + name + " raised " + type(e).__name__);
+    }
+    with starts {
+        starting[name] = "up" if up else "down";
+    }
+}
+
+impl end_run(holder: Root, run: AgentRun, status: str, why: str, now: str) {
+    ran = run.status == "running";
+    void_run_tokens(jid(run));
+    if ran {
+        note_tokens(holder, run.tokens_in + run.tokens_out);
+    }
+    finish(holder, run, status, why, now);
+    note_run(
+        run.key,
+        status,
+        int(minutes_since(run.started_at) * 60000) if ran else 0,
+        jid(holder),
+        run.tokens_in,
+        run.tokens_out,
+        run.cost_usd,
+    );
+    log.info(
+        "coding run workspace="
+            + jid(holder)
+            + " run="
+            + jid(run)
+            + " attempt="
+            + str(run.attempts)
+            + " outcome="
+            + status
+            + " tokens="
+            + str(run.tokens_in + run.tokens_out)
+            + " cost_usd="
+            + str(round(run.cost_usd, 6)),
+    );
+}
+
+impl settle_run(holder: Root, run: AgentRun, now: str) {
+    came: RunResult = run.result;
+    run.summary = came.summary;
+    run.head_sha = came.head_sha;
+    if run.cancel or came.stop == "cancelled" {
+        end_run(holder, run, "cancelled", "Cancelled.", now);
+        return;
+    }
+    if came.stop != "end_turn" {
+        why = STOPPED_EARLY.get(came.stop, "The coding agent stopped early.");
+        end_run(holder, run, "failed", came.error or why, now);
+        return;
+    }
+    end_run(holder, run, "done", "", now);
+    t = resolve(run.task_id);
+    if isinstance(t, Task) and owned(holder, t) {
+        what = str(came.files) + " files changed" if came.changed else "nothing changed";
+        record_task_event(holder, t, "AI " + catalogue_name(run.key).lower() + " · " + what, now);
+    }
+}
+
+impl lose_run(holder: Root, run: AgentRun, why: str, now: str) {
+    tries = run.attempts - run.tries_from;
+    if run.cancel {
+        end_run(holder, run, "cancelled", "Cancelled.", now);
+    } elif tries >= AGENT_LIMITS["max_attempts"] {
+        end_run(holder, run, "failed", why, now);
+    } else {
+        void_run_tokens(jid(run));
+        note_tokens(holder, run.tokens_in + run.tokens_out);
+        run.status = "queued";
+        run.error = why;
+        run.lease_until = "";
+        run.next_try_at = stamp_after(
+            BACKOFF_SECONDS * BACKOFF_STEPS[min(tries, len(BACKOFF_STEPS)) - 1]
+        );
+    }
+}
+
+impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
+    said = starting.get(sandbox_name(jid(run), run.attempts), "");
+    if said == "asked" {
+        return False;
+    }
+    if run.result.stop {
+        settle_run(holder, run, now);
+        return True;
+    }
+    if said == "down" {
+        lose_run(holder, run, "The sandbox could not be started.", now);
+        return True;
+    }
+    if said == "up" {
+        run.started_at = now;
+        run.lease_until = stamp_after(LEASE);
+        return True;
+    }
+    if not run.cancel and not isinstance(resolve(run.task_id), Task) {
+        run.cancel = True;
+        return True;
+    }
+    if time.monotonic() - UP_SINCE < LEASE {
+        return False;
+    }
+    if run.lease_until < now {
+        lose_run(holder, run, "The sandbox stopped answering.", now);
+        return True;
+    }
+    if minutes_since(run.started_at) * 60 > RUN_SECONDS + LATE_SECONDS {
+        end_run(holder, run, "failed", "The run went past its time limit.", now);
+        return True;
+    }
+    return False;
+}
+
+impl tend(holder: Root) {
+    now = stamp_after(0);
+    running: list[AgentRun] = [];
+    due: list[AgentRun] = [];
+    left = False;
+    for box in [holder --> [?:AgentRuns]] {
+        running.extend([
+            r
+            for r in [box --> [?:AgentRun, status == "running"]]
+            if r.kind == CODING
+        ]);
+        for r in [box --> [?:AgentRun, status == "queued"]] {
+            if r.kind == CODING {
+                left = True;
+                if r.next_try_at <= now {
+                    due.append(r);
+                }
+            }
+        }
+    }
+    if not running and not left {
+        drop_queued(jid(holder), CODING);
+        commit();
+        return;
+    }
+    moved: list[AgentRun] = [];
+    heard: list[str] = [];
+    over: list[str] = [];
+    jobs: dict[str, dict[str, any]] = {};
+    for run in running {
+        name = sandbox_name(jid(run), run.attempts);
+        if watch_run(holder, run, now) {
+            moved.append(run);
+            heard.append(name);
+        }
+        if run.status != "running" {
+            over.append(name);
+        }
+    }
+    room = RUN_LIMITS["sandboxes_at_once"] - (len(running) - len(over));
+    due.sort(key=lambda (r: AgentRun) { r.queued_at + jid(r) });
+    if os.environ.get("FLOWLINE_AGENTS_PAUSED") == "1" {
+        due = [];
+    }
+    for run in due {
+        if len(jobs) >= room {
+            break;
+        }
+        job = claim_run(holder, run, now);
+        moved.append(run);
+        if job {
+            jobs[sandbox_name(jid(run), run.attempts)] = job;
+        }
+    }
+    if not moved {
+        return;
+    }
+    settle_tasks(holder, moved, now);
+    commit();
+    with starts {
+        for name in heard {
+            starting.pop(name, None);
+        }
+        for name in jobs {
+            starting[name] = "asked";
+        }
+    }
+    for name in over {
+        threading.Thread(target=stop_sandbox, args=(name,), name="sandbox", daemon=True).start();
+    }
+    for name in jobs {
+        threading.Thread(
+            target=start_run, args=(name, jobs[name]), name="sandbox", daemon=True
+        ).start();
+    }
+}
+
+impl run_coding_agents {
+    for root_jid in queued_workspaces(WORKSPACES_AT_ONCE, CODING) {
+        try {
+            holder = workspace_root(root_jid);
+            if holder is None {
+                drop_queued(root_jid, CODING);
+                commit();
+            } else {
+                tend(holder);
+            }
+        } except StoreConflict as e {
+            log.info("coding runs: " + root_jid + " waits a tick: " + str(e));
+        } except Exception as e {
+            log.warning("coding runs: " + root_jid + " raised " + type(e).__name__ + ": " + str(e));
+        }
+    }
+}

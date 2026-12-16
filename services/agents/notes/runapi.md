@@ -3,7 +3,7 @@
 How a coding run's bridge reaches Flowline: it calls out, and nothing calls in.
 The caller holds no account, so `root` raises here: the workspace comes from
 the run's token. Neither route waits on GitHub, a model or a sandbox, since a
-route runs on the thread that accepts requests. No run has a bridge yet.
+route runs on the thread that accepts requests.
 
 ## RUN_CALLS_PER_MINUTE
 
@@ -22,7 +22,8 @@ kept: nothing reads them.
 ## renew_lease
 
 Push the run's lease out, once less than half of it is left, so a sync with
-nothing new writes nothing.
+nothing new writes nothing. A cancelled run's lease is left to run out, so a bridge
+that does not stop is stopped.
 
 ## with_run
 

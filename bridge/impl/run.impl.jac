@@ -81,7 +81,8 @@ impl Run.made_agent -> Agent {
             *command,
         ];
     }
-    given = {str(k): str(v) for (k, v) in row["env"].items()};
+    open_env: dict[str, any] = row.get("open_env") or {};
+    given = {str(k): str(v) for (k, v) in {**open_env, **row["env"]}.items()};
     return Agent(
         command=command,
         env={**around, "LANG": "C.UTF-8", **given},
@@ -116,8 +117,10 @@ impl Run.drive -> str {
     self.agent = self.made_agent();
     await self.agent.start();
     try {
-        ask_mode = str(self.job["agent"].get("ask_mode") or "");
-        await asyncio.wait_for(self.agent.open(self.servers, ask_mode), OPEN_SECONDS);
+        row = self.job["agent"];
+        ask_mode = str(row.get("ask_mode") or "");
+        opening = self.agent.open(self.servers, ask_mode, row.get("session_meta") or {});
+        await asyncio.wait_for(opening, OPEN_SECONDS);
     } except TimeoutError {
         raise AgentFailed("The coding agent did not start in time.");
     }

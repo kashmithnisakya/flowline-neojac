@@ -33,7 +33,9 @@ obj Agent {
     async def keep_log;
     def take(line: bytes);
     def answer(asked: dict[str, any]);
-    async def open(servers: Callable[[bool], list[dict[str, any]]], ask_mode: str);
+    async def open(
+        servers: Callable[[bool], list[dict[str, any]]], ask_mode: str, meta: dict[str, any]
+    );
     async def prompt(text: str) -> dict[str, any];
     def fail(why: str);
     def cancel;

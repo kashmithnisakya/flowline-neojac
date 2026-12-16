@@ -21,7 +21,7 @@ out = threading.Lock()
 answers = {}
 answered = threading.Condition()
 cancelled = threading.Event()
-state = {"mode": "auto", "asks": 0, "servers": []}
+state = {"mode": "auto", "asks": 0, "servers": [], "meta": None}
 
 
 def send(message):
@@ -115,7 +115,7 @@ def play(scenario, text):
         words("The key is " + os.environ.get("ANTHROPIC_API_KEY", "") + " and that is all.", "msg_1")
     elif scenario == "tell-surroundings":
         words(json.dumps({"env": sorted(os.environ), "servers": state["servers"], "mode": state["mode"],
-                          "cwd": os.getcwd(), "uid": os.getuid(),
+                          "cwd": os.getcwd(), "uid": os.getuid(), "meta": state["meta"],
                           # Backwards, since the bridge hides it when it stands as it is.
                           "token": [h["value"][::-1] for m in state["servers"] for h in m["headers"]]}), "msg_1")
     else:
@@ -149,6 +149,7 @@ def main():
                 "agentCapabilities": {"loadSession": True, "mcpCapabilities": {"http": True, "sse": True}}}})
         elif method == "session/new":
             state["servers"] = message["params"]["mcpServers"]
+            state["meta"] = message["params"].get("_meta")
             send({"id": number, "result": {"sessionId": SESSION, "modes": {"currentModeId": "auto"}}})
             update("available_commands_update", availableCommands=[{"name": "x", "description": "y" * 90000}])
         elif method == "session/set_mode":

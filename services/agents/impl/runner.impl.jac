@@ -31,6 +31,7 @@ impl due_runs(holder: Root, now: str) -> list[AgentRun] {
             }
         }
     }
+    due = [r for r in due if not r.kind];
     due.sort(key=lambda (r: AgentRun) { jid(r) });
     due.sort(key=lambda (r: AgentRun) { r.queued_at });
     return due;
@@ -70,10 +71,11 @@ impl settle_tasks(holder: Root, moved: list[AgentRun], stamp: str) {
 
 impl has_open(holder: Root) -> bool {
     for box in [holder --> [?:AgentRuns]] {
-        if [box --> [?:AgentRun, status == "queued"]]
-            or [box --> [?:AgentRun, status == "running"]]
-        {
-            return True;
+        for r in [box --> [?:AgentRun, status == "queued"]]
+            + [box --> [?:AgentRun, status == "running"]] {
+            if not r.kind {
+                return True;
+            }
         }
     }
     return False;

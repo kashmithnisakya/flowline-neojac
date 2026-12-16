@@ -513,37 +513,55 @@ are roster members.
   and `root ++> AiProviders ++> AiProvider`): an agent plays one `Role` (`role_id`),
   wakes on `steps` (jids) in its `projects` (empty means all) and runs on the
   workspace's own model (`model` is `provider:name`). `AGENT_TOOLS`, `AGENT_DUTIES`
-  and `AI_PROVIDERS` in `constants.jac` are the registries. **Only a review agent
-  runs** (`agent_reviews`: `read_pr` plus `comment_on_pr`): `queue_responsibilities`
-  adds `agents_on_step` to the role's responsibilities, the runner's `claim` resolves
-  an `AgentRun.responsibility_id` to a `Responsibility` or an `Agent`, and the run is
-  recorded under `code_review`. Other agents are saved, drawn and switched on but
+  and `AI_PROVIDERS` in `constants.jac` are the registries. **Two kinds of agent
+  run:** a review agent (`agent_reviews`: `read_pr` plus `comment_on_pr`) and an
+  implementing one (`agent_implements`). `queue_responsibilities`
+  adds `agents_on_step` to the role's responsibilities, and
+  an `AgentRun.responsibility_id` names a `Responsibility` or an `Agent`. A review is
+  recorded under `code_review`; a coding run under `implement`, with `kind` set (a
+  review's is empty), its repository in `pr_repo` and a `pr_number` of 0. Other agents
+  are saved, drawn and switched on but
   never queue. **An agent that writes code is being built (#117) and cannot be
-  saved yet:** a tool or duty row with `needs: "sandbox"` is refused by
+  saved on a server with no sandbox host:** a tool or duty row with `needs: "sandbox"` is refused by
   `setup_problem` while `FLOWLINE_SANDBOX` is unset, and the pages draw
   `offeredTools` / `offeredDuties` (`lib/agents`), never the registries.
   `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
   objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
   calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
   `root.shared`): `read_run_token(token, scope)` takes the scope the route needs.
-  `make_run_tokens` deletes the run's old pair first; nothing calls it yet. The
+  `make_run_tokens` deletes the run's old pair first. **Coding runs have a lane of
+  their own**, `services/agents/coding`: a `@schedule` function beside the runner's, with
+  its own rows in the queue (`QueuedWorkspace.lane`) and no lease (the store refuses the
+  second of two claims). A tick (`tend`) settles a stored result, loses a run whose
+  lease lapsed (three tries, counted from `AgentRun.tries_from`), claims what there is
+  room for, commits, and only then starts and stops sandboxes, on threads. A quiet tick
+  writes nothing. `runner.jac` sees only runs with no `kind`. `CancelRun` on a running
+  coding run sets `cancel` and the run ends when its bridge does; `RetryRun` keeps
+  `attempts`, since events are numbered by attempt. A coding run never writes
+  `Task.ai_outcome`, and a fresh commit never queues one. The gates' knobs are
+  `FLOWLINE_RUN_SECONDS` and `FLOWLINE_RUN_LEASE_SECONDS`. **A repository's own agent
+  settings must stay off** (`session_meta` in `ACP_AGENTS`): without it a repository
+  runs its own hooks, key helper and tool server and picks the model, and the bridge is
+  never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. The
   bridge reports through `services/agents/runapi` (`POST /agent-runs/sync` and
   `/result`, shaped like `/mcp`: no `root`, and an exception is let out). A quiet
   sync must write nothing: it comes every 2 seconds. `services/agents/sandbox` starts
-  and stops the place a run works in, on the host `FLOWLINE_SANDBOX` names (nothing
-  calls it yet): `docker`, a container from `bridge/Dockerfile` (Docker 28 or newer,
+  and stops the place a run works in, on the host `FLOWLINE_SANDBOX` names: `docker`, a container from `bridge/Dockerfile` (Docker 28 or newer,
   the bridge and the agent as two users), or `fake`, a plain subprocess for the gates
   that isolates nothing. What runs there is the app `bridge`, one file with no runtime
   beside it: `neojac build bridge --target linux-x86_64` (or `linux-aarch64`), then
   `docker build -t flowline-bridge -f bridge/Dockerfile dist`; the fake host runs the
   one `FLOWLINE_BRIDGE` names. A container reaches only what `way_out` names, through
-  `bridge/egress`; a new address goes there. `bridge/run` is one run: clone (`git`),
+  `bridge/egress`; a new address goes there. It calls back to `own_address()`:
+  `JAC_AUTH_ORIGIN`, else the listen address, which on Linux must be one Docker's bridge
+  network reaches. `bridge/run` is one run: clone (`git`),
   one agent over the Agent Client Protocol (`acp`, written by hand), its updates as
   numbered events (`relay`), the sync every 2 seconds (`sync`), and every ask refused
   in phase 1 (`policy`). Three rules hold there: no module that embeds CPython
   (`traceback` did; CI checks the build is one file), git never runs on the checkout's
   own `.git` once the agent has started (it uses `Run.kept`), and every text that
-  leaves goes through `Relay.hide`. `bridge/test/run.test.jac` plays whole runs
+  leaves goes through `Relay.hide` (every value of the job's `agent.env` is a secret; a
+  setting that is not goes in `open_env`). `bridge/test/run.test.jac` plays whole runs
   against `tests/smoke/fake_agent.py`. **The canvas is a design:**
   `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.

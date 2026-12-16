@@ -1752,6 +1752,7 @@ graph import {
         Responsibility,
         AgentRuns,
         AgentRun,
+        RunResult,
         WorkflowStep,
         AiSettings,
         ResponsibilityView,
@@ -1770,10 +1771,10 @@ graph import {
         projects_of,
     }
     review.service ++> services.agents.agents { review_ping }
+    services.agents.runs ++> services.agents.agents { CODING }
     services.sharedindex ++> services.agents.agents { note_queued }
     services.util ++> services.agents.agents { now_iso, page_bounds, shift_day, today_iso }
     constants ++> services.agents.crew {
-        ACP_AGENTS,
         AGENT_TOOLS,
         AGENT_DUTIES,
         AGENT_EVENTS,
@@ -1806,7 +1807,7 @@ graph import {
         is_connected,
     }
     services.util ++> services.agents.crew { now_iso }
-    services.agents.sandbox ++> services.agents.crew { sandbox_host }
+    services.agents.sandbox ++> services.agents.crew { acp_agent, sandbox_host }
     constants ++> services.agents.sandbox { ACP_AGENTS, RUN_LIMITS }
     services.agents.keys ++> services.agents.sandbox { provider_info }
     services.github.util ++> services.agents.sandbox { GITHUB_WEB }
@@ -1820,8 +1821,8 @@ graph import {
     services.agents.agents ++> services.agents.events { find_run }
     services.util ++> services.agents.events { page_bounds, now_iso }
     constants ++> services.agents.events { RUN_LIMITS }
-    constants ++> services.agents.runapi { RUN_LIMITS }
     models ++> services.agents.runapi { AgentRun, RunResult, resolve, owned }
+    services.agents.coding ++> services.agents.runapi { LEASE }
     services.agents.events ++> services.agents.runapi { sent_text, good_events, store_events }
     services.agents.runner ++> services.agents.runapi { stamp_after }
     services.agents.runtokens ++> services.agents.runapi { read_run_token }
@@ -1882,9 +1883,15 @@ graph import {
         release_lease,
     }
     services.tasks.tasks ++> services.agents.runner { follow_trigger }
-    constants ++> services.agents.runs { AI_RESPONSIBILITIES, AGENT_LIMITS }
+    constants ++> services.agents.runs { AI_RESPONSIBILITIES, AGENT_LIMITS, RUN_NAMES }
     models ++> services.agents.runs {
         Agent,
+        Project,
+        Repo,
+        HasRepo,
+        agent_implements,
+        resolve,
+        owned,
         Task,
         WorkflowStep,
         AgentRun,
@@ -1897,7 +1904,55 @@ graph import {
         on_attached,
         settle_ai,
     }
+    services.agents.sandbox ++> services.agents.runs { sandbox_host }
     services.sharedindex ++> services.agents.runs { note_queued }
+    constants ++> services.agents.coding { AGENT_LIMITS, RUN_LIMITS }
+    models ++> services.agents.coding {
+        Agent,
+        AgentRun,
+        AgentRuns,
+        RunResult,
+        Task,
+        WorkflowStep,
+        agent_implements,
+        resolve,
+        owned,
+    }
+    services.agents.crew ++> services.agents.coding { runner_problem }
+    services.agents.keys ++> services.agents.coding {
+        provider_credentials,
+        tokens_left,
+        note_tokens,
+    }
+    services.agents.metrics ++> services.agents.coding { note_run }
+    services.agents.runner ++> services.agents.coding {
+        BACKOFF_SECONDS,
+        BACKOFF_STEPS,
+        knob,
+        stamp_after,
+        agent_brief,
+        finish,
+        settle_tasks,
+    }
+    services.agents.runs ++> services.agents.coding { CODING, catalogue_name }
+    services.agents.runtokens ++> services.agents.coding { make_run_tokens }
+    services.agents.sandbox ++> services.agents.coding {
+        acp_agent,
+        own_address,
+        sandbox_host,
+        sandbox_name,
+        start_sandbox,
+        stop_sandbox,
+    }
+    services.github.util ++> services.agents.coding { GITHUB_WEB }
+    services.log.log ++> services.agents.coding { record_task_event }
+    services.sharedindex ++> services.agents.coding {
+        workspace_root,
+        queued_workspaces,
+        drop_queued,
+        void_run_tokens,
+    }
+    services.util ++> services.agents.coding { minutes_since }
     constants ++> services.assistant.assistant { STATUSES, PRIORITIES, KIND_STATUS }
     models ++> services.assistant.assistant {
         Project,

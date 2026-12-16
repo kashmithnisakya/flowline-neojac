@@ -104,22 +104,25 @@ What a coding run did, in order, a page at a time: the events numbered after
 `after` (0 for the start), up to `page_size` of them (100, at most 500). Ask
 next after the `last_seq` it reports. A plan or a step that changes takes a new
 `seq`, so the same row comes again; its `first_seq` stays, and is the order to
-show. The [run API](#run-api) writes them, and no run has a bridge to call it
-yet, so every run reads empty.
+show. The [run API](#run-api) writes them. A review has none, so it reads empty.
 
 **Reports** one [`RunEventPage`](types.md#runeventpage). **Refuses** `not_found`
 for an unknown or foreign run. Never cached.
 
 ::: walker RetryRun h3
 
-Queues a `failed`, `skipped` or `cancelled` run again, clearing its error.
+Queues a `failed`, `skipped` or `cancelled` run again, clearing its error. A
+review counts its attempts from zero again. A coding run goes on counting, so the
+events of its earlier attempts stay apart, and gets three new tries.
 
 **Reports** `{"ok": true, "run": `[`AgentRunView`](types.md#agentrunview)`}`.
 **Refuses** `not_retryable`, `ai_off` while the switch is off, or `not_found`.
 
 ::: walker CancelRun h3
 
-Cancels a `queued` or `running` run.
+Cancels a `queued` or `running` run. A running coding run is asked to stop: it
+reads `running` with `cancel` true until its sandbox has ended, a few seconds as a
+rule.
 
 **Reports** `{"ok": true, "run": `[`AgentRunView`](types.md#agentrunview)`}`.
 **Refuses** `not_cancellable` or `not_found`.
@@ -127,8 +130,8 @@ Cancels a `queued` or `running` run.
 ## Run API
 
 How a coding run's sandbox reports back. A program in the sandbox, the bridge,
-calls these two routes with a token made for that one run. Nothing starts a
-sandbox yet, so nobody holds such a token today. Source:
+calls these two routes with a token made for that one run. A server with no
+sandbox host starts none, so nobody holds such a token there. Source:
 `services/agents/runapi.jac`.
 
 | Route | Sends | Answers |
@@ -146,8 +149,8 @@ sandbox yet, so nobody holds such a token today. Source:
   `tokens_out` on the run, as last reported.
 - **`cancel`** is true once someone cancels the run. `answer` is always null for
   now.
-- **The first result of an attempt stands.** It is held on the run; nothing
-  settles it yet.
+- **The first result of an attempt stands.** It is held on the run, and the
+  server settles it within seconds.
 - **A long text is cut:** a title at 300 characters, a body at 20,000, a
   summary at 8,000.
 

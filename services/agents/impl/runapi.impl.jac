@@ -28,10 +28,9 @@ impl keep_usage(run: AgentRun, usage: any) {
 }
 
 impl renew_lease(run: AgentRun) {
-    whole = RUN_LIMITS["lease_seconds"];
     left = -60.0 * minutes_since(run.lease_until);
-    if left < whole / 2 {
-        run.lease_until = stamp_after(whole);
+    if left < LEASE / 2 {
+        run.lease_until = stamp_after(LEASE);
     }
 }
 
@@ -75,7 +74,9 @@ impl take_sync(run: AgentRun, said: dict[str, any]) -> Response {
     }
     store_events(run, sent);
     keep_usage(run, said.get("usage"));
-    renew_lease(run);
+    if not run.cancel {
+        renew_lease(run);
+    }
     return reply(200, {"ok": True, "stored": run.seq, "cancel": run.cancel, "answer": None});
 }
 

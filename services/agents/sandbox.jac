@@ -19,7 +19,7 @@ glob SANDBOX_HOSTS: list[str] = ["fake", "docker"],
      BRIDGE_USER: int = 10001,
      DOCKER_OLDEST: int = 28,
      DOCKER_SECONDS: int = 60,
-     LOCAL_NAMES: list[str] = ["localhost", "127.0.0.1", "::1", "0.0.0.0"],
+     LOCAL_NAMES: list[str] = ["localhost", "127.0.0.1", "::1", "0.0.0.0", "::"],
      HARDENED: list[str] = [
          "--pull=never",
          "--cap-drop=ALL",
@@ -29,8 +29,11 @@ glob SANDBOX_HOSTS: list[str] = ["fake", "docker"],
      ],
      children: dict[str, subprocess.Popen] = {},
      guard: threading.Lock = threading.Lock(),
+     tidying: threading.Lock = threading.Lock(),
      log: logging.Logger = logging.getLogger("flowline.sandbox");
 
+def acp_agent(key: str) -> dict[str, any];
+def own_address -> str;
 def sandbox_host -> str;
 def sandbox_name(run: str, attempt: int) -> str;
 def start_sandbox(job: dict[str, any]) -> str;
