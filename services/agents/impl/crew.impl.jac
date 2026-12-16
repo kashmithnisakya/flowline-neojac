@@ -8,7 +8,7 @@ impl tool_kind(key: str) -> str {
 }
 
 impl sandbox_ready -> bool {
-    return bool(os.environ.get("FLOWLINE_SANDBOX", "").strip());
+    return sandbox_host() != "";
 }
 
 impl needs_sandbox(duties: list[str], tools: list[str]) -> bool {

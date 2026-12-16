@@ -1,0 +1,30 @@
+# A sandbox for one coding run: the bridge as one user, the coding agent as another.
+#   neojac build bridge --target linux-x86_64     (linux-aarch64 on an ARM machine)
+#   docker build -t flowline-bridge -f bridge/Dockerfile dist
+ARG TARGETARCH
+FROM scratch AS program-amd64
+COPY bridge-linux-x86_64 /bridge
+FROM scratch AS program-arm64
+COPY bridge-linux-aarch64 /bridge
+FROM program-${TARGETARCH} AS program
+
+FROM node:22-bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git \
+    && rm -rf /var/lib/apt/lists/*
+# The two users share /work through the group `checkout`, and nothing else.
+RUN groupadd -g 10000 checkout \
+    && groupadd -g 10001 bridge && useradd -m -u 10001 -g bridge -G checkout bridge \
+    && groupadd -g 10002 agent && useradd -m -u 10002 -g agent -G checkout agent \
+    && chmod 700 /home/bridge /home/agent \
+    && install -d -m 0700 -o bridge -g bridge /run/flowline \
+    && install -d -m 2770 -o bridge -g checkout /work
+COPY --from=program --chmod=755 /bridge /opt/flowline/bridge
+ENV HOME=/home/bridge
+WORKDIR /work
+# The bridge keeps three capabilities and no way to gain more: it has to start the agent as the
+# other user, and end it. The agent is started with none.
+ENTRYPOINT ["setpriv", "--reuid", "bridge", "--regid", "bridge", "--init-groups", \
+    "--inh-caps=-all,+setuid,+setgid,+kill", "--ambient-caps=-all,+setuid,+setgid,+kill", \
+    "--bounding-set=-all,+setuid,+setgid,+kill", "--no-new-privs", "--"]
+CMD ["/opt/flowline/bridge", "run", "/run/flowline/job.json", "/work"]

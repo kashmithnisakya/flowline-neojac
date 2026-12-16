@@ -8,6 +8,9 @@ graph layers {
     """The browser: pages, the components they are made of, and the client's helpers."""
     layer site { pages.* | components.* | lib.*; }
 
+    """Inside a sandbox: the bridge beside a coding agent, and the sandbox's one way out."""
+    layer sandbox { bridge.*; }
+
     main;
 }
 
@@ -15,7 +18,10 @@ graph spaces {
     space api: native { models | services.* | review.*; }
     space site: browser { entry main; pages.* | components.* | lib.*; }
 
+    space sandbox: native { entry bridge.main; bridge.egress; }
+
     app flowline { run api; serve site; }
+    app bridge { run sandbox; }
 }
 
 graph import {
@@ -24,6 +30,7 @@ graph import {
     """Pages and components call the walkers; the server never reads the browser's code."""
     edge Api: api --> site;
 
+    bridge.egress ++> bridge.main { keep_door }
     components.agents.AgentSteps ++> components.agents.AgentDialog { AgentSteps }
     components.common.AiMark ++> components.agents.AgentDialog { AiMark }
     components.common.glyphs ++> components.agents.AgentDialog { Spinner }
@@ -1792,6 +1799,10 @@ graph import {
         is_connected,
     }
     services.util ++> services.agents.crew { now_iso }
+    services.agents.sandbox ++> services.agents.crew { sandbox_host }
+    constants ++> services.agents.sandbox { ACP_AGENTS, RUN_LIMITS }
+    services.agents.keys ++> services.agents.sandbox { provider_info }
+    services.github.util ++> services.agents.sandbox { GITHUB_WEB }
     models ++> services.agents.events {
         AgentRun,
         RunEvent,

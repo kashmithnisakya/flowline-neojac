@@ -32,6 +32,8 @@ the compiler.
 
 - `neojac check flowline` -- check the whole app (the server space and the
   site). A diagnostic's code is looked up with `neojac docs <code>`.
+- `neojac check bridge` and `neojac test bridge` -- the same for the program
+  that runs inside a sandbox (`bridge/`), after touching it.
 - `neojac fmt --fix .` -- format and apply the fixes; CI runs
   `neojac fmt --check .`.
 - `neojac build flowline` -- build the program and bundle the pages into

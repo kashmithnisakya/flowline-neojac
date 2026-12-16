@@ -15,7 +15,8 @@ server having none, then for access, then for its runner.
 
 ## sandbox_ready
 
-Does FLOWLINE_SANDBOX name a host? Unset, no coding agent can be saved.
+Does FLOWLINE_SANDBOX name a host we know? Without one, no coding agent can be
+saved.
 
 ## needs_sandbox
 

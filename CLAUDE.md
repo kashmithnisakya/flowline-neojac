@@ -13,6 +13,7 @@ was written for until December 2026).
 ```bash
 neojac install                      # the PyPI and npm packages and the Postgres store plugin jac.toml lists
 neojac check flowline               # check the whole app: the server space and the site
+neojac check bridge && neojac test bridge       # the second program, which runs inside a sandbox
 neojac fmt --fix .                  # format and apply the fixes; CI runs `neojac fmt --check .`
 neojac run flowline                 # build and serve at 127.0.0.1:8000 (needs DATABASE_URL; accounts in .jac/data/flowline)
 neojac dev flowline                 # the same, rebuilding and restarting as you edit
@@ -24,9 +25,11 @@ neojac docs <page> | neojac docs search <text>  # the manual, and what defines a
 
 Verification is a **hand-written gate suite** (`tests/smoke/`: six API gates
 and a Playwright browser gate) plus **browser QA** (see Verification below).
-There are no `test` blocks on purpose: on neojac 0.6.13 to 0.6.15 a `neojac test`
-run leaves records in the machine's cache that crash every later `neojac build
-flowline` ("is read where it is not held").
+Only the `bridge` app has `test` blocks (`bridge/test/`). Flowline has none on
+purpose: on neojac 0.6.13 to 0.6.15 testing a module that reads `models` leaves
+records in the machine's cache that crash every later `neojac build flowline`
+("is read where it is not held", jaseci-labs/neojac#310). `bridge` shares no
+module with Flowline, so its tests are safe.
 
 ### Running with credentials
 
@@ -62,14 +65,16 @@ tenant isolation, GitHub sync, the design system) still holds. What they say
 about the runtime is replaced by this list wherever the two disagree:
 
 - **Layout.** `archwire.jac` holds every import between the project's own
-  modules as a wire (`provider ++> consumer { names }`) and the two spaces:
+  modules as a wire (`provider ++> consumer { names }`) and the spaces:
   `api` (native: `models`, `services.*`, `review.*`) and `site` (browser:
-  `main`, `pages.*`, `components.*`, `lib.*`), joined by `app flowline`. Its
-  `graph layers` puts every module in one of three layers, each with a
+  `main`, `pages.*`, `components.*`, `lib.*`), joined by `app flowline`, and
+  `sandbox` (native: `bridge.*`), which is `app bridge`, a program of its own. Its
+  `graph layers` puts every module in one of four layers, each with a
   docstring: `shared` (`models`, `constants`), `api` (`services.*`,
-  `review.*`) and `site` (`pages.*`, `components.*`, `lib.*`), with `main`
-  beside them; the edge rules `Shared` and `Api` say `shared` feeds both and
-  `api` feeds `site`, so a wire the other way is E2099. A
+  `review.*`), `site` (`pages.*`, `components.*`, `lib.*`) and `sandbox`
+  (`bridge.*`, wired to no other layer), with `main` beside them; the edge
+  rules `Shared` and `Api` say `shared` feeds `api` and `site`, and `api`
+  feeds `site`, so a wire the other way is E2099. A
   source has no `import` of a project module and no comment, and one
   docstring: the one its file opens with, which says what the module owns in
   a first paragraph of 120 characters at most (E2377, E2373). A new module
@@ -524,7 +529,15 @@ are roster members.
   `make_run_tokens` deletes the run's old pair first; nothing calls it yet. The
   bridge reports through `services/agents/runapi` (`POST /agent-runs/sync` and
   `/result`, shaped like `/mcp`: no `root`, and an exception is let out). A quiet
-  sync must write nothing: it comes every 2 seconds. **The canvas is a design:**
+  sync must write nothing: it comes every 2 seconds. `services/agents/sandbox` starts
+  and stops the place a run works in, on the host `FLOWLINE_SANDBOX` names (nothing
+  calls it yet): `docker`, a container from `bridge/Dockerfile` (Docker 28 or newer,
+  the bridge and the agent as two users), or `fake`, a plain subprocess for the gates
+  that isolates nothing. What runs there is the app `bridge`, one file with no runtime
+  beside it: `neojac build bridge --target linux-x86_64` (or `linux-aarch64`), then
+  `docker build -t flowline-bridge -f bridge/Dockerfile dist`; the fake host runs the
+  one `FLOWLINE_BRIDGE` names. A container reaches only what `way_out` names, through
+  `bridge/egress`; a new address goes there. **The canvas is a design:**
   `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with
@@ -1284,8 +1297,8 @@ strict build fails. Build with `mkdocs build -f docs/mkdocs.yml --strict`.
 
 **CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to
 `main`/`dev`, with the neojac release named by `NEOJAC_VERSION` in the
-workflow. The `check` job runs `neojac install`, `neojac check flowline` and
-`neojac fmt --check .`. The `serve` job runs once, beside a Postgres 17
+workflow. The `check` job runs `neojac install`, `neojac check` of `flowline`
+and of `bridge`, `neojac fmt --check .` and `neojac test bridge`. The `serve` job runs once, beside a Postgres 17
 service container (the root `jac.toml` names the Postgres store): it
 builds the program, starts it with `tests/smoke/serve.sh` beside
 `tests/smoke/github_stub.py` (a local stand-in for the few GitHub endpoints
@@ -1321,8 +1334,8 @@ opened before one is picked, and the board's New task). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit
 counts them apart. **Format with the release CI installs**: the formatter's
-output is the release's. `neojac check flowline` checks every module of both
-spaces at once, but it does not bundle the site: `neojac build flowline` is
+output is the release's. `neojac check flowline` checks every module of the
+app's two spaces at once, but it does not bundle the site: `neojac build flowline` is
 what reports a page that fails in Vite, so build after touching wires or a
 page's imports of npm packages.
 
