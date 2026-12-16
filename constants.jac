@@ -332,6 +332,8 @@ glob STATUSES: list[str] = [
          "nodes": 40,
          "edges": 80,
          "node_text": 8000,
+         "commands": 20,
+         "command": 200,
      },
      AI_PROVIDERS: list[dict[str, any]] = [
          {

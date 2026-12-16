@@ -98,6 +98,17 @@ requested changes in the last two weeks.
 **Reports** one [`AgentRunPage`](types.md#agentrunpage), which also carries
 today's run count and the daily limit. Never cached.
 
+::: walker ListRunEvents h3
+
+What a coding run did, in order, a page at a time: the events numbered after
+`after` (0 for the start), up to `page_size` of them (100, at most 500). Ask
+next after the `last_seq` it reports. A plan or a step that changes takes a new
+`seq`, so the same row comes again; its `first_seq` stays, and is the order to
+show. Nothing writes an event yet, so every run reads empty.
+
+**Reports** one [`RunEventPage`](types.md#runeventpage). **Refuses** `not_found`
+for an unknown or foreign run. Never cached.
+
 ::: walker RetryRun h3
 
 Queues a `failed`, `skipped` or `cancelled` run again, clearing its error.

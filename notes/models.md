@@ -50,13 +50,13 @@ here rather than in the Python-importing helpers, shared by storage and API.
 ## is_container
 
 The nodes a row may sit under on its way to the root: the boxes, a
-task's project, a log entry's day and a responsibility's role.
+task's project, a log entry's day, a responsibility's role and an event's run.
 
 ## owned
 
 Does this node belong to the caller's root? Climbs container edges, at
 most three hops (task, project, Projects box; responsibility, role, Roles
-box); typed in-edges never lead
+box; event, run, AgentRuns box); typed in-edges never lead
 to a container, so they drop out. jobj/jid resolution is NOT authorization:
 every jid-addressed mutation calls this first. "My root" is the tenant line.
 
@@ -308,6 +308,12 @@ An agent plays the role `role_id` names, wakes when a task lands on one of
 workspace's own model (`model` is "provider:name"). `projects` empty means every
 project. `canvas` is the flow the user drew: {"nodes": [...], "edges": [...]}.
 
+## Agent.runner
+
+For an agent that writes code: the ACP_AGENTS key that does the work, the
+`commands` it may run without asking, and the Repo (`repo_id`, a jid) it works
+in when its project has more than one. Empty on every other agent.
+
 ## AiProviders
 
 The model accounts' box, also the workspace's token budget: `day_tokens` is
@@ -346,6 +352,47 @@ Why a run failed or was skipped, in words a person can act on.
 The runner's bookkeeping: tries so far, when the claim on a running
 run lapses (a pod that died mid-review), and when a queued run is
 due (a retry waits out its backoff).
+
+## AgentRun.kind
+
+"implement" for a coding run, empty for a review, so a run stored before the
+field reads as what it was. The fields after it are a coding run's alone.
+
+## AgentRun.ask
+
+The question the run waits on, until `ask_until`. Nothing writes it yet. A
+stored node holds typed objects only, never a dict of `any`.
+
+## AgentRun.seq
+
+The highest event number stored. It never goes back: a new attempt numbers its
+events on from here, so a page that polls after the last one it holds sees them.
+
+## AgentRun.cancel
+
+A person cancelled the run: the next sync tells the bridge.
+
+## AgentRun.result
+
+What the bridge said the run came to, held until a tick settles the run. An
+empty `stop` means it has said nothing.
+
+## RunAsk
+
+A permission request as the agent made it, and the id of the option a person
+picked as its `answer`.
+
+## RunEvent
+
+One thing a coding run did, under its run: a plan, a step, a message or a
+notice. A plan and a step are one row each (`ref` names which), rewritten as
+they change.
+
+## RunEvent.seq
+
+Its number in the run. A rewrite takes the newest number, or a page that polls
+by it would never fetch the change; `first_seq` keeps the one it began with,
+which is the order to show. `ref` is only unique within an `attempt`.
 
 ## WorkflowStep
 
@@ -500,6 +547,10 @@ One person's entries this week, by roster name (a log row's member_name is
 every assignee comma-joined, split server-side): a count per weekday,
 Monday first, and the week's total.
 
+## RunEventPage
+
+Events after the number asked for, in order. Ask next after `last_seq`.
+
 ## AgentRunLine
 
 One line of the AI page: a run plus the task it ran on. A deleted task
@@ -538,6 +589,10 @@ False when the server has no secrets key, so no key can be saved.
 ## agent_reviews
 
 An agent that reviews pull requests: it reads one and comments on it.
+
+## agent_implements
+
+An agent that writes code: it reads a repository and changes it.
 
 ## responsibility_view
 
@@ -607,6 +662,11 @@ check that keeps a second trigger from queuing the same review twice.
 
 A task's queued or running run of one responsibility, if any: the check
 that keeps a second move from queuing the same review again.
+
+## events_of
+
+A run's events numbered after `after`, in order. It takes the run and not a
+root, since the run API asks with no signed-in caller.
 
 ## settle_ai
 

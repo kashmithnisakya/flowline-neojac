@@ -57,6 +57,23 @@ impl kept_ids(holder: Root, ids: list[str], steps: bool) -> list[str] {
     return out;
 }
 
+impl kept_commands(raw: list[str]) -> list[str] {
+    out: list[str] = [];
+    for line in raw {
+        said = line.strip();
+        fits = said and len(said) <= AGENT_SETUP["command"] and len(said.splitlines()) == 1;
+        if fits and said not in out {
+            out.append(said);
+        }
+    }
+    return out[:AGENT_SETUP["commands"]];
+}
+
+impl kept_repo(holder: Root, rid: str) -> str {
+    target = resolve(rid);
+    return jid(target) if isinstance(target, Repo) and owned(holder, target) else "";
+}
+
 impl setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any] {
     name: str = f["name"];
     event: str = f["event"];
@@ -203,6 +220,10 @@ impl SaveAgent.apply(holder: Root, a: Agent) {
     a.prompt = self.prompt.strip();
     a.rules = self.rules.strip();
     a.model = self.model;
+    coding = needs_sandbox(a.duties, a.tools);
+    a.runner = self.runner if coding else "";
+    a.commands = kept_commands(self.commands) if coding else [];
+    a.repo_id = kept_repo(holder, self.repo_id) if coding else "";
     if a.enabled and not model_ready(holder, a.model) {
         a.enabled = False;
     }

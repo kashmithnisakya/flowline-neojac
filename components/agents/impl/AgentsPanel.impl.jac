@@ -57,6 +57,9 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
                     prompt=draft["prompt"],
                     rules=draft["rules"],
                     model=draft["model"],
+                    runner=draft["runner"],
+                    commands=draft["commands"],
+                    repo_id=draft["repo_id"],
                 )
             );
             answer: any = result.reports[0] if result.reports else None;

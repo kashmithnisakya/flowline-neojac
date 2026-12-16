@@ -68,6 +68,10 @@ responsibility can be is `AI_RESPONSIBILITIES` in `constants.jac`, and
 
 ::: obj AgentRunPage h3
 
+::: obj RunEventView h3
+
+::: obj RunEventPage h3
+
 ## AI agents
 
 An agent plays one role and runs on the workspace's own model key. The tools an

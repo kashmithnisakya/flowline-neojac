@@ -84,6 +84,9 @@ impl page -> JsxPage {
                     prompt=keep.prompt,
                     rules=keep.rules,
                     model=keep.model,
+                    runner=keep.runner,
+                    commands=keep.commands,
+                    repo_id=keep.repo_id,
                 )
             );
             answer: any = result.reports[0] if result.reports else None;

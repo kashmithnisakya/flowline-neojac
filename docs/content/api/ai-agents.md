@@ -53,8 +53,11 @@ workspace's own, once. A save switches the agent off if its model has no key.
 repository and the server has no sandbox host), `bad_tool`, `no_access` (a tool
 needs suggest or write access the agent lacks), `no_runner` (`runner` is not one
 of `ACP_AGENTS`), `no_key` (no key for the runner's provider), `bad_model`,
-`too_many`, or `not_found` for an unknown or foreign agent. `runner` is checked
-for an agent that works in a repository only, and is not stored yet.
+`too_many`, or `not_found` for an unknown or foreign agent.
+
+`runner`, `commands` and `repo_id` are kept only for an agent that works in a
+repository. Up to 20 commands are kept, each one line of at most 200 characters,
+and a `repo_id` that names no repository of this workspace is dropped.
 
 !!! warning "Send the whole setup"
 
