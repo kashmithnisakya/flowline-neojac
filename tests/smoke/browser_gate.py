@@ -1307,8 +1307,8 @@ def ask_wait_once(page) -> None:
 
 def no_speech_once(page) -> None:
     # Safari has speech recognition only as webkitSpeechRecognition, and some
-    # browsers not at all. Ask reads the name on every signed-in page, and
-    # reading a missing one raised, so there the app drew nothing. Chromium has
+    # browsers not at all. Ask reads the name on every page it is on, and
+    # reading a missing one raised, so there the board drew nothing. Chromium has
     # both names: take one away, then both.
     for gone, offered in ((["SpeechRecognition"], 1), (["SpeechRecognition", "webkitSpeechRecognition"], 0)):
         step(f"ask: the board draws in a browser without {' or '.join(gone)}, "

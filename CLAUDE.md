@@ -185,8 +185,8 @@ about the runtime is replaced by this list wherever the two disagree:
   standup button did nothing from the port until 2026-12-15 for this). Read a
   property of `window` or `navigator` that some browser lacks with
   `getattr(w, "name", None)`: `w.SpeechRecognition or w.webkitSpeechRecognition`
-  raised in Safari, which has only the second, and no signed-in page drew there
-  until 2026-12-16.
+  raised in Safari, which has only the second, and no page with Ask on it drew
+  there until 2026-12-16.
 - **A lambda that gives a value has no `;` after its one expression.**
   `lambda (p: Project) { p.name.lower() }` gives the name. With the `;` the
   body is a statement and the lambda gives `None`, and `neojac check` passes a

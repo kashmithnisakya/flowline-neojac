@@ -15,8 +15,8 @@ recogniser may run at a time, and starting a second throws InvalidStateError.
 SpeechRecognition is not in the DOM typings the checker carries, so reach it
 through an untyped alias. Safari has only the prefixed name, and reading a
 property a JavaScript object lacks raises: `getattr` with a default is the read
-that does not. Ask calls this as it draws, on every signed-in page, so a raise
-here takes the whole app down.
+that does not. Ask calls this as it draws, on every signed-in page but the
+setup wizard, so a raise here takes the whole page down.
 
 ## hasVoice
 
