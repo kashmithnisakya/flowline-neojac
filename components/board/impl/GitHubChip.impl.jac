@@ -46,6 +46,7 @@ impl GitHubChip(task: TaskRow, onMarkDone: Callable[[str], any]) -> JsxElement {
         <span aria-hidden="true">·</span>
         <button
             type="button"
+            aria-label={"Mark done: " + task.title}
             className="rounded-sm font-medium text-primary hover:underline"
             onClick={lambda (e: MouseEvent) {
                 e.stopPropagation();

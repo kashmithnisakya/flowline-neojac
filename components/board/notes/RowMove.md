@@ -6,8 +6,10 @@ open, so a long board renders one menu at most.
 
 ## RowMove
 
-The row may sit in another group after a move, so focus goes back to
-it by id rather than through a ref.
+The row may sit in another group after a move, so focus goes back by id
+rather than through a ref: to the arrow when the arrow opened the menu, else
+to the title. The arrow is named for its task ("Move Fix the login") and is a
+Tab stop of its own; its `tabIndex={0}` is for Safari (see TaskTitle).
 
 ## TRIGGER
 

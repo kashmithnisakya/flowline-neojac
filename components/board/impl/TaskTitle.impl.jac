@@ -6,9 +6,12 @@ impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap">
-                <span
-                    className={"min-w-0 text-[13.5px] leading-snug font-medium lg:truncate " + ("text-muted-foreground" if task.status == "Done" else "")}
-                >{task.title}</span>
+                <button
+                    type="button"
+                    tabIndex={0}
+                    data-task-open={task.id}
+                    className={"min-w-0 cursor-pointer text-left text-[13.5px] leading-snug font-medium outline-none lg:truncate " + ("text-muted-foreground" if task.status == "Done" else "")}
+                >{task.title}</button>
                 {
                     if task.priority == "High" {
                         <span

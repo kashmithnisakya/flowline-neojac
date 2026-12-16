@@ -18,7 +18,7 @@ impl TaskLine(
         onOpen={lambda { onOpen(task) }}
         onMoveKey={lambda { moveOpen = True; }}
         onDropBeside={onDropBeside}
-        className={"relative flex cursor-pointer flex-col gap-1 rounded-md py-2 pr-11 pl-2 outline-none select-none hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:-outline-offset-2 lg:grid lg:h-10 lg:items-center lg:gap-x-3 lg:py-0 lg:pr-2 " + ROW_COLUMNS + (" bg-bg-selected" if selected else "")}
+        className={"relative flex cursor-pointer flex-col gap-1 rounded-md py-2 pr-11 pl-2 select-none hover:bg-bg-hover has-[[data-task-open]:focus-visible]:ring-2 has-[[data-task-open]:focus-visible]:ring-focus-ring lg:grid lg:h-10 lg:items-center lg:gap-x-3 lg:py-0 lg:pr-2 " + ROW_COLUMNS + (" bg-bg-selected" if selected else "")}
     >
         <TaskTitle task={task} color={color} kind={kind} alert={alertLine(task, today)} />
         <TaskMetaLine task={task} today={today} />

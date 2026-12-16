@@ -1060,8 +1060,8 @@ impl page -> JsxPage {
             return;
         }
         active: any = document.activeElement;
-        if active and active.hasAttribute("data-task-row") {
-            row.focus({"preventScroll": True});
+        if active and active.hasAttribute("data-task-open") {
+            row.querySelector("[data-task-open]").focus({"preventScroll": True});
         }
         row.scrollIntoView({"block": "nearest"});
         openTaskById(nextId);

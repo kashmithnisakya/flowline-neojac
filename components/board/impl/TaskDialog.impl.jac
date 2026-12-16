@@ -414,7 +414,7 @@ impl TaskDialog(
         card: any = None;
         if taskId {
             card = document.querySelector(
-                '[data-task-row="' + taskId + '"], [data-task-card="' + taskId + '"]'
+                '[data-task-open="' + taskId + '"], [data-task-card="' + taskId + '"]'
             );
         }
         if card {

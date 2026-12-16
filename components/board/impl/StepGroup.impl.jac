@@ -60,21 +60,31 @@ impl StepGroup(
                 <div key="rows" className="flex flex-col divide-y divide-border/55">
                     {proposal}
                     {
-                        for t in tasks {
-                            <TaskLine
-                                key={t.id}
-                                task={t}
-                                today={today}
-                                color={color}
-                                kind={kind}
-                                selected={t.id == selectedId}
-                                columnKey={columnKey}
-                                doneKey={doneKey}
-                                route={route}
-                                onOpen={onOpen}
-                                onMove={onMove}
-                                onDropBeside={onDropBeside}
-                            />
+                        if len(tasks) > 0 {
+                            <ul
+                                key="tasks"
+                                role="list"
+                                className="flex flex-col divide-y divide-border/55"
+                            >
+                                {
+                                    for t in tasks {
+                                        <TaskLine
+                                            key={t.id}
+                                            task={t}
+                                            today={today}
+                                            color={color}
+                                            kind={kind}
+                                            selected={t.id == selectedId}
+                                            columnKey={columnKey}
+                                            doneKey={doneKey}
+                                            route={route}
+                                            onOpen={onOpen}
+                                            onMove={onMove}
+                                            onDropBeside={onDropBeside}
+                                        />
+                                    }
+                                }
+                            </ul>
                         }
                     }
                     {

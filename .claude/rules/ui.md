@@ -98,7 +98,11 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Below lg, design for a thumb**: no hover-only affordance, 44 px targets
   (#96), a row shape that does not change with its text (#101).
 - **Every control has a name of its own** (#98), and no control sits inside
-  another control (#97).
+  another control. A clickable row is a list item: its title is the button,
+  its other actions are siblings named for the row, and the rest of it only
+  takes the mouse (`RowShell`) (#97).
+- **A button that Tab must reach in a list carries `tabIndex={0}`**: Safari's
+  Tab skips a native button without one (#97).
 - **Text is 4.5:1 and a meaningful shape 3:1 on every surface it can sit on**,
   hovered and selected rows included, in both themes. Measure it; do not
   assume (#78).

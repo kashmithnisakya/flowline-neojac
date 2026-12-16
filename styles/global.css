@@ -876,8 +876,7 @@
         opacity: 0;
     }
     [data-task-row]:hover .row-move,
-    [data-task-row]:focus-visible .row-move,
-    .row-move:focus-visible,
+    [data-task-row]:has(:focus-visible) .row-move,
     .row-move[aria-expanded="true"] {
         opacity: 1;
     }
