@@ -1795,6 +1795,13 @@ graph import {
     models ++> services.agents.events { AgentRun, RunEventPage, events_of, run_event_view }
     services.agents.agents ++> services.agents.events { find_run }
     services.util ++> services.agents.events { page_bounds }
+    services.mcp.tokens ++> services.agents.runtokens { token_digest }
+    services.sharedindex ++> services.agents.runtokens {
+        RunToken,
+        run_tokens_box,
+        find_run_token,
+        void_run_tokens,
+    }
     constants ++> services.agents.keys { AI_PROVIDERS }
     models ++> services.agents.keys {
         Agent,
