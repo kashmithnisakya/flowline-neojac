@@ -12,6 +12,9 @@ FROM node:22-bookworm-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
+# The coding agents of ACP_AGENTS, each pinned to the version it was tried with.
+RUN npm install -g --no-fund --no-audit @agentclientprotocol/claude-agent-acp@0.117.1 \
+    && npm cache clean --force
 # The two users share /work through the group `checkout`, and nothing else.
 RUN groupadd -g 10000 checkout \
     && groupadd -g 10001 bridge && useradd -m -u 10001 -g bridge -G checkout bridge \
@@ -19,6 +22,8 @@ RUN groupadd -g 10000 checkout \
     && chmod 700 /home/bridge /home/agent \
     && install -d -m 0700 -o bridge -g bridge /run/flowline \
     && install -d -m 2770 -o bridge -g checkout /work
+# git refuses a checkout another user owns, and the agent works in the bridge's.
+RUN git config --system --add safe.directory /work
 COPY --from=program --chmod=755 /bridge /opt/flowline/bridge
 ENV HOME=/home/bridge
 WORKDIR /work
@@ -27,4 +32,4 @@ WORKDIR /work
 ENTRYPOINT ["setpriv", "--reuid", "bridge", "--regid", "bridge", "--init-groups", \
     "--inh-caps=-all,+setuid,+setgid,+kill", "--ambient-caps=-all,+setuid,+setgid,+kill", \
     "--bounding-set=-all,+setuid,+setgid,+kill", "--no-new-privs", "--"]
-CMD ["/opt/flowline/bridge", "run", "/run/flowline/job.json", "/work"]
+CMD ["/opt/flowline/bridge", "run", "/run/flowline/job.json", "/work", "agent"]

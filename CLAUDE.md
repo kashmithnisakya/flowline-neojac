@@ -537,7 +537,14 @@ are roster members.
   beside it: `neojac build bridge --target linux-x86_64` (or `linux-aarch64`), then
   `docker build -t flowline-bridge -f bridge/Dockerfile dist`; the fake host runs the
   one `FLOWLINE_BRIDGE` names. A container reaches only what `way_out` names, through
-  `bridge/egress`; a new address goes there. **The canvas is a design:**
+  `bridge/egress`; a new address goes there. `bridge/run` is one run: clone (`git`),
+  one agent over the Agent Client Protocol (`acp`, written by hand), its updates as
+  numbered events (`relay`), the sync every 2 seconds (`sync`), and every ask refused
+  in phase 1 (`policy`). Three rules hold there: no module that embeds CPython
+  (`traceback` did; CI checks the build is one file), git never runs on the checkout's
+  own `.git` once the agent has started (it uses `Run.kept`), and every text that
+  leaves goes through `Relay.hide`. `bridge/test/run.test.jac` plays whole runs
+  against `tests/smoke/fake_agent.py`. **The canvas is a design:**
   `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with
@@ -1298,7 +1305,8 @@ strict build fails. Build with `mkdocs build -f docs/mkdocs.yml --strict`.
 **CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to
 `main`/`dev`, with the neojac release named by `NEOJAC_VERSION` in the
 workflow. The `check` job runs `neojac install`, `neojac check` of `flowline`
-and of `bridge`, `neojac fmt --check .` and `neojac test bridge`. The `serve` job runs once, beside a Postgres 17
+and of `bridge`, `neojac fmt --check .`, a build of `bridge` (it must be one file)
+and `neojac test bridge`. The `serve` job runs once, beside a Postgres 17
 service container (the root `jac.toml` names the Postgres store): it
 builds the program, starts it with `tests/smoke/serve.sh` beside
 `tests/smoke/github_stub.py` (a local stand-in for the few GitHub endpoints

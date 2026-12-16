@@ -1,0 +1,31 @@
+# relay
+
+An event is stored once by its number, so numbers carry on from the job's `seq`
+and one that was sent is never changed: what comes later is a new event. One that
+was not sent yet is rewritten in place.
+
+## EVENTS_MOST
+
+The most events a run sends. After it a notice says that the rest is left out.
+
+## Relay.add
+
+A step carries only what changed. Flowline keeps the rest of its row.
+
+## Relay.hear
+
+The agent's thoughts, its commands and its settings are not passed on. Neither is
+what a tool read or printed, which is the repository's content.
+
+## Relay.hear_words
+
+The message said last is the run's summary.
+
+## Relay.hear_plan
+
+A plan's `body` is JSON: a list of `{"text", "status"}`.
+
+## Relay.pass_words
+
+A message goes out when it ends, or in parts cut at a space when it is long or has
+been going on for a while. The parts share a `ref`.

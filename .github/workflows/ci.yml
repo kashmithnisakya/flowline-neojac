@@ -53,7 +53,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: neojac fmt --check .
 
-      # What a sandbox may reach.
+      # With no CPython beside it, so the sandbox's image needs no runtime.
+      - name: The bridge builds to one file (neojac build bridge)
+        if: ${{ !cancelled() }}
+        run: neojac build bridge && test -f dist/bridge-linux-x86_64
+
+      # What a sandbox may reach, and whole runs against tests/smoke/fake_agent.py.
       - name: Bridge tests (neojac test bridge)
         if: ${{ !cancelled() }}
         run: neojac test bridge
