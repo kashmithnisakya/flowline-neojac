@@ -1,0 +1,314 @@
+import shutil;
+import subprocess;
+import tempfile;
+import time;
+
+glob KEY: str = "sk-model-key-1234";
+
+obj Desk {
+    has refuse: list[int] = [],
+        cancel_after: int = 0,
+        taken: list[dict[str, any]] = [],
+        results: list[dict[str, any]] = [],
+        bearers: set[str] = set(),
+        syncs: int = 0,
+        stored: int = 0;
+
+    def reply(path: str, said: dict[str, any]) -> tuple[int, dict[str, any]] {
+        if path == "/agent-runs/result" {
+            self.results.append(said);
+            return (200, {"ok": True});
+        }
+        self.syncs += 1;
+        for e in said["events"] {
+            if e["seq"] > self.stored {
+                self.taken.append(e);
+                self.stored = e["seq"];
+            }
+        }
+        over = self.cancel_after > 0 and self.syncs >= self.cancel_after;
+        return (200, {"ok": True, "stored": self.stored, "cancel": over, "answer": None});
+    }
+
+    async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
+        head = (await reader.readuntil(b"\r\n\r\n")).decode();
+        size = 0;
+        for row in head.split("\r\n") {
+            if row.lower().startswith("content-length:") {
+                size = int(row.split(":")[1]);
+            }
+            if row.lower().startswith("authorization:") {
+                self.bearers.add(row.split(" ")[-1]);
+            }
+        }
+        said: dict[str, any] = json.loads((await reader.readexactly(size)).decode());
+        status = self.refuse.pop(0) if self.refuse else 0;
+        body = "{}";
+        if not status {
+            (status, answer) = self.reply(head.split(" ")[1], said);
+            body = json.dumps(answer);
+        }
+        writer.write(
+            (
+                f"HTTP/1.1 {status} X\r\nRetry-After: 1\r\nContent-Length: {len(body)}\r\n"
+                + "Connection: close\r\n\r\n"
+                + body
+            ).encode(),
+        );
+        await writer.drain();
+        writer.close();
+    }
+
+    def words(kind: str, field: str) -> list[str] {
+        return [str(e[field]) for e in self.taken if e["kind"] == kind and field in e];
+    }
+}
+
+obj Trial {
+    has desk: Desk,
+        code: int,
+        edited: str,
+        config: str,
+        shown: str,
+        took: float;
+}
+
+def sh(folder: str, script: str) -> str {
+    done = subprocess.run(["sh", "-ec", script], cwd=folder, capture_output=True, text=True);
+    assert done.returncode == 0, str(done.stderr);
+    return str(done.stdout);
+}
+
+def text_of(path: str) -> str {
+    if not os.path.exists(path) {
+        return "";
+    }
+    with open(path) as f {
+        return f.read();
+    }
+}
+
+def origin(folder: str) -> str {
+    sh(
+        folder,
+        "mkdir origin && cd origin && git init -q -b trunk && printf 'a\\n' > calc.py"
+            + " && printf 'r\\n' > README.md && git add . && git -c user.name=t -c "
+                "user.email=t@t.invalid"
+            + " commit -q -m start",
+    );
+    return "file://" + folder + "/origin";
+}
+
+async def play(
+    prompt: str,
+    desk: Desk,
+    agent: dict[str, any] = {},
+    repo: dict[str, any] = {},
+    minutes: float = 1.0,
+) -> Trial {
+    folder = os.path.realpath(tempfile.mkdtemp());
+    server = await asyncio.start_server(desk.serve, "127.0.0.1", 0);
+    try {
+        os.mkdir(folder + "/work");
+        url = origin(folder);
+        job: dict[str, any] = {
+            "run": "r",
+            "attempt": 2,
+            "seq": 10,
+            "flowline": "http://127.0.0.1:" + str(server.sockets[0].getsockname()[1]),
+            "tokens": {"bridge": "flr_bridge_token", "agent": "flr_agent_token"},
+            "repo": {
+                "full_name": "org/repo",
+                "clone_url": url,
+                "clone_token": "",
+                "base": "",
+                "branch": "flowline/task-1",
+                **repo,
+            },
+            "agent": {
+                "key": "fake",
+                "command": ["python3", os.path.abspath("tests/smoke/fake_agent.py")],
+                "env": {"ANTHROPIC_API_KEY": KEY},
+                "ask_mode": "default",
+                **agent,
+            },
+            "prompt": prompt,
+            "limits": {"minutes": minutes},
+        };
+        began = time.monotonic();
+        code = await made_run(job, folder + "/work", folder + "/kept.git", "").go();
+        took = time.monotonic() - began;
+        return Trial(
+            desk=desk,
+            code=code,
+            edited=text_of(folder + "/work/calc.py"),
+            config=text_of(folder + "/kept.git/config"),
+            shown=json.dumps([desk.taken, desk.results]),
+            took=took,
+        );
+    } finally {
+        server.close();
+        shutil.rmtree(folder);
+    }
+}
+
+test "a plan and two reads reach Flowline in order, then the result" {
+    t = asyncio.run(play("scenario: plan-and-read", Desk()));
+    desk = t.desk;
+    assert t.code == 0;
+    assert desk.taken[0]["kind"] == "notice" and desk.taken[0]["seq"] == 11;
+    assert desk.taken[0]["title"].startswith("Cloned org/repo at trunk, commit ");
+    assert [e["seq"] for e in desk.taken] == list(range(11, 11 + len(desk.taken)));
+    assert desk.words("step", "path") == ["README.md", "calc.py"];
+    assert desk.words("step", "status")[-1] == "completed";
+    assert "completed" in desk.words("plan", "body")[-1];
+    assert desk.words("message", "body")[-1] == "Add a multiply function to calc.py.";
+    assert len(desk.results) == 1;
+    done = desk.results[0];
+    assert (done["attempt"], done["stop"], done["changed"], done["files"])
+        == (2, "end_turn", False, 0);
+    assert done["summary"] == "Add a multiply function to calc.py.";
+    assert done["usage"]["cost"] == {"amount": 0.05, "currency": "USD"};
+    assert (done["usage"]["tokens_in"], done["usage"]["tokens_out"]) == (4310, 20);
+    assert done["error"] == "";
+    assert desk.bearers == {"flr_bridge_token"};
+}
+
+test "an ask to edit is refused, and nothing changes" {
+    t = asyncio.run(play("scenario: ask-to-edit", Desk()));
+    assert t.code == 0 and t.edited == "a\n";
+    assert t.desk.words("step", "status")[-1] == "failed";
+    assert t.desk.words("step", "title")[-1] == "Edit calc.py";
+    assert t.desk.words("step", "body") == ["Refused: this run may only read."];
+    assert t.desk.results[0]["changed"] == False;
+    assert t.desk.results[0]["summary"] == "I was not allowed to edit calc.py.";
+}
+
+test "a change made without asking is reported from git" {
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), agent={"ask_mode": ""}));
+    assert t.edited == "a\nedited\n";
+    assert (t.desk.results[0]["changed"], t.desk.results[0]["files"]) == (True, 1);
+}
+
+test "a run ends before its prompt when the agent has no such mode" {
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), agent={"ask_mode": "nope"}));
+    assert t.code == 0 and t.edited == "a\n";
+    assert t.desk.results[0]["stop"] == "failed";
+    assert "session/set_mode" in t.desk.results[0]["error"];
+    assert t.desk.words("step", "ref") == [];
+}
+
+test "an agent that leaves the asking mode is ended" {
+    t = asyncio.run(play("scenario: leave-mode", Desk()));
+    assert t.desk.results[0]["stop"] == "failed";
+    assert "left the mode" in t.desk.results[0]["error"];
+}
+
+test "the time limit cancels the prompt" {
+    t = asyncio.run(play("scenario: never-finish", Desk(), minutes=0.05));
+    assert t.code == 0 and t.took < 8.0;
+    assert t.desk.results[0]["stop"] == "time_limit";
+    assert t.desk.results[0]["error"] == "Stopped at its time limit of 0.05 minutes.";
+}
+
+test "an agent that does not stop is killed" {
+    t = asyncio.run(play("scenario: ignore-cancel", Desk(), minutes=0.05));
+    assert t.code == 0 and CANCEL_SECONDS < t.took < CANCEL_SECONDS + 8.0;
+    assert t.desk.results[0]["stop"] == "time_limit";
+}
+
+test "a cancel from Flowline ends the run" {
+    t = asyncio.run(play("scenario: never-finish", Desk(cancel_after=2)));
+    assert t.code == 0 and t.took < 10.0;
+    assert (t.desk.results[0]["stop"], t.desk.results[0]["error"]) == ("cancelled", "");
+}
+
+test "a run that Flowline closed ends with no result" {
+    for status in [400, 401, 409] {
+        t = asyncio.run(play("scenario: never-finish", Desk(refuse=[status])));
+        assert t.code == 1 and t.desk.results == [] and t.took < 5.0;
+    }
+}
+
+test "a Flowline that is down or busy loses nothing" {
+    t = asyncio.run(play("scenario: plan-and-read", Desk(refuse=[500, 429, 502])));
+    assert t.code == 0;
+    assert [e["seq"] for e in t.desk.taken] == list(range(11, 11 + len(t.desk.taken)));
+    assert len(t.desk.results) == 1;
+}
+
+test "a missing key and an agent that dies are told apart" {
+    t = asyncio.run(play("scenario: plan-and-read", Desk(), agent={"env": {}}));
+    assert t.desk.results[0]["stop"] == "failed";
+    assert t.desk.results[0]["error"] == "The coding agent could not sign in. Check the model key.";
+    t = asyncio.run(play("scenario: die", Desk()));
+    assert t.desk.results[0]["error"] == "The coding agent stopped by itself.";
+    t = asyncio.run(play("x", Desk(), agent={"command": ["no-such-agent"]}));
+    assert t.desk.results[0]["error"].startswith("The coding agent could not be started");
+}
+
+test "a repository that cannot be cloned is reported" {
+    t = asyncio.run(play("x", Desk(), repo={"clone_url": "file:///nowhere/at/all"}));
+    assert t.code == 0 and t.desk.results[0]["stop"] == "failed";
+    assert t.desk.results[0]["error"].startswith("The repository could not be cloned: ");
+    marker = os.path.join(tempfile.mkdtemp(), "ran");
+    t = asyncio.run(play("x", Desk(), repo={"clone_url": "ext::touch " + marker}));
+    assert "could not be cloned" in t.desk.results[0]["error"] and not os.path.exists(marker);
+}
+
+test "the agent gets its key and its own token, and neither is sent on" {
+    t = asyncio.run(play("scenario: tell-secrets", Desk()));
+    assert KEY not in t.shown and "The key is [hidden]" in t.shown;
+    t = asyncio.run(play("scenario: tell-surroundings", Desk()));
+    seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
+    assert "ANTHROPIC_API_KEY" in seen["env"] and "FLOWLINE_CLONE_TOKEN" not in seen["env"];
+    assert seen["mode"] == "default";
+    assert seen["servers"][0]["url"].endswith("/mcp") and seen["servers"][0]["type"] == "http";
+    assert seen["token"] == ["nekot_tnega_rlf reraeB"];
+    assert "flr_bridge_token" not in t.shown and "flr_agent_token" not in t.shown;
+}
+
+test "a git config the agent plants is never run by the bridge" {
+    t = asyncio.run(play("scenario: plant-config", Desk()));
+    assert t.desk.results[0]["stop"] == "end_turn";
+    assert (t.desk.results[0]["changed"], t.desk.results[0]["files"]) == (False, 0);
+    assert "fsmonitor" not in t.config and "[remote" in t.config;
+}
+
+obj Guard {
+    has given: list[str] = [];
+
+    async def ask_for_it(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
+        head = (await reader.readuntil(b"\r\n\r\n")).decode();
+        for row in head.split("\r\n") {
+            if row.lower().startswith("authorization:") {
+                self.given.append(row);
+            }
+        }
+        writer.write(
+            b"HTTP/1.1 401 X\r\nWWW-Authenticate: Basic realm=\"g\"\r\nContent-Length: 0\r\n"
+                + b"Connection: close\r\n\r\n",
+        );
+        await writer.drain();
+        writer.close();
+    }
+}
+
+async def knock(guard: Guard) -> Trial {
+    server = await asyncio.start_server(guard.ask_for_it, "127.0.0.1", 0);
+    port = str(server.sockets[0].getsockname()[1]);
+    address = "http://127.0.0.1:" + port + "/org/repo.git";
+    return await play("x", Desk(), repo={"clone_url": address, "clone_token": "ghs_clone_token"});
+}
+
+test "a clone token goes to the repository's own host, and is kept nowhere" {
+    guard = Guard();
+    t = asyncio.run(knock(guard));
+    assert guard.given == ["Authorization: Basic eC1hY2Nlc3MtdG9rZW46Z2hzX2Nsb25lX3Rva2Vu"];
+    assert t.desk.results[0]["stop"] == "failed" and "ghs_clone_token" not in t.shown;
+    t = asyncio.run(
+        play("scenario: plan-and-read", Desk(), repo={"clone_token": "ghs_clone_token"})
+    );
+    assert t.desk.results[0]["stop"] == "end_turn";
+    assert "[remote" in t.config and "ghs_clone_token" not in t.config and "helper" not in t.config;
+}

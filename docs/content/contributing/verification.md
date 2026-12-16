@@ -43,7 +43,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
     2. `neojac check flowline` and `neojac check bridge`.
     3. `neojac fmt --check .`, which still runs when a check fails, so one
        run reports both.
-    4. `neojac test bridge`.
+    4. `neojac build bridge`, which has to give one file.
+    5. `neojac test bridge`, which plays whole runs against
+       `tests/smoke/fake_agent.py`.
 
 === "serve: app builds / API gates / browser"
 

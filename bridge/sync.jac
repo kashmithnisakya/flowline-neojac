@@ -1,0 +1,42 @@
+"""The bridge's two calls to Flowline: the sync that carries events out, and the result at the end."""
+
+import asyncio;
+import json;
+import sys;
+import time;
+import from urllib.error { HTTPError }
+import from urllib.request { HTTPRedirectHandler, Request, build_opener }
+
+glob SYNC_SECONDS: float = 2.0,
+     WAIT_MOST: float = 30.0,
+     CALL_SECONDS: float = 20.0,
+     EVENTS_A_CALL: int = 100;
+
+class Stay(HTTPRedirectHandler) {
+    override def redirect_request(
+        req: Request, fp: any, code: int, msg: str, headers: any, newurl: str
+    ) -> Request | None;
+}
+
+obj Answer {
+    has status: int,
+        said: dict[str, any] = {},
+        hold: float = 0.0;
+}
+
+obj Line {
+    has base: str,
+        token: str,
+        attempt: int,
+        most: int = EVENTS_A_CALL,
+        pause: float = SYNC_SECONDS,
+        cancelled: bool = False,
+        gone: str = "",
+        news: asyncio.Event = asyncio.Event();
+
+    def call(path: str, body: dict[str, any]) -> Answer;
+    def slow_down(answer: Answer);
+    async def sync(relay: Relay) -> bool;
+    async def keep(relay: Relay);
+    async def finish(relay: Relay, result: dict[str, any], seconds: float) -> bool;
+}

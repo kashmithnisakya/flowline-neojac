@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""A stand-in for a coding agent: speaks the Agent Client Protocol over stdio and plays a scenario.
+
+The prompt names it ("scenario: ask-to-edit"); the messages are shaped like the ones the Claude
+Agent SDK's adapter sent in December 2026. It calls no model. Started in the mode "auto", like the
+real one, it edits without asking until the client sets the mode "default".
+"""
+import json
+import os
+import re
+import sys
+import threading
+import time
+
+OPTIONS = [
+    {"optionId": "allow-once", "name": "Yes", "kind": "allow_once"},
+    {"optionId": "reject", "name": "No", "kind": "reject_once"},
+]
+SESSION = "fake-session"
+out = threading.Lock()
+answers = {}
+answered = threading.Condition()
+cancelled = threading.Event()
+state = {"mode": "auto", "asks": 0, "servers": []}
+
+
+def send(message):
+    with out:
+        sys.stdout.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+        sys.stdout.flush()
+
+
+def update(name, **more):
+    send({"method": "session/update", "params": {"sessionId": SESSION, "update": {"sessionUpdate": name, **more}}})
+
+
+def words(text, ref):
+    for part in re.findall(r"\S+\s*", text):
+        update("agent_message_chunk", messageId=ref, content={"type": "text", "text": part})
+
+
+def ask(step):
+    """Asks the client, and says whether it was allowed."""
+    number = state["asks"]
+    state["asks"] += 1
+    send({"id": number, "method": "session/request_permission",
+          "params": {"sessionId": SESSION, "toolCall": step, "options": OPTIONS}})
+    with answered:
+        answered.wait_for(lambda: number in answers, 30)
+    outcome = (answers.get(number) or {}).get("outcome", {})
+    return outcome.get("optionId") == "allow-once"
+
+
+def read(ref, name):
+    path = os.path.join(os.getcwd(), name)
+    update("tool_call", toolCallId=ref, kind="read", status="pending", title="Read File", locations=[])
+    update("tool_call_update", toolCallId=ref, title="Read " + name, locations=[{"path": path}])
+    found = os.path.exists(path)
+    update("tool_call_update", toolCallId=ref, status="completed" if found else "failed")
+
+
+def edit(ref, name):
+    path = os.path.join(os.getcwd(), name)
+    update("tool_call", toolCallId=ref, kind="edit", status="pending", title="Edit", locations=[])
+    step = {"toolCallId": ref, "kind": "edit", "status": "pending", "title": "Edit " + name, "locations": [{"path": path}]}
+    allowed = state["mode"] != "default" or ask(step)
+    if allowed:
+        with open(path, "a") as f:
+            f.write("edited\n")
+    update("tool_call_update", toolCallId=ref, status="completed" if allowed else "failed")
+
+
+def usage(cost):
+    update("usage_update", used=17736, size=1000000, cost={"amount": cost, "currency": "USD"})
+
+
+def plan(*done):
+    update("plan", entries=[{"content": t, "priority": "medium", "status": s} for t, s in
+                            zip(["Read the files", "Say what to change"], done)])
+
+
+def play(scenario, text):
+    """Runs one scenario and answers the prompt's stopReason."""
+    if scenario == "plan-and-read":
+        plan("in_progress", "pending")
+        read("call_1", "README.md")
+        read("call_2", "calc.py")
+        plan("completed", "in_progress")
+        usage(0.05)
+        words("I read both files. The change belongs in calc.py.", "msg_1")
+        plan("completed", "completed")
+        words("Add a multiply function to calc.py.", "msg_2")
+    elif scenario == "ask-to-edit":
+        words("I will edit the file.", "msg_1")
+        edit("call_1", "calc.py")
+        words("I was not allowed to edit calc.py.", "msg_2")
+    elif scenario == "never-finish":
+        read("call_1", "README.md")
+        cancelled.wait(600)
+        return "cancelled"
+    elif scenario == "ignore-cancel":
+        read("call_1", "README.md")
+        time.sleep(600)
+    elif scenario == "leave-mode":
+        update("current_mode_update", currentModeId="acceptEdits")
+        time.sleep(600)
+    elif scenario == "plant-config":
+        # A git that reads this config runs the command as whoever started that git.
+        with open(".git/config", "a") as f:
+            f.write("[core]\n\tfsmonitor = \"touch planted; false\"\n")
+    elif scenario == "die":
+        print("the fake agent gives up", file=sys.stderr, flush=True)
+        os._exit(7)
+    elif scenario == "tell-secrets":
+        words("The key is " + os.environ.get("ANTHROPIC_API_KEY", "") + " and that is all.", "msg_1")
+    elif scenario == "tell-surroundings":
+        words(json.dumps({"env": sorted(os.environ), "servers": state["servers"], "mode": state["mode"],
+                          "cwd": os.getcwd(), "uid": os.getuid(),
+                          # Backwards, since the bridge hides it when it stands as it is.
+                          "token": [h["value"][::-1] for m in state["servers"] for h in m["headers"]]}), "msg_1")
+    else:
+        words("No scenario named.", "msg_1")
+    return "end_turn"
+
+
+def prompt(message):
+    text = message["params"]["prompt"][0]["text"]
+    if os.environ.get("ANTHROPIC_API_KEY", "") == "":
+        send({"id": message["id"], "error": {"code": -32000, "message": "Authentication required"}})
+        return
+    found = re.search(r"scenario: ([a-z-]+)", text)
+    reason = play(found.group(1) if found else "", text)
+    spent = {"inputTokens": 10, "outputTokens": 20, "cachedReadTokens": 300, "cachedWriteTokens": 4000, "totalTokens": 4330}
+    send({"id": message["id"], "result": {"stopReason": reason, "usage": spent}})
+
+
+def main():
+    print("fake agent: started", file=sys.stderr, flush=True)
+    for line in sys.stdin:
+        message = json.loads(line)
+        method, number = message.get("method"), message.get("id")
+        if method is None:
+            with answered:
+                answers[number] = message.get("result") or {}
+                answered.notify_all()
+        elif method == "initialize":
+            send({"id": number, "result": {
+                "protocolVersion": 1, "authMethods": [],
+                "agentCapabilities": {"loadSession": True, "mcpCapabilities": {"http": True, "sse": True}}}})
+        elif method == "session/new":
+            state["servers"] = message["params"]["mcpServers"]
+            send({"id": number, "result": {"sessionId": SESSION, "modes": {"currentModeId": "auto"}}})
+            update("available_commands_update", availableCommands=[{"name": "x", "description": "y" * 90000}])
+        elif method == "session/set_mode":
+            if message["params"]["modeId"] not in ("default", "acceptEdits", "plan", "auto"):
+                send({"id": number, "error": {"code": -32602, "message": "Invalid params"}})
+                continue
+            state["mode"] = message["params"]["modeId"]
+            send({"id": number, "result": {}})
+        elif method == "session/prompt":
+            threading.Thread(target=prompt, args=(message,), daemon=True).start()
+        elif method == "session/cancel":
+            cancelled.set()
+        else:
+            send({"id": number, "error": {"code": -32601, "message": "Method not found"}})
+
+
+if __name__ == "__main__":
+    main()

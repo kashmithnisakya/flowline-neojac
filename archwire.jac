@@ -18,7 +18,7 @@ graph spaces {
     space api: native { models | services.* | review.*; }
     space site: browser { entry main; pages.* | components.* | lib.*; }
 
-    space sandbox: native { entry bridge.main; bridge.egress; }
+    space sandbox: native { entry bridge.main; bridge.*; }
 
     app flowline { run api; serve site; }
     app bridge { run sandbox; }
@@ -30,7 +30,14 @@ graph import {
     """Pages and components call the walkers; the server never reads the browser's code."""
     edge Api: api --> site;
 
+    bridge.acp ++> bridge.run { Agent, AgentFailed }
     bridge.egress ++> bridge.main { keep_door }
+    bridge.git ++> bridge.run { Checkout, GitFailed, clone, surroundings }
+    bridge.policy ++> bridge.run { refusal }
+    bridge.relay ++> bridge.run { Relay }
+    bridge.relay ++> bridge.sync { Relay }
+    bridge.run ++> bridge.main { carry_out }
+    bridge.sync ++> bridge.run { Line }
     components.agents.AgentSteps ++> components.agents.AgentDialog { AgentSteps }
     components.common.AiMark ++> components.agents.AgentDialog { AiMark }
     components.common.glyphs ++> components.agents.AgentDialog { Spinner }
