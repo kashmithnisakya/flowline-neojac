@@ -8,7 +8,7 @@ common change: a new walker.
 
 ```text
 flowline/
-├── archwire.jac             # the two spaces, the app, and every wire between modules
+├── archwire.jac             # the spaces, the two apps, and every wire between modules
 ├── jac.toml                 # project, neojac release, model plugin, PyPI and npm packages
 ├── main.jac                 # the site's entry: the app shell and the stylesheet
 ├── models.jac               # every node, edge and obj, plus graph helpers
@@ -22,6 +22,7 @@ flowline/
 │   ├── sharedindex.jac      # data shared across workspaces, under root.shared
 │   └── util.jac             # server-only helpers (dates, paging, tags)
 ├── review/                  # the pull request review engine
+├── bridge/                  # a second program, for inside a coding run's sandbox
 ├── pages/                   # one module per page; the file's name is its route
 │   ├── layout.jac           # path-aware app chrome; guards the signed-in pages
 │   └── impl/                # page bodies

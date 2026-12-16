@@ -43,16 +43,20 @@ jobs:
       - name: Check (neojac check flowline)
         run: neojac check flowline
 
+      # The program that runs inside a sandbox shares no module with the app.
+      - name: Check (neojac check bridge)
+        if: ${{ !cancelled() }}
+        run: neojac check bridge
+
       # Still runs when the check fails, so one run reports both.
       - name: Format check (neojac fmt --check)
         if: ${{ !cancelled() }}
         run: neojac fmt --check .
 
-      # bridge/ is Python that runs inside a sandbox, so the check above does
-      # not see it. These are its proxy's tests: what a sandbox may reach.
-      - name: Bridge tests
+      # What a sandbox may reach.
+      - name: Bridge tests (neojac test bridge)
         if: ${{ !cancelled() }}
-        run: python3 -m unittest discover bridge
+        run: neojac test bridge
 
   # Does the app come up and answer? Builds the native program and its pages,
   # starts it beside a GitHub stand-in, and runs the four API gates and the

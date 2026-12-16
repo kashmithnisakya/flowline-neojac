@@ -58,8 +58,8 @@ False also when Docker does not answer.
 
 ## bridge_command
 
-The fake host's bridge: FLOWLINE_BRIDGE, or `bridge/main.py` under the folder
-the server was started in.
+The fake host's bridge: FLOWLINE_BRIDGE, the program `neojac build bridge` makes
+for the server's own machine. Without it the fake host starts nothing.
 
 ## fake_start
 
@@ -86,7 +86,8 @@ missing, and then nothing starts.
 ## docker_steps
 
 A network with no way out and no address on the machine, a proxy on it that also
-has a way out (`bridge/egress.py`), then the sandbox on that network alone. Each
-run has its own pair, so two sandboxes cannot reach each other. The job is
-copied in before the start. The capabilities are the ones the image's entry
-needs to become the bridge's user and to let it start the agent as another.
+has a way out (the same image, as `bridge egress`), then the sandbox on that
+network alone. Each run has its own pair, so two sandboxes cannot reach each
+other. The job is copied in before the start. The capabilities are the ones the
+image's entry needs to become the bridge's user and to let it start the agent as
+another.

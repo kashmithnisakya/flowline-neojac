@@ -61,11 +61,15 @@ impl folder_of(name: str) -> str {
 }
 
 impl bridge_command -> list[str] {
-    named = os.environ.get("FLOWLINE_BRIDGE", "").strip();
-    return shlex.split(named) if named else ["python3", os.path.abspath("bridge/main.py")];
+    return shlex.split(os.environ.get("FLOWLINE_BRIDGE", ""));
 }
 
 impl fake_start(name: str, job: dict[str, any]) -> bool {
+    program = bridge_command();
+    if not program {
+        log.warning("sandbox " + name + ": FLOWLINE_BRIDGE names no bridge to run");
+        return False;
+    }
     folder = folder_of(name);
     work = os.path.join(folder, "work");
     os.makedirs(os.path.dirname(folder), mode=0o700, exist_ok=True);
@@ -77,7 +81,7 @@ impl fake_start(name: str, job: dict[str, any]) -> bool {
     os.close(fd);
     with open(os.path.join(folder, "bridge.log"), "wb") as said {
         child = subprocess.Popen(
-            [*bridge_command(), job_file, work],
+            [*program, "run", job_file, work],
             cwd=work,
             env={"PATH": os.environ.get("PATH", ""), "HOME": folder},
             stdin=subprocess.DEVNULL,
@@ -224,9 +228,9 @@ impl docker_steps(name: str, reach: list[str]) -> list[list[str]] {
             "--read-only",
             "--memory=128m",
             "--pids-limit=64",
-            "--entrypoint=python3",
+            "--entrypoint=/opt/flowline/bridge",
             image,
-            "/opt/flowline/egress.py",
+            "egress",
             *reach,
         ],
         ["network", "connect", "--alias=egress", name, door],

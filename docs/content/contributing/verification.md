@@ -1,8 +1,8 @@
 # Verification and CI
 
-There is no unit test suite. Changes are verified by the compiler's check and
-by smoke gates that drive the built program over HTTP and in a real browser,
-on Postgres.
+Changes are verified by the compiler's check and by smoke gates that drive the
+built program over HTTP and in a real browser, on Postgres. Only `bridge`, the
+small program for inside a sandbox, has unit tests.
 { .fl-lede }
 
 ## Before you push
@@ -10,6 +10,7 @@ on Postgres.
 ```bash
 neojac fmt --fix .                                    # format and apply the fixes
 neojac check flowline                                 # the server space and the site
+neojac check bridge && neojac test bridge             # only after touching bridge/
 neojac build flowline                                 # the program and the pages
 JAC_FLOWLINE_DATA=$PWD/.gate-data dist/flowline-*/flowline &
 python3 tests/smoke/api_gate.py http://127.0.0.1:8000
@@ -39,9 +40,10 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
 
     1. Installs the pinned neojac and runs `neojac install`, since the check
        resolves imports in the PyPI packages `jac.toml` lists.
-    2. `neojac check flowline`.
-    3. `neojac fmt --check .`, which still runs when the check fails, so one
+    2. `neojac check flowline` and `neojac check bridge`.
+    3. `neojac fmt --check .`, which still runs when a check fails, so one
        run reports both.
+    4. `neojac test bridge`.
 
 === "serve: app builds / API gates / browser"
 
