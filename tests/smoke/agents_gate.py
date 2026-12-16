@@ -6,7 +6,7 @@ switched-off responsibility each skip with a log line, another workspace sees
 none of it, and the scheduled runner reviews a queued run (FLOWLINE_FAKE_LLM),
 retries a 5xx, fails a 403, skips a closed PR and a commit already reviewed,
 retries a GitHub call that times out, and takes a run back when its workers die
-mid-review. Reuses webhook_gate's helpers.
+mid-review. The run API refuses every caller without a run token. Reuses webhook_gate's helpers.
 Usage: agents_gate.py [base_url] [stub_url]"""
 import base64
 import json
@@ -523,12 +523,28 @@ def worker_death_suite(landed):
 
 
 
+def run_api_suite():
+    """The run API with no run token: nothing in the app hands one out, so only refusals are reachable."""
+    made = walker("CreateAccessToken", {"name": "run api gate", "scope": "write"})
+    check("run API: an access token to try it with", str(made.get("token", "")).startswith("flw_"), made)
+    callers = {"no token": "", "an access token": made.get("token", ""), "a session's token": wg.TOKEN,
+               "a made-up run token": "flr_" + "x" * 43}
+    for path in ("/agent-runs/sync", "/agent-runs/result"):
+        for who, token in callers.items():
+            headers = {"Authorization": "Bearer " + token} if token else {}
+            status, raw = req(wg.BASE, "POST", path, {"attempt": 1, "stop": "end_turn"}, headers, auth=False)
+            check(f"run API: {path} refuses {who}", status == 401 and b"bad_token" in raw, (status, raw[:200]))
+        status, raw = req(wg.BASE, "POST", path, {"pad": "x" * 1100000}, auth=False)
+        check(f"run API: {path} refuses a body over 1 MiB", status == 413, (status, raw[:200]))
+
+
 def main() -> int:
     if not check("server ready within timeout", wg.wait_ready()):
         return 2
     unconnected = queue_suite()
     queued_home = wg.TOKEN
     agent_suite()
+    run_api_suite()
     landed = runner_suite()
     runner_home = wg.TOKEN
     wg.TOKEN = queued_home

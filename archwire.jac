@@ -1792,9 +1792,24 @@ graph import {
         is_connected,
     }
     services.util ++> services.agents.crew { now_iso }
-    models ++> services.agents.events { AgentRun, RunEventPage, events_of, run_event_view }
+    models ++> services.agents.events {
+        AgentRun,
+        RunEvent,
+        RunEventPage,
+        events_of,
+        run_event_view,
+    }
     services.agents.agents ++> services.agents.events { find_run }
-    services.util ++> services.agents.events { page_bounds }
+    services.util ++> services.agents.events { page_bounds, now_iso }
+    constants ++> services.agents.events { RUN_LIMITS }
+    constants ++> services.agents.runapi { RUN_LIMITS }
+    models ++> services.agents.runapi { AgentRun, RunResult, resolve, owned }
+    services.agents.events ++> services.agents.runapi { sent_text, good_events, store_events }
+    services.agents.runner ++> services.agents.runapi { stamp_after }
+    services.agents.runtokens ++> services.agents.runapi { read_run_token }
+    services.mcp.server ++> services.agents.runapi { MAX_BODY_BYTES, bearer_of, reply }
+    services.sharedindex ++> services.agents.runapi { workspace_root }
+    services.util ++> services.agents.runapi { minutes_since }
     services.mcp.tokens ++> services.agents.runtokens { token_digest }
     services.sharedindex ++> services.agents.runtokens {
         RunToken,

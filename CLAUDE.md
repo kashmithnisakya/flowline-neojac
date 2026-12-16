@@ -216,7 +216,7 @@ are roster members.
   (one run of a responsibility on a task, naming both by jid; readers
   `responsibilities_on_step`, `runs_of_task`, `run_by_key`), and under a run its
   `RunEvent` rows (`events_of`, read by `ListRunEvents`; a rewritten row takes
-  the run's newest `seq` and keeps its `first_seq`; nothing writes one yet); `Repo` and
+  the run's newest `seq` and keeps its `first_seq`; `store_events` is the only writer); `Repo` and
   `GithubConnection` hang off the root directly.
   Typed edges: `AssignedTo`, `OnProject`, `HasRole` (a member's roles are
   edges to `Role` nodes; `MemberView.roles` and the `SaveMember` /
@@ -521,7 +521,10 @@ are roster members.
   objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
   calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
   `root.shared`): `read_run_token(token, scope)` takes the scope the route needs.
-  `make_run_tokens` deletes the run's old pair first; nothing calls it yet. **The canvas is a design:**
+  `make_run_tokens` deletes the run's old pair first; nothing calls it yet. The
+  bridge reports through `services/agents/runapi` (`POST /agent-runs/sync` and
+  `/result`, shaped like `/mcp`: no `root`, and an exception is let out). A quiet
+  sync must write nothing: it comes every 2 seconds. **The canvas is a design:**
   `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with

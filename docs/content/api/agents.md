@@ -104,7 +104,8 @@ What a coding run did, in order, a page at a time: the events numbered after
 `after` (0 for the start), up to `page_size` of them (100, at most 500). Ask
 next after the `last_seq` it reports. A plan or a step that changes takes a new
 `seq`, so the same row comes again; its `first_seq` stays, and is the order to
-show. Nothing writes an event yet, so every run reads empty.
+show. The [run API](#run-api) writes them, and no run has a bridge to call it
+yet, so every run reads empty.
 
 **Reports** one [`RunEventPage`](types.md#runeventpage). **Refuses** `not_found`
 for an unknown or foreign run. Never cached.
@@ -122,6 +123,41 @@ Cancels a `queued` or `running` run.
 
 **Reports** `{"ok": true, "run": `[`AgentRunView`](types.md#agentrunview)`}`.
 **Refuses** `not_cancellable` or `not_found`.
+
+## Run API
+
+How a coding run's sandbox reports back. A program in the sandbox, the bridge,
+calls these two routes with a token made for that one run. Nothing starts a
+sandbox yet, so nobody holds such a token today. Source:
+`services/agents/runapi.jac`.
+
+| Route | Sends | Answers |
+| --- | --- | --- |
+| `POST /agent-runs/sync` | `attempt`, and any of `events` and `usage` | `{"ok": true, "stored", "cancel", "answer"}` |
+| `POST /agent-runs/result` | `attempt`, `stop`, and any of `changed`, `branch`, `head_sha`, `files`, `summary`, `error` and `usage` | `{"ok": true}` |
+
+- **An event** is `{"seq", "kind"}` with any of `ref`, `tool`, `status`,
+  `title`, `path` and `body`. The bridge numbers them, going on from the run's
+  last number. `stored` is the highest number the run holds, and an event at or
+  under it is skipped, so a sync can be sent again.
+- **A `plan`, and a `step` with a `ref`,** rewrite their own row of the attempt.
+  A text left out, or null, keeps what the row has.
+- **`usage`** keeps `cost` (`{"amount", "currency": "USD"}`), `tokens_in` and
+  `tokens_out` on the run, as last reported.
+- **`cancel`** is true once someone cancels the run. `answer` is always null for
+  now.
+- **The first result of an attempt stands.** It is held on the run; nothing
+  settles it yet.
+- **A long text is cut:** a title at 300 characters, a body at 20,000, a
+  summary at 8,000.
+
+| Status | `error` | When |
+| --- | --- | --- |
+| 400 | `bad_body`, `bad_events`, `bad_result` | Not a JSON object, an event without a `kind` or a whole `seq` from 1 up, or a result without a `stop`. Nothing is stored. |
+| 401 | `bad_token` | No token, or one that is unknown, expired or not the bridge's |
+| 409 | `stale` | `attempt` is not the run's current one, or the run is not open |
+| 413 | `too_large` | The body is over 1 MiB |
+| 429 | `too_many` | Over 120 calls a minute with one token. `Retry-After` says how long. |
 
 ## Review service
 
