@@ -216,10 +216,10 @@ def run(page, tag: str) -> list[str]:
     expect(dialog).to_be_hidden()
 
     step("board: the task row renders and survives a reload")
-    card = page.get_by_role("button", name=title)
+    card = page.get_by_role("button", name=title, exact=True)
     expect(card).to_be_visible()
     page.reload()
-    expect(page.get_by_role("button", name=title)).to_be_visible()
+    expect(page.get_by_role("button", name=title, exact=True)).to_be_visible()
     expect(page.locator("[data-first-task]")).to_have_count(0)
 
     # Nothing is connected and AI is off: neither column can fill, so neither
@@ -257,11 +257,11 @@ def run(page, tag: str) -> list[str]:
     expect(doing).to_contain_text("Doing is empty. Drop a task here, or press + to add one.")
     expect(doing.get_by_role("button", name="Add a task to Doing")).to_be_visible()
     drop_on(page, title, "Doing")
-    expect(doing.get_by_role("button", name=title)).to_be_visible()
+    expect(doing.get_by_role("button", name=title, exact=True)).to_be_visible()
     shape = step_shapes(page)
     assert (shape["To do"]["fold"], shape["Doing"]["fold"]) == ("true", "false"), f"after the drop the steps are {shape}"
     drop_on(page, title, "To do")
-    expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title)).to_be_visible()
+    expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title, exact=True)).to_be_visible()
     expect(doing).to_have_attribute("data-fold", "true")
 
     # The step line stays on screen while the board scrolls, marks the step
@@ -316,11 +316,12 @@ def run(page, tag: str) -> list[str]:
     expect(arrow).to_have_css("opacity", "0")
     page.locator("[data-board-search]").first.click()
     page.mouse.move(640, 8)
+    opener = row.get_by_role("button", name=title, exact=True)
     for _ in range(30):
-        if page.evaluate("() => document.activeElement.hasAttribute('data-task-row')"):
+        if page.evaluate("() => document.activeElement.hasAttribute('data-task-open')"):
             break
         page.keyboard.press("Tab")
-    expect(row).to_be_focused()
+    expect(opener).to_be_focused()
     expect(arrow).to_have_css("opacity", "1")
     page.keyboard.press("m")
     expect(page.get_by_role("menu")).to_be_visible()
@@ -330,10 +331,49 @@ def run(page, tag: str) -> list[str]:
     page.evaluate("() => document.activeElement.blur()")
     expect(arrow).to_have_css("opacity", "0")
 
+    # A row was once one button with the arrow's button inside it, so it was
+    # announced as every cell run together. It is a list item with two controls,
+    # each named for its own job; the rest of the row opens the task by mouse.
+    # Safari's Tab skips a button with no tabindex of its own, hence that check.
+    step("board: a row is a list item with two controls side by side, each with its own name")
+    nested = page.evaluate("""() => [...document.querySelectorAll('.board-rows :is(button, a, [role=button])')]
+        .filter(el => el.parentElement.closest('button, a, [role=button]'))
+        .map(el => el.getAttribute('aria-label') || el.innerText)""")
+    assert nested == [], f"controls inside another control on the board: {nested}"
+    items = page.get_by_role("list").get_by_role("listitem")
+    expect(items.filter(has=page.get_by_role("button", name=title, exact=True))).to_have_count(1)
+    expect(row.get_by_role("button")).to_have_count(2)
+    expect(arrow).to_have_accessible_name(f"Move {title}")
+    for control in (opener, arrow):
+        expect(control).to_have_attribute("tabindex", "0")
+    pane = page.locator("[data-task-sheet]")
+    opener.focus()
+    page.keyboard.press("Tab")
+    expect(arrow).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("menu")).to_be_visible()
+    expect(pane).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("menu")).to_be_hidden()
+    expect(arrow).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(opener).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
+    page.keyboard.press("Escape")
+    expect(pane).to_have_count(0)
+    expect(opener).to_be_focused()
+    place = row.bounding_box()
+    page.mouse.click(place["x"] + place["width"] - 70, place["y"] + place["height"] / 2)
+    expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
+    page.keyboard.press("Escape")
+    expect(pane).to_have_count(0)
+    expect(opener).to_be_focused()
+
     # Docked, the sheet covers nothing of the board and the board keeps its
     # room; in a window too small to dock it covers the board whole, scrimmed.
     step("board: the task sheet docks beside the list and hides no column")
-    page.get_by_role("button", name=title).first.click()
+    page.get_by_role("button", name=title, exact=True).first.click()
     pane = page.locator("[data-task-sheet]")
     expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
     page.wait_for_timeout(400)
@@ -354,7 +394,7 @@ def run(page, tag: str) -> list[str]:
     expect(page.locator("[data-pane=off]")).to_have_count(1)
 
     step("board: the row opens the sheet, and Save shows only after an edit")
-    page.get_by_role("button", name=title).first.click()
+    page.get_by_role("button", name=title, exact=True).first.click()
     dialog = page.locator("[data-task-sheet]")
     expect(dialog.get_by_label("Title", exact=True)).to_have_value(title)
     expect(dialog.get_by_role("button", name="Save", exact=True)).to_have_count(0)
@@ -371,7 +411,7 @@ def run(page, tag: str) -> list[str]:
     expect(dialog.get_by_text("Save or discard them before closing.")).to_be_visible()
     dialog.get_by_role("button", name="Discard", exact=True).click()
     expect(dialog).to_be_hidden()
-    page.get_by_role("button", name=title).first.click()
+    page.get_by_role("button", name=title, exact=True).first.click()
     expect(dialog.get_by_label("Title", exact=True)).to_have_value(title)
     dialog.get_by_label("Title", exact=True).press_sequentially(" edited")
     dialog.get_by_label("Title", exact=True).fill(title)
@@ -391,7 +431,7 @@ def run(page, tag: str) -> list[str]:
 
     step("board: a move into a handoff step from the sheet asks for the hand-off")
     pr = "https://github.com/org/repo/pull/3"
-    page.get_by_role("button", name=title).first.click()
+    page.get_by_role("button", name=title, exact=True).first.click()
     expect(dialog.get_by_label("Title", exact=True)).to_have_value(title)
     dialog.get_by_role("button", name="Move", exact=False).first.click()
     page.get_by_role("menuitem").filter(has_text="Review").first.click()
@@ -409,14 +449,13 @@ def run(page, tag: str) -> list[str]:
     expect(dialog).to_be_hidden()
 
     step("board: a row move into a handoff step opens with the task's PR link")
-    row = page.get_by_role("button", name=title).first
-    row.get_by_role("button", name="Move to another step").click()
+    page.get_by_role("button", name=f"Move {title}", exact=True).click()
     page.get_by_role("menuitem").filter(has_text="Review").first.click()
     expect(handoff).to_be_visible()
     expect(handoff.get_by_placeholder("https://github.com/...")).to_have_value(pr)
     handoff.get_by_role("button", name="Skip", exact=True).click()
     expect(handoff).to_be_hidden()
-    page.get_by_role("button", name=title).first.get_by_role("button", name="Move to another step").click()
+    page.get_by_role("button", name=f"Move {title}", exact=True).click()
     page.get_by_role("menuitem").filter(has_text="To do").first.click()
 
     delete_task_once(page, tag, title)
@@ -519,7 +558,7 @@ def sidebar_count_once(page, title: str) -> None:
     shown = page.locator("[data-board-count]")
     expect(count).to_have_text("1 open")
     expect(shown).to_have_text("1 open, 0 done")
-    page.get_by_role("button", name=title).first.click()
+    page.get_by_role("button", name=title, exact=True).first.click()
     sheet = page.locator("[data-task-sheet]")
     expect(sheet.get_by_label("Title", exact=True)).to_have_value(title)
     sheet.get_by_role("button", name="Move", exact=False).first.click()
@@ -728,7 +767,7 @@ def ask_proposal_once(page) -> None:
     card.get_by_role("button", name="Apply", exact=True).click()
     expect(page.locator("[data-proposal-card=applied]")).to_have_count(1)
     expect(row).to_have_count(0)
-    expect(page.get_by_role("button", name=title)).to_be_visible()
+    expect(page.get_by_role("button", name=title, exact=True)).to_be_visible()
     made = (api(page, "ListTasks", {"scope": "all", "q": title}).get("rows") or [{}])[0]
     assert made.get("step_id") == active["id"], f"the task was made on {made.get('step_id')}, not the proposal's step"
 

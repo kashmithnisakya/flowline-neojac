@@ -26,7 +26,7 @@ impl MoveDialog(
         <DialogContent
             className="sm:max-w-md"
             onCloseAutoFocus={lambda (e: Event) {
-                card: any = document.querySelector('[data-task-row="' + focusId + '"], [data-task-card="' + focusId + '"]');
+                card: any = document.querySelector('[data-task-open="' + focusId + '"], [data-task-card="' + focusId + '"]');
                 if focusId and card {
                     e.preventDefault();
                     card.focus({"preventScroll": True});

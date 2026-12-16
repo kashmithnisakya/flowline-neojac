@@ -25,6 +25,8 @@ it, and say in the PR what was skipped.
 | Keyboard | Tab to it, Enter or Space, Escape, the page's shortcuts (M, N, /). Focus returns where it came from |
 | Touch | A browser context with `has_touch` and `is_mobile`: `(hover: none)` holds there, and a tap must reach every action |
 | Reduced motion | Animations stop |
+| Firefox and WebKit | Playwright installs both. Plain Tab, a drag and a click, when the change touches a control (#97) |
+| Assistive tech | Read the names in the accessibility tree and run axe-core on `main`: no `nested-interactive` (#97) |
 
 ## Data
 
@@ -55,7 +57,9 @@ it, and say in the PR what was skipped.
 
 - A scripted `focus()` counts as keyboard focus (`:focus-visible` matches).
 - A native `title` tooltip is not drawn in a screenshot: quote the attribute.
-- A drag has to be sent as drag events that share one `DataTransfer`.
+- A mouse drag starts if the pointer moves in small steps. Headless WebKit
+  sends no `drop`; there, and in the gate, send drag events that share one
+  `DataTransfer`.
 - `console` and `errors` keep what earlier pages said: clear them before the
   step being judged.
 

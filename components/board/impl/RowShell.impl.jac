@@ -42,28 +42,31 @@ impl RowShell(
         }
     }
 
+    def click(e: MouseEvent) {
+        title: any = e.currentTarget.querySelector("[data-task-open]");
+        if title {
+            title.focus({"preventScroll": True});
+        }
+        launch(onOpen());
+    }
+
     def key(e: KeyboardEvent) {
         k = str(e.key);
-        if k == "Enter" or k == " " {
-            e.preventDefault();
-            launch(onOpen());
-        } elif (k == "m" or k == "M") and not (e.metaKey or e.ctrlKey or e.altKey) {
+        if (k == "m" or k == "M") and not (e.metaKey or e.ctrlKey or e.altKey) {
             e.preventDefault();
             launch(onMoveKey());
         }
     }
 
-    return <div
+    return <li
         data-task-row={taskId}
-        role="button"
-        tabIndex={0}
         draggable={True}
         onDragStart={start}
         onDragEnd={lambda { dragging = False; }}
         onDragOver={over}
         onDragLeave={lambda { hint = ""; }}
         onDrop={drop}
-        onClick={lambda { onOpen() }}
+        onClick={click}
         onKeyDown={key}
         className={className + (" opacity-50" if dragging else "")}
     >
@@ -76,5 +79,5 @@ impl RowShell(
             }
         }
         {children}
-    </div>;
+    </li>;
 }

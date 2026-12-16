@@ -1006,8 +1006,9 @@ File-based routing, one file a route, flat under `pages/`:
   and from lg up sticks under the step line and the column heads (below lg the
   pinned step line says where you are); a step that shows nothing is one 30px line,
   `EmptyStep`, still a drop target, which the page decides through `groupFold`, and
-  a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`
-  for click, Enter, M and drag-beside, `TaskTitle`, then `TaskCells` from
+  a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`,
+  a list item for click, M and drag-beside, whose controls are siblings: the title button in
+  `TaskTitle` (`data-task-open`, what code focuses) and the arrow; then `TaskCells` from
   lg up on the `ROW_COLUMNS` grid under `ColumnHeads`, or `TaskMetaLine`
   below lg, and `RowMove`, the step menu, mounted only while open). A row is quiet at rest:
   its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
