@@ -179,6 +179,7 @@ glob STATUSES: list[str] = [
      AGENT_RUN_STATUSES: list[str] = [
          "queued",
          "running",
+         "waiting",
          "done",
          "failed",
          "skipped",
@@ -207,6 +208,30 @@ glob STATUSES: list[str] = [
          {"key": "comment_on_pr", "kind": "write", "does": "Post inline review comments"},
          {"key": "write_note", "kind": "write", "does": "Append to the task's notes"},
          {"key": "move_task", "kind": "write", "does": "Send the task back"},
+         {
+             "key": "read_repo",
+             "kind": "read",
+             "does": "Read the repository's files",
+             "needs": "sandbox",
+         },
+         {
+             "key": "edit_repo",
+             "kind": "write",
+             "does": "Change files on a branch of its own",
+             "needs": "sandbox",
+         },
+         {
+             "key": "run_commands",
+             "kind": "write",
+             "does": "Run the repository's checks",
+             "needs": "sandbox",
+         },
+         {
+             "key": "open_pr",
+             "kind": "write",
+             "does": "Push the branch and open a pull request",
+             "needs": "sandbox",
+         },
      ],
      AGENT_DUTIES: list[dict[str, any]] = [
          {
@@ -262,7 +287,35 @@ glob STATUSES: list[str] = [
              "prompt": "Draft a test plan from the task and the pull request. Cover the happy path "
                  "and two edge cases.",
          },
+         {
+             "key": "implement",
+             "name": "Implement the task",
+             "tools": ["read_task", "read_repo", "edit_repo", "run_commands", "open_pr"],
+             "kind": "active",
+             "event": "",
+             "prompt": "Implement {task.title} with the smallest change that meets its notes and "
+                 "checklist. Run the checks, then say what changed and what you left out.",
+             "needs": "sandbox",
+         },
      ],
+     ACP_AGENTS: list[dict[str, any]] = [
+         {
+             "key": "claude",
+             "name": "Claude Agent SDK",
+             "command": ["claude-agent-acp", "--hide-claude-auth"],
+             "provider": "anthropic",
+             "key_env": "ANTHROPIC_API_KEY",
+         },
+     ],
+     RUN_LIMITS: dict[str, int] = {
+         "sandboxes_at_once": 2,
+         "minutes": 30,
+         "ask_minutes": 30,
+         "lease_seconds": 90,
+         "events": 2000,
+         "diff_bytes": 20000,
+         "rounds": 3,
+     },
      AGENT_EVENTS: list[list[str]] = [
          ["", "Task lands on the steps picked"],
          ["created", "A task is created or imported"],

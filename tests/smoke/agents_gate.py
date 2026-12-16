@@ -400,6 +400,22 @@ def agent_suite():
     aid = made.get("id", "")
     check("agent: saved off, and it is a review agent", bool(aid) and made.get("enabled") is False
           and made.get("runs") is True, made)
+    # The gated server names no sandbox host, so nothing that needs one can be saved.
+    coder = {**setup, "name": "Coder", "steps": [bid], "duties": ["implement"], "runner": "claude",
+             "tools": ["read_task", "read_repo", "edit_repo", "run_commands", "open_pr"]}
+    refused = walker("SaveAgent", coder)
+    check("agent: the Implement duty is refused with no sandbox host", refused.get("error") == "no_sandbox", refused)
+    alone = [walker("SaveAgent", {**coder, "duties": [], "tools": [t]}).get("error")
+             for t in ("read_repo", "edit_repo", "run_commands", "open_pr")]
+    check("agent: and so is each repository tool on its own", alone == ["no_sandbox"] * 4, alone)
+    refused = walker("SaveAgent", {**coder, "agent_id": aid})
+    check("agent: and a saved agent cannot be turned into one", refused.get("error") == "no_sandbox"
+          and [a.get("tools") for a in (reports("ListAgents") or [[]])[0]] == [setup["tools"]], refused)
+    full = walker("SaveAgent", {**setup, "name": "Every tool", "tools": [
+        "read_task", "read_pr", "search_tasks", "suggest_fields", "add_checklist", "comment_on_pr", "write_note",
+        "move_task"], "duties": ["review", "notes", "writer", "triage", "watch", "testplan"]})
+    check("agent: every other tool and duty still saves", full.get("ok") is True, full)
+    walker("DeleteAgent", {"agent_id": (full.get("agent") or {}).get("id", "")})
     refused = walker("SetAgentEnabled", {"agent_id": aid, "enabled": True})
     check("agent: cannot be switched on without a key", refused.get("error") == "no_model", refused)
 

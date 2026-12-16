@@ -7,6 +7,44 @@ impl tool_kind(key: str) -> str {
     return "";
 }
 
+impl sandbox_ready -> bool {
+    return bool(os.environ.get("FLOWLINE_SANDBOX", "").strip());
+}
+
+impl needs_sandbox(duties: list[str], tools: list[str]) -> bool {
+    for t in AGENT_TOOLS {
+        if t["key"] in tools and t.get("needs", "") == "sandbox" {
+            return True;
+        }
+    }
+    for d in AGENT_DUTIES {
+        if d["key"] in duties and d.get("needs", "") == "sandbox" {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl runner_problem(holder: Root, runner: str) -> dict[str, any] {
+    for agent in ACP_AGENTS {
+        if agent["key"] != runner {
+            continue;
+        }
+        row = rows_by_key(holder).get(agent["provider"]);
+        if row is not None and is_connected(row) {
+            return {};
+        }
+        return refusal(
+            "no_key",
+            agent["name"]
+                + " runs on a key for "
+                + provider_info(agent["provider"])["name"]
+                + ". Add one under Models and keys.",
+        );
+    }
+    return refusal("no_runner", "Pick the coding agent that does the work.");
+}
+
 impl kept_ids(holder: Root, ids: list[str], steps: bool) -> list[str] {
     out: list[str] = [];
     for rid in ids {
@@ -41,6 +79,10 @@ impl setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any] {
     if len(f["prompt"]) > AGENT_SETUP["prompt"] or len(f["rules"]) > AGENT_SETUP["rules"] {
         return refusal("too_long", "The prompt or the rules are too long.");
     }
+    coding = needs_sandbox(f["duties"], tools);
+    if coding and not sandbox_ready() {
+        return refusal("no_sandbox", "This server is not set up to run coding agents.");
+    }
     seen: list[str] = [];
     for t in tools {
         kind = tool_kind(t);
@@ -50,6 +92,12 @@ impl setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any] {
         seen.append(t);
         if kind != "read" and not access.get(kind, False) {
             return refusal("no_access", t + " needs " + kind + " access.");
+        }
+    }
+    if coding {
+        problem = runner_problem(holder, f["runner"]);
+        if problem {
+            return problem;
         }
     }
     if model {
@@ -100,6 +148,8 @@ impl SaveAgent.start with Root entry {
             "prompt": self.prompt,
             "rules": self.rules,
             "model": self.model,
+            "duties": self.duties,
+            "runner": self.runner,
         },
     );
     if problem {

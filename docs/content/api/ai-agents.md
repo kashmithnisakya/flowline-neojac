@@ -16,6 +16,11 @@ and runs on the workspace's **own** model key. Sources:
     `code_review` and show on the AI page. An agent's canvas is its design: the
     runner follows the agent's setup, not the drawn graph.
 
+    An agent that writes code cannot be saved yet. Its tools (`read_repo`,
+    `edit_repo`, `run_commands`, `open_pr`) and its `implement` responsibility
+    are in the registries, the pages leave them out, and `SaveAgent` refuses
+    them on a server with no sandbox host.
+
 !!! warning "Bring your own key"
 
     Agent runs never use Flowline's `OPENAI_API_KEY`. The runner opens the
@@ -44,9 +49,12 @@ workspace's own, once. A save switches the agent off if its model has no key.
 
 **Reports** `{"ok": true, "agent": `[`AgentView`](types.md#agentview)`}`.
 **Refuses** `bad_name`, `bad_role` (not one of this workspace's roles),
-`bad_event`, `bad_mode`, `too_long`, `bad_tool`, `no_access` (a tool needs
-suggest or write access the agent lacks), `bad_model`, `too_many`, or
-`not_found` for an unknown or foreign agent.
+`bad_event`, `bad_mode`, `too_long`, `no_sandbox` (the setup works in a
+repository and the server has no sandbox host), `bad_tool`, `no_access` (a tool
+needs suggest or write access the agent lacks), `no_runner` (`runner` is not one
+of `ACP_AGENTS`), `no_key` (no key for the runner's provider), `bad_model`,
+`too_many`, or `not_found` for an unknown or foreign agent. `runner` is checked
+for an agent that works in a repository only, and is not stored yet.
 
 !!! warning "Send the whole setup"
 

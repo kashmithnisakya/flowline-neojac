@@ -73,7 +73,8 @@ responsibility can be is `AI_RESPONSIBILITIES` in `constants.jac`, and
 An agent plays one role and runs on the workspace's own model key. The tools an
 agent may be given, the responsibility templates it starts from and the
 providers it can use are `AGENT_TOOLS`, `AGENT_DUTIES` and `AI_PROVIDERS` in
-`constants.jac`.
+`constants.jac`. `ACP_AGENTS` and `RUN_LIMITS` beside them are for agents that
+write code, which nothing runs yet.
 
 ::: obj AgentView h3
 

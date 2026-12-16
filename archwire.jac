@@ -116,8 +116,7 @@ graph import {
     models ++> components.agents.StepRole { RoleView }
     components.agents.PickChip ++> components.agents.StepTools { PickChip }
     components.ui.label ++> components.agents.StepTools { Label }
-    constants ++> components.agents.StepTools { AGENT_TOOLS, AGENT_DUTIES }
-    lib.agents ++> components.agents.StepTools { covers }
+    lib.agents ++> components.agents.StepTools { covers, offeredTools, offeredDuties }
     components.agents.PickChip ++> components.agents.StepWhen { PickChip }
     components.ui.label ++> components.agents.StepWhen { Label }
     constants ++> components.agents.StepWhen { AGENT_EVENTS }
@@ -139,7 +138,7 @@ graph import {
     constants ++> components.agents.canvas.InspectPrompt { AGENT_SETUP }
     components.ui.label ++> components.agents.canvas.InspectTool { Label }
     constants ++> components.agents.canvas.InspectTool { AGENT_TOOLS }
-    lib.agents ++> components.agents.canvas.InspectTool { toolKind, covers }
+    lib.agents ++> components.agents.canvas.InspectTool { toolKind, covers, offeredTools }
     components.agents.PickChip ++> components.agents.canvas.InspectTrigger { PickChip }
     components.ui.label ++> components.agents.canvas.InspectTrigger { Label }
     constants ++> components.agents.canvas.InspectTrigger { AGENT_EVENTS }
@@ -1760,7 +1759,9 @@ graph import {
     services.sharedindex ++> services.agents.agents { note_queued }
     services.util ++> services.agents.agents { now_iso, page_bounds, shift_day, today_iso }
     constants ++> services.agents.crew {
+        ACP_AGENTS,
         AGENT_TOOLS,
+        AGENT_DUTIES,
         AGENT_EVENTS,
         AGENT_MODES,
         AGENT_NODE_TYPES,
@@ -1782,7 +1783,13 @@ graph import {
         CanvasNode,
         CanvasEdge,
     }
-    services.agents.keys ++> services.agents.crew { refusal, read_keys, provider_info }
+    services.agents.keys ++> services.agents.crew {
+        refusal,
+        read_keys,
+        provider_info,
+        rows_by_key,
+        is_connected,
+    }
     services.util ++> services.agents.crew { now_iso }
     constants ++> services.agents.keys { AI_PROVIDERS }
     models ++> services.agents.keys {

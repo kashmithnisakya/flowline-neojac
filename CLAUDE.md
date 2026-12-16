@@ -508,7 +508,12 @@ are roster members.
   adds `agents_on_step` to the role's responsibilities, the runner's `claim` resolves
   an `AgentRun.responsibility_id` to a `Responsibility` or an `Agent`, and the run is
   recorded under `code_review`. Other agents are saved, drawn and switched on but
-  never queue. **The canvas is a design:** `Agent.canvas` is cleaned by
+  never queue. **An agent that writes code is being built (#117) and cannot be
+  saved yet:** a tool or duty row with `needs: "sandbox"` is refused by
+  `setup_problem` while `FLOWLINE_SANDBOX` is unset, and the pages draw
+  `offeredTools` / `offeredDuties` (`lib/agents`), never the registries.
+  `ACP_AGENTS` and `RUN_LIMITS` are its registries. **The canvas is a design:**
+  `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with
   `FLOWLINE_SECRETS_KEY` (`seal` / `unseal`, Fernet), never reported (only

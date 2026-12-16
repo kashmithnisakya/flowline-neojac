@@ -11,7 +11,7 @@ impl StepTools(
             <Label>Responsibilities, start from a template</Label>
             <div className="flex flex-wrap gap-2">
                 {
-                    for d in AGENT_DUTIES {
+                    for d in offeredDuties() {
                         <PickChip
                             key={d["key"]}
                             label={d["name"]}
@@ -47,7 +47,7 @@ impl StepTools(
             <Label>Tools</Label>
             <div className="flex flex-wrap gap-2">
                 {
-                    for t in AGENT_TOOLS {
+                    for t in offeredTools() {
                         <PickChip
                             key={t["key"]}
                             label={t["key"]}
