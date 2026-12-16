@@ -524,7 +524,14 @@ are roster members.
   `make_run_tokens` deletes the run's old pair first; nothing calls it yet. The
   bridge reports through `services/agents/runapi` (`POST /agent-runs/sync` and
   `/result`, shaped like `/mcp`: no `root`, and an exception is let out). A quiet
-  sync must write nothing: it comes every 2 seconds. **The canvas is a design:**
+  sync must write nothing: it comes every 2 seconds. `services/agents/sandbox` starts
+  and stops the place a run works in, on the host `FLOWLINE_SANDBOX` names (nothing
+  calls it yet): `docker`, a container from `bridge/Dockerfile` (`docker build -t
+  flowline-bridge bridge`, Docker 28 or newer, the bridge and the agent as two users),
+  or `fake`, a plain subprocess for the gates that isolates nothing. A container
+  reaches only what `way_out` names, through `bridge/egress.py`; a new address goes
+  there. `bridge/` is Python outside the Jac program, with its own tests
+  (`python3 -m unittest discover bridge`). **The canvas is a design:**
   `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with

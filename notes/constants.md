@@ -78,7 +78,8 @@ terminal. --hide-claude-auth keeps it on that key, never on a Claude login.
 
 Caps on one coding run: sandboxes at once a workspace, minutes of work,
 minutes an ask waits for a person, seconds without a sync before the sandbox
-counts as gone, events kept, bytes of one diff, and rounds with a review.
+counts as gone, events kept, bytes of one diff, rounds with a review, and the
+memory, processors and processes of its container.
 
 Bounds on what an agent's setup and canvas may hold.
 

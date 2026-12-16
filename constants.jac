@@ -315,6 +315,9 @@ glob STATUSES: list[str] = [
          "events": 2000,
          "diff_bytes": 20000,
          "rounds": 3,
+         "memory_mb": 4096,
+         "cpus": 2,
+         "pids": 512,
      },
      AGENT_EVENTS: list[list[str]] = [
          ["", "Task lands on the steps picked"],

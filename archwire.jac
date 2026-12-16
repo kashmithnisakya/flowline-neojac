@@ -1792,6 +1792,10 @@ graph import {
         is_connected,
     }
     services.util ++> services.agents.crew { now_iso }
+    services.agents.sandbox ++> services.agents.crew { sandbox_host }
+    constants ++> services.agents.sandbox { ACP_AGENTS, RUN_LIMITS }
+    services.agents.keys ++> services.agents.sandbox { provider_info }
+    services.github.util ++> services.agents.sandbox { GITHUB_WEB }
     models ++> services.agents.events {
         AgentRun,
         RunEvent,

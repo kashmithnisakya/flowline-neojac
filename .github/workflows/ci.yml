@@ -48,6 +48,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: neojac fmt --check .
 
+      # bridge/ is Python that runs inside a sandbox, so the check above does
+      # not see it. These are its proxy's tests: what a sandbox may reach.
+      - name: Bridge tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover bridge
+
   # Does the app come up and answer? Builds the native program and its pages,
   # starts it beside a GitHub stand-in, and runs the four API gates and the
   # browser gate against it.
