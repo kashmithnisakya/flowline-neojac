@@ -47,7 +47,7 @@ flowchart LR
 | `root ++> Roles ++> Role` | Org-level roles; a member holds one through a `HasRole` edge. |
 | `Role ++> Responsibility` | An AI responsibility the role carries (an `AI_RESPONSIBILITIES` key, such as code review), run when a task enters one of the role's steps. |
 | `root ++> AgentRuns ++> AgentRun` | One run of a responsibility on a task: its status and result, what the task sheet shows. The box also carries the workspace's AI switch, off until someone turns it on. |
-| `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. Nothing writes one yet. |
+| `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. The [run API](../api/agents.md#run-api) writes them. No run has a bridge to call it yet. |
 | `root ++> WorkflowSteps ++> WorkflowStep` | The flow line. The box also carries the flow line's display name and the template that seeded it. |
 | `root ++> Logs ++> LogDay ++> LogEntry` | The activity log task events write, one `LogDay` per date. |
 | `root ++> FilterSets ++> FilterSet` | Named sets of filters. The box also carries the board's own filters, so the board opens on them in any browser. |

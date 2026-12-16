@@ -132,6 +132,13 @@ it changed is kept.
 A token cannot make or revoke tokens: those walkers take a signed-in session.
 Revoking deletes the row, so the next call is `401`.
 
+## A coding run reports on itself, by a token of its own
+
+The [run API](../api/agents.md#run-api) works the same way, with a token made for
+one run. The route still checks that the run is the named workspace's own, that it
+is open, and that the token belongs to the bridge and not to the coding agent.
+Nothing makes such a token yet.
+
 ## GitHub credentials
 
 | Concern | How it is handled |
