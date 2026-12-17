@@ -230,7 +230,8 @@ carry an empty `step_id`. Both fallbacks below are load-bearing.
 
     The server takes the first step of a kind by `sort_order`; the board
     orders its step groups by canvas `x`, then `sort_order`. They agree unless a step
-    of the same kind was created later but sits further left.
+    of the same kind was created later but sits further left. A step added in the
+    editor lands in the last column, so it starts out last by both.
 
 ## Handoffs follow roles
 

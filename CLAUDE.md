@@ -599,9 +599,12 @@ are roster members.
 An org designs its own steps on `/flowlines` (`WorkflowStep` nodes under the
 `WorkflowSteps` box, transitions stored on each step, cycles allowed on
 purpose). **The
-board's step groups ARE those steps**, in `sort_order`, stacked top to
-bottom, so the two views cannot disagree. The feature was called "workflow"
-until Aug 2026; the archetypes keep that name.
+board's step groups ARE those steps**, in the order the canvas reads left to
+right (`x`, a tie falls to `sort_order`), stacked top to bottom, so the two
+views cannot disagree. A page counts or lists steps from its `columnKeys`,
+never from `steps`, which the server sends by `sort_order` (#41). A step added
+by hand lands in the last column, so it is the last group (`newStepXY`, #19).
+The feature was called "workflow" until Aug 2026; the archetypes keep that name.
 
 Each step carries a semantic `kind` (`start` / `active` / `handoff` /
 `blocked` / `done`) behind the user's chosen name. **Roughly thirty places key
@@ -1375,7 +1378,8 @@ drop, the step line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
 header), the task sheet docked beside the list, the
-flow line, roadmap and overview, the
+flow line, roadmap and overview, a step added last on every page that lists
+steps and its number on the task sheet, the
 workspace cache, the AI switch, an agent created, its canvas edited, saved and
 read back, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), two filter sets

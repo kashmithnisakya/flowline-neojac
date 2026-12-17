@@ -107,7 +107,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        AI and give a role code review, create an agent and see its canvas
        draw, save and read back, check a proposal from Ask is drawn
        dashed on its step until it is applied and a proposed move moves its
-       task, make an MCP access token on the
+       task, add a step and read it last on the canvas, the board, the
+       roadmap and the phone's list, read a step's number off the task sheet
+       as its place on the board, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then
        press the Overview's standup button and see the wait count and Stop
        drop the answer that comes late, and
