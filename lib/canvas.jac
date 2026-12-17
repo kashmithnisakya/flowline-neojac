@@ -15,6 +15,8 @@ def:pub nodeTitle(kind: str) -> str;
 
 def:pub findNode(nodes: list[dict[str, any]], id: str) -> dict[str, any];
 
+def:pub cfgText(n: dict[str, any], key: str) -> str;
+
 def:pub roleName(roles: list[RoleView], id: str) -> str;
 def:pub nodeText(
     a: AgentView, n: dict[str, any], steps: list[StepView], roles: list[RoleView]

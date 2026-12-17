@@ -138,7 +138,13 @@ graph import {
     components.agents.canvas.CanvasEdges ++> components.agents.canvas.AgentCanvas { CanvasEdges }
     components.agents.canvas.CanvasNode ++> components.agents.canvas.AgentCanvas { CanvasNode }
     lib.agents ++> components.agents.canvas.AgentCanvas { toolKind }
-    lib.canvas ++> components.agents.canvas.AgentCanvas { CANVAS_W, CANVAS_H, nodeTitle, nodeText }
+    lib.canvas ++> components.agents.canvas.AgentCanvas {
+        CANVAS_W,
+        CANVAS_H,
+        nodeTitle,
+        nodeText,
+        cfgText,
+    }
     models ++> components.agents.canvas.AgentCanvas { AgentView, StepView, RoleView }
     lib.canvas ++> components.agents.canvas.CanvasEdges { findNode, edgePath }
     components.agents.canvas.NodeHeader ++> components.agents.canvas.CanvasNode { NodeHeader }
@@ -171,7 +177,7 @@ graph import {
         InspectTrigger,
     }
     components.ui.button ++> components.agents.canvas.NodeInspector { Button }
-    lib.canvas ++> components.agents.canvas.NodeInspector { nodeTitle }
+    lib.canvas ++> components.agents.canvas.NodeInspector { nodeTitle, cfgText }
     models ++> components.agents.canvas.NodeInspector { AgentView, StepView, RoleView }
     lib.run ++> components.agents.canvas.NodePort { launch }
     constants ++> components.ai.AiStatus { AGENT_LIMITS }

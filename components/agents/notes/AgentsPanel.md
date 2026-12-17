@@ -5,6 +5,12 @@ lists (agents, roles, steps, projects, model keys) and reloads them after a writ
 
 Implementations for the Agents tab.
 
+## AgentsPanel.save
+
+The reply carries the agent as a dict. `decode` makes the view of it before
+its name or id is read: read off the dict, either one raises, which showed as
+a failed save of an agent the server had kept.
+
 ## AgentsPanel.makeHandlers
 
 The dialog's one bag of callbacks, so the panel's body stays a layout.

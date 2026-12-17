@@ -18,13 +18,12 @@ impl NodeInspector(
                 </Button>
         </div>;
     }
-    if not item["id"] {
+    if "id" not in item {
         return <p className="text-sm text-muted-foreground">
                 Select a node to edit it. Drag a node by its header to move it.
             </p>;
     }
     kind = item["type"];
-    cfg = item["cfg"];
     return <div className="flex flex-col gap-3">
         <h3 className="text-sm font-semibold">{nodeTitle(kind)}</h3>
         {
@@ -40,14 +39,14 @@ impl NodeInspector(
             } elif kind == "prompt" {
                 <InspectPrompt
                     key="p"
-                    text={cfg["text"] or ""}
+                    text={cfgText(item, "text")}
                     model={agent.model}
                     onText={lambda (v: str) { handlers["onCfg"]("text", v) }}
                 />
             } elif kind == "tool" {
                 <InspectTool
                     key="o"
-                    tool={cfg["tool"] or "read_task"}
+                    tool={cfgText(item, "tool") or "read_task"}
                     access={agent.access}
                     onTool={lambda (v: str) { handlers["onCfg"]("tool", v) }}
                 />
@@ -55,8 +54,8 @@ impl NodeInspector(
                 <InspectOther
                     key="x"
                     kind={kind}
-                    expr={cfg["expr"] or ""}
-                    who={cfg["who"] or agent.role_id}
+                    expr={cfgText(item, "expr")}
+                    who={cfgText(item, "who") or agent.role_id}
                     roles={roles}
                     onCfg={handlers["onCfg"]}
                 />
