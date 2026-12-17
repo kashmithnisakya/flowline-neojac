@@ -533,7 +533,9 @@ are roster members.
   objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
   calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
   `root.shared`): `read_run_token(token, scope)` takes the scope the route needs.
-  `make_run_tokens` deletes the run's old pair first. **Coding runs have a lane of
+  `make_run_tokens` deletes the run's old pair first. The agent's one opens `/mcp`
+  (`caller_of` in `services/mcp/server`): every reading tool, and the writing tools on
+  the run's own task only, without `NOT_IN_A_RUN`. **Coding runs have a lane of
   their own**, `services/agents/coding`: a `@schedule` function beside the runner's, with
   its own rows in the queue (`QueuedWorkspace.lane`) and no lease (the store refuses the
   second of two claims). A tick (`tend`) settles a stored result, loses a run whose
@@ -546,7 +548,8 @@ are roster members.
   `FLOWLINE_RUN_SECONDS` and `FLOWLINE_RUN_LEASE_SECONDS`. **A repository's own agent
   settings must stay off** (`session_meta` in `ACP_AGENTS`): without it a repository
   runs its own hooks, key helper and tool server and picks the model, and the bridge is
-  never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. The
+  never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. The same
+  field allows Flowline's own tools, since the bridge refuses every ask. The
   bridge reports through `services/agents/runapi` (`POST /agent-runs/sync` and
   `/result`, shaped like `/mcp`: no `root`, and an exception is let out). A quiet
   sync must write nothing: it comes every 2 seconds. `services/agents/sandbox` starts
@@ -805,6 +808,8 @@ field back, because `UpdateTask` overwrites every field.
   and `Mcp-Name` headers and `_meta`, `resultType` on results) and the older
   `initialize` handshake, with no session id issued. `tools/list` is the
   token's own: a `read` token is listed the reading tools only.
+- **A new writing tool needs a `task_id`, or a place in `NOT_IN_A_RUN`**: that id is
+  what holds a coding run to its own task.
 - **Limits**: 120 calls a minute a token (`consume_limit`, counted in each
   instance's memory), 20 tokens a workspace, a 1 MiB body. An `Origin` that
   is neither the app's own nor in `FLOWLINE_MCP_ORIGINS` is refused.

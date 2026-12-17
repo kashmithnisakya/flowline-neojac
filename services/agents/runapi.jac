@@ -4,7 +4,6 @@ import json;
 import from stdjac { Request, Response, consume_limit }
 
 glob RUN_CALLS_PER_MINUTE: int = 120,
-     OPEN_RUN: list[str] = ["running", "waiting"],
      RESULT_TEXT: dict[str, int] = {
          "stop": 64,
          "branch": 250,

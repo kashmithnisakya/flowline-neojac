@@ -1821,14 +1821,15 @@ graph import {
     services.agents.agents ++> services.agents.events { find_run }
     services.util ++> services.agents.events { page_bounds, now_iso }
     constants ++> services.agents.events { RUN_LIMITS }
-    models ++> services.agents.runapi { AgentRun, RunResult, resolve, owned }
+    models ++> services.agents.runapi { AgentRun, RunResult }
     services.agents.coding ++> services.agents.runapi { LEASE }
     services.agents.events ++> services.agents.runapi { sent_text, good_events, store_events }
     services.agents.runner ++> services.agents.runapi { stamp_after }
-    services.agents.runtokens ++> services.agents.runapi { read_run_token }
+    services.agents.runtokens ++> services.agents.runapi { read_run_token, open_run }
     services.mcp.server ++> services.agents.runapi { MAX_BODY_BYTES, bearer_of, reply }
     services.sharedindex ++> services.agents.runapi { workspace_root }
     services.util ++> services.agents.runapi { minutes_since }
+    models ++> services.agents.runtokens { AgentRun, resolve, owned }
     services.mcp.tokens ++> services.agents.runtokens { token_digest }
     services.sharedindex ++> services.agents.runtokens {
         RunToken,
@@ -2219,9 +2220,10 @@ graph import {
         note_entry,
     }
     services.util ++> services.log.log { today_iso, shift_day, page_bounds }
+    services.agents.runtokens ++> services.mcp.server { read_run_token, open_run }
     services.mcp.tokens ++> services.mcp.server { read_token, touch_token }
     services.mcp.tools ++> services.mcp.server { listed_tools, call_tool }
-    services.sharedindex ++> services.mcp.server { workspace_root }
+    services.sharedindex ++> services.mcp.server { AccessToken, workspace_root }
     models ++> services.mcp.tokens { AccessTokenView }
     services.agents.keys ++> services.mcp.tokens { refusal }
     services.sharedindex ++> services.mcp.tokens {

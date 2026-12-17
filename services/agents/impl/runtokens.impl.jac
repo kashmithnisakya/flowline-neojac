@@ -22,3 +22,11 @@ impl read_run_token(token: str, scope: str) -> RunToken | None {
     row = find_run_token(token_digest(token));
     return row if row is not None and row.scope == scope else None;
 }
+
+impl open_run(holder: Root, run_jid: str) -> AgentRun | None {
+    run = resolve(run_jid);
+    if isinstance(run, AgentRun) and owned(holder, run) and run.status in OPEN_RUN {
+        return run;
+    }
+    return None;
+}

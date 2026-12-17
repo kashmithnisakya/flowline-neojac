@@ -83,6 +83,9 @@ which it asks before it acts.
 a repository can carry, which could allow every command, run hooks of its own, start
 MCP servers and pick the model, all without an ask (tried on 2026-12-16). The agent
 then does not load a CLAUDE.md either, so a run's prompt tells it to read one.
+`allowedTools` lets it use Flowline's own tools without an ask, which the bridge
+would refuse; "flowline" is the name `bridge/run` gives that server. What those tools
+may do is up to the run's token (services/mcp/server).
 
 What a run is called where it is no responsibility, as the log line says it.
 

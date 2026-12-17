@@ -3,8 +3,9 @@
 The MCP endpoint, POST /mcp: how an AI client outside Flowline reads a
 workspace and works its tasks. One request is one JSON-RPC message and one
 JSON answer; nothing is kept between requests and nothing is streamed. The
-caller is an access token (services/mcp/tokens), so the route runs for no
-signed-in caller and finds its workspace from the token.
+caller is an access token (services/mcp/tokens) or the coding agent of a run
+(services/agents/runtokens), so the route runs for no signed-in caller and
+finds its workspace from the token.
 
 ## MCP_VERSION
 
@@ -38,6 +39,21 @@ An Mcp-Name a client could not send as it is comes as `=?base64?...?=`.
 Why a 2026-07-28 request's headers do not say what its body does, or "". The
 headers are there so that what stands in front of the server can route and
 refuse without reading the body, so a mismatch is refused, not forgiven.
+
+## Caller
+
+Who a token lets in. `run_task` is the task a run may write to, and "" for an
+access token. `access` is the row whose last use is kept; a run's token keeps none.
+
+## caller_of
+
+A run's token works while its run is open and nobody has cancelled it. The
+bridge's token is refused: it opens the run API only.
+
+## instructions
+
+What a client is told of the server. A run's agent is told its task's id here,
+the one place it learns it, so `server/discover` is then not for a shared cache.
 
 ## tool_result
 
