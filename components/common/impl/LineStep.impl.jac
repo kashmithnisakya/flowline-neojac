@@ -1,3 +1,11 @@
+impl loadShare(count: int, peak: int) -> float {
+    if count <= 0 or peak <= 0 {
+        return 0.0;
+    }
+    part = count * 100.0 / peak;
+    return LOAD_FLOOR if part < LOAD_FLOOR else part;
+}
+
 impl LineStep(
     stepKey: str,
     label: str,
@@ -9,13 +17,7 @@ impl LineStep(
     ai: bool,
     onPick: Callable[[str], any],
 ) -> JsxElement {
-    share = 0.0;
-    if count > 0 and peak > 0 {
-        share = count * 100.0 / peak;
-        if share < LOAD_FLOOR {
-            share = LOAD_FLOOR;
-        }
-    }
+    share = loadShare(count, peak);
     tone = "hover:bg-bg-hover";
     if current {
         tone = "bg-bg-selected";

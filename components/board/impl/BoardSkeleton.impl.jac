@@ -20,7 +20,7 @@ impl guessGroups -> int {
 impl BoardSkeleton -> JsxElement {
     n = guessGroups();
     return <div className="flex flex-col gap-6" aria-busy="true">
-        <Skeleton className="h-12 w-full rounded-2xl" />
+        <Skeleton className="h-12 w-full rounded-2xl max-md:hidden" />
         {
             for i in range(n) {
                 <div key={"g" + str(i)} className="flex flex-col gap-2">

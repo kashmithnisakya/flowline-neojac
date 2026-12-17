@@ -373,6 +373,8 @@ def run(page, tag: str) -> list[str]:
     expect(pane).to_have_count(0)
     expect(opener).to_be_focused()
 
+    phone_board_once(page, title)
+
     # Docked, the sheet covers nothing of the board and the board keeps its
     # room; in a window too small to dock it covers the board whole, scrimmed.
     step("board: the task sheet docks beside the list and hides no column")
@@ -1368,6 +1370,74 @@ def load_failure_once(page) -> None:
     expect(page.get_by_role("group", name="Blocked", exact=True)).to_be_visible()
 
 
+def phone_board_once(page, title: str) -> None:
+    # A phone's first screen was a third chrome: a title bar, the project, the
+    # tabs, the step line and the search row, with "Board" on it three times.
+    # Two bars and a thin strip of steps stand there now, then the work.
+    step("phone: the first task starts above y 160, and search waits behind an icon")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("() => scrollTo({top: 0, behavior: 'instant'})")
+    row = page.locator("[data-task-row]").filter(has_text=title).first
+    expect(row).to_be_visible()
+    page.wait_for_timeout(300)
+    top = row.bounding_box()["y"]
+    assert top < 160, f"on a 390 x 844 screen the first task starts at y {top}"
+    expect(page.get_by_text("Board", exact=True).filter(visible=True)).to_have_count(1)
+    expect(page.get_by_role("banner").get_by_role("heading", name="CI Project")).to_be_visible()
+    search = page.locator("[data-board-search]").filter(visible=True)
+    expect(search).to_have_count(0)
+    page.get_by_role("button", name="Search and filters", exact=True).click()
+    expect(search).to_have_count(1)
+    search.fill("no such task")
+    expect(page.locator("[data-task-row]")).to_have_count(0)
+    toggle = page.get_by_role("button", name="Search and filters, 1 on", exact=True)
+    toggle.click()
+    expect(search).to_have_count(0)
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    toggle.click()
+    search.fill("")
+    page.get_by_role("button", name="Search and filters", exact=True).click()
+    expect(row).to_be_visible()
+
+    step("phone: New task is in the header")
+    page.get_by_role("banner").get_by_role("button", name="New task", exact=True).click()
+    dialog = page.locator("[data-new-task]")
+    expect(dialog).to_be_visible()
+    dialog.get_by_role("button", name="Cancel", exact=True).click()
+    expect(dialog).to_be_hidden()
+
+    # The strip names no step, so the header of the step in view sticks right
+    # under it. A short window makes this board, one task long, scroll.
+    step("phone: the step strip stays pinned over the step's header and opens every step as a menu")
+    page.set_viewport_size({"width": 390, "height": 300})
+    strip = page.locator("[data-step-strip]")
+    expect(strip).to_have_accessible_name("Go to a step, now at To do")
+    strip.click()
+    items = page.get_by_role("menu").get_by_role("menuitem")
+    expect(items).to_have_text([re.compile(f"^{name}") for name in ("To do", "Doing", "Review", "Done")])
+    # The laid out height: the menu scales in, and a box read then is smaller.
+    small = items.evaluate_all("els => els.map(el => el.offsetHeight).filter(h => h < 44)")
+    assert small == [], f"steps in the menu are {small} px tall"
+    items.filter(has_text="Done").click()
+    expect(strip).to_have_accessible_name("Go to a step, now at Done")
+    page.wait_for_function("() => scrollY > 60")
+    page.wait_for_timeout(600)
+    page.evaluate("() => scrollTo({top: 80, behavior: 'instant'})")
+    page.wait_for_timeout(200)
+    pinned = page.evaluate("""() => {
+        const top = el => Math.round(el.getBoundingClientRect().top);
+        const strip = document.querySelector('[data-step-strip]');
+        const head = document.querySelector("[data-step][aria-label='To do']").firstElementChild;
+        return {bar: Math.round(document.querySelector('header.sticky').getBoundingClientRect().bottom),
+                strip: top(strip), under: Math.round(strip.getBoundingClientRect().bottom), head: top(head)};
+    }""")
+    assert pinned["strip"] == pinned["bar"] and pinned["head"] == pinned["under"], (
+        f"scrolled, the phone's bars are {pinned}")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.evaluate("() => scrollTo({top: 0, behavior: 'instant'})")
+    expect(strip).to_be_hidden()
+
+
 def second_project_once(page) -> None:
     # Every step above runs on one project, and a list of one is never
     # compared. The default project's sort keys once gave nothing, so with a
@@ -1390,6 +1460,15 @@ def second_project_once(page) -> None:
     expect(dialog).to_be_visible()
     dialog.get_by_role("button", name="Cancel", exact=True).click()
     expect(dialog).to_be_hidden()
+
+    step("projects: on a phone the header's project is the picker, and the board follows it")
+    page.set_viewport_size({"width": 390, "height": 844})
+    bar = page.get_by_role("banner")
+    bar.get_by_role("button", name="Project: CI Project. Change project", exact=True).click()
+    page.get_by_role("menuitemradio", name="Second project", exact=True).click()
+    expect(bar.get_by_role("button", name="Project: Second project. Change project", exact=True)).to_be_visible()
+    expect(page.locator("[data-first-task]")).to_contain_text("No tasks in Second project yet")
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def main() -> int:

@@ -829,13 +829,15 @@ File-based routing, one file a route, flat under `pages/`:
   would show two navs. The chrome lives in `components/chrome/`:
   a left sidebar at lg (1024px) and up (the workspace name, search, Overview,
   AI, the Projects list, then Ask, Workspace and the account card with the theme
-  and Sign out), and below lg a header over a four-tab bar (Overview, Board, Ask,
-  More). **A project's views are tabs, not sidebar pages:** Board, Flow line and
+  and Sign out), and below lg a 48px header (`--phone-bar`) over a four-tab bar
+  (Overview, Project, Ask, More). On a project page that header holds the project's
+  name and picker (`PhoneProject`) and, on the board, New task. **A project's views are tabs, not sidebar pages:** Board, Flow line and
   Roadmap share `components/common/ProjectHead` (the project's name, which is the
   picker, and the tabs, each a route). On the board and the roadmap it is
   `lined`: its children are `LineBar`, the step line, in a strip under the header
-  that stays pinned (`.line-strip`, `--line-h` tall; under the phone's header
-  below lg). A step there is a `LineStep`: its count, a track filled with its
+  that stays pinned (`.line-strip`, `--line-h` tall). Below lg `LineBar` draws
+  `StepStrip` there instead, 20px under the phone's header: a thin load track a step,
+  which a tap opens as a menu of the steps. From lg up a step is a `LineStep`: its count, a track filled with its
   share of the busiest step, and a click that scrolls to its group
   (`[data-step]`). The line marks the step in view (`stepInView`), read off each
   group's `scroll-margin-top`, which is the height of what is pinned above the
@@ -1032,8 +1034,8 @@ File-based routing, one file a route, flat under `pages/`:
   Display), `StepGroup` (a `StepHeader`, then its rows; a drop
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
-  and from lg up sticks under the step line and the column heads (below lg the
-  pinned step line says where you are); a step that shows nothing is one 30px line,
+  and sticks under the step line and the column heads (below lg under the step strip,
+  which names no step); a step that shows nothing is one 30px line,
   `EmptyStep`, still a drop target, which the page decides through `groupFold`, and
   a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`,
   a list item for click, M and drag-beside, whose controls are siblings: the title button in
@@ -1353,7 +1355,9 @@ sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
 drop, the step line pinned while the board scrolls, marking the step in view
-and jumping to a step on a click, the task sheet docked beside the list, the
+and jumping to a step on a click, the phone's board (the first task above y 160, the
+step strip's menu, search and filters behind their icon, the project picked in the
+header), the task sheet docked beside the list, the
 flow line, roadmap and overview, the
 workspace cache, the AI switch, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), two filter sets

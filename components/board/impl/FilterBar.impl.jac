@@ -109,7 +109,7 @@ impl FilterBar(
                 }
             }
             <div className="ml-auto flex items-center gap-2">
-                <BoardSearch query={query} onQuery={onQuery} className="w-[210px]" />
+                <BoardSearch query={query} onQuery={onQuery} className="h-[30px] w-[210px]" />
                 <DisplayMenu
                     hideDone={hideDone}
                     hideEmpty={hideEmpty}

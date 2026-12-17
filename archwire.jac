@@ -249,6 +249,7 @@ graph import {
     services.agents.agents ++> components.board.AgentRuns { ListRuns, RetryRun, CancelRun }
     components.common.AiMark ++> components.board.AiChip { AiMark }
     models ++> components.board.AiChip { TaskRow }
+    components.common.CommandPalette ++> components.board.BoardActions { PageIcon }
     components.common.glyphs ++> components.board.BoardActions { Spinner }
     components.ui.button ++> components.board.BoardActions { Button }
     lib.run ++> components.board.BoardSearch { launch }
@@ -550,7 +551,15 @@ graph import {
     lib.run ++> components.chrome.ChromeEvents { launch }
     components.chrome.AccountMenu ++> components.chrome.PhoneHeader { AccountMenu }
     components.chrome.Mark ++> components.chrome.PhoneHeader { Mark }
+    components.chrome.PhoneProject ++> components.chrome.PhoneHeader { PhoneProject }
+    components.chrome.SidebarProjects ++> components.chrome.PhoneHeader { SCOPED }
     components.common.CommandPalette ++> components.chrome.PhoneHeader { PageIcon }
+    components.common.ProjectLine ++> components.chrome.PhoneProject { ProjectLine }
+    components.ui.skeleton ++> components.chrome.PhoneProject { Skeleton }
+    lib.filters ++> components.chrome.PhoneProject { defaultProject }
+    lib.project ++> components.chrome.PhoneProject { currentProject }
+    lib.workspace ++> components.chrome.PhoneProject { cachedProjects, workspaceKnown }
+    models ++> components.chrome.PhoneProject { Project }
     components.chrome.Mark ++> components.chrome.SetupBar { Mark }
     components.common.CommandPalette ++> components.chrome.SetupBar { PageIcon }
     lib.auth ++> components.chrome.Shortcuts { jacIsLoggedIn }
@@ -632,6 +641,7 @@ graph import {
     models ++> components.common.FilterSets { MemberView, FilterSetView }
     services.filters.filters ++> components.common.FilterSets { SaveFilterSet, DeleteFilterSet }
     components.common.LineStep ++> components.common.LineBar { LineStep }
+    components.common.StepStrip ++> components.common.LineBar { StepStrip }
     components.common.AiMark ++> components.common.LineStep { AiMark }
     components.common.StepBadge ++> components.common.LineStep { StepIcon }
     components.common.glyphs ++> components.common.LoadFailed { WarnIcon, OfflineIcon, Spinner }
@@ -654,6 +664,17 @@ graph import {
     lib.project ++> components.common.ProjectLine { pickProject }
     models ++> components.common.ProjectLine { Project }
     components.common.KindGlyph ++> components.common.StepBadge { KindGlyph }
+    components.common.AiMark ++> components.common.StepPick { AiMark }
+    components.common.LineStep ++> components.common.StepPick { loadShare }
+    components.common.StepBadge ++> components.common.StepPick { StepIcon }
+    components.ui.dropdown_menu ++> components.common.StepPick { DropdownMenuItem }
+    components.common.LineStep ++> components.common.StepStrip { loadShare }
+    components.common.StepPick ++> components.common.StepStrip { StepPick }
+    components.ui.dropdown_menu ++> components.common.StepStrip {
+        DropdownMenu,
+        DropdownMenuTrigger,
+        DropdownMenuContent,
+    }
     components.dashboard.BurnUpPlot ++> components.dashboard.BurnUpChart { BurnUpPlot }
     components.dashboard.ChartAxes ++> components.dashboard.BurnUpChart {
         niceTop,

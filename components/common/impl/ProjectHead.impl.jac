@@ -8,17 +8,19 @@ impl ProjectHead(
 ) -> JsxElement {
     return <>
         <header
-            className={"flex flex-wrap items-center gap-x-5 gap-y-2" + ("" if lined else " border-b pb-2.5")}
+            className={"flex flex-wrap items-center gap-x-5 gap-y-2 max-lg:-mt-3 max-lg:gap-x-1" + ("" if lined else " border-b pb-2.5")}
         >
-            <ProjectLine projects={projects} project={project} />
-            <nav aria-label="Project views" className="flex gap-0.5">
+            <div className="min-w-0 max-lg:hidden">
+                <ProjectLine projects={projects} project={project} />
+            </div>
+            <nav aria-label="Project views" className={TRACK}>
                 {
                     for v in VIEWS {
                         <Link
                             key={v["key"]}
                             to={v["to"]}
                             aria-current={"page" if v["key"] == view else None}
-                            className={"inline-flex h-[30px] items-center rounded-md px-2.5 text-[13px] transition-colors " + ("bg-bg-selected font-medium text-text-primary" if v["key"] == view else "text-text-secondary hover:bg-bg-hover hover:text-text-primary")}
+                            className={TAB + (TAB_ON if v["key"] == view else TAB_OFF)}
                         >{v["label"]}</Link>
                     }
                 }

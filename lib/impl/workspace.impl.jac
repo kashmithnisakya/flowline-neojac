@@ -49,6 +49,10 @@ impl cachedProjects -> list[any] {
     return view["projects"] if view else [];
 }
 
+impl workspaceKnown -> bool {
+    return CACHE["view"] is not None;
+}
+
 impl cachedAiOpen -> int {
     view: any = CACHE["view"];
     return view["ai_open"] if view else 0;

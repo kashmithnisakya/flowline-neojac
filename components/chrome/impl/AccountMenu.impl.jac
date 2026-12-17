@@ -25,7 +25,7 @@ impl AccountMenu(
         <button
             type="button"
             aria-label="Account menu"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-accent"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-accent"
         ><Avatar name={name} size="sm" /></button>
     </DropdownMenuTrigger>;
     return <DropdownMenu>

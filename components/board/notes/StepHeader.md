@@ -6,9 +6,8 @@ overdue count when there is one, and an add button on hover or focus.
 
 From lg up it sticks under what is pinned above it while its rows scroll:
 the step line (`--line-h`) and the column heads (30px). The background is
-opaque for that reason, not as a fill. Below lg it scrolls with its rows: the
-pinned step line marks the step in view there, and a second pinned bar would
-say the same thing in a fifth of a phone's height.
+opaque for that reason, not as a fill. Below lg it sticks under the phone's
+header and the step strip, which shows where you are but names no step (#99).
 
 The bar was once tinted in the step's colour, then a grey band, and seven
 bands striped the page. Colour is only on the 14px status icon, and the

@@ -73,9 +73,13 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A jump lands flush under what is pinned.** The target's
   `scroll-margin-top` is the height of the pinned bars, so a new pinned bar is
   added to it (`StepDrop`, `RoadmapGroup`) (#77).
-- **Pinned bars are a budget.** From lg up 106 px is pinned above the board's
-  rows. Below lg one bar pins under the phone's header: never a second bar
-  that says what the first says (#77, #99).
+- **Pinned bars are a budget.** Above the board's rows 106 px is pinned from lg
+  up, and 104 px below it: the phone's header (48), the step strip (20) and the
+  header of the step in view (36). Two pinned bars never say the same thing: the
+  strip shows where, the step's header says which (#77, #99).
+- **On a phone the work starts above y 160** (390 x 844, the board's first task).
+  A control nobody has asked for waits behind an icon, and the icon says when it
+  is doing something: a closed filter row that hides tasks shows its count (#99).
 - **A strip that overflows scrolls itself sideways**, never the page (#77).
 - **Nothing moves under the pointer.** A hover, a chip that changes width or a
   section switch must not shift the layout (#10, #78, #81).

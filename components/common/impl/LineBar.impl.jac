@@ -133,27 +133,40 @@ impl LineBar(
         [current],
     );
 
-    return <ol
-        ref={lineRef}
-        data-step-line="true"
-        aria-label={name or "Flow line"}
-        className="line-steps list-none"
-    >
-        {
-            for (i, key) in enumerate(keys) {
-                <LineStep
-                    key={key}
-                    stepKey={key}
-                    label={labels[i]}
-                    kind={kinds[i]}
-                    color={colors[i]}
-                    count={counts[i]}
-                    peak={peak}
-                    current={key == current}
-                    ai={i < len(ai) and ai[i]}
-                    onPick={pick}
-                />
+    return <>
+        <StepStrip
+            keys={keys}
+            labels={labels}
+            kinds={kinds}
+            colors={colors}
+            counts={counts}
+            ai={ai}
+            peak={peak}
+            current={current}
+            onPick={pick}
+        />
+        <ol
+            ref={lineRef}
+            data-step-line="true"
+            aria-label={name or "Flow line"}
+            className="line-steps list-none max-lg:hidden"
+        >
+            {
+                for (i, key) in enumerate(keys) {
+                    <LineStep
+                        key={key}
+                        stepKey={key}
+                        label={labels[i]}
+                        kind={kinds[i]}
+                        color={colors[i]}
+                        count={counts[i]}
+                        peak={peak}
+                        current={key == current}
+                        ai={i < len(ai) and ai[i]}
+                        onPick={pick}
+                    />
+                }
             }
-        }
-    </ol>;
+        </ol>
+    </>;
 }

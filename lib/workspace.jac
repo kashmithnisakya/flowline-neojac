@@ -6,6 +6,7 @@ def emptyWorkspace(why: str = "server") -> dict[str, any];
 def shapeOf(view: any) -> dict[str, any];
 def:pub rememberWorkspace(view: any);
 def:pub cachedProjects -> list[any];
+def:pub workspaceKnown -> bool;
 def:pub cachedAiOpen -> int;
 def:pub forgetWorkspace;
 

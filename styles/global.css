@@ -185,12 +185,20 @@
 :root {
     --row-title: 40rem;
     --task-pane: min(480px, 32vw);
-    --line-h: 2.5rem;
+    --phone-bar: 3rem;
+    --line-h: 1.25rem;
     --row-cols: 28px minmax(0, var(--row-title)) 88px 84px 84px 132px minmax(40px, 1fr);
     --row-cols-tight: 28px minmax(0, var(--row-title)) 88px 84px 132px minmax(40px, 1fr);
     --row-cols-plain: 28px minmax(0, var(--row-title)) 88px 84px 84px minmax(40px, 1fr);
     --row-cols-bare: 28px minmax(0, var(--row-title)) 88px 84px minmax(40px, 1fr);
     --row-cols-lean: 28px minmax(0, var(--row-title)) 88px minmax(40px, 1fr);
+}
+/* What is pinned: the phone's header (--phone-bar) and, under it, the step
+   line (--line-h), a thin strip below lg and the named steps from there. */
+@media (min-width: 1024px) {
+    :root {
+        --line-h: 2.5rem;
+    }
 }
 
 /* ---- shadcn aliases. The registry reads these names; they point at the
@@ -543,8 +551,45 @@
        page scrolls (under the phone's header below lg). The tracks side by
        side are the line; each fills with its share of the busiest step. */
     .line-strip {
-        @apply sticky top-14 z-30 -mt-1 bg-bg-canvas pt-1 lg:top-0;
+        @apply sticky top-(--phone-bar) z-30 -my-3 bg-bg-canvas lg:top-0 lg:-mt-1 lg:mb-0 lg:pt-1;
         height: var(--line-h);
+    }
+    /* The step line below lg: a 4px track a step, the one in view taller and
+       darker. The whole strip is one button that lists the steps. */
+    .step-strip {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        width: 100%;
+        height: 100%;
+    }
+    /* 4px past the strip, into the free edge of the header under it: a 24px
+       target. */
+    .step-strip::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 -4px;
+    }
+    .step-strip > span {
+        flex: 1 1 0;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--border-strong);
+    }
+    .step-strip > span > span {
+        display: block;
+        height: 100%;
+        background: var(--text-tertiary);
+        transition: width 200ms ease-out;
+    }
+    .step-strip > [data-current="true"] {
+        height: 6px;
+        border-radius: 3px;
+        background: color-mix(in oklab, var(--text-primary) 50%, var(--bg-canvas));
+    }
+    .step-strip > [data-current="true"] > span {
+        background: var(--text-primary);
     }
     .line-steps {
         display: flex;

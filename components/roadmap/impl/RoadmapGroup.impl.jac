@@ -9,7 +9,7 @@ impl RoadmapGroup(
         role="group"
         aria-label={group["name"]}
         data-step={group["key"]}
-        className="scroll-mt-[calc(3.5rem+var(--line-h))] lg:scroll-mt-(--line-h)"
+        className="scroll-mt-[calc(var(--phone-bar)+var(--line-h))] lg:scroll-mt-(--line-h)"
     >
         <div className="relative flex h-9 items-center border-b border-border-subtle bg-bg-surface">
             <span

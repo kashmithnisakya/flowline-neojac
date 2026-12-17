@@ -16,7 +16,7 @@ impl ProjectLine(projects: list[Project], project: str) -> JsxElement {
     return <DropdownMenu>
         <h1 className="page-title min-w-0">
             <DropdownMenuTrigger
-                className="flex max-w-full items-center gap-2 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
+                className="flex max-w-full items-center gap-2 rounded-md outline-none max-lg:h-11 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
                 aria-label={"Project: " + name + ". Change project"}
             >
                 <ProjectDot i={at} />
