@@ -528,8 +528,8 @@ are roster members.
   recorded under `code_review`; a coding run under `implement`, with `kind` set (a
   review's is empty), its repository in `pr_repo` and a `pr_number` of 0. Other agents
   are saved, drawn and switched on but
-  never queue. **An agent that writes code is being built (#117) and cannot be
-  saved on a server with no sandbox host:** a tool or duty row with `needs: "sandbox"` is refused by
+  never queue. **An agent that works in a repository (#117) only reads it so far, and
+  cannot be saved on a server with no sandbox host:** a tool or duty row with `needs: "sandbox"` is refused by
   `setup_problem` while `FLOWLINE_SANDBOX` is unset, and the pages draw
   `offeredTools` / `offeredDuties` (`lib/agents`), never the registries. They read
   `AiKeys.sandbox_ready`, and still draw what a saved agent holds, so it can be taken off.
@@ -573,7 +573,11 @@ are roster members.
   own `.git` once the agent has started (it uses `Run.kept`), and every text that
   leaves goes through `Relay.hide` (every value of the job's `agent.env` is a secret; a
   setting that is not goes in `open_env`). `bridge/test/run.test.jac` plays whole runs
-  against `tests/smoke/fake_agent.py`. **The canvas is a design:**
+  against `tests/smoke/fake_agent.py`. The docs say all of this for a reader
+  (`concepts/coding-runs`, `api/run-api`, `get-started/sandbox-host`, whose
+  test-workspaces-only warning stays until the security review), so a change here
+  changes them. Never write that a run "runs no command": the Claude Agent SDK runs
+  read-only ones (`ls`, `cat`) without asking. **The canvas is a design:**
   `Agent.canvas` is cleaned by
   `clean_canvas` and the runner follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with

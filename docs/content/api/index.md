@@ -186,6 +186,11 @@ MCP
     own that speaks the Model Context Protocol and is authenticated by an
     access token the workspace makes. See [MCP server](mcp.md).
 
+Run API
+:   A coding run's sandbox reports to `/agent-runs/sync` and
+    `/agent-runs/result`, with a token made for that run. Nobody else calls
+    them. See [Run API](run-api.md).
+
 ## Every endpoint
 
 ::: endpoints

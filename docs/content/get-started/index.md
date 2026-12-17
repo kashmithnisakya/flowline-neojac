@@ -88,4 +88,13 @@ optional and switches on through environment variables.
 
     Create the GitHub App, set its webhook, and test deliveries locally.
 
+-   :material-connection:{ .lg .middle } **[Connect an AI client](mcp.md)**
+
+    Let Claude, Cursor or another MCP client read a workspace and work its
+    tasks.
+
+-   :material-cube-outline:{ .lg .middle } **[Run a sandbox host](sandbox-host.md)**
+
+    Let AI agents read a repository in a container. For test workspaces only.
+
 </div>

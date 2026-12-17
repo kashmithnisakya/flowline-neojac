@@ -32,7 +32,7 @@ neojac run flowline
 | --- | --- | --- |
 | `JAC_FLOWLINE_LISTEN` | The address the app listens on, `host:port` | `127.0.0.1:8000` |
 | `JAC_FLOWLINE_DATA` | The directory the app keeps its accounts in (`accounts.db`); the graph is in Postgres | `.jac/data/flowline` in the project, as an absolute path fixed at build time |
-| `JAC_AUTH_ORIGIN` | Where callers reach the app, with the scheme (`https://flowline.example.com`): what a sign-in provider sends people back to | Google sign-in is not offered; GitHub sign-in uses the callback its OAuth app registers |
+| `JAC_AUTH_ORIGIN` | Where callers reach the app, with the scheme (`https://flowline.example.com`): what a sign-in provider sends people back to, and what a coding run's sandbox calls | Google sign-in is not offered; GitHub sign-in uses the callback its OAuth app registers; a sandbox calls the address the app listens on |
 | `JAC_TRANSPORT_CLIENT_HEADER` | The one header a gateway in front of the app writes each request's client address into | A request's client is the address its connection came from. Behind a gateway that is the gateway's for everyone, and the sign-in limits then count every caller together |
 
 ### Features
@@ -48,6 +48,8 @@ neojac run flowline
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` | The [GitHub integration](github-app.md) | The GitHub page says GitHub is not set up on this server instead of failing; `GithubStatus` names the missing ones. |
 | `GITHUB_APP_WEBHOOK_SECRET` | Verifying signed webhook deliveries | Every delivery is answered `401`. |
 | `FLOWLINE_SECRETS_KEY` | Sealing each workspace's own model key before it is stored. Any long random string, never changed afterwards | The Models and keys page cannot save a key. |
+| `FLOWLINE_SANDBOX` | Starting [coding runs](../concepts/coding-runs.md): `docker` runs each in a container. **For test workspaces only**: read [Run a sandbox host](sandbox-host.md) first | No coding agents: the pages offer none and `SaveAgent` refuses one. |
+| `FLOWLINE_SANDBOX_IMAGE` | Another name for the sandbox's image | `flowline-bridge` |
 | `GRAFANA_ADMIN_PASSWORD` | `/metrics`: the password of its basic auth (user `admin`) | `/metrics` answers `404`. |
 | `FLOWLINE_MCP_ORIGINS` | Accepting calls to the [MCP endpoint](mcp.md) that carry another `Origin` than the app's own: the origins, comma-separated | A call with a foreign `Origin` is answered `403`. A call with none, which is most AI clients, is unaffected. |
 
@@ -70,10 +72,13 @@ pass within a minute.
 | --- | --- | --- |
 | `FLOWLINE_SYNC_INTERVAL_SECONDS` | `300` | Seconds between passes of the scheduled GitHub sync, never under 10 |
 | `FLOWLINE_SYNC_MAX_WORKSPACES` | `20` | Workspaces one pass takes; `0` means every bound workspace |
-| `FLOWLINE_AI_INTERVAL_SECONDS` | `30` | Seconds between passes of the AI runner, never under 5 |
-| `FLOWLINE_AI_BACKOFF_SECONDS` | `30` | The base wait before a failed review is tried again |
-| `FLOWLINE_AI_LEASE_SECONDS` | `360` | How long a claimed run is held before another pass may take it back |
-| `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the AI runner claiming runs |
+| `FLOWLINE_AI_INTERVAL_SECONDS` | `30` | Seconds between passes of the AI reviews' runner, never under 5. Coding runs are looked at every 5 seconds |
+| `FLOWLINE_AI_BACKOFF_SECONDS` | `30` | The base wait before a failed review, or a coding run whose sandbox was lost, is tried again |
+| `FLOWLINE_AI_LEASE_SECONDS` | `360` | How long a claimed review is held before another pass may take it back |
+| `FLOWLINE_RUN_SECONDS` | `1800` | How long one attempt of a coding run may take |
+| `FLOWLINE_RUN_LEASE_SECONDS` | `90` | How long a coding run may go without a word from its sandbox before it counts as lost, never under 4 |
+| `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the server claiming AI runs, reviews and coding runs both |
+| `FLOWLINE_SANDBOX=fake`, `FLOWLINE_BRIDGE` | unset | Runs a coding run as a plain process, with the bridge at that path. **It isolates nothing** |
 | `FLOWLINE_FAKE_LLM` | unset | `1` swaps the review's model for a fixed reviewer |
 | `GITHUB_API_BASE`, `GITHUB_WEB_BASE` | `https://api.github.com`, `https://github.com` | Pointing the integration at a stand-in (the CI stub) |
 
@@ -135,11 +140,13 @@ pass within a minute.
 The project's architecture is one file at its root.
 
 `graph spaces`
-:   Two spaces and one app. `space api: native` holds `models`, every
+:   Three spaces and two apps. `space api: native` holds `models`, every
     `services.*` module and the review engine (`review.*`): the server.
     `space site: browser` holds `pages.*`, `components.*` and `lib.*`, with
     `main` as its entry: the client. `app flowline { run api; serve site; }`
     is the one program that runs the first and serves the second.
+    `space sandbox: native` holds `bridge.*`, which `app bridge` builds into a
+    program of its own for a [coding run's sandbox](sandbox-host.md).
 
 `graph import`
 :   Every import between the project's own modules, as a wire:

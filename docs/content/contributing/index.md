@@ -32,7 +32,7 @@ flowline/
 ├── styles/global.css        # Tailwind sources, brand and step colour tokens
 ├── eco/web/                 # the page's shell and bundler config
 ├── brand/                   # logo.jac and social.jac, the generators of assets/brand/
-├── tests/smoke/             # the gates: API, webhook, automation, agents, browser
+├── tests/smoke/             # the gates: API, webhook, automation, agents, coding runs, browser
 └── docs/                    # this site
 ```
 

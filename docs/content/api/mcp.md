@@ -37,13 +37,30 @@ one workspace, and is `read` or `write`. A signed-in session's token is not
 an access token and is refused here; an access token is refused everywhere
 else.
 
+### A coding run's token
+
+The coding agent of a [coding run](../concepts/coding-runs.md) calls this
+endpoint too, with a token made for that run (`flr_...`). It is nobody's to
+make or copy: the server puts it in the run's sandbox when the run starts.
+
+| | An access token | A run's token |
+| --- | --- | --- |
+| Reads | The whole workspace | The whole workspace |
+| Writes | Any task, with a `write` token | The run's own task: `update_task`, `add_checklist_item`, `set_checklist_item` |
+| `create_task`, `move_task` | With a `write` token | Not listed, and refused |
+| Works until | It is revoked | The run ends or is cancelled |
+| Is told | What Flowline is | Its task's id as well, in `instructions`, so `server/discover` says `cacheScope: "private"` |
+
+A run has a second token, for the [run API](run-api.md#a-runs-two-tokens). That
+one is refused here.
+
 ### Checks, in order
 
 | Response | Cause |
 | --- | --- |
 | `413` | Body larger than 1 MiB |
 | `403` | An `Origin` header that is neither the app's own nor listed in `FLOWLINE_MCP_ORIGINS`. A request with no `Origin`, which is most clients, passes |
-| `401` with `WWW-Authenticate: Bearer` | No token, an unknown or revoked one, or one whose workspace is gone |
+| `401` with `WWW-Authenticate: Bearer` | No token, an unknown or revoked one, one whose workspace is gone, or one of a run that has ended or was cancelled |
 | `429` with `Retry-After` | More than 120 calls in a minute with one token |
 | `400`, error `-32022` | An `MCP-Protocol-Version` the server does not serve; `data.supported` lists the ones it does |
 | `400`, error `-32700` or `-32600` | A body that is not JSON, is a batch, or is not a JSON-RPC 2.0 message |
@@ -64,8 +81,8 @@ The `MCP-Protocol-Version` header picks the shape of the conversation.
 | `2025-11-25`, `2025-06-18`, `2025-03-26`, or none | The older handshake: `initialize`, then calls. No session id is issued, so the calls stand alone here too. An unknown method is a JSON-RPC error in a `200` | `initialize`, `tools/list`, `tools/call`, `ping` |
 
 `tools/list` is answered for the token: a `read` token is listed the five
-reading tools only, and the 2026-07-28 result says `cacheScope: "private"`
-for that reason.
+reading tools only, a run's token those and the three it may write with, and
+the 2026-07-28 result says `cacheScope: "private"` for that reason.
 
 === "2026-07-28"
 
@@ -136,6 +153,7 @@ the model can act on:
 | `The task stayed where it was: Ready needs a due date.` | A step's entry rule refused the move (`Not created: ...` for a new task) |
 | `No task with that id in this workspace.` | An unknown id, or one of another workspace: the two are told apart by nothing |
 | `This access token is read only. ...` | A writing tool called with a `read` token |
+| `A run may not use move_task.`, `This run may change only its own task, <id>.` | What a run's token may not do |
 | `Missing argument: title.`, `due_date must be a date like 2026-12-31, or empty.` | Arguments that do not fit the tool's schema. Unknown arguments are refused, not ignored |
 
 `update_task` reads the task and sends every field back with the given ones

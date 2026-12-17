@@ -7,6 +7,9 @@ jobs in the workspace's own graph, and the review engine (`review/`) does the
 model calls, each review on a thread of its own.
 { .fl-lede }
 
+This page is about reviews. An AI agent that works in a repository has
+[coding runs](coding-runs.md), a page of their own.
+
 ```mermaid
 flowchart LR
     move["A move lands the task<br/>on the role's step"]
@@ -107,7 +110,7 @@ review came to.
 
 | Limit | Value |
 | --- | --- |
-| Runs per workspace per day | 50 |
+| Runs per workspace per day, coding runs included | 50 |
 | Files per review | 60 |
 | Changed lines per review | 3,000 |
 | Input tokens per review | 200,000 |
@@ -144,5 +147,5 @@ installation token and the model settings with each call. A
 responsibility's review is answered by the server's own model
 (`OPENAI_API_KEY`); a review an [AI agent](../api/ai-agents.md) asks for uses
 the key its workspace saved.
-`FLOWLINE_AGENTS_PAUSED=1` stops the runner claiming runs. The walkers are in
+`FLOWLINE_AGENTS_PAUSED=1` stops the server claiming runs. The walkers are in
 the [API reference](../api/agents.md).

@@ -21,12 +21,14 @@ flowchart LR
     root --> logs["Logs"] --> day["LogDay"] --> entry["LogEntry"]
     root --> filtersets["FilterSets<br/><small>board, board_set</small>"] --> filterset["FilterSet"]
     root --> runs["AgentRuns<br/><small>enabled</small>"] --> run["AgentRun"] --> event["RunEvent"]
+    root --> agents["Agents"] --> agent["Agent"]
+    root --> providers["AiProviders<br/><small>default_model, daily_tokens</small>"] --> provider["AiProvider"]
     root --> repo["Repo"]
     root --> conn["GithubConnection"]
     root --> org["Organization<br/><small>name</small>"]
 
     classDef box stroke-dasharray:4 3
-    class projects,members,roles,steps,logs,filtersets,runs box
+    class projects,members,roles,steps,logs,filtersets,runs,agents,providers box
 ```
 
 **Typed edges.** Five edges declared in `models.jac` link rows across boxes.
@@ -46,8 +48,10 @@ flowchart LR
 | `root ++> Members ++> Member` | The roster. Members are archived (`active = false`), never deleted. |
 | `root ++> Roles ++> Role` | Org-level roles; a member holds one through a `HasRole` edge. |
 | `Role ++> Responsibility` | An AI responsibility the role carries (an `AI_RESPONSIBILITIES` key, such as code review), run when a task enters one of the role's steps. |
-| `root ++> AgentRuns ++> AgentRun` | One run of a responsibility on a task: its status and result, what the task sheet shows. The box also carries the workspace's AI switch, off until someone turns it on. |
-| `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. The [run API](../api/agents.md#run-api) writes them. Only a server with a sandbox host has coding runs. |
+| `root ++> AgentRuns ++> AgentRun` | One run of a responsibility or an agent on a task: its status and result, what the task sheet shows. The box also carries the workspace's AI switch, off until someone turns it on. |
+| `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. The [run API](../api/run-api.md) writes them. Only a server with a [sandbox host](../get-started/sandbox-host.md) has [coding runs](coding-runs.md). |
+| `root ++> Agents ++> Agent` | An [AI agent](../api/ai-agents.md): the role it plays, the steps it wakes on, its tools and its model. |
+| `root ++> AiProviders ++> AiProvider` | A model account of the workspace's own, its key sealed. The box also carries the daily token budget and what was used of it. |
 | `root ++> WorkflowSteps ++> WorkflowStep` | The flow line. The box also carries the flow line's display name and the template that seeded it. |
 | `root ++> Logs ++> LogDay ++> LogEntry` | The activity log task events write, one `LogDay` per date. |
 | `root ++> FilterSets ++> FilterSet` | Named sets of filters. The box also carries the board's own filters, so the board opens on them in any browser. |
@@ -85,8 +89,8 @@ it up a second time.
 
 [`owned(holder, target)`](security.md#resolution-is-not-authorization) climbs
 container edges, at most three hops (task, project, box; log entry, day,
-box; or responsibility, role, box), and compares each parent with the
-caller's root. Typed edges never lead
+box; responsibility, role, box; or event, run, box), and compares each parent
+with the caller's root. Typed edges never lead
 to a container, so they cannot make a foreign row look owned.
 
 ### Links that are fields, not edges
@@ -103,7 +107,7 @@ Some references are stored as jid strings on purpose:
 | `Task.reviewer_id`, `reviewer_name` | A snapshot of who was asked to review. |
 | `Task.gh_parent_repo`, `gh_parent_number` | GitHub sub-issue family. An edge would cost a traversal per row in every list. |
 | `LogEntry.task_id`, `member_name`, `project_name` | The log is history: names are snapshotted when the entry is written. |
-| `AgentRun.task_id`, `responsibility_id` | Like a log entry, a run outlives a deleted task or responsibility, and a task's runs are found by `task_id`. |
+| `AgentRun.task_id`, `responsibility_id` | Like a log entry, a run outlives a deleted task, responsibility or agent, and a task's runs are found by `task_id`. `responsibility_id` names the responsibility or the agent. |
 | `Responsibility.on_steps` | The steps of the role it runs on, by jid; empty means all of them. A deleted step's id simply never matches. |
 
 ### Ids
@@ -167,6 +171,10 @@ See [GitHub sync](github-sync.md).
 
 ::: node RunEvent h3
 
+::: node Agent h3
+
+::: node AiProvider h3
+
 ::: node Repo h3
 
 ::: node GithubConnection h3
@@ -180,6 +188,10 @@ See [GitHub sync](github-sync.md).
 ::: node FilterSets h3
 
 ::: node AgentRuns h3
+
+::: node Agents h3
+
+::: node AiProviders h3
 
 ## Typed edges
 
