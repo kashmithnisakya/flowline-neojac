@@ -1,6 +1,6 @@
 impl _ctor -> any {
     w: any = window;
-    return w.SpeechRecognition or w.webkitSpeechRecognition;
+    return getattr(w, "SpeechRecognition", None) or getattr(w, "webkitSpeechRecognition", None);
 }
 
 impl hasVoice -> bool {

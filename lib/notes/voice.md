@@ -2,8 +2,8 @@
 
 Dictation via the browser's Web Speech API (byLLM has no audio surface, and
 this route needs no key or server trip). A progressive enhancement: hasVoice()
-gates the mic button, so Firefox/Safari see a plain composer. Chromium-only in
-practice, and Chrome ships the audio to a Google service.
+gates the mic button, so a browser without the API sees a plain composer. The
+browser decides where the audio goes (Chrome sends it to a Google service).
 
 ## _voice
 
@@ -13,7 +13,10 @@ recogniser may run at a time, and starting a second throws InvalidStateError.
 ## _ctor
 
 SpeechRecognition is not in the DOM typings the checker carries, so reach it
-through an untyped alias.
+through an untyped alias. Safari has only the prefixed name, and reading a
+property a JavaScript object lacks raises: `getattr` with a default is the read
+that does not. Ask calls this as it draws, on every signed-in page but the
+setup wizard, so a raise here takes the whole page down.
 
 ## hasVoice
 

@@ -25,7 +25,7 @@ it, and say in the PR what was skipped.
 | Keyboard | Tab to it, Enter or Space, Escape, the page's shortcuts (M, N, /). Focus returns where it came from |
 | Touch | A browser context with `has_touch` and `is_mobile`: `(hover: none)` holds there, and a tap must reach every action |
 | Reduced motion | Animations stop |
-| Firefox and WebKit | Playwright installs both. Plain Tab, a drag and a click, when the change touches a control (#97) |
+| Firefox and WebKit | Playwright installs both. Plain Tab, a drag and a click, when the change touches a control (#97). The whole gate runs in one with `FLOWLINE_GATE_BROWSER=webkit` |
 | Assistive tech | Read the names in the accessibility tree and run axe-core on `main`: no `nested-interactive` (#97) |
 
 ## Data

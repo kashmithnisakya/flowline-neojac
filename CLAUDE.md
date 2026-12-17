@@ -182,7 +182,11 @@ about the runtime is replaced by this list wherever the two disagree:
   `any`, reading a property it lacks raises (`e.detail.question` on a detail
   without one) and `in` raises too. Take it as `dict[str, any]`, which copies
   it, then test with `in` (the dock's `flowline:ask` listener; the Overview's
-  standup button did nothing from the port until 2026-12-15 for this).
+  standup button did nothing from the port until 2026-12-15 for this). Read a
+  property of `window` or `navigator` that some browser lacks with
+  `getattr(w, "name", None)`: `w.SpeechRecognition or w.webkitSpeechRecognition`
+  raised in Safari, which has only the second, and no page with Ask on it drew
+  there until 2026-12-16.
 - **A lambda that gives a value has no `;` after its one expression.**
   `lambda (p: Project) { p.name.lower() }` gives the name. With the `;` the
   body is a statement and the lambda gives `None`, and `neojac check` passes a
@@ -1338,11 +1342,13 @@ proposed move applied by id (the server's reply stood in), two filter sets
 saved on the board and one renamed, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, the Overview's standup
-button with its wait counted and stopped, and last a second project: a page
+button with its wait counted and stopped, the board drawn in a browser without
+speech recognition (Safari has only its prefixed name), and last a second project: a page
 opened before one is picked, and the board's New task). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit
-counts them apart. **Format with the release CI installs**: the formatter's
+counts them apart. CI drives Chromium; `FLOWLINE_GATE_BROWSER=webkit` (or
+`firefox`) runs the browser gate in another engine. **Format with the release CI installs**: the formatter's
 output is the release's. `neojac check flowline` checks every module of the
 app's two spaces at once, but it does not bundle the site: `neojac build flowline` is
 what reports a page that fails in Vite, so build after touching wires or a

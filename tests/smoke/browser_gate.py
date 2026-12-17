@@ -31,6 +31,7 @@ second project and see a page opened before one is picked draw and New task
 open. Every step is a real click or keystroke, so a dead button fails here.
 Usage: browser_gate.py [base_url] [stub_url]"""
 import json
+import os
 import re
 import sys
 import time
@@ -483,6 +484,7 @@ def run(page, tag: str) -> list[str]:
     flow_roles_once(page)
     overview_worklist_once(page)
     ask_wait_once(page)
+    no_speech_once(page)
     load_failure_once(page)
     second_project_once(page)
     return []
@@ -1303,6 +1305,29 @@ def ask_wait_once(page) -> None:
     page.get_by_role("button", name="Close Ask", exact=True).click()
 
 
+def no_speech_once(page) -> None:
+    # Safari has speech recognition only as webkitSpeechRecognition, and some
+    # browsers not at all. Ask reads the name on every page it is on, and
+    # reading a missing one raised, so there the board drew nothing. Chromium has
+    # both names: take one away, then both.
+    for gone, offered in ((["SpeechRecognition"], 1), (["SpeechRecognition", "webkitSpeechRecognition"], 0)):
+        step(f"ask: the board draws in a browser without {' or '.join(gone)}, "
+             f"{'with' if offered else 'and without'} the Dictate button")
+        other = page.context.new_page()
+        other.set_default_timeout(STEP_TIMEOUT_MS)
+        other.add_init_script(f"for (const name of {json.dumps(gone)}) delete window[name];")
+        other.goto(f"{BASE}/board")
+        left = other.evaluate("names => names.filter(name => name in window)", gone)
+        assert left == [], f"the browser still has {left}: the check needs it gone"
+        settle(other, "/board", "Board")
+        composer = other.get_by_label("Ask, or describe a change", exact=True)
+        if not composer.is_visible():
+            other.locator("[data-ask-trigger]").filter(visible=True).first.click()
+        expect(composer).to_be_visible()
+        expect(other.get_by_role("button", name="Dictate", exact=True)).to_have_count(offered)
+        other.close()
+
+
 def load_failure_once(page) -> None:
     # The panel once blamed the connection for every failure. It names the
     # kind now: a server error, a reply the page cannot read (with another
@@ -1370,7 +1395,7 @@ def main() -> int:
     page_errors: list[str] = []
     console_errors: list[str] = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = getattr(pw, os.environ.get("FLOWLINE_GATE_BROWSER", "chromium")).launch()
         # The server counts registrations by client address; where it is run
         # with JAC_TRANSPORT_CLIENT_HEADER=x-gate-client each run is its own.
         context = browser.new_context(viewport={"width": 1280, "height": 900},
