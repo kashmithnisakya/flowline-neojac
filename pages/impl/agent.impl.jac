@@ -91,7 +91,7 @@ impl page -> JsxPage {
             );
             answer: any = result.reports[0] if result.reports else None;
             if answer and answer["ok"] {
-                agent = answer["agent"];
+                agent = decode[AgentView](answer["agent"]);
                 forgetWorkspace();
             } else {
                 toast.error(answer["message"] if answer else "Could not save that");
@@ -111,7 +111,7 @@ impl page -> JsxPage {
             );
             answer: any = result.reports[0] if result.reports else None;
             if answer and answer["ok"] {
-                agent = answer["agent"];
+                agent = decode[AgentView](answer["agent"]);
                 dirty = False;
                 toast.success("Flow saved");
             } else {
