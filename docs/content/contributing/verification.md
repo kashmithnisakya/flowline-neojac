@@ -56,10 +56,12 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        fetches the store plugin into `eco/jac`.
     2. **Build.** `neojac build flowline`, then `DATABASE_URL` and
        `JAC_STORE_TLS=off` in the job's environment
-       ([The database](../get-started/run-locally.md#the-database)).
+       ([The database](../get-started/run-locally.md#the-database)), and
+       `neojac build bridge` for the coding run gate.
     3. Starts `tests/smoke/github_stub.py`, a local stand-in for the GitHub
-       endpoints the app calls, and exports App variables pointing at it
-       (`GITHUB_API_BASE`, `GITHUB_WEB_BASE`, a generated private key), with
+       endpoints the app calls and for a repository to clone, and exports App
+       variables pointing at it (`GITHUB_API_BASE`, `GITHUB_WEB_BASE`, a
+       generated private key), with
        the [knobs the gates use](../get-started/configuration.md#knobs-the-gates-use).
        It also starts `tests/smoke/model_stub.py`, a stand-in for the model
        behind Ask that answers only what a gate scripts, and points the
@@ -99,7 +101,18 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        be proposed gets a plain sentence, and one workspace's board is in
        none of another's model calls. It says nothing about how well a real
        model reads a message.
-    11. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): sign up,
+    11. **Coding run gate** (`tests/smoke/acp_gate.py`): starts the server
+       again with a stand-in sandbox, then plays whole coding runs through
+       the built bridge with a scripted agent (`tests/smoke/fake_agent.py`),
+       so no model and no container is needed. A move queues a run, its plan
+       and steps come back, and it ends done with its sandbox gone; what
+       stops a run from being queued is in the log; each of a run's two
+       tokens opens only its own side, and the agent writes only the run's
+       own task; two run at once and the rest wait; a cancel, a deleted
+       task, a killed sandbox, the time limit and a restart of the server
+       end as they should; and a second workspace sees none of it. It puts
+       the server back as it was.
+    12. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): sign up,
        finish the three-step setup on the Simple template, land on the board
        with the new-task dialog open, create a task from the board and see
        it survive a reload, save two filter sets on the board and rename
@@ -114,10 +127,11 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        land on GitHub's install redirect against the stub and check the
        page completes it with exactly one callback, open a review and a
        coding run on the task sheet and see the run's plan and steps arrive
-       (the run's replies are stood in, since CI has no sandbox), and last add a second
-       project and see a page opened before one is picked draw and the
-       board's New task open. A failure uploads a screenshot.
-    12. Prints the tail of the server's and the stubs' logs, pass or fail.
+       (the run's replies are stood in, since this server runs no coding
+       agents), and last add a second project and see a page opened before
+       one is picked draw and the board's New task open. A failure uploads a
+       screenshot.
+    13. Prints the tail of the server's and the stubs' logs, pass or fail.
 
 === "docs: build"
 
@@ -142,6 +156,10 @@ python3 tests/smoke/automation_gate.py http://127.0.0.1:8000 http://127.0.0.1:80
 python3 tests/smoke/agents_gate.py     http://127.0.0.1:8000 http://127.0.0.1:8099
 python3 tests/smoke/mcp_gate.py        http://127.0.0.1:8000
 python3 tests/smoke/ask_gate.py        http://127.0.0.1:8000 http://127.0.0.1:8098
+
+neojac build bridge                                   # one file, dist/bridge-<os>-<arch>
+FLOWLINE_BRIDGE=$(ls -d $PWD/dist/bridge-*) \
+    python3 tests/smoke/acp_gate.py    http://127.0.0.1:8000 http://127.0.0.1:8099
 ```
 
 The browser gate needs Playwright and its Chromium once:
@@ -155,8 +173,10 @@ python3 tests/smoke/browser_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 - `serve.sh` starts the first `dist/flowline-*/` it finds, writes
   `serve.log` and `serve.pid`, and takes another port from
   `FLOWLINE_GATE_PORT` and another data directory from `FLOWLINE_GATE_DATA`.
-- The agents gate stops the server and starts it again with the command in
-  `FLOWLINE_GATE_RESTART` (`bash tests/smoke/serve.sh` in CI).
+- The agents gate and the coding run gate stop the server and start it again
+  with the command in `FLOWLINE_GATE_RESTART` (`bash tests/smoke/serve.sh` in
+  CI), so run them where that command works. The coding run gate fails
+  without it.
 - The gates register accounts of their own on every run. `serve.sh` keeps
   what they write in `.gate-data`, apart from your working data.
 

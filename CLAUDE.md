@@ -23,7 +23,7 @@ JAC_FLOWLINE_LISTEN=127.0.0.1:8000 JAC_FLOWLINE_DATA=$PWD/.gate-data \
 neojac docs <page> | neojac docs search <text>  # the manual, and what defines a word or a diagnostic
 ```
 
-Verification is a **hand-written gate suite** (`tests/smoke/`: six API gates
+Verification is a **hand-written gate suite** (`tests/smoke/`: seven API gates
 and a Playwright browser gate) plus **browser QA** (see Verification below).
 Only the `bridge` app has `test` blocks (`bridge/test/`). Flowline has none on
 purpose: on neojac 0.6.13 to 0.6.15 testing a module that reads `models` leaves
@@ -1366,7 +1366,12 @@ the per-token limit, two workspaces' tokens kept apart), `ask_gate.py`
 which the server reaches through `JAC_LLM_ADDRESS`: the gate scripts what the
 model says and checks what the server does with it, so it holds the route, the
 name checks and the isolation, and says nothing of how a real model reads a
-message) and `browser_gate.py` (Playwright:
+message), `acp_gate.py` (whole coding runs: the built bridge, a clone from the stub's
+own repository and `fake_agent.py`, with no model and no container. The other gates need a
+server with no sandbox host, so it starts the server again with
+`FLOWLINE_SANDBOX=fake` through `FLOWLINE_GATE_RESTART` and puts the plain one back;
+`FLOWLINE_BRIDGE` names the bridge, and a run's two tokens are read from its `job.json`)
+and `browser_gate.py` (Playwright:
 the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
@@ -1382,7 +1387,7 @@ proposed move applied by id (the server's reply stood in), two filter sets
 saved on the board and one renamed, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, a review on the task sheet and a
-coding run's plan, steps and Cancel (its replies stood in: CI has no sandbox),
+coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
 the Overview's standup
 button with its wait counted and stopped, the board drawn in a browser without
 speech recognition (Safari has only its prefixed name), and last a second project: a page
