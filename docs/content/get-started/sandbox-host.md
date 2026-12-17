@@ -86,8 +86,9 @@ the Docker of its own machine.
     the agent on in the list: a new agent is off.
 
 5.  **Try it.** Move a task onto the agent's step and open the task. The run
-    shows as a card, first Queued, then Working. The server's log says
-    `sandbox flowline-run-... started on docker`.
+    shows as a card, first Queued, then Working. While it works, `docker ps`
+    lists its two containers, `flowline-run-...` and the same name with
+    `-egress`.
 
 ## What a sandbox is
 
@@ -153,7 +154,8 @@ docker network ls --filter label=flowline.sandbox
 | You see | Look at |
 | --- | --- |
 | The agent dialog offers no **Implement the task** | `FLOWLINE_SANDBOX` is unset or misspelled in the server's environment |
-| "The sandbox could not be started." | The server's log, under `flowline.sandbox`: Docker is not answering or is older than 28, or the image is not on the machine |
+| "The sandbox could not be started." | The server's output, a line that starts with `sandbox`: Docker is not answering or is older than 28, or the image is not on the machine (`No such image`) |
+| "The coding agent could not sign in. Check the model key." | The key saved under **Models and keys** is wrong, or was revoked |
 | "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
 | "The repository could not be cloned: it is private, or there is no such repository" | Only a public repository works for now |
 | A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |
