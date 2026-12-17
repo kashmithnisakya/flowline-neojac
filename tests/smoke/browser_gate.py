@@ -329,6 +329,8 @@ def run(page, tag: str) -> list[str]:
     expect(arrow).to_have_css("opacity", "1")
     page.keyboard.press("Escape")
     expect(page.get_by_role("menu")).to_be_hidden()
+    # The row takes focus back on a timer, after the menu is gone.
+    expect(opener).to_be_focused()
     page.evaluate("() => document.activeElement.blur()")
     expect(arrow).to_have_css("opacity", "0")
 

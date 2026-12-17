@@ -268,6 +268,21 @@ test "the agent gets its key and its own token, and neither is sent on" {
     assert "flr_bridge_token" not in t.shown and "flr_agent_token" not in t.shown;
 }
 
+test "a setting that is no secret reaches the agent and is not hidden" {
+    plain: dict[str, any] = {"open_env": {"NAMED": "ANTHROPIC_API_KEY"}};
+    t = asyncio.run(play("scenario: tell-surroundings", Desk(), plain));
+    seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
+    assert "NAMED" in seen["env"] and "ANTHROPIC_API_KEY" in seen["env"];
+}
+
+test "what the job asks of the session goes out with it" {
+    meta: dict[str, any] = {"claudeCode": {"options": {"settingSources": []}}};
+    t = asyncio.run(play("scenario: tell-surroundings", Desk(), {"session_meta": meta}));
+    assert json.loads(t.desk.results[0]["summary"])["meta"] == meta;
+    t = asyncio.run(play("scenario: tell-surroundings", Desk()));
+    assert json.loads(t.desk.results[0]["summary"])["meta"] is None;
+}
+
 test "a git config the agent plants is never run by the bridge" {
     t = asyncio.run(play("scenario: plant-config", Desk()));
     assert t.desk.results[0]["stop"] == "end_turn";

@@ -45,7 +45,8 @@ node AiQueue {}
 
 node QueuedWorkspace {
     has root_jid: str,
-        queued_at: str = "";
+        queued_at: str = "",
+        lane: str = "";
 }
 
 node Leases {}
@@ -107,9 +108,10 @@ def store_repo_list(
 ) -> bool;
 def read_repo_list(repo_id: str, kind: str, state: str) -> dict[str, any];
 def drop_repo_lists(repo_id: str);
-def note_queued(root_jid: str, stamp: str);
-def queued_workspaces(limit: int) -> list[str];
-def drop_queued(root_jid: str);
+def note_queued(root_jid: str, stamp: str, lane: str = "");
+def queued_workspaces(limit: int, lane: str = "") -> list[str];
+def queued_rows(root_jid: str, lane: str) -> list[QueuedWorkspace];
+def drop_queued(root_jid: str, lane: str = "");
 def access_tokens_box -> AccessTokens;
 def find_access_token(digest: str) -> AccessToken | None;
 def access_tokens_of(root_jid: str) -> list[AccessToken];

@@ -3,8 +3,8 @@
 Agent walkers: an AI teammate that plays one role. An agent hangs under the
 Agents box, so every jid-addressed write resolves the row and checks owned()
 first. Setup (when, tools, access, prompt, model) and the drawn canvas are
-saved here; the runner (runner.jac) is what runs an agent, and only a review
-agent (read_pr and comment_on_pr) runs yet.
+saved here. Two kinds run: a review agent (read_pr and comment_on_pr) in runner.jac,
+and one that writes code (read_repo and edit_repo) in coding.jac.
 
 ## setup_problem
 
@@ -25,8 +25,8 @@ or any of the four repository tools?
 
 ## runner_problem
 
-Why this coding agent cannot be used here, or {}: it is not one of ACP_AGENTS,
-or the workspace has no key for its provider.
+Why this coding agent cannot be used here, or {}: it is not one of ACP_AGENTS, the
+workspace has no key for its provider, or the model is another provider's.
 
 ## model_ready
 

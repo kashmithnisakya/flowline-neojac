@@ -7,8 +7,9 @@ seconds and a clone can take longer. In phase 1 a run may only read.
 The job, as `claim` hands it over: `attempt`, `seq` (the run's highest stored
 event), `flowline`, `tokens` (`bridge`, `agent`), `repo` (`full_name`,
 `clone_url`, `clone_token`, `base`, `branch`; an empty `base` is the default
-branch), `agent` (`command`, `env`, `ask_mode`), `prompt` and `limits` (`minutes`,
-which may be a fraction).
+branch), `agent` (`command`, `env`, `open_env`, `ask_mode`, `session_meta`),
+`prompt` and `limits` (`minutes`, which may be a fraction). Every value in `env` is a
+secret; `open_env` is for what is not, such as the model's name.
 
 ## Run.kept
 

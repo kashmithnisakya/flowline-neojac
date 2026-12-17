@@ -120,7 +120,9 @@ impl Agent.answer(asked: dict[str, any]) {
     }
 }
 
-impl Agent.open(servers: Callable[[bool], list[dict[str, any]]], ask_mode: str) {
+impl Agent.open(
+    servers: Callable[[bool], list[dict[str, any]]], ask_mode: str, meta: dict[str, any]
+) {
     hello = await self.call(
         "initialize",
         {
@@ -138,7 +140,11 @@ impl Agent.open(servers: Callable[[bool], list[dict[str, any]]], ask_mode: str) 
     offers = hello.get("agentCapabilities");
     mcp = offers.get("mcpCapabilities") if isinstance(offers, dict) else None;
     over_http = isinstance(mcp, dict) and mcp.get("http") == True;
-    opened = await self.call("session/new", {"cwd": self.cwd, "mcpServers": servers(over_http)});
+    wanted: dict[str, any] = {"cwd": self.cwd, "mcpServers": servers(over_http)};
+    if meta {
+        wanted["_meta"] = meta;
+    }
+    opened = await self.call("session/new", wanted);
     if not opened.get("sessionId") {
         raise AgentFailed("The coding agent opened no session.");
     }

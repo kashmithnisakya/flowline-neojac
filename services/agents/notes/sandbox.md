@@ -1,9 +1,8 @@
 # sandbox
 
-Starts, stops and reports the place one coding run works in. Nothing calls
-`start_sandbox` yet: the runner will, when it claims a run. Every function here
-but `sandbox_host` and `sandbox_name` waits on a process, so call them from a
-thread of their own, never from a tick or a route.
+Starts, stops and reports the place one coding run works in, for coding.jac.
+`start_sandbox`, `stop_sandbox` and `sandbox_alive` wait on a process, so call them
+from a thread of their own, never from a tick or a route.
 
 ## SANDBOX_HOSTS
 
@@ -29,6 +28,19 @@ machine, the database included.
 
 The fake host's running bridges by name. A server that restarts forgets them:
 the bridge goes on, and ends at its first sync once its token is void.
+
+## tidying
+
+Two stops of one sandbox come together when its run ends: the host's own, and the
+tick's. Docker refuses the second while the first is under way, so one waits.
+
+## acp_agent
+
+The row of ACP_AGENTS with this key, or {}.
+
+## own_address
+
+Where a sandbox reaches this server: JAC_AUTH_ORIGIN, else the address it listens on.
 
 ## sandbox_host
 

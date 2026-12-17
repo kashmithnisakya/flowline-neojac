@@ -243,11 +243,17 @@ impl RetryRun.retry with AgentRun entry {
     here.queued_at = stamp;
     here.next_try_at = stamp;
     here.lease_until = "";
-    here.attempts = 0;
+    if here.kind == CODING {
+        here.tries_from = here.attempts;
+        here.cancel = False;
+        here.result = RunResult();
+    } else {
+        here.attempts = 0;
+    }
     here.started_at = "";
     here.finished_at = "";
     settle_run_task(root, here, stamp);
-    note_queued(jid(root), stamp);
+    note_queued(jid(root), stamp, here.kind);
     report {"ok": True, "run": encode(agent_run_view(here))};
     disengage;
 }
@@ -255,6 +261,11 @@ impl RetryRun.retry with AgentRun entry {
 impl CancelRun.cancel with AgentRun entry {
     if here.status not in ["queued", "running"] {
         report refusal("not_cancellable", "Only a queued or running run can be cancelled.");
+        disengage;
+    }
+    if here.kind == CODING and here.status == "running" {
+        here.cancel = True;
+        report {"ok": True, "run": encode(agent_run_view(here))};
         disengage;
     }
     stamp = now_iso();

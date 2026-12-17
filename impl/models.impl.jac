@@ -261,7 +261,7 @@ impl agent_view(a: Agent) -> AgentView {
         rules=a.rules,
         model=a.model,
         enabled=a.enabled,
-        runs=agent_reviews(a),
+        runs=agent_reviews(a) or agent_implements(a),
         canvas=a.canvas,
         updated_at=a.updated_at,
         runner=a.runner,
@@ -318,6 +318,7 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
         agent=r.agent,
         branch=r.branch,
         seq=r.seq,
+        cancel=r.cancel,
     );
 }
 
@@ -437,7 +438,7 @@ impl agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[A
     for box in [holder --> [?:Agents]] {
         for a in [box --> [?:Agent]] {
             if a.enabled
-                and agent_reviews(a)
+                and (agent_reviews(a) or agent_implements(a))
                 and jid(step) in a.steps
                 and (not a.projects or not project_id or project_id in a.projects)
             {
@@ -493,6 +494,9 @@ impl settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str) {
 }
 
 impl note_ai_outcome(t: Task, run: AgentRun) {
+    if run.kind {
+        return;
+    }
     t.ai_outcome = "";
     if run.status == "failed" {
         t.ai_outcome = "failed";

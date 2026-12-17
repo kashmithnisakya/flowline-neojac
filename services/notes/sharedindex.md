@@ -34,6 +34,11 @@ is `False`, not an error: the caller did not get what it asked for.
 
 The bound installations, the one synced longest ago first.
 
+## QueuedWorkspace
+
+A workspace with runs to look at. `lane` is the kind of run, so that the reviews and
+the coding runs each have a queue: "" or "implement".
+
 ## acquire_lease
 
 Take `key` for `ttl_seconds`, unless another owner holds it and it has not

@@ -305,8 +305,12 @@ glob STATUSES: list[str] = [
              "command": ["claude-agent-acp", "--hide-claude-auth"],
              "provider": "anthropic",
              "key_env": "ANTHROPIC_API_KEY",
+             "model_env": "ANTHROPIC_MODEL",
+             "ask_mode": "default",
+             "session_meta": {"claudeCode": {"options": {"settingSources": []}}},
          },
      ],
+     RUN_NAMES: dict[str, str] = {"implement": "Coding run"},
      RUN_LIMITS: dict[str, int] = {
          "sandboxes_at_once": 2,
          "minutes": 30,

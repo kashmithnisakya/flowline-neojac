@@ -353,6 +353,11 @@ The runner's bookkeeping: tries so far, when the claim on a running
 run lapses (a pod that died mid-review), and when a queued run is
 due (a retry waits out its backoff).
 
+## AgentRun.tries_from
+
+The attempts behind a person's retry of a coding run. The limit on tries counts from
+here: `attempts` itself never goes back, since an event and a sandbox are named by it.
+
 ## AgentRun.kind
 
 "implement" for a coding run, empty for a review, so a run stored before the
@@ -566,7 +571,7 @@ What the Roles editor reads: the switch and every role's responsibilities.
 
 ## AgentView.runs
 
-Whether this agent's kind can run yet (a review: read_pr and comment_on_pr).
+Whether this agent's kind runs at all: a review, or one that writes code.
 
 ## AccessTokenView
 
@@ -645,7 +650,7 @@ any. A role holds a handful, so those two tests run in Python.
 
 ## agents_on_step
 
-The enabled review agents that wake when a task of `project_id` enters this
+The enabled agents that run and wake when a task of `project_id` enters this
 step. An agent's own step list decides, not the step's owner role.
 
 ## runs_of_task
@@ -677,7 +682,8 @@ seeing this request's own writes.
 
 ## note_ai_outcome
 
-What a settled run leaves on its task's row. A skip or a cancel has nothing
+What a settled review leaves on its task's row. A coding run leaves nothing there,
+and keeps what the last review said. A skip or a cancel has nothing
 to say about the code, so it clears the last result rather than keeping it.
 
 ## open_run_count

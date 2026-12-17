@@ -25,24 +25,23 @@ impl needs_sandbox(duties: list[str], tools: list[str]) -> bool {
     return False;
 }
 
-impl runner_problem(holder: Root, runner: str) -> dict[str, any] {
-    for agent in ACP_AGENTS {
-        if agent["key"] != runner {
-            continue;
-        }
-        row = rows_by_key(holder).get(agent["provider"]);
-        if row is not None and is_connected(row) {
-            return {};
-        }
+impl runner_problem(holder: Root, runner: str, model: str) -> dict[str, any] {
+    agent = acp_agent(runner);
+    if not agent {
+        return refusal("no_runner", "Pick the coding agent that does the work.");
+    }
+    provider = provider_info(agent["provider"])["name"];
+    row = rows_by_key(holder).get(agent["provider"]);
+    if row is None or not is_connected(row) {
         return refusal(
             "no_key",
-            agent["name"]
-                + " runs on a key for "
-                + provider_info(agent["provider"])["name"]
-                + ". Add one under Models and keys.",
+            agent["name"] + " runs on a key for " + provider + ". Add one under Models and keys.",
         );
     }
-    return refusal("no_runner", "Pick the coding agent that does the work.");
+    if model and not model.startswith(agent["provider"] + ":") {
+        return refusal("bad_model", agent["name"] + " takes a model of " + provider + " only.");
+    }
+    return {};
 }
 
 impl kept_ids(holder: Root, ids: list[str], steps: bool) -> list[str] {
@@ -112,7 +111,7 @@ impl setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any] {
         }
     }
     if coding {
-        problem = runner_problem(holder, f["runner"]);
+        problem = runner_problem(holder, f["runner"], model);
         if problem {
             return problem;
         }

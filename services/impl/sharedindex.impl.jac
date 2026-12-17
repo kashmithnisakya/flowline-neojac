@@ -303,26 +303,32 @@ impl drop_repo_lists(repo_id: str) {
     }
 }
 
-impl note_queued(root_jid: str, stamp: str) {
+impl queued_rows(root_jid: str, lane: str) -> list[QueuedWorkspace] {
     wanted = root_jid;
-    box = ai_queue_box();
-    held = [box --> [?:QueuedWorkspace, root_jid == wanted]];
+    return [
+        q
+        for q in [ai_queue_box() --> [?:QueuedWorkspace, root_jid == wanted]]
+        if q.lane == lane
+    ];
+}
+
+impl note_queued(root_jid: str, stamp: str, lane: str = "") {
+    held = queued_rows(root_jid, lane);
     if held {
         held[0].queued_at = stamp;
     } else {
-        box ++> QueuedWorkspace(root_jid=root_jid, queued_at=stamp);
+        ai_queue_box() ++> QueuedWorkspace(root_jid=root_jid, queued_at=stamp, lane=lane);
     }
 }
 
-impl queued_workspaces(limit: int) -> list[str] {
-    ids = [q.root_jid for q in [ai_queue_box() --> [?:QueuedWorkspace]]];
+impl queued_workspaces(limit: int, lane: str = "") -> list[str] {
+    ids = [q.root_jid for q in [ai_queue_box() --> [?:QueuedWorkspace]] if q.lane == lane];
     ids.sort();
     return ids[:limit];
 }
 
-impl drop_queued(root_jid: str) {
-    wanted = root_jid;
-    for held in [ai_queue_box() --> [?:QueuedWorkspace, root_jid == wanted]] {
+impl drop_queued(root_jid: str, lane: str = "") {
+    for held in queued_rows(root_jid, lane) {
         del held;
     }
 }

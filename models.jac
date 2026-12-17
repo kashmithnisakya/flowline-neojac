@@ -284,6 +284,7 @@ node AgentRun {
         tokens_out: int = 0,
         cost_usd: float = 0.0,
         attempts: int = 0,
+        tries_from: int = 0,
         lease_until: str = "",
         next_try_at: str = "",
         job_id: str = "",
@@ -580,7 +581,8 @@ obj AgentRunView {
         kind: str = "",
         agent: str = "",
         branch: str = "",
-        seq: int = 0;
+        seq: int = 0,
+        cancel: bool = False;
 }
 
 obj RunEventView {
