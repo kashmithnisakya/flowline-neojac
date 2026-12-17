@@ -169,6 +169,7 @@ nav:
       - Single sign-on: get-started/sso.md
       - Connect GitHub: get-started/github-app.md
       - Connect an AI client: get-started/mcp.md
+      - Run a sandbox host: get-started/sandbox-host.md
   - Concepts:
       - concepts/index.md
       - Data graph: concepts/data-graph.md
@@ -177,6 +178,7 @@ nav:
       - Tenancy and security: concepts/security.md
       - GitHub sync: concepts/github-sync.md
       - AI responsibilities: concepts/ai-responsibilities.md
+      - Coding runs: concepts/coding-runs.md
   - API reference:
       - api/index.md
       - Authentication: api/authentication.md
@@ -192,6 +194,7 @@ nav:
       - Assistant: api/assistant.md
       - AI responsibilities: api/agents.md
       - AI agents: api/ai-agents.md
+      - Run API: api/run-api.md
       - GitHub: api/github.md
       - Webhooks: api/webhooks.md
       - MCP server: api/mcp.md

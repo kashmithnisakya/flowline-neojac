@@ -1,7 +1,7 @@
 # events
 
 A coding run's events. The run API writes them as the bridge reports, and the
-run panel reads them here. No run has a bridge yet.
+run panel reads them here.
 
 ## EVENT_TEXT
 

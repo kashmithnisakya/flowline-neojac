@@ -77,8 +77,8 @@ responsibility can be is `AI_RESPONSIBILITIES` in `constants.jac`, and
 An agent plays one role and runs on the workspace's own model key. The tools an
 agent may be given, the responsibility templates it starts from and the
 providers it can use are `AGENT_TOOLS`, `AGENT_DUTIES` and `AI_PROVIDERS` in
-`constants.jac`. `ACP_AGENTS` and `RUN_LIMITS` beside them are for agents that
-write code, which nothing runs yet.
+`constants.jac`. A tool or a template with `needs` set to `sandbox` is offered
+only on a server with a [sandbox host](../get-started/sandbox-host.md).
 
 ::: obj AgentView h3
 
@@ -89,6 +89,17 @@ write code, which nothing runs yet.
 ::: glob AI_RESPONSIBILITIES
 
 ::: glob AGENT_LIMITS
+
+### Coding runs
+
+`ACP_AGENTS` lists the coding agents a [coding run](../concepts/coding-runs.md)
+can use, each a program that speaks the Agent Client Protocol, and `RUN_LIMITS`
+what one run may take. `ask_minutes` and `rounds` are for parts that are not
+built, and nothing uses them yet.
+
+::: glob ACP_AGENTS
+
+::: glob RUN_LIMITS
 
 ## Activity log
 

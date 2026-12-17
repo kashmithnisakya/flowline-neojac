@@ -134,18 +134,29 @@ Revoking deletes the row, so the next call is `401`.
 
 ## A coding run reports on itself, by a token of its own
 
-The [run API](../api/agents.md#run-api) works the same way, with a token made for
-one run. The route still checks that the run is the named workspace's own, that it
-is open, and that the token belongs to the bridge and not to the coding agent.
-The tokens are made when the run starts. They are deleted when it ends, and when
-it is started again.
+The [run API](../api/run-api.md) works the same way, with a token made for one
+[coding run](coding-runs.md). The route still checks that the run is the named
+workspace's own, that it is open, and that the token belongs to the bridge and not
+to the coding agent. The tokens are made when the run starts. They are deleted when
+it ends, and when it is started again.
 
 The coding agent has the other token. It opens the MCP endpoint, where the agent
 may read the workspace but change only the run's own task. It may not create a
 task or move one, and it is shut out as soon as someone cancels the run.
 
 A repository cannot widen what the agent in it may do. Its own agent settings
-(hooks, allowed commands, tool servers, a key helper, a model) are not loaded.
+(hooks, allowed commands, tool servers, a key helper, a model) are not loaded. The
+sandbox it works in reaches three addresses and holds none of the server's secrets
+([Run a sandbox host](../get-started/sandbox-host.md#what-a-sandbox-is)).
+
+!!! warning "What this does not stop"
+
+    The agent may read every task of its workspace, and it reads text other
+    people wrote: an issue, a file in the repository. Text that tries to steer
+    it could have it copy what it read into its own task or its summary. It
+    stays inside the workspace's graph, but it goes to the model provider too.
+    A security review weighs this before coding runs are for more than test
+    workspaces.
 
 ## GitHub credentials
 
@@ -189,5 +200,5 @@ Before merging a change to walkers or `owned()`, run an API gate that signs up
 CI's webhook gate additionally checks that three workspaces stay isolated
 through the connect, poll and delivery paths, and its MCP gate that one
 workspace's access token reads and writes nothing of another's through any
-tool. See
+tool. Its coding run gate does the same for a run's two tokens. See
 [Verification and CI](../contributing/verification.md).

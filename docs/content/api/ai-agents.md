@@ -20,10 +20,11 @@ and runs on the workspace's **own** model key. Sources:
     sandbox host. Its tools (`read_repo`, `edit_repo`, `run_commands`,
     `open_pr`) and its `implement` responsibility are in the registries, the
     pages leave them out, and `SaveAgent` refuses them there. On a server with
-    one, a task that lands on its step queues a **coding run**, which needs a
-    repository and no pull request: the task's own, else the project's only
-    one, else the agent's `repo_id`. For now a coding run may only read. It
-    plans, reads the code and says what it would change.
+    a [sandbox host](../get-started/sandbox-host.md), a task that lands on
+    the step of an agent with `read_repo` and `edit_repo` queues a
+    [coding run](../concepts/coding-runs.md), which needs a repository and no
+    pull request. For now a coding run cannot change the repository. It plans,
+    reads the code and says what it would change.
 
 !!! warning "Bring your own key"
 
@@ -60,9 +61,13 @@ of `ACP_AGENTS`), `no_key` (no key for the runner's provider), `bad_commands` (m
 20 allowed commands, or one over 200 characters), `bad_model` (also a model that
 is not the runner's provider's), `too_many`, or `not_found` for an unknown or foreign agent.
 
-`runner`, `commands` and `repo_id` are kept only for an agent that works in a
-repository. Up to 20 commands are kept, each one line of at most 200 characters,
-and a `repo_id` that names no repository of this workspace is dropped.
+Three fields are kept only for an agent that works in a repository:
+
+| Field | Holds |
+| --- | --- |
+| `runner` | The coding agent that does the work, a key of [`ACP_AGENTS`](types.md#coding-runs). It decides which provider's key and models the agent can use. |
+| `repo_id` | The repository for a task that has none of its own and whose project has not exactly one. One that is not this workspace's is dropped. |
+| `commands` | What it may run without asking, up to 20, each one line of at most 200 characters. Nothing uses them yet: a run's every ask is refused. |
 
 !!! warning "Send the whole setup"
 

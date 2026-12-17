@@ -1,0 +1,141 @@
+# Run API
+
+How a [coding run](../concepts/coding-runs.md)'s sandbox reports back. The
+bridge, Flowline's own program in the sandbox, calls these two routes with a
+token made for that one run; Flowline never calls in. Source:
+`services/agents/runapi.jac`.
+{ .fl-lede }
+
+You do not call these yourself. A person reads a run with
+[`ListRunEvents`](agents.md#listrunevents) and ends one with
+[`CancelRun`](agents.md#cancelrun). A server with no
+[sandbox host](../get-started/sandbox-host.md) starts no run, so nobody holds
+such a token there.
+
+```mermaid
+sequenceDiagram
+    participant B as Bridge
+    participant R as Run API
+    participant G as The run, in the workspace's graph
+    loop every 2 seconds
+        B->>R: POST /agent-runs/sync (events, usage)
+        R->>G: store the events it does not hold
+        R-->>B: stored, cancel
+    end
+    B->>R: POST /agent-runs/result (stop, summary, usage)
+    R->>G: hold the result
+    Note over G: a scheduled pass settles the run within seconds
+```
+
+## The two routes
+
+Both are functions at a path of their own, not walkers. Each takes a JSON
+object and the bridge's token as a bearer token.
+
+| Route | Sends | Answers |
+| --- | --- | --- |
+| `POST /agent-runs/sync` | `attempt`, and any of `events` and `usage` | `{"ok": true, "stored", "cancel", "answer"}` |
+| `POST /agent-runs/result` | `attempt`, `stop`, and any of `changed`, `branch`, `head_sha`, `files`, `summary`, `error` and `usage` | `{"ok": true}` |
+
+```http
+POST /agent-runs/sync
+Authorization: Bearer flr_...
+Content-Type: application/json
+
+{"attempt": 1, "events": [
+  {"seq": 1, "kind": "notice", "title": "Cloned acme/docs at main, commit 1f3c9aa"},
+  {"seq": 2, "kind": "step", "ref": "call-1", "tool": "read", "status": "in_progress", "title": "Read README.md", "path": "README.md"}
+], "usage": {}}
+```
+
+```json
+{ "ok": true, "stored": 2, "cancel": false, "answer": null }
+```
+
+- **`stored`** is the highest event number the run holds. An event at or under
+  it is skipped, so a sync that got no answer is sent again as it was.
+- **`cancel`** is true once someone cancelled the run, or its task was deleted.
+  The bridge then stops the agent and sends its result.
+- **`answer`** is always null. It is there for a person's answer to a question,
+  which no run asks yet.
+- **A sync keeps the run alive.** A run that says nothing for 90 seconds is
+  taken for lost. A sync with nothing new writes nothing, unless less than half
+  of that is left.
+- **The first result of an attempt stands.** A second one is answered
+  `{"ok": true}` and changes nothing.
+
+## Checks, in order
+
+| Status | `error` | Cause |
+| --- | --- | --- |
+| `413` | `too_large` | The body is over 1 MiB |
+| `401` with `WWW-Authenticate: Bearer` | `bad_token` | No token, or one that is unknown, expired, void, or not the bridge's |
+| `429` with `Retry-After` | `too_many` | Over 120 calls in a minute with one token |
+| `400` | `bad_body` | Not a JSON object |
+| `409` | `stale` | `attempt` is not the run's current one, or the run is not open |
+| `400` | `bad_events` | `events` is no list, or one of them has no `kind` or no whole `seq` from 1 up. Nothing is stored. |
+| `400` | `bad_result` | A result without a `stop`. Nothing is stored. |
+
+A refusal is `{"ok": false, "error": <code>}` and says nothing more. The bridge
+ends the run's work on `400`, `401` and `409`, sends fewer events at a time
+after a `413`, waits as told after a `429`, and tries anything else again, up to
+30 seconds apart.
+
+## Events
+
+An event is `{"seq", "kind"}` with any of the texts below. The bridge numbers
+them, going on from the run's last number.
+
+| `kind` | Is | Carries |
+| --- | --- | --- |
+| `notice` | Something the bridge has to say: the clone, a limit reached | `title` |
+| `plan` | The agent's plan as it stands | `body`: a JSON list of `{"text", "status"}`, each `pending`, `in_progress` or `completed` |
+| `step` | One use of a tool | `ref`, `tool`, `status` (`pending`, `in_progress`, `completed` or `failed`), `title`, `path`; `body` says why a step was refused |
+| `message` | A part of what the agent wrote | `ref` (parts of one message share it), `body` |
+
+- **A `plan`, and a `step` with a `ref`,** are one row each in an attempt. A new
+  event rewrites the row, which takes the new `seq` and keeps its `first_seq`. A
+  text left out, or null, keeps what the row has.
+- **A `kind` the server does not know** is stored like any other.
+- **A long text is cut:** `kind` and `status` at 32 characters, `tool` at 64,
+  `ref` at 200, `title` at 300, `path` at 500, `body` at 20,000.
+
+## Usage
+
+| Field | Kept as |
+| --- | --- |
+| `cost`, as `{"amount", "currency": "USD"}` | The run's cost. Another currency is ignored. |
+| `tokens_in`, `tokens_out` | The run's tokens, cached ones counted as read |
+
+Each is the attempt's total so far and replaces the last one. Anything else in
+`usage` is accepted and not kept.
+
+## The result
+
+| Field | Meaning |
+| --- | --- |
+| `stop` | `end_turn` when the agent came to its own end; `cancelled`; `time_limit`; `failed`; or the protocol's other reasons (`max_tokens`, `max_turn_requests`, `refusal`). Only `end_turn` makes the run `done`. |
+| `changed`, `files` | Whether files differ from the commit that was cloned, and how many |
+| `summary` | The agent's last message, cut at 8,000 characters |
+| `error` | What went wrong, cut at 1,000 characters |
+| `branch`, `head_sha` | For a pushed branch. The bridge sends neither today. |
+
+## A run's two tokens
+
+Made when a run is claimed, put in the sandbox's job and nowhere else, and
+kept by the server only as SHA-256 digests.
+
+| Token | Held by | Opens |
+| --- | --- | --- |
+| The bridge's | The bridge, which the coding agent cannot read | The run API |
+| The agent's | The coding agent | [`/mcp`](mcp.md#a-coding-runs-token), with the run's own task as the only one it may change |
+
+Neither opens what the other does, and neither opens a walker. Both are deleted
+when the run ends and when it is claimed again, and expire 15 minutes after the
+run's time limit. See [Tenancy and security](../concepts/security.md#a-coding-run-reports-on-itself-by-a-token-of-its-own).
+
+### Testing locally
+
+`tests/smoke/acp_gate.py` plays whole runs against these routes with the real
+bridge and a scripted agent, and `neojac test bridge` covers the bridge's side
+([Verification](../contributing/verification.md)).

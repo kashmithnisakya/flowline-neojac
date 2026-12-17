@@ -1,0 +1,188 @@
+# Coding runs
+
+An [AI agent](../api/ai-agents.md) that works in a repository runs a coding
+agent on a task. When a task lands on one of the agent's steps, Flowline starts
+a sandbox, the coding agent reads the repository there, and its plan and steps
+show on the task as they happen.
+{ .fl-lede }
+
+!!! info "What a run does today"
+
+    A coding run reads a repository and says what it would change, file by
+    file. It cannot change a file in it. Edits a person approves, a pushed
+    branch and a pull request are planned and **not built**
+    ([the plan](https://github.com/kashmithnisakya/flowline-neojac/issues/117)).
+
+    A server runs coding agents only when its operator has set up a
+    [sandbox host](../get-started/sandbox-host.md). On any other server the
+    pages do not offer such an agent and `SaveAgent` refuses one.
+
+```mermaid
+sequenceDiagram
+    participant F as Flowline
+    participant B as Bridge
+    participant A as Coding agent
+    Note over F: a move queues a run
+    F->>B: start a sandbox with the run's job
+    Note over B: clones the repository
+    B->>A: start it, send one prompt
+    A->>F: read the task and the workspace
+    loop every 2 seconds
+        B->>F: new events and usage
+        F-->>B: go on, or stop
+    end
+    A-->>B: its last message
+    B->>F: the result
+    Note over F: settles the run, removes the sandbox
+```
+
+The bridge and the coding agent are both inside the sandbox, and Flowline never
+calls into it. The **bridge**, a small program of Flowline's own, calls out
+([Run API](../api/run-api.md)). It speaks the
+[Agent Client Protocol](https://agentclientprotocol.com) to the agent, so the
+agent itself is a program Flowline did not write.
+
+## When a run is queued
+
+An agent that holds both `read_repo` and `edit_repo` is a coding agent. Any
+move that lands a task on one of its steps, in one of its projects, queues a
+run: a drag, the sheet, a GitHub trigger. The move's log line ends with
+"Queued AI coding run", or says why not:
+
+| The log says | Cause |
+| --- | --- |
+| `AI is off` | The workspace's AI switch is off |
+| `this server runs no coding agents` | The server has no sandbox host |
+| `no repository` | None of the three places below names a connected repository |
+| `daily AI budget reached` | The workspace queued its 50 runs today, reviews included |
+
+A task and an agent have one open run at a time: a second move onto the step
+queues nothing while one is open. New commits on a pull request never queue a
+coding run. A linked pull request is not needed.
+
+**The repository** is the first of these that applies:
+
+1. The task's own, when it came from a GitHub issue. If that repository is no
+   longer connected, the run is skipped.
+2. The project's, when the project has exactly one.
+3. The one picked on the agent (`repo_id`).
+
+For now only a **public** repository works. The clone carries no token, so a
+private one fails with "it is private, or there is no such repository".
+
+## What the agent is told
+
+One prompt, in this order: the repository's name; the task's title, notes and
+checklist; the agent's own prompt and rules; and last, a paragraph that says it
+may only read, to read `AGENTS.md` or `CLAUDE.md` first if there is one, to
+keep a plan, and to end with what it would change and what is unclear.
+
+## What the agent may do
+
+| It wants to | What happens |
+| --- | --- |
+| Read the files in its checkout | Allowed. It has the repository's recent history too (50 commits). |
+| Read the workspace's tasks, board and flow line | Allowed, through Flowline's [MCP endpoint](../api/mcp.md#a-coding-runs-token) |
+| Change its **own** task's fields, notes or checklist | Allowed, through the same endpoint. As in the app, this writes no line in the activity log; the run's steps show it. |
+| Create a task, move one, or change another task | Refused by Flowline |
+| Edit a file | It has to ask, and the bridge refuses every ask |
+| Run a command | It has to ask, and is refused. Commands that only read, such as `ls` and `cat`, it runs without asking. |
+| Reach another address | Closed by the sandbox ([what it may reach](../get-started/sandbox-host.md#what-a-sandbox-may-reach)) |
+
+- **The refusal is the second lock.** The checkout is a copy that is deleted
+  with the sandbox, and nothing in this phase pushes. A file changed there
+  would reach nobody; the run would only report that files changed.
+- **A repository cannot widen this.** Its own agent settings (hooks, allowed
+  commands, tool servers, a model) are not loaded.
+- **The agent's allowed commands** are saved with it and used by nothing yet.
+
+## What you see
+
+The task sheet shows the run as a card above the notes. Opened, it holds the
+agent, its model, the time and what it used, then the plan, then each step and
+message as it arrives. The board row's AI chip says **Queued**, then **Coding**.
+Once the run ends the chip is the last review's again, or gone. The AI page
+lists the run beside the reviews.
+
+- A step shows its tool, its title and its file. What a tool read or printed is
+  not sent to Flowline, and neither is the agent's reasoning.
+- The agent's last message is the run's summary.
+- The workspace's model key and the run's tokens are replaced by `[hidden]`
+  wherever the agent repeats one as it is written.
+
+## States
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> queued
+    queued --> running: claimed
+    queued --> skipped: nothing to run
+    running --> queued: sandbox lost
+    running --> done: finished
+    running --> failed: stopped early
+    running --> cancelled: Cancel
+```
+
+| Status | Meaning |
+| --- | --- |
+| `queued` | Waiting for room, or for its next try. A workspace runs two sandboxes at once. Cancelled here, a run ends at once. |
+| `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. |
+| `done` | The agent came to its own end. The log says "AI coding run · nothing changed". |
+| `skipped` | When its turn came the task was gone, the agent was off or gone, the server ran no coding agents, or the day's token budget was used up. |
+| `failed` | It could not start, stopped early or ran out of time: see below. The reason is on the card and in the log. |
+| `cancelled` | Someone cancelled it, or its task was deleted. |
+
+| What failed | Tried again by itself |
+| --- | --- |
+| The sandbox could not be started, or stopped answering | Yes: three tries in all, after 30 seconds and then 2 minutes |
+| The clone, the coding agent, or its model | No. The agent has used the key by then, and a new try would use it again. |
+| The time limit | No |
+| The key is missing or cannot be opened | No |
+
+**Retry** queues a failed, skipped or cancelled run again with three new tries.
+The events of earlier attempts stay, under their own attempt. A restart of the
+server does not end a run: its bridge keeps trying to reach Flowline, and the
+run goes on when it answers.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Runs queued per workspace per day, reviews included | 50 |
+| Sandboxes per workspace at once | 2 |
+| Time for one attempt | 30 minutes |
+| Silence before a sandbox counts as lost | 90 seconds |
+| Events kept for one attempt | 2,000 |
+| Memory of a sandbox | 4 GB |
+| Processors, and processes, of a sandbox | 2, and 512 |
+
+The tokens an attempt used count against the workspace's daily token budget.
+The budget is checked when a run starts, not while it runs, so a run can end
+over it.
+
+## What is sent, and to whom
+
+The coding agent reads the repository's files as it needs them, and what it
+reads goes to the **model provider**, on the key the workspace saved. So do the
+task's title, notes and checklist, the agent's prompt, and anything it reads
+through Flowline's tools, which cover the whole workspace. Flowline's own model
+key is never used.
+
+This is more than a [review](ai-responsibilities.md#what-is-sent-to-the-model)
+sends, which is the changed lines of one pull request.
+
+## Where it runs
+
+| Part | Where | Source |
+| --- | --- | --- |
+| Queueing | The walker that made the move | `services/agents/runs.jac` |
+| Claiming and settling | A scheduled function, every 5 seconds | `services/agents/coding.jac` |
+| Starting and stopping a sandbox | Threads of the server, so nothing waits on them | `services/agents/sandbox.jac` |
+| The run API | Two routes of the server | `services/agents/runapi.jac` |
+| Cloning, driving the agent, reporting | The bridge, a second program | `bridge/` |
+
+`FLOWLINE_AGENTS_PAUSED=1` stops the server claiming new runs; the ones under
+way go on. The coding agents Flowline knows are the rows of `ACP_AGENTS` in
+`constants.jac`. Today there is one, the Claude Agent SDK, which takes a key and
+a model of Anthropic's.

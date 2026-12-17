@@ -1,0 +1,170 @@
+# Run a sandbox host
+
+[Coding runs](../concepts/coding-runs.md) work in a sandbox: a container made
+for one run and removed after it. This page sets a server up to start them, on
+the Docker of its own machine.
+{ .fl-lede }
+
+!!! danger "For test workspaces only"
+
+    The sandbox has not had its security review yet. Until it has, turn this on
+    only on a server where every workspace is a test one, with no real customer
+    or company data in it:
+
+    - The sandbox shares a machine with the server and whatever else runs
+      there, and on Linux its kernel too.
+    - The coding agent holds the workspace's model key while it works, and
+      reads text anyone may have written, such as an issue or a file in the
+      repository. Save a key made for this, with a low spending limit.
+    - The switch is for the whole server. Once it is on, every workspace on it
+      can save a coding agent.
+
+    With `FLOWLINE_SANDBOX` unset, which is the default, none of this runs.
+
+## What you need
+
+| Need | Why |
+| --- | --- |
+| Docker Engine 28 or newer | An older one cannot close a sandbox's network to the machine it runs on, so the server refuses it |
+| The `docker` command, usable by the server's user | The server starts sandboxes with it. Whoever can use it controls the machine, so keep that user to the server. |
+| `FLOWLINE_SECRETS_KEY` set | The workspace's model key is saved sealed with it |
+| The [GitHub App](github-app.md) | A run works in a repository the workspace has connected. Only a public one works for now. |
+| About 4 GB of memory for each run | The most a sandbox may use; two may run at once for each workspace |
+
+## Set it up
+
+1.  **Build the bridge**, the program that runs in the sandbox, for the
+    processor Docker runs on. It is Linux also on a Mac.
+
+    === "Intel or AMD"
+
+        ```bash
+        neojac build bridge --target linux-x86_64
+        ```
+
+    === "ARM, Apple silicon included"
+
+        ```bash
+        neojac build bridge --target linux-aarch64
+        ```
+
+2.  **Build the image** from what that wrote to `dist/`. It holds the bridge,
+    `git` and the coding agent, at the version `bridge/Dockerfile` pins.
+
+    ```bash
+    docker build -t flowline-bridge -f bridge/Dockerfile dist
+    ```
+
+    A start never pulls an image, so it has to be on the machine. Build it
+    again when you update Flowline.
+
+3.  **Set the variables** and start the server again.
+
+    ```bash
+    export FLOWLINE_SANDBOX=docker
+    export JAC_AUTH_ORIGIN=https://flowline.example.com
+    ```
+
+    | Variable | Sets | If missing |
+    | --- | --- | --- |
+    | `FLOWLINE_SANDBOX` | `docker` starts each sandbox as a container | No coding agents: the pages offer none and `SaveAgent` refuses one |
+    | `FLOWLINE_SANDBOX_IMAGE` | Another name for the image | `flowline-bridge` |
+    | `JAC_AUTH_ORIGIN` | The address a sandbox calls back to, which is also the one people reach the app at | The address the server listens on |
+
+    !!! note "With no public address"
+
+        A sandbox reaches a server on its own machine too. On Docker Desktop
+        the default `127.0.0.1:8000` works. On Linux the server has to listen
+        where containers reach it, for example
+        `JAC_FLOWLINE_LISTEN=0.0.0.0:8000`, which also opens it to your
+        network.
+
+4.  **Make an agent.** In the app, open **AI**, then **Models and keys**, and
+    save a key for Anthropic. Turn AI on, and connect a public repository under
+    **Workspace**, **GitHub**. Then create an agent with the responsibility
+    **Implement the task**, pick the coding agent under **Runs on**, and switch
+    the agent on in the list: a new agent is off.
+
+5.  **Try it.** Move a task onto the agent's step and open the task. The run
+    shows as a card, first Queued, then Working. The server's log says
+    `sandbox flowline-run-... started on docker`.
+
+## What a sandbox is
+
+Each run gets two containers and a network of its own, all removed when it
+ends.
+
+```mermaid
+flowchart LR
+    subgraph net["The run's own network, with no way out"]
+        subgraph box["The sandbox"]
+            bridge["Bridge<br/><small>user bridge</small>"]
+            agent["Coding agent<br/><small>user agent</small>"]
+            work[("/work<br/><small>the checkout</small>")]
+            bridge -- "starts, and refuses its asks" --> agent
+            bridge --- work
+            agent --- work
+        end
+        proxy["Proxy<br/><small>a container of its own</small>"]
+    end
+    box --> proxy
+    proxy --> flowline["Flowline"]
+    proxy --> github["GitHub"]
+    proxy --> model["Model provider"]
+```
+
+**Two users.** The bridge and the coding agent share the checkout and nothing
+else. The run's job, which holds the bridge's token, is a file only the
+bridge's user can read, and the agent runs with no capabilities. So the agent
+cannot report as the bridge, or read what the bridge holds.
+
+| The sandbox has | |
+| --- | --- |
+| Memory | 4 GB, with no swap |
+| Processors, and processes | 2, and 512 |
+| Capabilities | All dropped but four, which start the bridge as its own user and the agent as the other |
+| Open ports, mounted folders | None. The Docker socket is not in it. |
+| Server secrets | None: not the database's address, `FLOWLINE_SECRETS_KEY` or the GitHub App's key |
+| The workspace's model key | In the coding agent's environment, since the agent calls the model itself |
+
+## What a sandbox may reach
+
+Three addresses, through the proxy. Everything else is refused, the machine it
+runs on and its private network included.
+
+| Address | For |
+| --- | --- |
+| Flowline's own | The bridge's reports and the agent's `/mcp` calls. The only one that may be a private address. |
+| `github.com` | Cloning the repository |
+| The model provider's, `api.anthropic.com` for the Claude Agent SDK | The agent's model calls |
+
+A package registry is not among them, so nothing can be installed during a run.
+
+## Look after it
+
+The server removes a sandbox when its run ends, also after a restart of the
+server. To see what is there:
+
+```bash
+docker ps -a --filter label=flowline.sandbox
+docker network ls --filter label=flowline.sandbox
+```
+
+| You see | Look at |
+| --- | --- |
+| The agent dialog offers no **Implement the task** | `FLOWLINE_SANDBOX` is unset or misspelled in the server's environment |
+| "The sandbox could not be started." | The server's log, under `flowline.sandbox`: Docker is not answering or is older than 28, or the image is not on the machine |
+| "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
+| "The repository could not be cloned: it is private, or there is no such repository" | Only a public repository works for now |
+| A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |
+
+**To stop new runs** at once, set `FLOWLINE_AGENTS_PAUSED=1` and start the
+server again. Reviews stop too; runs under way finish. Unset
+`FLOWLINE_SANDBOX` only after they have: with it unset the server no longer
+removes their containers.
+
+!!! warning "`FLOWLINE_SANDBOX=fake` isolates nothing"
+
+    It runs the bridge and the coding agent as plain processes of the server's
+    own user, with the program `FLOWLINE_BRIDGE` names. The gates use it with a
+    scripted agent. Never set it where a real agent or a real workspace is.
