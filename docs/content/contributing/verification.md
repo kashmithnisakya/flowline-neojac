@@ -111,7 +111,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        press the Overview's standup button and see the wait count and Stop
        drop the answer that comes late, and
        land on GitHub's install redirect against the stub and check the
-       page completes it with exactly one callback, and last add a second
+       page completes it with exactly one callback, open a review and a
+       coding run on the task sheet and see the run's plan and steps arrive
+       (the run's replies are stood in, since CI has no sandbox), and last add a second
        project and see a page opened before one is picked draw and the
        board's New task open. A failure uploads a screenshot.
     12. Prints the tail of the server's and the stubs' logs, pass or fail.

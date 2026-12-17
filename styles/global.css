@@ -501,6 +501,10 @@
         border-radius: var(--radius-xl);
         background: var(--ai-wash);
     }
+    /* On the dark wash the faint ink is 3.9:1, so a card's is one step up. */
+    .dark .ai-card {
+        --text-tertiary: var(--text-secondary);
+    }
     .ai-chip {
         display: inline-flex;
         align-items: center;

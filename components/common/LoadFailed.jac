@@ -22,5 +22,9 @@ def:pub LoadFailed(
     outLabel: str = "Open the board",
 ) -> JsxElement;
 def:pub StaleDataStrip(
-    since: str = "", kind: str = "server", onRetry: Callable[[], any] = None, retrying: bool = False
+    since: str = "",
+    kind: str = "server",
+    onRetry: Callable[[], any] = None,
+    retrying: bool = False,
+    title: str = "Could not refresh.",
 ) -> JsxElement;

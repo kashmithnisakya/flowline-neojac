@@ -42,6 +42,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   (`EmptyStep`). An empty page leads with one invitation (`FirstTask`) (#76).
 - **A detail view does not cover the list it came from.** Dock it where there
   is room; where there is not, cover the whole list behind a scrim (#75).
+- **Text from outside never widens what holds it.** A `grid` with no columns
+  grows to its longest word, so a list of messages, titles or paths is
+  `grid-cols-1`, and a message scrolls inside itself when it carries a table
+  (#140).
 - **Answer the room the component has, not the window.** Ask and the task pane
   both take width from `<main>`, so use a container query or measure `<main>`
   (#74, #75).

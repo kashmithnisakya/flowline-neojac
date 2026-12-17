@@ -1163,13 +1163,93 @@ def ai_chip_catches_up(page, task_id: str) -> None:
     expect(chip).to_have_text("Queued")
     page.unroute("**/BoardSnapshot")
     row.get_by_text("Reviewed by AI", exact=True).click()
-    runs = page.get_by_role("region", name="AI reviews")
+    runs = page.get_by_role("region", name="AI runs")
     expect(runs.get_by_text("Commented", exact=True)).to_be_visible()
     expect(chip).to_have_text("Reviewed", timeout=15_000)
 
 
+def coding_run_once(page, task_id: str) -> None:
+    # CI has no sandbox for a coding agent, so the review run above is answered
+    # as a coding run, and its events are this step's. Everything else is real.
+    step("ai: a coding run shows its plan, steps and messages as they arrive")
+    run = {"kind": "implement", "key": "implement", "status": "running", "verdict": "", "comments": 0,
+           "pr_number": 0, "pr_repo": "stub-org/ai-repo", "agent": "claude", "model": "anthropic:a-model",
+           "review_url": "", "summary": "", "finished_at": "", "attempts": 1, "seq": 4}
+
+    def event(seq: int, kind: str, **more) -> dict:
+        return {"seq": seq, "first_seq": seq, "attempt": 1, "kind": kind, "ref": f"e{seq}", "tool": "", "status": "",
+                "title": "", "path": "", "body": "", "at": "2026-12-17T08:00:00Z", **more}
+
+    plan = json.dumps([{"text": "Read the parser", "status": "completed"},
+                       {"text": "Say what is missing", "status": "in_progress"}])
+    events = [event(1, "plan", body=plan),
+              event(2, "step", tool="read", status="completed", title="Read src/parser.py"),
+              event(3, "message", body="The parser has **no test**."),
+              event(4, "message", body="w" * 600 + "\n\n| File | Why |\n| --- | --- |\n| `" + "src/" * 60 + "` | it is long |")]
+    asked: list[int] = []
+    stopped: list[str] = []
+
+    def answer_runs(route) -> None:
+        real = route.fetch()
+        data = real.json()
+        for row in data["data"]["fields"]["reports"][0]:
+            row.update(run)
+        route.fulfill(response=real, json=data)
+
+    def answer_events(route) -> None:
+        after = route.request.post_data_json["fields"]["after"]
+        asked.append(after)
+        new = [e for e in events if e["seq"] > after]
+        real = route.fetch()
+        data = real.json()
+        data["data"]["reports"] = [{"rows": new, "last_seq": new[-1]["seq"] if new else after, "has_more": False}]
+        route.fulfill(response=real, json=data)
+
+    def answer_cancel(route) -> None:
+        stopped.append(route.request.post_data_json["fields"]["run_id"])
+        run.update({"status": "cancelled", "error": "Stopped by a person.", "finished_at": "2026-12-17T08:01:00Z"})
+        route.continue_()
+
+    page.route("**/ListRuns", answer_runs)
+    page.route("**/ListRunEvents", answer_events)
+    page.route("**/CancelRun", answer_cancel)
+    page.goto(f"{BASE}/board?task={task_id}")
+    settle(page, "/board", "Board")
+    card = page.get_by_role("region", name="AI runs").locator("[data-run]")
+    head = card.get_by_role("button", name="Coding run")
+    expect(head).to_contain_text("Working")
+    expect(head).to_have_attribute("aria-expanded", "false")
+    assert not asked, f"a closed card read its events, after {asked}"
+    head.press("Enter")
+    expect(head).to_have_attribute("aria-expanded", "true")
+    expect(card.get_by_text("1 of 2 done", exact=True)).to_be_visible()
+    expect(card.locator("[data-plan='in_progress']")).to_contain_text("Say what is missing")
+    expect(card.locator("[data-moment='step']")).to_contain_text("Read src/parser.py")
+    expect(card.locator("[data-moment='message'] strong")).to_have_text("no test")
+    # A word with no break in it, or a wide table, once pushed the card past the sheet's edge.
+    past = card.evaluate("""el => {
+        let room = el.parentElement;
+        while (!/auto|scroll/.test(getComputedStyle(room).overflowY)) room = room.parentElement;
+        return [room.scrollWidth - room.clientWidth,
+                Math.round(el.getBoundingClientRect().right - room.getBoundingClientRect().right)];
+    }""")
+    assert past[0] <= 0 and past[1] < 0, f"the run's card runs past the sheet: {past}"
+
+    step("ai: the run's next step arrives on its own, and Cancel stops it")
+    events.append(event(5, "step", tool="execute", status="failed", title="npm test"))
+    run["seq"] = 5
+    expect(card.locator("[data-step-status='failed']")).to_contain_text("npm test", timeout=20_000)
+    assert asked == [0, 4], f"the events were read after {asked}, expected only what was new"
+    card.get_by_role("button", name="Cancel").click()
+    expect(head).to_contain_text("Cancelled")
+    expect(card.get_by_role("button", name="Retry")).to_be_visible()
+    assert len(stopped) == 1 and stopped[0], f"Cancel named {stopped}"
+    for name in ("ListRuns", "ListRunEvents", "CancelRun"):
+        page.unroute(f"**/{name}")
+
+
 def ai_run_once(page) -> None:
-    # The task sheet's AI reviews: Reviewer (given code review above) owns
+    # The task sheet's AI runs: Reviewer (given code review above) owns
     # Review, a task with a linked PR lands there, and the sheet follows the
     # run from the queue to the review on its own (the runner's fake model).
     step("ai: Review is the Reviewer's, and a task with a PR lands there")
@@ -1202,7 +1282,7 @@ def ai_run_once(page) -> None:
     page.set_viewport_size({"width": 1600, "height": 900})
     page.goto(f"{BASE}/board?task={made['id']}")
     settle(page, "/board", "Board")
-    runs = page.get_by_role("region", name="AI reviews")
+    runs = page.get_by_role("region", name="AI runs")
     expect(runs).to_be_visible()
     expect(runs.get_by_text("Commented", exact=True)).to_be_visible(timeout=90_000)
     expect(runs.get_by_role("link", name="View on GitHub")).to_be_visible()
@@ -1212,6 +1292,7 @@ def ai_run_once(page) -> None:
     shown = board_columns(page)
     assert shown.get("AI") == 0, f"a row carries a review, the board's data columns are {shown}"
     ai_chip_catches_up(page, made["id"])
+    coding_run_once(page, made["id"])
     page.set_viewport_size({"width": 1280, "height": 900})
 
     step("ai: the AI page lists the run with its task")

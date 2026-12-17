@@ -199,6 +199,7 @@ graph import {
     components.common.AiMark ++> components.ai.RunLine { AiMark }
     components.common.CommandPalette ++> components.ai.RunLine { PageIcon }
     components.ui.button ++> components.ai.RunLine { Button }
+    constants ++> components.ai.RunLine { RUN_NAMES }
     lib.dates ++> components.ai.RunLine { prettyDay }
     models ++> components.ai.RunLine { AgentRunLine }
     components.ai.RunLine ++> components.ai.RunList { RunLine }
@@ -239,11 +240,15 @@ graph import {
     lib.auth ++> components.auth.SsoButtons { ssoWays, ssoStart }
     lib.run ++> components.auth.SsoButtons { launch, shared, Kept }
     components.common.AiMark ++> components.board.AgentRunRow { AiMark }
-    components.ui.button ++> components.board.AgentRunRow { Button }
+    components.board.run.CodingRun ++> components.board.AgentRunRow { CodingRun }
+    components.board.run.RunActions ++> components.board.AgentRunRow { RunActions }
     constants ++> components.board.AgentRunRow { AGENT_LIMITS }
+    lib.runs ++> components.board.AgentRunRow { codingStatus, codingLine }
     models ++> components.board.AgentRunRow { AgentRunView }
     components.board.AgentRunRow ++> components.board.AgentRuns { AgentRunRow }
-    constants ++> components.board.AgentRuns { AI_RESPONSIBILITIES }
+    components.common.LoadFailed ++> components.board.AgentRuns { StaleDataStrip }
+    constants ++> components.board.AgentRuns { AI_RESPONSIBILITIES, RUN_NAMES }
+    lib.failure ++> components.board.AgentRuns { failureOf }
     lib.run ++> components.board.AgentRuns { launch }
     models ++> components.board.AgentRuns { AgentRunView }
     services.agents.agents ++> components.board.AgentRuns { ListRuns, RetryRun, CancelRun }
@@ -471,6 +476,35 @@ graph import {
     lib.dates ++> components.board.TravelLog { todayIso, daysUntil, prettyDay }
     models ++> components.board.TravelLog { LogEntry, LogPage }
     services.log.log ++> components.board.TravelLog { ListLogEntries }
+    components.board.run.RunActions ++> components.board.run.CodingRun { RunActions }
+    components.board.run.RunPanel ++> components.board.run.CodingRun { RunPanel }
+    components.common.AiMark ++> components.board.run.CodingRun { AiMark }
+    components.common.Chevron ++> components.board.run.CodingRun { Chevron }
+    components.common.Markdown ++> components.board.run.CodingRun { Markdown }
+    lib.runs ++> components.board.run.CodingRun { codingStatus, codingLine, leadOf }
+    models ++> components.board.run.CodingRun { AgentRunView }
+    components.ui.button ++> components.board.run.RunActions { Button }
+    models ++> components.board.run.RunActions { AgentRunView }
+    components.assistant.Waiting ++> components.board.run.RunFacts { waitedText }
+    lib.runs ++> components.board.run.RunFacts { codingAgent }
+    models ++> components.board.run.RunFacts { AgentRunView }
+    components.board.run.RunFacts ++> components.board.run.RunPanel { RunFacts }
+    components.board.run.RunPlan ++> components.board.run.RunPanel { RunPlan }
+    components.board.run.RunSteps ++> components.board.run.RunPanel { RunSteps }
+    components.common.LoadFailed ++> components.board.run.RunPanel { StaleDataStrip }
+    components.ui.skeleton ++> components.board.run.RunPanel { Skeleton }
+    lib.failure ++> components.board.run.RunPanel { failureOf, failureText }
+    lib.run ++> components.board.run.RunPanel { launch }
+    lib.runs ++> components.board.run.RunPanel { eventsAfter, mergeEvents, planOf }
+    models ++> components.board.run.RunPanel { AgentRunView, RunEventView, RunEventPage }
+    lib.runs ++> components.board.run.RunPlan { PlanEntry }
+    components.board.run.ToolGlyph ++> components.board.run.RunStep { ToolGlyph }
+    components.common.Markdown ++> components.board.run.RunStep { Markdown }
+    lib.runs ++> components.board.run.RunStep { RunMoment }
+    components.board.run.RunStep ++> components.board.run.RunSteps { RunStep }
+    components.common.Markdown ++> components.board.run.RunSteps { Markdown }
+    lib.runs ++> components.board.run.RunSteps { timeline, sameWords }
+    models ++> components.board.run.RunSteps { AgentRunView, RunEventView }
     components.workspace.ConfirmDialog ++> components.board.sheet.DeleteTaskDialog { ConfirmDialog }
     components.board.sheet.PropRow ++> components.board.sheet.IssueMaker { PropRow }
     components.common.glyphs ++> components.board.sheet.IssueMaker { Spinner }
@@ -1398,6 +1432,9 @@ graph import {
     constants ++> lib.filters { BOARD_FILTERS }
     lib.session ++> lib.filters { BOARD_FILTERS_KEY }
     models ++> lib.filters { Project, MemberView }
+    constants ++> lib.runs { ACP_AGENTS, RUN_LIMITS }
+    models ++> lib.runs { AgentRunView, RunEventView, RunEventPage }
+    services.agents.events ++> lib.runs { ListRunEvents }
     lib.auth ++> lib.session { jacIsLoggedIn, jacLogout, signedInName }
     lib.project ++> lib.session { PROJECT_KEY }
     lib.run ++> lib.session { shared, Kept }
