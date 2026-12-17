@@ -5,6 +5,22 @@ impl stepXY(s: StepView, live: dict[str, list[float]]) -> list[float] {
     return [s.x, s.y];
 }
 
+impl newStepXY(steps: list[StepView]) -> list[float] {
+    nx = 40.0;
+    ny = 40.0;
+    for s in steps {
+        if s.x > nx {
+            nx = s.x;
+        }
+    }
+    for s in steps {
+        if s.x + NODE_W > nx and s.y + NODE_DROP > ny {
+            ny = s.y + NODE_DROP;
+        }
+    }
+    return [nx, ny];
+}
+
 impl detailOf(z: float) -> str {
     if z < DETAIL_LOW {
         return "low";

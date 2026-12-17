@@ -21,6 +21,15 @@ How close to a drawn border counts as grabbing the port, screen px.
 
 The position a step is actually drawn at: its live override, else persisted.
 
+## newStepXY
+
+Where a step added by hand is dropped: the last column, under its lowest card.
+The board reads the canvas left to right and a tie falls to sort_order, so the
+new step is the board's last group (#19). A column of its own would be last
+too, but the canvas would shrink to fit it (47% to 37% on the Software team
+template). NODE_DROP leaves room for the arrow label between two cards: at 124
+it was pushed onto the next label.
+
 ## nodeTitles
 
 The first task titles a node shows at high detail, and whether "N more"

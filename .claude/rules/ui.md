@@ -30,6 +30,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A number carries its noun, and two numbers for one thing agree**: "16
   open", "4 of 8 roles own a step", a checklist count beside its ring
   (`ChecklistCount`) (#72, #78).
+- **Steps have one order, the board's**: the canvas left to right, a tie by
+  `sort_order` (`columnKeys`). Groups and every "step 3 of 8" follow it; only
+  the lanes view and the phone's step list follow the arrows (#19, #41).
 - **Nothing ships as a stand-in**: no bracketed placeholder, no link to a page
   that does not exist, no copy for what is not built (#71).
 

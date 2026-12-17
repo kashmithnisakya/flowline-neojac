@@ -599,9 +599,12 @@ are roster members.
 An org designs its own steps on `/flowlines` (`WorkflowStep` nodes under the
 `WorkflowSteps` box, transitions stored on each step, cycles allowed on
 purpose). **The
-board's step groups ARE those steps**, in `sort_order`, stacked top to
-bottom, so the two views cannot disagree. The feature was called "workflow"
-until Aug 2026; the archetypes keep that name.
+board's step groups ARE those steps**, in the order the canvas reads left to
+right (`x`, a tie falls to `sort_order`), stacked top to bottom, so the two
+views cannot disagree. A page counts or lists steps from its `columnKeys`,
+never from `steps`, which the server sends by `sort_order` (#41). A step added
+by hand lands in the last column, so it is the last group (`newStepXY`, #19).
+The feature was called "workflow" until Aug 2026; the archetypes keep that name.
 
 Each step carries a semantic `kind` (`start` / `active` / `handoff` /
 `blocked` / `done`) behind the user's chosen name. **Roughly thirty places key
@@ -1390,6 +1393,7 @@ saved on the board and one renamed, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, a review on the task sheet and a
 coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
+a step added last on every page that lists steps and its number on the task sheet,
 the Overview's standup
 button with its wait counted and stopped, the board drawn in a browser without
 speech recognition (Safari has only its prefixed name), and last a second project: a page

@@ -31,6 +31,8 @@ never mounts modal and then turns into a pane.
 The board's columns, as parallel key/label lists: a column is a
 flow line step (keyed by its jid) or a legacy status (keyed by itself),
 so the sheet always offers exactly what the board shows.
+"Step 3 of 8" counts these keys, never `steps`, which comes in the order the
+steps were made (#41).
 
 The flow line: step colours, transitions for the Move menu and the
 breadcrumb, and the lanes picture at the foot of the sheet.
