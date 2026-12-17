@@ -140,6 +140,10 @@ is open, and that the token belongs to the bridge and not to the coding agent.
 The tokens are made when the run starts. They are deleted when it ends, and when
 it is started again.
 
+The coding agent has the other token. It opens the MCP endpoint, where the agent
+may read the workspace but change only the run's own task. It may not create a
+task or move one, and it is shut out as soon as someone cancels the run.
+
 A repository cannot widen what the agent in it may do. Its own agent settings
 (hooks, allowed commands, tool servers, a key helper, a model) are not loaded.
 

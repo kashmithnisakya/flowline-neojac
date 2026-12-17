@@ -56,12 +56,8 @@ impl with_run(asked: Request, act: Callable[[AgentRun, dict[str, any]], Response
     if not isinstance(said, dict) {
         return turned_away(400, "bad_body");
     }
-    run = resolve(row.run_jid);
-    if not isinstance(run, AgentRun)
-        or not owned(holder, run)
-        or run.status not in OPEN_RUN
-        or said.get("attempt") != run.attempts
-    {
+    run = open_run(holder, row.run_jid);
+    if run is None or said.get("attempt") != run.attempts {
         return turned_away(409, "stale");
     }
     return act(run, said);

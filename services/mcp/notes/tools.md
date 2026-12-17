@@ -14,7 +14,7 @@ client is sent it, and args_problem checks a call against it.
 ## listed_tools
 
 The tools as a client is listed them. A token that may not write is not
-shown the tools that do.
+shown the tools that do, and a run is not shown NOT_IN_A_RUN.
 
 ## args_problem
 
@@ -63,7 +63,15 @@ a move is move_task's, which is where the rules and the hand-off are.
 The rows grouped as the board groups them: a task with no step, or a step
 that is gone, sits under the first step of its status's kind.
 
+## NOT_IN_A_RUN
+
+What a coding run may not use at all. A new task is not its own. A move could
+queue another run, hand the task to someone or close its issue on GitHub.
+
 ## call_tool
+
+A run (`run_task`) reads the whole workspace and writes to its own task only. The
+id is compared as it was sent, so any other spelling of it is refused.
 
 One call. An unknown tool is the protocol's error, so it is marked `unknown`
 for the endpoint; everything else a tool can say is a result. A tool that

@@ -21,6 +21,15 @@ glob log: logging.Logger = logging.getLogger("flowline.mcp"),
          "take. A task sits on one step of its project's flow line; move_task moves it and a "
          "step's entry rules can refuse the move.";
 
+obj Caller {
+    has holder: Root,
+        id: str,
+        may_write: bool,
+        run_task: str = "",
+        access: AccessToken | None = None;
+}
+
+def caller_of(token: str) -> Caller | None;
 def reply(status: int, said: dict[str, any], headers: dict[str, str] = {}) -> Response;
 def rpc_error(status: int, id: any, code: int, message: str, data: dict[str, any] = {}) -> Response;
 def rpc_result(id: any, result: dict[str, any], modern: bool) -> Response;
@@ -31,16 +40,13 @@ def header_name(raw: str) -> str;
 def headers_problem(asked: Request, method: str, params: dict[str, any]) -> str;
 def meta_problem(params: dict[str, any]) -> str;
 def server_info -> dict[str, str];
-def discovered -> dict[str, any];
-def initialized(params: dict[str, any]) -> dict[str, any];
+def instructions(run_task: str) -> str;
+def discovered(run_task: str) -> dict[str, any];
+def initialized(params: dict[str, any], run_task: str) -> dict[str, any];
 def tool_result(outcome: dict[str, any]) -> dict[str, any];
-def answer_call(
-    holder: Root, id: any, params: dict[str, any], may_write: bool, modern: bool
-) -> Response;
+def answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> Response;
 def not_allowed -> Response;
-def dispatch(
-    holder: Root, id: any, method: str, params: dict[str, any], may_write: bool, modern: bool
-) -> Response;
+def dispatch(who: Caller, id: any, method: str, params: dict[str, any], modern: bool) -> Response;
 
 @restspec(method=HTTPMethod.POST, path="/mcp")
 def:pub mcp_post(asked: Request) -> Response;

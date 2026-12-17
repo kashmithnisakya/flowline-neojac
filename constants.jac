@@ -307,7 +307,11 @@ glob STATUSES: list[str] = [
              "key_env": "ANTHROPIC_API_KEY",
              "model_env": "ANTHROPIC_MODEL",
              "ask_mode": "default",
-             "session_meta": {"claudeCode": {"options": {"settingSources": []}}},
+             "session_meta": {
+                 "claudeCode": {
+                     "options": {"settingSources": [], "allowedTools": ["mcp__flowline"]},
+                 },
+             },
          },
      ],
      RUN_NAMES: dict[str, str] = {"implement": "Coding run"},

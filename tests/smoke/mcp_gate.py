@@ -120,7 +120,10 @@ def access_suite(write, session):
     check("no token is 401 with a Bearer challenge",
           status == 401 and "Bearer" in headers.get("WWW-Authenticate", "") and (said.get("error") or {}).get("code") == -32001,
           (status, headers, said))
-    check("a made-up token is 401", post("flw_" + "a" * 43, {"jsonrpc": "2.0", "id": 1, "method": "ping"})[0] == 401)
+    made_up = post("flw_" + "a" * 43, {"jsonrpc": "2.0", "id": 1, "method": "ping"})
+    check("a made-up token is 401", made_up[0] == 401)
+    run = post("flr_" + "a" * 43, {"jsonrpc": "2.0", "id": 1, "method": "ping"})
+    check("a made-up run token is 401, in the same words", run[0] == 401 and run[2] == made_up[2], run)
     check("a signed-in session's token is not an access token",
           post(session, {"jsonrpc": "2.0", "id": 1, "method": "ping"})[0] == 401)
     # The other way round: an access token is no session, so no walker takes it.

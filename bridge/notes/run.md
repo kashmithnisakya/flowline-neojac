@@ -18,7 +18,8 @@ The bridge's own copy of the git folder, outside the checkout.
 ## Run.servers
 
 Flowline's `/mcp`, with the agent's own token. The bridge's token never reaches
-the agent.
+the agent. An agent's row in `ACP_AGENTS` allows this server by its name, so a new
+name here goes there too.
 
 ## Run.heard
 

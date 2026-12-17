@@ -1,3 +1,21 @@
+impl caller_of(token: str) -> Caller | None {
+    row = read_token(token);
+    if row is not None {
+        holder = workspace_root(row.root_jid);
+        if holder is None {
+            return None;
+        }
+        return Caller(holder=holder, id=jid(row), may_write=row.scope == "write", access=row);
+    }
+    lent = read_run_token(token, "agent");
+    holder = workspace_root(lent.root_jid) if lent is not None else None;
+    run = open_run(holder, lent.run_jid) if lent is not None and holder is not None else None;
+    if lent is None or holder is None or run is None or run.cancel or not run.task_id {
+        return None;
+    }
+    return Caller(holder=holder, id=jid(lent), may_write=True, run_task=run.task_id);
+}
+
 impl reply(status: int, said: dict[str, any], headers: dict[str, str] = {}) -> Response {
     return Response(
         status=status, ctype="application/json", headers=headers, body=json.dumps(said).encode()
@@ -107,24 +125,35 @@ impl server_info -> dict[str, str] {
     return {"name": SERVER_NAME, "title": SERVER_TITLE, "version": SERVER_VERSION};
 }
 
-impl discovered -> dict[str, any] {
+impl instructions(run_task: str) -> str {
+    if not run_task {
+        return INSTRUCTIONS;
+    }
+    return "Flowline is the task tracker this run's task comes from. The task's id is "
+        + run_task
+        + ": get_task reads it, with its notes and its checklist, as it is now. The other tools "
+        + "that read cover the whole workspace. The tools that write take this task's id only, and "
+        + "none of them moves it to another step. Tick a checklist item only once its work is done.";
+}
+
+impl discovered(run_task: str) -> dict[str, any] {
     return {
         "supportedVersions": [MCP_VERSION],
         "capabilities": {"tools": {}},
         "_meta": {"io.modelcontextprotocol/serverInfo": server_info()},
-        "instructions": INSTRUCTIONS,
+        "instructions": instructions(run_task),
         "ttlMs": 3600000,
-        "cacheScope": "public",
+        "cacheScope": "private" if run_task else "public",
     };
 }
 
-impl initialized(params: dict[str, any]) -> dict[str, any] {
+impl initialized(params: dict[str, any], run_task: str) -> dict[str, any] {
     wanted = str(params.get("protocolVersion") or "");
     return {
         "protocolVersion": wanted if wanted in LEGACY_VERSIONS else LEGACY_VERSIONS[0],
         "capabilities": {"tools": {"listChanged": False}},
         "serverInfo": server_info(),
-        "instructions": INSTRUCTIONS,
+        "instructions": instructions(run_task),
     };
 }
 
@@ -143,9 +172,7 @@ impl tool_result(outcome: dict[str, any]) -> dict[str, any] {
     };
 }
 
-impl answer_call(
-    holder: Root, id: any, params: dict[str, any], may_write: bool, modern: bool
-) -> Response {
+impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> Response {
     refused = 400 if modern else 200;
     name = params.get("name");
     args = params.get("arguments");
@@ -155,18 +182,16 @@ impl answer_call(
     if not isinstance(name, str) or not name or not isinstance(args, dict) {
         return rpc_error(refused, id, -32602, "tools/call takes a tool's name and its arguments");
     }
-    outcome = call_tool(holder, name, args, may_write);
+    outcome = call_tool(who.holder, name, args, who.may_write, who.run_task);
     if outcome.get("unknown") {
         return rpc_error(refused, id, -32602, str(outcome.get("message") or ""));
     }
     return rpc_result(id, tool_result(outcome), modern);
 }
 
-impl dispatch(
-    holder: Root, id: any, method: str, params: dict[str, any], may_write: bool, modern: bool
-) -> Response {
+impl dispatch(who: Caller, id: any, method: str, params: dict[str, any], modern: bool) -> Response {
     if method == "tools/list" {
-        said: dict[str, any] = {"tools": listed_tools(may_write)};
+        said: dict[str, any] = {"tools": listed_tools(who.may_write, who.run_task)};
         if modern {
             said["ttlMs"] = LIST_TTL_MS;
             said["cacheScope"] = "private";
@@ -174,16 +199,16 @@ impl dispatch(
         return rpc_result(id, said, modern);
     }
     if method == "tools/call" {
-        return answer_call(holder, id, params, may_write, modern);
+        return answer_call(who, id, params, modern);
     }
     if method == "ping" {
         return rpc_result(id, {}, modern);
     }
     if modern and method == "server/discover" {
-        return rpc_result(id, discovered(), True);
+        return rpc_result(id, discovered(who.run_task), True);
     }
     if not modern and method == "initialize" {
-        return rpc_result(id, initialized(params), False);
+        return rpc_result(id, initialized(params, who.run_task), False);
     }
     return rpc_error(
         404 if modern else 200,
@@ -201,9 +226,8 @@ impl mcp_post(asked: Request) -> Response {
     if not origin_allowed(asked.headers.get("origin", ""), asked.headers.get("host", "")) {
         return rpc_error(403, None, -32600, "This origin may not call the MCP endpoint");
     }
-    row = read_token(bearer_of(asked.headers.get("authorization", "")));
-    holder = workspace_root(row.root_jid) if row is not None else None;
-    if row is None or holder is None {
+    who = caller_of(bearer_of(asked.headers.get("authorization", "")));
+    if who is None {
         return reply(
             401,
             {
@@ -217,7 +241,7 @@ impl mcp_post(asked: Request) -> Response {
             {"WWW-Authenticate": "Bearer realm=\"flowline\""},
         );
     }
-    held = consume_limit("mcp", jid(row), CALLS_PER_MINUTE, 60);
+    held = consume_limit("mcp", who.id, CALLS_PER_MINUTE, 60);
     if held > 0 {
         return reply(
             429,
@@ -285,8 +309,10 @@ impl mcp_post(asked: Request) -> Response {
             }
         }
     }
-    touch_token(row);
-    return dispatch(holder, id, method, params, row.scope == "write", modern);
+    if who.access is not None {
+        touch_token(who.access);
+    }
+    return dispatch(who, id, method, params, modern);
 }
 
 impl not_allowed -> Response {
