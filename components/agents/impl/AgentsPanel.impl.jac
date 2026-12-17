@@ -65,7 +65,7 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
             answer: any = result.reports[0] if result.reports else None;
             if answer and answer["ok"] {
                 open = False;
-                made = answer["agent"];
+                made = decode[AgentView](answer["agent"]);
                 forgetWorkspace();
                 await load();
                 if editing {

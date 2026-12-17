@@ -16,4 +16,6 @@ Neither leaves the skeleton up.
 
 ## AgentPage.saveSetup
 
-The When node edits the agent's own setup, so it saves the agent.
+The When node edits the agent's own setup, so it saves the agent. The reply
+carries the agent as a dict, and `decode` makes the view the page draws from;
+`saveCanvas` does the same.
