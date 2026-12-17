@@ -549,3 +549,8 @@ picks the synced values up.
 Over unsaved edits the sheet asks first and nothing moves yet.
 
 Focus follows only when it was on a row; typing focus stays in the sheet.
+
+## focusSearch
+
+Put the cursor in the title filter that is on screen. On a phone's width it may
+be behind its icon: "/" then opens the row first and asks again.

@@ -27,7 +27,7 @@ impl StepDrop(
         data-step={columnKey}
         data-fold={"true" if folded else "false"}
         aria-label={label}
-        className={"group/step flex scroll-mt-[calc(3.5rem+var(--line-h))] flex-col transition-colors lg:scroll-mt-[calc(var(--line-h)+30px)]" + (" bg-accent/50" if dragOver else "")}
+        className={"group/step flex scroll-mt-[calc(var(--phone-bar)+var(--line-h))] flex-col transition-colors lg:scroll-mt-[calc(var(--line-h)+30px)]" + (" bg-accent/50" if dragOver else "")}
         onDragOver={lambda (e: DragEvent) {
             e.preventDefault();
             dragOver = True;

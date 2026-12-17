@@ -170,8 +170,9 @@ page the server itself serves, so the client has no callback route of its own.
 
 - `pages/layout.jac` is path-aware: the app chrome renders only for signed-in,
   non-public paths. At `lg` and up it is a left sidebar: Overview, AI, the
-  projects list, Ask, Workspace and the account. Phones get a header and a
-  four-tab bar (Overview, Board, Ask, More). A project's Board, Flow line and
+  projects list, Ask, Workspace and the account. Phones get a header, which holds
+  the project's name and picker on that project's pages, and a four-tab bar
+  (Overview, Project, Ask, More). A project's Board, Flow line and
   Roadmap are tabs in the header those pages share. The ⌘K palette works everywhere, and Ask docks as a
   column at 1280px and up and a sheet below. `/setup` gets only the mark and
   Sign out.

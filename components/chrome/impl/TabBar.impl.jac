@@ -1,6 +1,6 @@
 impl TabBar(path: str, askOpen: bool, onAsk: Callable[[], any]) -> JsxElement {
     overview = isCurrent(path, "/overview");
-    board = (
+    project = (
         isCurrent(path, "/board") or isCurrent(path, "/flowlines") or isCurrent(path, "/roadmap")
     );
     more = isCurrent(path, "/workspace") or isCurrent(path, "/ai");
@@ -17,10 +17,10 @@ impl TabBar(path: str, askOpen: bool, onAsk: Callable[[], any]) -> JsxElement {
             </Link>
         <Link
             to="/board"
-            aria-current={"page" if board else None}
-            className={TAB + (TAB_ON if board else TAB_OFF)}
+            aria-current={"page" if project else None}
+            className={TAB + (TAB_ON if project else TAB_OFF)}
         ><PageIcon name="board" size={20} />
-                Board
+                Project
             </Link>
         <button
             type="button"

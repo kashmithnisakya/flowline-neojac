@@ -44,4 +44,6 @@ glob SYNC_ROUNDS: int = 40,
      DRAIN_MS: int = 20000,
      SAVE_FILTERS_MS: int = 800;
 
+def focusSearch -> bool;
+
 def:pub page -> JsxPage;

@@ -22,7 +22,7 @@ impl WorkspaceRail(
     return <nav
         ref={navRef}
         aria-label="Workspace sections"
-        className="sticky top-14 z-30 -mx-4 flex gap-1 overflow-x-auto border-b bg-background px-4 py-2 sm:-mx-6 sm:px-6 md:top-[72px] md:z-auto md:mx-0 md:w-[160px] md:shrink-0 md:flex-col md:gap-px md:self-start md:overflow-visible md:border-b-0 md:bg-transparent md:px-0 md:py-0 lg:top-6"
+        className="sticky top-(--phone-bar) z-30 -mx-4 flex gap-1 overflow-x-auto border-b bg-background px-4 py-2 sm:-mx-6 sm:px-6 md:top-[calc(var(--phone-bar)+1rem)] md:z-auto md:mx-0 md:w-[160px] md:shrink-0 md:flex-col md:gap-px md:self-start md:overflow-visible md:border-b-0 md:bg-transparent md:px-0 md:py-0 lg:top-6"
     >
         <h1 className="page-title hidden px-2 pb-3 md:block">Workspace</h1>
         {

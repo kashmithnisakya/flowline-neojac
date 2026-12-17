@@ -33,6 +33,11 @@ sidebar hears `flowline:workspace` and redraws its projects from the cache.
 The cached view's projects, whatever its age: the sidebar lists them and
 never reads the workspace itself. Empty before any page has read it.
 
+## workspaceKnown
+
+False until a page has read the workspace once, so an empty `cachedProjects`
+can be told from a workspace with no project.
+
 ## cachedAiOpen
 
 How many AI runs were open when the workspace was last read, for the sidebar.

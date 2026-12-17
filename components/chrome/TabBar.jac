@@ -1,4 +1,4 @@
-"""The phone tab bar below lg: Overview, Board, Ask and More."""
+"""The phone tab bar below lg: Overview, Project, Ask and More."""
 
 import from "@jac/runtime" { Link }
 

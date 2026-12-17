@@ -6,6 +6,10 @@ step in view marked, and a click that scrolls to that step's group. It finds a
 group by `data-step`, so it serves any page that tags its groups (the board,
 the roadmap).
 
+Below lg it draws `StepStrip` instead, the same steps as one thin strip with a
+menu. Both are in the page and CSS shows one, so the mark and the jump below
+are one piece of code.
+
 ## HOLD_MS
 
 A click marks its step at once, and the scroll of the jump it starts must not

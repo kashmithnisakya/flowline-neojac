@@ -1,3 +1,15 @@
+impl focusSearch -> bool {
+    boxes: any = document.querySelectorAll("[data-board-search]");
+    for i in range(int(boxes.length)) {
+        box: any = boxes[i];
+        if box.offsetParent {
+            box.focus();
+            return True;
+        }
+    }
+    return False;
+}
+
 impl page -> JsxPage {
     has showAllDone: bool = False,
         tasks: list[TaskRow] = [],
@@ -62,6 +74,7 @@ impl page -> JsxPage {
         retrying: bool = False,
         loadedAt: str = "",
         pendingTaskId: str = "",
+        filtersShown: bool = False,
         closed: list[str] = [],
         doneOpen: bool = False,
         proposal: any = currentProposal();
@@ -137,13 +150,10 @@ impl page -> JsxPage {
                 }
                 inSheet = bool(t and t.closest and t.closest("[data-task-sheet]"));
                 if e.key == "/" and not inSheet {
-                    boxes: any = document.querySelectorAll("[data-board-search]");
-                    for i in range(int(boxes.length)) {
-                        box: any = boxes[i];
-                        if box.offsetParent {
-                            e.preventDefault();
-                            box.focus();
-                        }
+                    e.preventDefault();
+                    if not focusSearch() {
+                        filtersShown = True;
+                        window.setTimeout(lambda { focusSearch(); }, 0);
                     }
                 } elif (e.key == "n" or e.key == "N")
                     and not document.querySelector(
@@ -1480,14 +1490,15 @@ impl page -> JsxPage {
     } elif switchTo["kind"] == "new" {
         switchLabel = "a new task";
     }
-    anyFilter = (
-        fAssignee != "All"
-        or fPriority != "All"
-        or fCategory != "All"
-        or fTag != "All"
-        or fEstimate != "All"
-        or bool(boardQuery.strip())
-    );
+    filterCount = len([
+        v
+        for v in [fAssignee, fPriority, fCategory, fTag, fEstimate]
+        if v != "All"
+    ]);
+    if boardQuery.strip() {
+        filterCount = filterCount + 1;
+    }
+    anyFilter = filterCount > 0;
     hiddenByFilters = len(tasks) - len(visible);
     colKinds: list[str] = [columnKind(k) for k in colKeys];
     colOwners: list[str] = [];
@@ -1576,7 +1587,7 @@ impl page -> JsxPage {
             project={fProject}
             view="board"
             lined={True}
-            actions={<BoardActions ghConnected={ghConnected} syncing={syncing} syncNote={syncNote} busy={loading} onSync={syncGithub} onNew={lambda { openCreate(""); }} />}
+            actions={<BoardActions ghConnected={ghConnected} syncing={syncing} syncNote={syncNote} busy={loading} onSync={syncGithub} onNew={lambda { openCreate(""); }} filtersShown={filtersShown} filtersOn={filterCount} onFilters={None if nothingLoaded or noFlowLine else lambda { filtersShown = not filtersShown; }} />}
         >
             <LineBar
                 name={flowName}
@@ -1626,7 +1637,9 @@ impl page -> JsxPage {
                     <NoFlowLine key="noflowline" />
                 } else {
                     <div key="board" className="flex min-w-0 flex-col gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div
+                            className={"flex flex-wrap items-center gap-2" + ("" if filtersShown else " max-md:hidden")}
+                        >
                             <FilterBar
                                 members={activeMembers}
                                 project={fProject}

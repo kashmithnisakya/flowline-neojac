@@ -110,6 +110,13 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                 />
             } elif name == "search" {
                 <g key="search"><circle cx={7} cy={7} r={4.5} /><path d="m10.5 10.5 3 3" /></g>
+            } elif name == "filter" {
+                <path key="filter" d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" />
+            } elif name == "sync" {
+                <path
+                    key="sync"
+                    d="M13 7.5A5 5 0 0 0 3.9 5.2M3 8.5a5 5 0 0 0 9.1 2.3M3.7 2.6v2.7h2.7M12.3 13.4v-2.7H9.6"
+                />
             } elif name == "more" {
                 <path key="more" d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth={2.6} />
             } elif name == "chevron" {

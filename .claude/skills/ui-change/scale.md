@@ -51,7 +51,8 @@ neither.
 | --- | --- | --- |
 | The board's title column | at most 40rem | `--row-title` |
 | The docked task pane | `min(480px, 32vw)`, where `<main>` is 1056 px or more | `--task-pane`, `DOCK_MIN` |
-| The pinned step line | 2.5rem | `--line-h` |
+| The phone's header | 3rem | `--phone-bar` |
+| The pinned step line | 2.5rem; the strip below lg 1.25rem | `--line-h` |
 | The row grid | five variants, by which columns show | `--row-cols`, `-tight`, `-plain`, `-bare`, `-lean` |
 | The phone layout | below lg (1024 px) | |
 | Reading text | at most 66ch (the audit's target) | |
