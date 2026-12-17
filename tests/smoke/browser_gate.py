@@ -63,6 +63,7 @@ MODULES = {
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
+    "SaveAgent": "services.agents.crew",
     "SaveProject": "services.projects.projects",
     "SaveRole": "services.roster.roster",
     "SaveStep": "services.flowlines.flowlines",
@@ -1614,7 +1615,7 @@ SHORT_TARGETS = """rootSel => {
     let seen = 0;
     const at = [scrollX, scrollY];
     for (const el of root.querySelectorAll(CONTROL)) {
-        if (!el.checkVisibility() || el.closest('[aria-hidden=true], [inert], p, [data-prose], [data-canvas]')) continue;
+        if (!el.checkVisibility() || el.closest('[aria-hidden=true], [inert], p, [data-prose], [data-canvas=flow]')) continue;
         if (el.getBoundingClientRect().width < 3) continue;
         el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
         const b = el.getBoundingClientRect();
@@ -1688,6 +1689,15 @@ def touch_targets_once(page) -> None:
         measure(path)
     press("Add person")
     measure("add person", over)
+    role = next(r for r in api(page, "ListRoles", {}) if r["name"] == "Reviewer")
+    bot = api(page, "SaveAgent", {"name": "Thumb", "role_id": role["id"], "prompt": "Review.",
+                                  "tools": ["read_pr", "comment_on_pr"], "access": {"suggest": True, "write": True}})
+    assert bot and bot.get("agent"), f"the agent was not made: {bot!r}"
+    opened(f"/agent?id={urllib.parse.quote(bot['agent']['id'])}")
+    for title in ("When", "Prompt"):
+        page.locator("[data-node]").filter(has=page.get_by_text(title, exact=True)).locator("> div").last.click()
+        expect(page.get_by_label("Selected node").get_by_role("heading", name=title, exact=True)).to_be_visible()
+        measure(f"agent canvas, {title}")
     empty = [where for where, n in counts.items() if n == 0]
     assert not empty, f"no control was found on {empty}"
     total = sum(len(names) for names in short.values())
