@@ -1378,8 +1378,7 @@ drop, the step line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
 header), the task sheet docked beside the list, the
-flow line, roadmap and overview, a step added last on every page that lists
-steps and its number on the task sheet, the
+flow line, roadmap and overview, the
 workspace cache, the AI switch, an agent created, its canvas edited, saved and
 read back, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), two filter sets
@@ -1387,6 +1386,7 @@ saved on the board and one renamed, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, a review on the task sheet and a
 coding run's plan, steps and Cancel (its replies stood in: CI has no sandbox),
+a step added last on every page that lists steps and its number on the task sheet,
 the Overview's standup
 button with its wait counted and stopped, the board drawn in a browser without
 speech recognition (Safari has only its prefixed name), and last a second project: a page
