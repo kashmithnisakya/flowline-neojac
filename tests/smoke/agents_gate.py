@@ -403,6 +403,7 @@ def agent_suite():
     # The gated server names no sandbox host, so nothing that needs one can be saved.
     coder = {**setup, "name": "Coder", "steps": [bid], "duties": ["implement"], "runner": "claude",
              "tools": ["read_task", "read_repo", "edit_repo", "run_commands", "open_pr"]}
+    check("agent: the keys say so, for the dialog", walker("ListAiKeys").get("sandbox_ready") is False)
     refused = walker("SaveAgent", coder)
     check("agent: the Implement duty is refused with no sandbox host", refused.get("error") == "no_sandbox", refused)
     alone = [walker("SaveAgent", {**coder, "duties": [], "tools": [t]}).get("error")

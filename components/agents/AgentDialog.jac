@@ -1,6 +1,4 @@
-"""The dialog that creates or edits an agent in five steps: role, when it wakes, tools, prompt and model."""
-
-glob STEP_NAMES: list[str] = ["Role", "When", "Tools", "Prompt", "Model"];
+"""The dialog that creates or edits an agent, one short step at a time, with a refusal on the step it is about."""
 
 def:pub AgentDialog(
     open: bool,
@@ -10,7 +8,10 @@ def:pub AgentDialog(
     roles: list[RoleView],
     steps: list[StepView],
     projects: list[Project],
+    repos: list[RepoView],
     models: list[list[str]],
+    sandbox: bool,
+    refused: str,
     saving: bool,
     handlers: dict[str, any],
 ) -> JsxElement;

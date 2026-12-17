@@ -7,6 +7,7 @@ def:pub AgentTable(
     roles: list[RoleView],
     steps: list[StepView],
     models: list[list[str]],
+    sandbox: bool,
     busyId: str,
     loading: bool,
     onCreate: Callable[[], any],

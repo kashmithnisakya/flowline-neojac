@@ -1,5 +1,19 @@
+impl whatRuns(sandbox: bool, coding: bool) -> str {
+    if sandbox {
+        return "A review agent (reads a pull request, comments on it) and a coding agent "
+            + "(Implement the task) run today. The others are saved and run soon.";
+    }
+    if coding {
+        return "This server is not set up to run coding agents. Take Implement the task and the "
+            + "repository tools off to save this agent.";
+    }
+    return "A review agent (reads a pull request, comments on it) runs today. The others are "
+        + "saved and run soon.";
+}
+
 impl StepTools(
     draft: dict[str, any],
+    sandbox: bool,
     onToggleDuty: Callable[[str], any],
     onAccess: Callable[[str, bool], any],
     onToggleTool: Callable[[str], any],
@@ -11,7 +25,7 @@ impl StepTools(
             <Label>Responsibilities, start from a template</Label>
             <div className="flex flex-wrap gap-2 max-lg:gap-y-4">
                 {
-                    for d in offeredDuties() {
+                    for d in offeredDuties(draft["duties"], sandbox) {
                         <PickChip
                             key={d["key"]}
                             label={d["name"]}
@@ -21,9 +35,7 @@ impl StepTools(
                     }
                 }
             </div>
-            <p className="meta">
-                    A review agent (reads a pull request, comments on it) runs today. The others are saved and run soon.
-                </p>
+            <p className="meta">{whatRuns(sandbox, codes(draft))}</p>
         </div>
         <div className="grid gap-2">
             <Label>Access</Label>
@@ -47,7 +59,7 @@ impl StepTools(
             <Label>Tools</Label>
             <div className="flex flex-wrap gap-2 max-lg:gap-y-4">
                 {
-                    for t in offeredTools() {
+                    for t in offeredTools(draft["tools"], sandbox) {
                         <PickChip
                             key={t["key"]}
                             label={t["key"]}

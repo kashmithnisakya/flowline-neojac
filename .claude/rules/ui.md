@@ -24,6 +24,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A failure says which kind it was** and offers an action that can work
   (`failureOf`, `LoadFailed`). One sentence for every failure is wrong for
   most of them (#70).
+- **A refusal shows beside what caused it** and goes once that changes. In a
+  dialog of steps it opens the step it is about, above its fields so that it is
+  on screen, never a toast over another step (#141).
 - **A number carries its noun, and two numbers for one thing agree**: "16
   open", "4 of 8 roles own a step", a checklist count beside its ring
   (`ChecklistCount`) (#72, #78).

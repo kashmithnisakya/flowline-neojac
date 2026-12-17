@@ -23,3 +23,18 @@ The draft's list with `id` added or taken out.
 
 One agent per role that has none, each starting from that role's usual
 responsibilities, left off until a model is chosen.
+
+## AgentsPanel.change
+
+The one way the draft changes: what a coding agent needs is settled with it,
+and the last refusal goes, since it was about the draft before.
+
+## AgentsPanel.showRefusal
+
+The server's reason, on the step it is about. One that belongs to no step
+(too many agents, an agent that is gone) stays on the step that sent it.
+
+## AgentsPanel.returnFocus
+
+The dialog has no trigger of its own, so on close the focus would fall to the
+page: it goes back to the button that opened it.

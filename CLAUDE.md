@@ -531,7 +531,8 @@ are roster members.
   never queue. **An agent that writes code is being built (#117) and cannot be
   saved on a server with no sandbox host:** a tool or duty row with `needs: "sandbox"` is refused by
   `setup_problem` while `FLOWLINE_SANDBOX` is unset, and the pages draw
-  `offeredTools` / `offeredDuties` (`lib/agents`), never the registries.
+  `offeredTools` / `offeredDuties` (`lib/agents`), never the registries. They read
+  `AiKeys.sandbox_ready`, and still draw what a saved agent holds, so it can be taken off.
   `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
   objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
   calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
@@ -885,8 +886,10 @@ File-based routing, one file a route, flat under `pages/`:
   finishes an install round trip and moves the address to
   `/workspace?tab=github`; the section's own list view rides in `?view=`.
 - **`/ai` has three tabs** (`?tab=agents|models|runs`; `AiTabs`): Agents
-  (`components/agents/AgentsPanel`: the list, a five-step create dialog and its
-  steps, `lib/agents` for drafts and statuses), Models and keys (`KeysPanel`,
+  (`components/agents/AgentsPanel`: the list, the create dialog and its steps, five, or six
+  with "Runs on" for a coding agent: `dialogSteps` in `lib/coding`, whose `REFUSED_AT` says
+  which step shows a refusal, so a new code in `setup_problem` needs a row there; `lib/agents`
+  for drafts and statuses), Models and keys (`KeysPanel`,
   `ProviderCard`, `LimitsCard`) and the runs and responsibilities the page was before.
   **`/agent?id=`** (`pages/(auth)/agent.jac`, `components/agents/canvas/`) is one
   agent's canvas: nodes dragged by their header with pointer capture, connected by

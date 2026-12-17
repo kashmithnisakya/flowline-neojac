@@ -483,6 +483,7 @@ def run(page, tag: str) -> list[str]:
     ai_switch_once(page)
     ai_responsibility_once(page)
     ai_agent_dialog_once(page)
+    ai_agent_coding_once(page)
     ai_agent_canvas_once(page)
     ask_proposal_once(page)
     mcp_token_once(page)
@@ -707,8 +708,8 @@ def ai_responsibility_once(page) -> None:
 
 
 def ai_agent_dialog_once(page) -> None:
-    # An agent that writes code cannot be set up yet, so the dialog must not
-    # offer what the registries already hold for one.
+    # The gated server has no sandbox host, so an agent that writes code cannot
+    # run there and the dialog must not offer what one needs.
     step("ai: the create dialog offers no tool or duty that needs a sandbox")
     page.goto(f"{BASE}/ai")
     page.get_by_role("button", name="Create agent", exact=True).first.click()
@@ -722,6 +723,62 @@ def ai_agent_dialog_once(page) -> None:
         expect(dialog.get_by_role("button", name=name, exact=True)).to_have_count(0)
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
+
+
+def ai_agent_coding_once(page) -> None:
+    # The same dialog told there is a host, with keys for two providers. Only that
+    # reply is stood in, so the save meets the server's own refusal.
+    step("ai: told of a sandbox host, the dialog asks what a coding agent runs on")
+
+    def with_host(route) -> None:
+        real = route.fetch()
+        answer = real.json()
+        data = answer["data"]
+        keys = (data["fields"].get("reports") or data["reports"])[0]
+        keys["sandbox_ready"] = True
+        keys["models"] = [["openai:gpt-4o", "OpenAI / gpt-4o"], ["anthropic:claude-opus-5-5", "Anthropic / opus"]]
+        route.fulfill(response=real, json=answer)
+
+    page.route("**/ListAiKeys", with_host)
+    page.goto(f"{BASE}/ai")
+    dialog = page.locator("[role=dialog][data-state=open]")
+    opener = page.get_by_role("button", name="Create agent", exact=True).first
+    ahead = dialog.get_by_role("button", name="Next", exact=True)
+    opener.click()
+    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    ahead.click()
+    ahead.click()
+    expect(dialog.get_by_text("Step 3 of 5: Tools", exact=True)).to_be_visible()
+    dialog.get_by_role("button", name="Implement the task", exact=True).click()
+    expect(dialog.get_by_text("Step 3 of 6: Tools", exact=True)).to_be_visible()
+    ahead.click()
+    expect(dialog.get_by_text("Step 4 of 6: Runs on", exact=True)).to_be_visible()
+    picked = dialog.get_by_role("button", name="Claude Agent SDK", exact=True)
+    expect(picked).to_have_attribute("aria-pressed", "true")
+    expect(dialog.get_by_text("For now a run only reads the repository", exact=False)).to_be_visible()
+    expect(dialog.get_by_label("Repository", exact=True)).to_have_value("")
+    dialog.get_by_label("Allowed commands", exact=True).fill("npm test\n\nnpm run lint")
+    ahead.click()
+    ahead.click()
+    offered = dialog.get_by_label("Model", exact=True).locator("option")
+    expect(offered).to_have_text(["Choose a model", "Anthropic / opus"])
+
+    step("ai: the server's refusal shows on the step it is about, until the draft changes")
+    with page.expect_request("**/SaveAgent") as sent:
+        dialog.get_by_role("button", name="Create agent", exact=True).click()
+    fields = sent.value.post_data_json["fields"]
+    assert fields["runner"] == "claude" and "npm test" in fields["commands"], f"the save left out its setup: {fields}"
+    expect(dialog.get_by_text("Step 3 of 6: Tools", exact=True)).to_be_visible()
+    expect(dialog.get_by_role("alert")).to_have_text("This server is not set up to run coding agents.")
+    expect(dialog.get_by_role("alert")).to_be_in_viewport(ratio=1)
+    dialog.get_by_role("button", name="Implement the task", exact=True).click()
+    expect(dialog.get_by_role("alert")).to_be_empty()
+    expect(dialog.get_by_text("Step 3 of 5: Tools", exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(opener).to_be_focused()
+    page.unroute("**/ListAiKeys")
+    page.goto(f"{BASE}/ai")
 
 
 def ai_agent_canvas_once(page) -> None:

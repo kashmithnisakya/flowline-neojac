@@ -38,6 +38,7 @@ it, and say in the PR what was skipped.
 | Forty or more tasks | The page scrolls: pinned bars, jumps, the page's end |
 | A very long title, a short one | Truncation and the room beside it |
 | A 600 character word and a wide table, where a person or an agent writes the text | The box stays inside what holds it: compare their right edges, not the text against the box (#140) |
+| A save the server refuses, with the form at its longest | The reason is on screen: check that it is in the viewport, not only in the page (#141) |
 | Nobody assigned, three or more people | The empty value and the overflow |
 | A checklist at 0, part and all done | Counts and rings |
 | High priority, late, due today | The alert line and its colour |

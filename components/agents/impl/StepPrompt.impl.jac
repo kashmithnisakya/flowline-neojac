@@ -16,6 +16,7 @@ impl StepPrompt(draft: dict[str, any], onField: Callable[[str, any], any]) -> Js
                         <button
                             key={v}
                             type="button"
+                            tabIndex={0}
                             className="num h-6 max-lg:h-7 rounded-sm border px-1.5 font-mono text-[12px] hover:bg-accent"
                             onClick={lambda { onField("prompt", draft["prompt"] + (" " if draft["prompt"] else "") + v) }}
                         >{v}</button>
