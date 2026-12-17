@@ -90,9 +90,10 @@ about the runtime is replaced by this list wherever the two disagree:
   `reports` field, else at `data.reports`. A walker whose reports are
   undeclared reports JSON values only, so views inside its replies are
   encoded. In the browser such a view is a dict: make the object with
-  `decode[T]` of `stdjac` before a parameter typed for the view takes it,
-  or the call is refused (`expected FilterSetView, found dict`; a saved
-  filter set said it could not save until 2026-12-15 for this). Accounts
+  `decode[T]` of `stdjac` before reading a field of it or handing it to a
+  parameter typed for the view, or it is refused (`expected FilterSetView,
+  found dict`; a saved filter set until 2026-12-15 and a created agent until
+  2026-12-17 said they could not save for this). Accounts
   are `/__jac/auth/register`, `/__jac/auth/login` and
   `/__jac/auth/me`; there is no `/walker/` and no `/user/me`.
 - **Accounts and the organization.** Sign-up registers a generated user name
@@ -177,7 +178,9 @@ about the runtime is replaced by this list wherever the two disagree:
 - **A coroutine can be awaited once**, and a dict that settles through a
   JavaScript promise comes back a plain object: hence `shared` and `Kept`.
 - **A missing dict key raises in the browser** (`d["k"]` on a dict without
-  `k`); test with `"k" in d`.
+  `k`), so `d["k"] or x` is no fallback: test with `"k" in d`, or read it with
+  `d.get("k", x)`. No agent's canvas drew from the port until 2026-12-17 for
+  this.
 - **What JavaScript hands over is JavaScript's object, not a dict.** Held as
   `any`, reading a property it lacks raises (`e.detail.question` on a detail
   without one) and `in` raises too. Take it as `dict[str, any]`, which copies
@@ -1370,7 +1373,8 @@ and jumping to a step on a click, the phone's board (the first task above y 160,
 step strip's menu, search and filters behind their icon, the project picked in the
 header), the task sheet docked beside the list, the
 flow line, roadmap and overview, the
-workspace cache, the AI switch, an Ask proposal drawn on its step and a
+workspace cache, the AI switch, an agent created, its canvas edited, saved and
+read back, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), two filter sets
 saved on the board and one renamed, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the

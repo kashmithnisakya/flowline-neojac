@@ -104,7 +104,8 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        with the new-task dialog open, create a task from the board and see
        it survive a reload, save two filter sets on the board and rename
        one, check the pages read the account once, turn on
-       AI and give a role code review, check a proposal from Ask is drawn
+       AI and give a role code review, create an agent and see its canvas
+       draw, save and read back, check a proposal from Ask is drawn
        dashed on its step until it is applied and a proposed move moves its
        task, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then

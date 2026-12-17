@@ -2,5 +2,6 @@
 
 import from "@jac/runtime" { navigate }
 import from "sonner" { toast }
+import from stdjac { decode }
 
 def:pub AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement;

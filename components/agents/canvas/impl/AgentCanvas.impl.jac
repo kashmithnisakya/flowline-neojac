@@ -32,9 +32,9 @@ impl AgentCanvas(
                         item={n}
                         title={nodeTitle(n["type"])}
                         text={nodeText(agent, n, steps, roles)}
-                        tag={toolKind(n["cfg"]["tool"]) if n["type"] == "tool" else ""}
+                        tag={toolKind(cfgText(n, "tool")) if n["type"] == "tool" else ""}
                         selected={sel == n["id"]}
-                        state={states[n["id"]] or ""}
+                        state={states.get(n["id"], "")}
                         linking={link != "" and link != n["id"]}
                         onSelect={lambda { onSelect(n["id"]) }}
                         onMove={lambda (x: float, y: float) { onMove(n["id"], x, y) }}

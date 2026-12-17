@@ -17,6 +17,11 @@ impl findNode(nodes: list[dict[str, any]], id: str) -> dict[str, any] {
     return {};
 }
 
+impl cfgText(n: dict[str, any], key: str) -> str {
+    cfg: dict[str, str] = n["cfg"];
+    return cfg.get(key, "");
+}
+
 impl roleName(roles: list[RoleView], id: str) -> str {
     for r in roles {
         if r.id == id {
@@ -34,16 +39,16 @@ impl nodeText(
         return whenText(a.event, a.steps, steps);
     }
     if kind == "prompt" {
-        said: str = n["cfg"]["text"] or "";
+        said = cfgText(n, "text");
         return (said[:70] + "…") if len(said) > 70 else (said or "Empty prompt");
     }
     if kind == "tool" {
-        return n["cfg"]["tool"] or "No tool picked";
+        return cfgText(n, "tool") or "No tool picked";
     }
     if kind == "condition" {
-        return n["cfg"]["expr"] or "No condition yet";
+        return cfgText(n, "expr") or "No condition yet";
     }
-    return "Waiting for " + roleName(roles, n["cfg"]["who"] or a.role_id);
+    return "Waiting for " + roleName(roles, cfgText(n, "who") or a.role_id);
 }
 
 impl edgePath(f: dict[str, any], t: dict[str, any]) -> str {
@@ -103,11 +108,12 @@ impl flowProblems(
         if n["type"] == "prompt" {
             hasPrompt = True;
         }
-        if n["type"] == "tool" and not covers(a.access, toolKind(n["cfg"]["tool"] or "read_task")) {
+        tool = cfgText(n, "tool");
+        if n["type"] == "tool" and not covers(a.access, toolKind(tool)) {
             out.append(
-                (n["cfg"]["tool"] or "A tool")
+                (tool or "A tool")
                     + " needs "
-                    + toolKind(n["cfg"]["tool"])
+                    + toolKind(tool)
                     + " access, which this agent does not have.",
             );
         }

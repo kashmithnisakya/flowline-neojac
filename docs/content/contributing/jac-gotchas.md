@@ -115,7 +115,8 @@ and serves the pages.
 
 ??? bug "A missing dict key raises in the browser"
 
-    `d["k"]` on a dict without `k` raises. Test with `"k" in d` first.
+    `d["k"]` on a dict without `k` raises, so `d["k"] or x` is no fallback.
+    Test with `"k" in d` first, or read it with `d.get("k", x)`.
 
 ??? bug "Elements directly inside `{if ...}` slots need `key` props"
 

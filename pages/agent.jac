@@ -2,5 +2,6 @@
 
 import from "@jac/runtime" { Link }
 import from "sonner" { toast }
+import from stdjac { decode }
 
 def:pub page -> JsxPage;
