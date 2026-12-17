@@ -15,7 +15,8 @@ impl RolesSection(
         editingRole: str = "",
         editName: str = "",
         editBlurb: str = "",
-        deleteTarget: str = "";
+        deleteTarget: str = "",
+        nameProblem: str = "";
 
     async def refresh {
         forgetWorkspace();
@@ -31,15 +32,20 @@ impl RolesSection(
         }
         saving = True;
         try {
-            if said {
-                await (root spawn SaveRole(name=draft, blurb=said, touch_blurb=True));
+            result = await (
+                root spawn SaveRole(
+                    name=draft, blurb=said, touch_blurb=bool(said), must_be_new=True
+                )
+            );
+            resp = result.reports[0] if result.reports else None;
+            if resp and not resp["ok"] {
+                nameProblem = takenText(resp["name"]);
             } else {
-                await (root spawn SaveRole(name=draft));
+                newRole = "";
+                newBlurb = "";
+                adding = False;
+                await refresh();
             }
-            newRole = "";
-            newBlurb = "";
-            adding = False;
-            await refresh();
         } except Exception as e {
             toast.error("Could not add that role");
         }
@@ -59,7 +65,7 @@ impl RolesSection(
             );
             resp = result.reports[0] if result.reports else None;
             if resp and not resp["ok"] {
-                toast.error("A role with that name already exists");
+                nameProblem = takenText(resp["name"]);
             } else {
                 editingRole = "";
                 await refresh();
@@ -127,14 +133,19 @@ impl RolesSection(
             toast.error("Could not change who holds " + role);
         }
     }
+    def takenText(name: str) -> str {
+        return "A role named " + name + " already exists. Give this one another name.";
+    }
     def startEdit(name: str, blurb: str) {
         adding = False;
+        nameProblem = "";
         editingRole = name;
         editName = name;
         editBlurb = blurb;
     }
     def startAdd {
         editingRole = "";
+        nameProblem = "";
         newRole = "";
         newBlurb = "";
         adding = True;
@@ -199,7 +210,11 @@ impl RolesSection(
                                 blurb={newBlurb}
                                 submitLabel="Add role"
                                 saving={saving}
-                                onName={lambda (v: str) { newRole = v; }}
+                                problem={nameProblem}
+                                onName={lambda (v: str) {
+                                    newRole = v;
+                                    nameProblem = "";
+                                }}
                                 onBlurb={lambda (v: str) { newBlurb = v; }}
                                 onSubmit={addRole}
                                 onCancel={lambda { adding = False; }}
@@ -232,7 +247,11 @@ impl RolesSection(
                                             blurb={editBlurb}
                                             submitLabel="Save"
                                             saving={saving}
-                                            onName={lambda (v: str) { editName = v; }}
+                                            problem={nameProblem}
+                                            onName={lambda (v: str) {
+                                                editName = v;
+                                                nameProblem = "";
+                                            }}
                                             onBlurb={lambda (v: str) { editBlurb = v; }}
                                             onSubmit={saveEdit}
                                             onCancel={lambda { editingRole = ""; }}

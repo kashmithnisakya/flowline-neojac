@@ -27,6 +27,13 @@ A short id for an item stored inside a node field (a checklist row).
 Task tags as stored: trimmed, no empties, first occurrence wins. Shared by
 the task walkers and the GitHub import so no writer invents its own rules.
 
+## role_named
+
+The role a typed name means: the one spelled exactly so, else the one that
+differs only in case (#18). Every place a role name arrives asks here before
+it makes a role. Exact first, so a workspace that already holds both
+"Engineer" and "engineer" can still name either.
+
 ## page_bounds
 
 Page arithmetic shared by every list walker: a 1-based page, a size clamped

@@ -25,8 +25,9 @@ unknown or foreign.
 !!! warning "Send the whole member"
 
     `roles` replaces every role the member holds, so omitting it clears them.
-    A role name that does not exist yet is created as a `Role`. Saving never
-    changes `active`.
+    A role name that does not exist yet is created as a `Role`; one that
+    differs from a role only in case is that role, so `"engineer "` joins
+    `Engineer`. Saving never changes `active`.
 
 ```bash
 curl -X POST $API/services.roster.roster/SaveMember -H "Authorization: Bearer $TOKEN" \
@@ -66,10 +67,13 @@ assignees.
 ::: walker SaveRole h3
 
 Gets or creates the role called `name`, then optionally renames it or sets its
-blurb and colour.
+blurb and colour. Names match in any case, and a role spelled exactly so wins.
+`must_be_new` refuses a name that is taken instead of getting its role, which
+is how the page's Add role asks.
 
 **Reports** `{"ok": true, "role": RoleView}`, or
-`{"ok": false, "error": "name_taken"}` when `new_name` belongs to another role
+`{"ok": false, "error": "name_taken", "name": "<the role that has it>"}` when
+`new_name` belongs to another role, or `name` does under `must_be_new`
 (nothing is written).
 **Side effects** a rename rewrites every flow line step whose `owner` was the
 old name. `blurb` is written only when `touch_blurb` is true (so it can be

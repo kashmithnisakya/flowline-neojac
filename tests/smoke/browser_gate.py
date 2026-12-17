@@ -24,7 +24,8 @@ and a proposed move moves its task, make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
 callback, save two filter sets on the board, rename one and read both back,
-read the flow line's count of roles beside its key, add a step and read it
+read the flow line's count of roles beside its key, be refused a role name
+that exists in another case with the reason under the field, add a step and read it
 last on the canvas, the board, the roadmap and the phone's list, read a
 step's number off the task sheet as its place on the board, open the
 Overview with a task waiting on review and a blocked one, press its standup
@@ -495,6 +496,7 @@ def run(page, tag: str) -> list[str]:
     filter_sets_once(page)
     ai_run_once(page)
     flow_roles_once(page)
+    role_names_once(page)
     new_step_once(page)
     step_number_once(page)
     overview_worklist_once(page)
@@ -1454,6 +1456,43 @@ def flow_roles_once(page) -> None:
     settle(page, "/flowlines", "Flow line")
     expect(page.get_by_text(said, exact=False).first).to_be_visible()
     expect(page.get_by_role("button", name=re.compile(r"^Roles"))).to_have_text(re.compile(rf"^Roles\s*{len(names)}$"))
+
+
+def role_names_once(page) -> None:
+    # #36: adding a role that exists closed the form and said nothing, and a
+    # description typed with it replaced the one the role had. #18: another
+    # case made a second role.
+    step("roles: a name that exists, in any case, is refused under the field")
+    api(page, "SaveRole", {"name": "Gate idler", "blurb": "Owns no step", "touch_blurb": True})
+    before = [(r["name"], r["blurb"]) for r in api(page, "ListRoles", {})]
+    page.goto(f"{BASE}/workspace?tab=roles")
+    expect(page.get_by_text("Owns no step", exact=True).first).to_be_visible()
+    page.get_by_role("button", name="Add role", exact=True).first.click()
+    field = page.get_by_placeholder("Role name")
+    taken = page.get_by_role("alert").filter(has_text="A role named Gate idler already exists")
+    field.fill("gate IDLER")
+    page.get_by_placeholder("What this role does (optional)").fill("Something else")
+    field.press("Enter")
+    expect(taken).to_be_visible()
+    expect(field).to_have_value("gate IDLER")
+    now = [(r["name"], r["blurb"]) for r in api(page, "ListRoles", {})]
+    assert now == before, f"a refused name changed the roles from {before} to {now}"
+    field.press("End")
+    field.press_sequentially("s")
+    expect(taken).to_have_count(0)
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    expect(field).to_have_count(0)
+
+    step("roles: a rename onto another role is refused the same way")
+    row = page.get_by_role("listitem").filter(has=page.get_by_text("Gate owner", exact=True)).last
+    row.get_by_role("button", name=re.compile("options|actions|more", re.I)).last.click()
+    page.get_by_role("menuitem", name=re.compile("Rename|Edit")).click()
+    expect(field).to_have_value("Gate owner")
+    field.fill("gate idler")
+    field.press("Enter")
+    expect(taken).to_be_visible()
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    expect(taken).to_have_count(0)
 
 
 def step_groups(page, path: str, title: str) -> list[str]:

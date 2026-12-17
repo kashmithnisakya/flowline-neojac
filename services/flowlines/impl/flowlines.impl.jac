@@ -208,17 +208,40 @@ impl ApplyTemplate.apply with WorkflowSteps entry {
         report [];
         disengage;
     }
+    spelled: dict[str, str] = {};
+    if "roles" in chosen {
+        raw_roles: list[dict[str, str]] = chosen["roles"];
+        rbox = roles_box(root);
+        held = [rbox --> [?:Role]];
+        r_order = 1024.0;
+        for rr in raw_roles {
+            role = role_named(held, rr["name"]);
+            if not role {
+                role = rbox ++> Role(
+                    name=rr["name"],
+                    blurb=rr["blurb"] if "blurb" in rr else "",
+                    color=rr["color"] if "color" in rr else "",
+                    sort_order=r_order,
+                );
+                on_attached(root, role);
+                held.append(role);
+            }
+            spelled[rr["name"]] = role.name;
+            r_order = r_order + 1024.0;
+        }
+    }
     stamp = now_iso();
     made: list[WorkflowStep] = [];
     order = 1024.0;
     raw_steps: list[dict[str, any]] = chosen["steps"];
     for spec in raw_steps {
         kind = spec["kind"] if spec["kind"] in STEP_KINDS else "active";
+        owner = str(spec["owner"]) if "owner" in spec else "";
         fresh = here ++> WorkflowStep(
             name=spec["name"],
             kind=kind,
             color=spec["color"],
-            owner=str(spec["owner"]) if "owner" in spec else "",
+            owner=spelled.get(owner, owner),
             blurb=str(spec["blurb"]) if "blurb" in spec else "",
             needs_due_date=bool(spec["needs_due_date"]) if "needs_due_date" in spec else False,
             needs_pr=bool(spec["needs_pr"]) if "needs_pr" in spec else False,
@@ -268,25 +291,6 @@ impl ApplyTemplate.apply with WorkflowSteps entry {
         ];
     }
     here.template_key = self.template_key;
-    if "roles" in chosen {
-        raw_roles: list[dict[str, str]] = chosen["roles"];
-        rbox = roles_box(root);
-        held = [r.name for r in [rbox --> [?:Role]]];
-        r_order = 1024.0;
-        for rr in raw_roles {
-            if rr["name"] not in held {
-                fresh_role = rbox ++> Role(
-                    name=rr["name"],
-                    blurb=rr["blurb"] if "blurb" in rr else "",
-                    color=rr["color"] if "color" in rr else "",
-                    sort_order=r_order,
-                );
-                on_attached(root, fresh_role);
-                held.append(rr["name"]);
-            }
-            r_order = r_order + 1024.0;
-        }
-    }
     views: list[StepView] = [];
     for m in made {
         views.append(step_view(m, made));

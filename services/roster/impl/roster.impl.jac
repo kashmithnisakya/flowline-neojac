@@ -1,11 +1,4 @@
 impl link_roles(m: Member, names: list[str], rbox: Roles) {
-    wanted: list[str] = [];
-    for n in names {
-        said = n.strip();
-        if said and said not in wanted {
-            wanted.append(said);
-        }
-    }
     for e in [edge m ->:HasRole:->] {
         del e;
     }
@@ -16,16 +9,22 @@ impl link_roles(m: Member, names: list[str], rbox: Roles) {
             peak = r.sort_order;
         }
     }
-    for said in wanted {
-        hit: list[Role] = [r for r in known if r.name == said];
-        if hit {
-            target = hit[0];
-        } else {
+    linked: list[str] = [];
+    for n in names {
+        said = n.strip();
+        if not said {
+            continue;
+        }
+        target = role_named(known, said);
+        if not target {
             peak = peak + 1024.0;
             target = rbox ++> Role(name=said, sort_order=peak);
             known.append(target);
         }
-        m +>:HasRole():+> target;
+        if jid(target) not in linked {
+            linked.append(jid(target));
+            m +>:HasRole():+> target;
+        }
     }
 }
 
@@ -146,16 +145,19 @@ impl SaveRole.save with Roles entry {
     said = self.name.strip();
     wanted = self.new_name.strip();
     roles = [here --> [?:Role]];
+    target = role_named(roles, said);
+    if target and self.must_be_new {
+        report {"ok": False, "error": "name_taken", "name": target.name};
+        disengage;
+    }
     if wanted and wanted != said {
-        for r in roles {
-            if r.name == wanted {
-                report {"ok": False, "error": "name_taken"};
-                disengage;
-            }
+        others = [r for r in roles if not target or jid(r) != jid(target)];
+        twin = role_named(others, wanted);
+        if twin {
+            report {"ok": False, "error": "name_taken", "name": twin.name};
+            disengage;
         }
     }
-    existing = [r for r in roles if r.name == said];
-    target = existing[0] if existing else None;
     if not target {
         peak = 0.0;
         for r in roles {
@@ -172,10 +174,11 @@ impl SaveRole.save with Roles entry {
     if self.color {
         target.color = self.color;
     }
-    if wanted and wanted != said {
+    if wanted and wanted != target.name {
+        was = target.name;
         target.name = wanted;
         for s in steps_of(root) {
-            if s.owner == said {
+            if s.owner == was {
                 s.owner = wanted;
             }
         }

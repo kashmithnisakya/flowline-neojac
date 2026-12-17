@@ -15,7 +15,8 @@ by itself; a step's `owner` still holds the NAME and is kept in step here.
 
 Point the member at exactly these roles, by name. A name with no Role node
 yet gets one in the box: a free-text role becomes managed the moment
-someone holds it.
+someone holds it. `role_named` decides what "yet" means, so "engineer" is the
+Engineer role, and two spellings of one role make one edge.
 
 ## read_members
 
@@ -61,8 +62,14 @@ predicate is pushed, so the Done history is never loaded.
 
 Create or update the role named `name` (get-or-create). `new_name`
 renames; members follow through their edge, step owners are rewritten;
-renaming onto an existing role is refused. Blurb overwrite is opt-in via
-touch_blurb so assignment can't blank it.
+renaming onto another role is refused, in any case, while a change of case
+alone is a rename. Blurb overwrite is opt-in via touch_blurb so assignment
+can't blank it.
+
+`must_be_new` is the Add role form: a name some role already has is refused
+and nothing is written. Without it, adding a known name with a description
+rewrote that role's description (#36). `name` in a refusal is the role as it
+is spelled, for the message.
 
 ## DeleteRole.name
 

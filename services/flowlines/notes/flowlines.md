@@ -104,8 +104,9 @@ Remember which template this was. Scratch flow lines never come
 through here and keep the default "".
 
 Seed the template's roles as Role nodes, editable org data from
-here on. Get-or-create by name, so a role the org already made
-keeps whatever it says.
+here on. Get-or-create by name (`role_named`), so a role the org already
+made keeps whatever it says. The roles come first, because a step's owner is
+written as this workspace spells the role: hand-offs compare the two exactly.
 
 ## find_step.step_id
 

@@ -2136,6 +2136,7 @@ graph import {
         done_cutoff,
         ensure_tallies,
         ensure_arrows,
+        role_named,
     }
     models ++> services.github.events { GithubConnection }
     services.github.github ++> services.github.events {
@@ -2403,6 +2404,7 @@ graph import {
         members_box,
     }
     services.sharedindex ++> services.roster.roster { drop_repo_lists }
+    services.util ++> services.roster.roster { role_named }
     constants ++> services.tasks.history { STATUSES, STATUS_KIND }
     models ++> services.tasks.history {
         Project,
@@ -2518,6 +2520,7 @@ graph import {
         AssignedTo,
         WorkflowSteps,
         WorkflowStep,
+        Role,
         projects_of,
         members_of,
         seeded_done,

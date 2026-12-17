@@ -60,7 +60,8 @@ walker:prot SaveRole {
         new_name: str = "",
         blurb: str = "",
         color: str = "",
-        touch_blurb: bool = False;
+        touch_blurb: bool = False,
+        must_be_new: bool = False;
 
     can start with Root entry;
 

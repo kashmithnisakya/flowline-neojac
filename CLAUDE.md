@@ -232,8 +232,9 @@ are roster members.
   `GithubConnection` hang off the root directly.
   Typed edges: `AssignedTo`, `OnProject`, `HasRole` (a member's roles are
   edges to `Role` nodes; `MemberView.roles` and the `SaveMember` /
-  `SetMemberRoles` inputs are still names), `HasRepo`, `By` (a log entry to
-  its member).
+  `SetMemberRoles` inputs are still names, and a typed name finds its role
+  through `role_named` in `services/util.jac`, in any case, before one is
+  made), `HasRepo`, `By` (a log entry to its member).
   There is no edge between steps: a step keeps its outgoing transitions in
   its own `transitions` field (`{to, label, carries, trigger, github_label,
   keep_label}`; arrows saved before Sep 27 2026 said `trigger_label`, and
