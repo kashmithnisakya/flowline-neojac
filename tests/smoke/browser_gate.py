@@ -24,7 +24,9 @@ and a proposed move moves its task, make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
 callback, save two filter sets on the board, rename one and read both back,
-read the flow line's count of roles beside its key, open the
+read the flow line's count of roles beside its key, add a step and read it
+last on the canvas, the board, the roadmap and the phone's list, read a
+step's number off the task sheet as its place on the board, open the
 Overview with a task waiting on review and a blocked one, press its standup
 button and see the wait count and Stop drop the answer that comes late,
 then fail its load three ways and read what the panel says, and last add a
@@ -54,6 +56,8 @@ MODULES = {
     "BoardSnapshot": "services.board.board",
     "CompleteGithubInstall": "services.github.github",
     "CreateTask": "services.tasks.tasks",
+    "DeleteStep": "services.flowlines.flowlines",
+    "DeleteTask": "services.tasks.tasks",
     "DrainGithubEvents": "services.github.events",
     "GetFlowLine": "services.flowlines.flowlines",
     "GetTask": "services.tasks.tasks",
@@ -489,6 +493,8 @@ def run(page, tag: str) -> list[str]:
     filter_sets_once(page)
     ai_run_once(page)
     flow_roles_once(page)
+    new_step_once(page)
+    step_number_once(page)
     overview_worklist_once(page)
     ask_wait_once(page)
     no_speech_once(page)
@@ -1444,6 +1450,81 @@ def flow_roles_once(page) -> None:
     settle(page, "/flowlines", "Flow line")
     expect(page.get_by_text(said, exact=False).first).to_be_visible()
     expect(page.get_by_role("button", name=re.compile(r"^Roles"))).to_have_text(re.compile(rf"^Roles\s*{len(names)}$"))
+
+
+def step_groups(page, path: str, title: str) -> list[str]:
+    """The step groups a page stacks, top to bottom, once the named task shows."""
+    page.goto(f"{BASE}{path}")
+    expect(page.get_by_text(title, exact=True).filter(visible=True).first).to_be_visible()
+    return page.locator("main [data-step][aria-label]").evaluate_all(
+        "els => els.map(e => e.getAttribute('aria-label'))")
+
+
+def tasks_on(page, titles: dict) -> list[str]:
+    """One dated task on each named step, so the roadmap draws its group; their ids."""
+    steps = {st["name"]: st["id"] for st in api(page, "GetFlowLine", {"with_counts": False})}
+    project = (api(page, "ListProjects", {}) or [{}])[0].get("__jid", "")
+    today = page.evaluate("() => new Date().toLocaleDateString('en-CA')")
+    return [api(page, "CreateTask", {"title": title, "project_id": project, "step_id": steps[name],
+                                     "start_date": today, "due_date": today})["id"]
+            for name, title in titles.items()]
+
+
+def new_step_once(page) -> None:
+    # The canvas once dropped a new card at its left edge, and the board and
+    # the roadmap read the canvas left to right, so a new step came first.
+    step("flow line: a step added by hand is the last one, on every page that lists steps")
+    names = [st["name"] for st in api(page, "GetFlowLine", {"with_counts": False})] + ["Waiting"]
+    page.goto(f"{BASE}/flowlines")
+    settle(page, "/flowlines", "Flow line")
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.get_by_role("button", name="Add step", exact=True).click()
+    page.get_by_label("Step name").fill("Waiting")
+    page.get_by_role("button", name="Add to canvas", exact=True).click()
+    place = page.get_by_text(re.compile(rf"^step \d+ of {len(names)}$"))
+    expect(place).to_have_text(f"step {len(names)} of {len(names)}")
+    titles = {names[0]: "Sits on the first step", "Waiting": "Sits on the new step"}
+    made = tasks_on(page, titles)
+    for path, listed in (("/board", names), ("/roadmap", [n for n in names if n in titles])):
+        groups = step_groups(page, path, titles["Waiting"])
+        groups = groups if path == "/board" else [g for g in groups if g in titles]
+        assert groups == listed, f"{path} stacks {groups}, expected {listed}"
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/flowlines")
+    rows = page.get_by_role("list", name="Steps in order").locator("> li")
+    expect(rows).to_have_count(len(names))
+    expect(rows.last).to_contain_text("Waiting")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    clear_step(page, "Waiting", made)
+
+
+def step_number_once(page) -> None:
+    # The sheet once counted the steps in the order they were made. A step at
+    # the canvas's left edge, where a drag can leave one, is the board's first
+    # and the last made, so it tells the two orders apart.
+    step("task sheet: a step's number is its place on the board")
+    was_first = api(page, "GetFlowLine", {"with_counts": False})[0]["name"]
+    api(page, "SaveStep", {"name": "Triage", "kind": "start", "x": 0.0, "y": 400.0})
+    titles = {"Triage": "Sits on the moved step", was_first: "Sits on the next step"}
+    made = tasks_on(page, titles)
+    groups = step_groups(page, "/board", titles["Triage"])
+    assert groups[:2] == list(titles), f"the board stacks {groups}, expected {list(titles)} first"
+    for name, title in titles.items():
+        page.locator("[data-task-open]").filter(has_text=title).click()
+        sheet = page.locator("[role=dialog][data-state=open]")
+        expect(sheet.get_by_text(re.compile(r"^step \d+ of \d+"))).to_have_text(
+            re.compile(rf"^step {groups.index(name) + 1} of {len(groups)}\b"))
+        page.keyboard.press("Escape")
+        expect(sheet).to_be_hidden()
+    clear_step(page, "Triage", made)
+
+
+def clear_step(page, name: str, task_ids: list[str]) -> None:
+    """Take a step and its tasks off again, so later steps read the line they expect."""
+    for task_id in task_ids:
+        api(page, "DeleteTask", {"task_id": task_id})
+    steps = {st["name"]: st["id"] for st in api(page, "GetFlowLine", {"with_counts": False})}
+    api(page, "DeleteStep", {"step_id": steps[name]})
 
 
 def overview_worklist_once(page) -> None:
