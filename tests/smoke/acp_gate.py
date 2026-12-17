@@ -1,0 +1,489 @@
+#!/usr/bin/env python3
+"""Smoke test for a coding run from end to end, with no model and no container:
+a move queues it, the real bridge runs as a subprocess, clones from
+github_stub.py and drives fake_agent.py, and its plan and steps come back. Also
+what stops a run from being queued, the two run tokens' scopes, the limit on
+runs at once, cancelling, a killed sandbox, the time limit, a restart of the
+server and two workspaces kept apart. The server it is given has no sandbox
+host, as the other gates need, so it starts that server again with one
+(FLOWLINE_GATE_RESTART) and puts the plain one back at the end. FLOWLINE_BRIDGE
+names the built bridge. Usage: acp_gate.py [base_url] [stub_url]"""
+import hashlib
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import suppress
+from types import SimpleNamespace
+
+import agents_gate as ag
+import mcp_gate as mg
+import webhook_gate as wg
+from webhook_gate import check, walker
+
+REPO = "gate-org/coding"
+INST = 4949
+KEY = "sk-ant-gate-ABCDEF0123456789"
+CODER = {"name": "Coder", "tools": ["read_task", "read_repo", "edit_repo", "run_commands", "open_pr"],
+         "duties": ["implement"], "runner": "claude", "access": {"suggest": True, "write": True}, "mode": "suggest",
+         "prompt": "Implement {task.title}.", "model": "anthropic:claude-haiku-5-5", "commands": ["make test"]}
+RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item"]
+# The server's temp folder while this gate runs, so every sandbox is in here.
+RIG = os.path.realpath(tempfile.mkdtemp(prefix="flowline-acp-gate-"))
+
+
+def until(found, seconds=60):
+    """What `found` answers once it is true, or its last answer when the time is up."""
+    deadline = time.time() + seconds
+    while True:
+        got = found()
+        if got or time.time() > deadline:
+            return got
+        time.sleep(0.5)
+
+
+def serve(**settings):
+    """Starts the gated server again, with these settings beside the ones it had."""
+    for pid in ag.server_workers():
+        with suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGTERM)
+    if not until(lambda: not ag.server_workers(), 30):
+        return False
+    subprocess.Popen(os.environ["FLOWLINE_GATE_RESTART"], shell=True, env={**os.environ, **settings},
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return wg.wait_ready()
+
+
+def with_host(**settings):
+    """Settings for a server with the fake sandbox host, whose agent is fake_agent.py."""
+    folder = os.path.join(RIG, "bin")
+    os.makedirs(folder, exist_ok=True)
+    program = os.path.join(folder, "claude-agent-acp")
+    agent = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake_agent.py")
+    with open(program, "w") as f:
+        f.write(f"#!/bin/sh\nexec '{sys.executable}' '{agent}'\n")
+    os.chmod(program, 0o755)
+    return {"FLOWLINE_SANDBOX": "fake", "TMPDIR": RIG, "PATH": folder + os.pathsep + os.environ["PATH"], **settings}
+
+
+def sandbox(run, attempt=1):
+    """The folder the fake host keeps one attempt in, there for as long as its sandbox is."""
+    name = "flowline-run-" + hashlib.sha256(run["id"].encode()).hexdigest()[:16] + "-" + str(attempt)
+    return os.path.join(RIG, "flowline-sandboxes", name)
+
+
+def gone(run, attempt=1):
+    return until(lambda: not os.path.exists(sandbox(run, attempt)), 30)
+
+
+def tokens(run, attempt=1):
+    """The run's two tokens, which nothing but the job file on this machine holds."""
+    with open(os.path.join(sandbox(run, attempt), "job.json")) as f:
+        return json.load(f)["tokens"]
+
+
+def bridges(folder):
+    """The bridges whose sandbox is in this folder."""
+    rows = subprocess.run(["ps", "-axo", "pid=,command="], capture_output=True, text=True).stdout.splitlines()
+    return [int(r.split()[0]) for r in rows if folder in r and " run " in r]
+
+
+def kill_bridges(folder):
+    """Ends them as a lost machine would. The fake host gives each a process group of its own."""
+    for pid in bridges(folder):
+        with suppress(ProcessLookupError):
+            os.killpg(pid, signal.SIGKILL)
+
+
+def workspace(label):
+    w = SimpleNamespace(session=wg.login(label), pid=wg.project())
+    w.role = walker("SaveRole", {"name": "Engineer"}).get("role", {}).get("id", "")
+    w.back = walker("SaveStep", {"name": "Backlog", "kind": "start"}).get("id", "")
+    w.step = walker("SaveStep", {"name": "Building", "kind": "active", "owner": "Engineer"}).get("id", "")
+    w.setup = {**CODER, "role_id": w.role, "steps": [w.step]}
+    walker("SetAiEnabled", {"enabled": True})
+    walker("SaveProviderKey", {"provider": "anthropic", "api_key": KEY})
+    return w
+
+
+def add_agent(w):
+    made = walker("SaveAgent", w.setup).get("agent") or {}
+    w.agent = made.get("id", "")
+    on = walker("SetAgentEnabled", {"agent_id": w.agent, "enabled": True})
+    return made.get("runs") is True and made.get("enabled") is False and on.get("ok") is True
+
+
+def land(w, title, scenario, project_id=""):
+    """A task moved onto the agent's step, whose notes say what the fake agent plays."""
+    made = walker("CreateTask", {"title": title, "project_id": project_id or w.pid, "step_id": w.back,
+                                 "notes": "scenario: " + scenario})
+    ag.move(made["id"], w.step)
+    return made["id"]
+
+
+def coding(task_id):
+    """The task's newest coding run, beside which it can have a review."""
+    return next((r for r in ag.runs(task_id) if r.get("kind") == "implement"), {})
+
+
+def ended(task_id, seconds=90):
+    until(lambda: coding(task_id).get("status") in ag.SETTLED, seconds)
+    return coding(task_id)
+
+
+def going(task_id, attempt=1, seconds=60):
+    """The run once its agent's first step is over and it has gone quiet, or as it is when the time is up."""
+    until(lambda: coding(task_id).get("attempts") == attempt and coding(task_id).get("status") == "running"
+          and any(e["status"] == "completed" and e["attempt"] == attempt for e in events(coding(task_id))), seconds)
+    return coding(task_id)
+
+
+def events(run, after=0):
+    return walker("ListRunEvents", {"run_id": run.get("id", ""), "after": after, "page_size": 200}).get("rows") or []
+
+
+def logged(task_id, words):
+    return any(words in line for line in ag.task_log(task_id))
+
+
+def run_api(token, path, body):
+    status, raw = wg.req(wg.BASE, "POST", "/agent-runs/" + path, body, {"Authorization": "Bearer " + token}, auth=False)
+    return status, json.loads(raw)
+
+
+def setup_suite():
+    """Two workspaces with an agent each, and what only a server with a host can refuse."""
+    ag.stub("/_stub/reset", {"installations": [INST], "repos": {REPO: [{
+        "number": 30, "title": "Both at once, scenario: plan-and-read", "state": "open", "body": "", "labels": [],
+        "assignees": [], "html_url": f"https://github.com/{REPO}/issues/30",
+        "repository_url": f"https://api.github.com/repos/{REPO}", "created_at": "2026-09-01T00:00:00Z",
+        "updated_at": "2026-09-02T00:00:00Z", "closed_at": None}]}})
+    ag.stub("/_stub/git", {"full_name": REPO, "files": {"README.md": "# Coding\n", "calc.py": "def add(a, b):\n"}})
+    b = workspace("acp-b")
+    walker("AddRepo", {"full_name": REPO, "project_id": b.pid})
+    check("setup: a second workspace with an agent of its own", add_agent(b), b)
+
+    a = workspace("acp-a")
+    check("setup: connect GitHub", wg.connect(INST).get("ok"))
+    a.repo = walker("AddRepo", {"full_name": REPO, "project_id": a.pid}).get("id", "")
+    check("setup: the keys say this server runs coding agents", walker("ListAiKeys").get("sandbox_ready") is True)
+    for what, change, code in (
+            ("no runner", {"runner": ""}, "no_runner"),
+            ("another provider's model", {"model": "openai:gpt-4o-mini"}, "bad_model"),
+            ("21 commands", {"commands": [f"make t{n}" for n in range(21)]}, "bad_commands"),
+            ("a command of 201 characters", {"commands": ["x" * 201]}, "bad_commands")):
+        said = walker("SaveAgent", {**a.setup, **change})
+        check(f"setup: {what} is refused", said.get("error") == code and "agent" not in said, said)
+    most = {**a.setup, "commands": ["x" * 199 + chr(97 + n) for n in range(20)]}
+    said = walker("SaveAgent", most).get("agent") or {}
+    check("setup: 20 commands of 200 characters are kept", said.get("commands") == most["commands"], said)
+    walker("DeleteAgent", {"agent_id": said.get("id", "")})
+    check("setup: an agent that writes code is saved off, then switched on", add_agent(a))
+    return a, b
+
+
+def main_suite(a, b):
+    """The path every run takes, in both workspaces at the same time."""
+    wg.TOKEN = b.session
+    theirs = land(b, "Their task", "plan-and-read")
+    wg.TOKEN = a.session
+    before = walker("ListAiKeys").get("tokens_today")
+    made = walker("CreateTask", {"title": "Add a multiply function", "project_id": a.pid, "step_id": a.back,
+                                 "notes": "scenario: plan-and-read"})
+    tid = made["id"]
+    moved = ag.move(tid, a.step)
+    run = coding(tid)
+    check("run: a move onto the agent's step queues a coding run", moved.get("ai_state") == "queued"
+          and run.get("key") == "implement" and run.get("responsibility_id") == a.agent, (moved, run))
+    check("  with its repository and no pull request", run.get("pr_repo") == REPO and run.get("pr_number") == 0, run)
+    check("  and the move's log line says so", logged(tid, "Queued AI coding run"), ag.task_log(tid))
+
+    run = ended(tid)
+    check("run: it ends done on its first attempt", run.get("status") == "done" and run.get("attempts") == 1
+          and run.get("error") == "", run)
+    rows = events(run)
+    # A plan is rewritten in place and takes a new seq then, so first_seq is the order things began in.
+    began = sorted((e for e in rows if e["kind"] in ("plan", "step")), key=lambda e: e["first_seq"])
+    check("run: its plan and its two reads are there, in order",
+          [(e["kind"], e["title"], e["path"], e["status"]) for e in began]
+          == [("plan", "", "", ""), ("step", "Read README.md", "README.md", "completed"),
+              ("step", "Read calc.py", "calc.py", "completed")]
+          and [e["seq"] for e in rows] == sorted({e["seq"] for e in rows}), rows)
+    plan = json.loads(began[0]["body"]) if began and began[0]["kind"] == "plan" else []
+    check("  and the plan as the agent left it, every part done", [p.get("status") for p in plan] == ["completed"] * 2, plan)
+    check("  and what the agent said", "multiply" in run.get("summary", "")
+          and any("belongs in calc.py" in e["body"] for e in rows if e["kind"] == "message"), (run, rows))
+    last = rows[-1]["seq"] if rows else 0
+    check("  and reading on from the last one gives nothing", last and events(run, last) == [] and run["seq"] == last, run)
+    check("run: what it used is counted", run.get("tokens_in") == 4310 and run.get("tokens_out") == 20
+          and run.get("cost_usd") == 0.05 and walker("ListAiKeys").get("tokens_today") == before + 4330, run)
+    check("run: the log says what it came to", logged(tid, "AI coding run · nothing changed"), ag.task_log(tid))
+    row = walker("GetTask", {"task_id": tid})
+    check("  and the task's row is clear, with no review made up", row.get("ai_state") == "" and row.get("ai_outcome") == ""
+          and row.get("step_id") == a.step, row)
+    check("run: its sandbox is gone", gone(run), sandbox(run))
+    heads = subprocess.run(["git", "ls-remote", f"{wg.STUB}/{REPO}.git"], capture_output=True, text=True).stdout
+    check("run: nothing was pushed", heads.count("refs/heads/") == 1 and "refs/heads/main" in heads, heads)
+    page = walker("ListAgentRuns", {"page_size": 50}).get("rows", [])
+    check("run: the AI page lists it with its task", [r["task_title"] for r in page if r["id"] == run["id"]]
+          == ["Add a multiply function"], page)
+
+    wg.TOKEN = b.session
+    own = ended(theirs)
+    check("isolation: the second workspace's own run ends done", own.get("status") == "done", own)
+    seen = [walker("ListAgentRuns", {"page_size": 50}), ag.runs(tid)]
+    check("isolation: it lists its own run only", [r["id"] for r in seen[0].get("rows", [])] == [own.get("id")]
+          and seen[1] == [], seen)
+    refused = [walker(n, {"run_id": run["id"]}) for n in ("ListRunEvents", "CancelRun", "RetryRun")]
+    check("isolation: it can read, cancel and retry nothing of the other's",
+          [r.get("error") for r in refused] == ["not_found"] * 3 and not any("rows" in r for r in refused), refused)
+    wg.TOKEN = a.session
+    check("isolation: and the other's run is as it was", coding(tid) == run, coding(tid))
+    return tid
+
+
+def agent_suite(a):
+    """What the agent is handed, and what it may do with it."""
+    told, edit, tools = (land(a, "Where am I", "tell-surroundings"), land(a, "Edit it", "ask-to-edit"),
+                         land(a, "Use Flowline", "use-flowline"))
+    run = ended(told)
+    said = json.loads(run.get("summary") or "{}")
+    check("agent: no settings of the repository's are read", said.get("meta")
+          == {"claudeCode": {"options": {"settingSources": [], "allowedTools": ["mcp__flowline"]}}}, said)
+    check("agent: it asks before it acts", said.get("mode") == "default", said)
+    names = said.get("env", [])
+    check("agent: it has the key and the model's name, and nothing of the server's",
+          {"ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"} <= set(names)
+          and not [n for n in names if n.startswith(("FLOWLINE", "DATABASE", "GITHUB", "JAC_"))], names)
+    run = ended(edit)
+    check("agent: an edit is refused and the run goes on to its end", run.get("status") == "done"
+          and [e["status"] for e in events(run) if e["kind"] == "step"] == ["failed"], (run, events(run)))
+    run = ended(tools)
+    items = [i["text"] for i in walker("GetTask", {"task_id": tools}).get("checklist", [])]
+    check("agent: it writes its own task with Flowline's tools", run.get("status") == "done"
+          and items == ["From the run"], (run, items))
+
+
+def skip_suite(b):
+    """Why a move queues nothing, or a queued run never starts. Ends with the day's tokens used up."""
+    wg.TOKEN = b.session
+    bare = mg.project("No repository")
+    t = land(b, "Nowhere to work", "plan-and-read", bare)
+    check("skip: no repository", ag.runs(t) == [] and logged(t, "AI coding run skipped: no repository"), ag.task_log(t))
+    walker("SetAiEnabled", {"enabled": False})
+    t = land(b, "AI is off", "plan-and-read")
+    check("skip: AI is off", ag.runs(t) == [] and logged(t, "AI coding run skipped: AI is off"), ag.task_log(t))
+    walker("SetAiEnabled", {"enabled": True})
+    walker("SetAgentEnabled", {"agent_id": b.agent, "enabled": False})
+    t = land(b, "The agent is off", "plan-and-read")
+    check("skip: an agent that is off says nothing", ag.runs(t) == [] and not logged(t, "AI"), ag.task_log(t))
+    walker("SetAgentEnabled", {"agent_id": b.agent, "enabled": True})
+
+    t = land(b, "Dies", "die")
+    run = ended(t)
+    check("failure: an agent that dies fails its run, which is not tried again", run.get("status") == "failed"
+          and run.get("attempts") == 1 and bool(run.get("error")), run)
+    check("  and the log says why", logged(t, "AI coding run failed · "), ag.task_log(t))
+    again = walker("RetryRun", {"run_id": run["id"]})
+    until(lambda: coding(t).get("attempts") == 2 and coding(t).get("status") == "failed", 60)
+    check("failure: a person's retry is the next attempt of the same run", again.get("ok") is True
+          and coding(t).get("id") == run["id"] and coding(t).get("attempts") == 2
+          and coding(t).get("status") == "failed", coding(t))
+
+    walker("SaveAiLimits", {"default_model": b.setup["model"], "daily_tokens": 1000})
+    t = land(b, "Over the budget", "plan-and-read")
+    run = ended(t)
+    check("skip: the day's tokens are used up", run.get("status") == "skipped" and "token budget" in run.get("error", "")
+          and run.get("attempts") == 0, run)
+
+
+def review_suite(a):
+    """A review and a coding run on one task: each its own run, and a fresh commit is only reviewed."""
+    wg.TOKEN = a.session
+    walker("SaveResponsibility", {"role_id": a.role, "on_steps": [a.step]})
+    t = land(a, "No pull request yet", "plan-and-read")
+    check("review: it still needs a pull request, the coding run does not",
+          logged(t, "Queued AI coding run · AI code review skipped: no linked pull request"), ag.task_log(t))
+
+    def pr_event(action, head):
+        ag.stub("/_stub/pulls", {"pulls": [{"repo": REPO, "number": 31, "head_sha": head}]})
+        wg.push("pull_request", {
+            "action": action, "installation": {"id": INST}, "repository": {"full_name": REPO},
+            "sender": {"login": "octocat", "type": "User"},
+            "pull_request": {"number": 31, "state": "open", "body": "Closes #30", "labels": [], "head": {"sha": head},
+                             "html_url": f"https://github.com/{REPO}/pull/31", "updated_at": wg.iso(), "merged_at": None}})
+
+    walker("SetRepoAutoSync", {"repo_id": a.repo, "enabled": True})
+    walker("SyncGithub", {})
+    both = next((r["id"] for r in wg.tasks_all() if r.get("gh_issue_number") == 30), "")
+    pr_event("opened", "sha-31a")
+    ag.move(both, a.step)
+    rows = ag.settle(both, 2)
+    check("review: both run on one task", sorted((r.get("key"), r.get("status")) for r in rows)
+          == [("code_review", "done"), ("implement", "done")], rows)
+    time.sleep(1)  # a delivery is dropped unless it is newer than the last one, to the second
+    pr_event("synchronize", "sha-31b")
+    rows = ag.settle(both, 3)
+    check("review: a fresh commit is reviewed and queues no coding run", [r.get("key") for r in rows].count("implement") == 1
+          and [r.get("key") for r in rows].count("code_review") == 2, rows)
+    ended(t)
+
+
+def token_suite(a, b, run, tid, mate):
+    """A live run's two tokens: the bridge's opens the run API, the agent's opens /mcp for its own task."""
+    held = tokens(run)
+    bridge, agent = held["bridge"], held["agent"]
+    digests = [hashlib.sha256(t.encode()).hexdigest() for t in (bridge, agent)]
+    for who, session in (("its own workspace", a.session), ("the second workspace", b.session)):
+        wg.TOKEN = session
+        said = b"".join(wg.spawn(n, body)[2] for n, body in (
+            ("ListRuns", {"task_id": tid}), ("ListAgentRuns", {}), ("ListRunEvents", {"run_id": run["id"]}),
+            ("ListAccessTokens", {}), ("ListAgents", {}), ("ListAiKeys", {}))).decode()
+        check(f"tokens: no reply to {who} carries one, or the key",
+              not [s for s in (bridge, agent, *digests, "flr_", KEY) if s in said], said)
+    wg.TOKEN = a.session
+
+    was = run["seq"]
+    sent = {"attempt": 1, "events": [{"seq": was + 1, "kind": "message", "body": "Sent "},
+                                     {"seq": was + 2, "kind": "message", "body": "by the gate"}]}
+    first, second = run_api(bridge, "sync", sent), run_api(bridge, "sync", sent)
+    check("run API: the same sync sent twice is stored once", first[0] == second[0] == 200
+          and first[1].get("stored") == second[1].get("stored") == was + 2
+          and [e["body"] for e in events(run, was)] == ["Sent ", "by the gate"], (first, second, events(run, was)))
+    stale = [run_api(bridge, "sync", {"attempt": 2, "events": [{"seq": was + 3, "kind": "message", "body": "Late"}]}),
+             run_api(bridge, "result", {"attempt": 2, "stop": "end_turn"})]
+    check("run API: another attempt's calls are stale and change nothing", [s[0] for s in stale] == [409, 409]
+          and coding(tid).get("seq") == was + 2 and coding(tid).get("status") == "running", stale)
+
+    refused = [run_api(agent, "sync", {"attempt": 1}), run_api(agent, "result", {"attempt": 1, "stop": "end_turn"})]
+    check("tokens: the agent's is refused on the run API", [r[0] for r in refused] == [401, 401], refused)
+    check("tokens: the bridge's is refused on /mcp", mg.rpc(bridge, "tools/list")[0] == 401)
+    wg.TOKEN = agent
+    status, reports, _ = wg.spawn("ListTasks")
+    wg.TOKEN = a.session
+    check("tokens: neither is a session", status == 401 and reports == [], (status, reports))
+
+    _, _, said = mg.rpc(agent, "tools/list")
+    names = [t["name"] for t in (said.get("result") or {}).get("tools", [])]
+    check("mcp: the agent is offered the reading tools and three that write", names == mg.READS + RUN_WRITES, names)
+    failed, said = mg.tool(agent, "add_checklist_item", {"task_id": tid, "text": "Cover it"})
+    check("mcp: it writes its own task", not failed
+          and [i["text"] for i in walker("GetTask", {"task_id": tid}).get("checklist", [])] == ["Cover it"], said)
+    untouched, total = walker("GetTask", {"task_id": mate}), walker("ListTasks", {"scope": "all"}).get("total")
+    tries = [mg.tool(agent, n, args) for n, args in (
+        ("update_task", {"task_id": mate, "title": "Taken"}), ("add_checklist_item", {"task_id": mate, "text": "Taken"}),
+        ("create_task", {"title": "Taken"}), ("move_task", {"task_id": tid, "step_id": a.back}))]
+    check("mcp: another task, a new task and a move are refused", [t[0] for t in tries] == [True] * 4
+          and "only its own task" in tries[0][1] and "may not use move_task" in tries[3][1], tries)
+    check("  and nothing of it was written", walker("GetTask", {"task_id": mate}) == untouched
+          and walker("GetTask", {"task_id": tid}).get("step_id") == a.step
+          and walker("ListTasks", {"scope": "all"}).get("total") == total, untouched)
+    wg.TOKEN = b.session
+    foreign = walker("CreateTask", {"title": "Out of reach", "project_id": b.pid, "step_id": b.back})["id"]
+    wg.TOKEN = a.session
+    check("mcp: another workspace's task is not there", mg.tool(agent, "get_task", {"task_id": foreign})
+          == (True, "No task with that id in this workspace."))
+
+    asked = walker("CancelRun", {"run_id": run["id"]})
+    check("cancel: a running run is asked to stop", (asked.get("run") or {}).get("status") == "running"
+          and (asked.get("run") or {}).get("cancel") is True, asked)
+    check("  and its agent is shut out at once", mg.rpc(agent, "tools/list")[0] == 401)
+    done = ended(tid)
+    check("  it ends cancelled, and its sandbox is gone", done.get("status") == "cancelled" and gone(done)
+          and ag.ai_state(tid) == "", done)
+    check("  and the bridge's token opens nothing", run_api(bridge, "sync", {"attempt": 1})[0] == 401)
+
+
+def slots_suite(a, b):
+    """Two runs at once, what waits behind them, and the token checks on one that is running. Answers
+    the task of the run it leaves going, the one that started last."""
+    tids = [land(a, f"Long {n}", "never-finish") for n in range(4)]
+
+    def by(status):
+        return [t for t in tids if coding(t).get("status") == status]
+
+    until(lambda: len(by("running")) == 2)
+    running, waiting = by("running"), by("queued")
+    if not check("slots: two run and the others wait", len(running) == len(waiting) == 2, [coding(t) for t in tids]):
+        return tids[-1]
+    dropped = walker("CancelRun", {"run_id": coding(waiting[1]).get("id", "")})
+    check("cancel: a run that waits ends at once", (dropped.get("run") or {}).get("status") == "cancelled"
+          and ag.ai_state(waiting[1]) == "", dropped)
+    run = going(running[0])
+    check("slots: the one behind them still waits", coding(waiting[0]).get("status") == "queued", coding(waiting[0]))
+    token_suite(a, b, run, running[0], waiting[1])
+    third = going(waiting[0])
+    check("slots: the next one starts in the free place", third.get("status") == "running", third)
+    orphan = going(running[1])
+    walker("DeleteTask", {"task_id": running[1]})
+
+    def line():
+        rows = walker("ListAgentRuns", {"page_size": 50}).get("rows", [])
+        return next((r for r in rows if r["id"] == orphan["id"]), {})
+
+    until(lambda: line().get("status") in ag.SETTLED)
+    check("cancel: deleting its task ends a run", line().get("status") == "cancelled" and gone(orphan), line())
+    return waiting[0]
+
+
+def restart_suite(a, live):
+    """A run outlives the server it was started by. Then a killed sandbox and the time limit, on
+    the new server's shorter ones."""
+    run = going(live)
+    check("restart: the server comes back", serve(**with_host(FLOWLINE_RUN_SECONDS="20", FLOWLINE_RUN_LEASE_SECONDS="16")))
+    check("restart: the run and its bridge went on", coding(live).get("status") == "running"
+          and coding(live).get("attempts") == 1 and len(bridges(sandbox(run))) == 1, coding(live))
+    walker("CancelRun", {"run_id": run["id"]})
+    done = ended(live, 40)
+    check("  and the new server settles it and clears its sandbox", done.get("status") == "cancelled" and gone(run), done)
+
+    t = land(a, "Killed once", "never-finish")
+    run = going(t)
+    first = tokens(run)
+    kill_bridges(sandbox(run))
+    again = going(t, 2)
+    check("lost: a run whose sandbox was killed is tried again", again.get("status") == "running"
+          and again.get("attempts") == 2, again)
+    check("  with tokens of its own, the first ones void", mg.rpc(first["agent"], "tools/list")[0] == 401
+          and run_api(first["bridge"], "sync", {"attempt": 1})[0] == 401
+          and mg.rpc(tokens(again, 2)["agent"], "tools/list")[0] == 200)
+    check("  nothing is left of the first sandbox", gone(run, 1), sandbox(run, 1))
+    done = ended(t)
+    check("limit: a run past its time ends failed, and says so", done.get("status") == "failed"
+          and done.get("attempts") == 2 and "time limit" in done.get("error", "") and gone(run, 2), done)
+    rows = events(done)
+    check("lost: both attempts' events are kept, each in its place", {e["attempt"] for e in rows} == {1, 2}
+          and [e["attempt"] for e in rows] == sorted(e["attempt"] for e in rows)
+          and len({e["first_seq"] for e in rows}) == len(rows), rows)
+
+
+def main() -> int:
+    if not check("server ready within timeout", wg.wait_ready()):
+        return 2
+    bridge = os.environ.get("FLOWLINE_BRIDGE", "")
+    if not check("FLOWLINE_BRIDGE names a built bridge and FLOWLINE_GATE_RESTART starts the server",
+                 os.access(bridge, os.X_OK) and bool(os.environ.get("FLOWLINE_GATE_RESTART")), bridge):
+        return 2
+    try:
+        if check("the server starts again with a sandbox host", serve(**with_host())):
+            a, b = setup_suite()
+            main_suite(a, b)
+            agent_suite(a)
+            skip_suite(b)
+            review_suite(a)
+            restart_suite(a, slots_suite(a, b))
+    finally:
+        kill_bridges(RIG)
+        back = serve()
+        shutil.rmtree(RIG, ignore_errors=True)
+    check("the server is back with no sandbox host", back and walker("ListAiKeys").get("sandbox_ready") is False)
+    print("acp gate: " + ("PASS" if not wg.FAILS else f"FAIL ({len(wg.FAILS)})"))
+    return 1 if wg.FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

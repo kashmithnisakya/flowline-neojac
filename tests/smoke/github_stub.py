@@ -2,12 +2,20 @@
 """A local stand-in for the handful of GitHub endpoints the app calls, so the
 smoke suite can connect an installation, back-fill a repo and receive
 webhooks with no credentials. Point the app at it with GITHUB_API_BASE and
-GITHUB_WEB_BASE; the gate sets its state through POST /_stub/reset.
+GITHUB_WEB_BASE; the gate sets its state through POST /_stub/reset. POST
+/_stub/git makes a bare repository with the files it is sent, which git can
+clone from <stub>/<owner>/<name>.git.
 Usage: github_stub.py [port] [host]. The host is 127.0.0.1 unless given: in a
 cluster the stub listens on 0.0.0.0, so the app's pods reach it."""
+import atexit
 import json
+import os
 import re
+import shutil
+import signal
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 from datetime import datetime, timezone
@@ -17,6 +25,31 @@ from urllib.parse import parse_qs, unquote, urlparse
 STATE = {"installations": [], "repos": {}, "next_number": 1000, "calls": [], "labels": {},
          "pulls": {}, "faults": [], "reviews": []}
 LOCK = threading.Lock()
+GIT_ROOT = tempfile.mkdtemp(prefix="flowline-stub-git-")
+atexit.register(shutil.rmtree, GIT_ROOT, True)
+# Whoever runs the gates may have hooks, signing or a template of their own.
+GIT_ENV = {"PATH": os.environ.get("PATH", ""), "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_AUTHOR_NAME": "Stub", "GIT_AUTHOR_EMAIL": "stub@example.com",
+           "GIT_COMMITTER_NAME": "Stub", "GIT_COMMITTER_EMAIL": "stub@example.com"}
+
+
+def make_repo(full_name, files):
+    """A bare repository with one commit on main, and that commit."""
+    if not re.fullmatch(r"[\w-]+/[\w-]+", full_name):
+        raise ValueError("not a repository's name")
+    bare = os.path.join(GIT_ROOT, full_name + ".git")
+    shutil.rmtree(bare, ignore_errors=True)
+    with tempfile.TemporaryDirectory() as work:
+        def git(*args):
+            return subprocess.run(["git", *args], cwd=work, env=GIT_ENV, check=True, capture_output=True, text=True).stdout
+        git("init", "-q", "-b", "main")
+        for name, text in files.items():
+            with open(os.path.join(work, os.path.basename(name)), "w") as f:
+                f.write(text)
+        git("add", ".")
+        git("commit", "-qm", "First commit")
+        git("clone", "-q", "--bare", ".", bare)
+        return git("rev-parse", "HEAD").strip()
 
 
 def added_lines(patch):
@@ -81,6 +114,25 @@ class Handler(BaseHTTPRequestHandler):
                 return {}
         return {k: v[0] for k, v in parse_qs(raw.decode(errors="replace")).items()}
 
+    def _git(self, url):
+        """Hands a clone to git's own HTTP server, which refuses a push."""
+        length = int(self.headers.get("Content-Length") or 0)
+        env = {**GIT_ENV, "GIT_PROJECT_ROOT": GIT_ROOT, "GIT_HTTP_EXPORT_ALL": "1", "PATH_INFO": unquote(url.path),
+               "QUERY_STRING": url.query, "REQUEST_METHOD": self.command, "CONTENT_LENGTH": str(length),
+               "CONTENT_TYPE": self.headers.get("Content-Type") or "",
+               "HTTP_CONTENT_ENCODING": self.headers.get("Content-Encoding") or "",
+               "GIT_PROTOCOL": self.headers.get("Git-Protocol") or ""}
+        said = subprocess.run(["git", "http-backend"], input=self.rfile.read(length), env=env,
+                              capture_output=True).stdout
+        head, _, body = said.partition(b"\r\n\r\n")
+        rows = dict(r.split(": ", 1) for r in head.decode().split("\r\n") if ": " in r)
+        self.send_response(int(rows.pop("Status", "200").split()[0]))
+        for name, value in rows.items():
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _fault(self, method, path):
         # A gate-set failure: the next `times` calls matching method and path
         # answer `status` (a 5xx to retry on, a 403 for a missing permission).
@@ -92,6 +144,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
+        if ".git/" in url.path:
+            return self._git(url)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         # A delay fault (status 0) holds the call, outside the lock, then
         # answers normally: a review slower than its claim.
@@ -163,6 +217,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlparse(self.path)
+        if ".git/" in url.path:
+            return self._git(url)
         body = self._body()
         with LOCK:
             STATE["calls"].append(("POST", url.path, self._token()))
@@ -190,6 +246,9 @@ class Handler(BaseHTTPRequestHandler):
                         "html_url": f"https://github.com/{p['repo']}/pull/{p['number']}",
                     }, "files": p.get("files") or []}
                 return self._send(200, {"ok": True})
+            # {"full_name": "org/name", "files": {"README.md": "..."}}, made anew each time.
+            if url.path == "/_stub/git":
+                return self._send(200, {"head": make_repo(body["full_name"], body["files"])})
             if url.path == "/_stub/fault":
                 STATE["faults"].append({"method": body["method"], "path": body["path"],
                                         "status": int(body.get("status", 0)), "times": int(body.get("times", 1)),
@@ -289,6 +348,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8099
     host = sys.argv[2] if len(sys.argv) > 2 else "127.0.0.1"
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # so that a stopped stub clears its folder
     server = ThreadingHTTPServer((host, port), Handler)
     print(f"github stub listening on http://{host}:{port}", flush=True)
     server.serve_forever()
