@@ -2,7 +2,8 @@
 
 A month-grid date picker replacing the native input: the trigger shows the
 date the way a person says it, the dropdown is a grid with prev/next controls.
-`iconOnly` shrinks the trigger to a calendar button named by `label`.
+`iconOnly` shrinks the trigger to a calendar button named by `label`. Below lg
+a day is 44px and the grid is as wide as that takes, or as the screen.
 
 ## daysIn
 

@@ -36,7 +36,9 @@ impl SheetHead(
     onMenuClosed: Callable[[any], any],
     onClose: Callable[[], any],
 ) -> JsxElement {
-    return <div className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 pl-5">
+    return <div
+        className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 max-lg:pr-1 pl-5"
+    >
         <div
             className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-[12.5px] whitespace-nowrap text-muted-foreground"
         >

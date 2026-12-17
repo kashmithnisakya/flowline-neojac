@@ -5,7 +5,7 @@ impl OpenLink(url: str) -> JsxElement {
         rel="noopener"
         title="Open in a new tab"
         aria-label="Open the link in a new tab"
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="inline-flex size-8 max-lg:size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
     >
         <svg
             width={14}

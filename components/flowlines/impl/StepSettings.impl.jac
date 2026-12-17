@@ -50,7 +50,7 @@ impl StepSettings(
                     }
                 }}
             >
-                <SelectTrigger className="h-8 w-full" aria-label="Owner">
+                <SelectTrigger className="h-8 w-full max-lg:min-h-11" aria-label="Owner">
                     <SelectValue placeholder="Pick a role" />
                 </SelectTrigger>
                 <SelectContent position="popper">

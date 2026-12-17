@@ -1580,7 +1580,7 @@ impl page -> JsxPage {
 
     return <div
         data-pane={"docked" if paneDocked else "off"}
-        className={"flex min-w-0 flex-col gap-3" + (" pr-(--task-pane)" if paneDocked else "")}
+        className={"flex min-w-0 flex-col gap-3 md:max-lg:[--line-h:2.75rem]" + (" pr-(--task-pane)" if paneDocked else "")}
     >
         <ProjectHead
             projects={activeProjects}
@@ -1638,7 +1638,7 @@ impl page -> JsxPage {
                 } else {
                     <div key="board" className="flex min-w-0 flex-col gap-3">
                         <div
-                            className={"flex flex-wrap items-center gap-2" + ("" if filtersShown else " max-md:hidden")}
+                            className={"flex flex-wrap items-center gap-2 max-lg:pt-2 max-md:pt-6" + ("" if filtersShown else " max-md:hidden")}
                         >
                             <FilterBar
                                 members={activeMembers}

@@ -12,7 +12,7 @@ impl GithubListBar(
     onRefresh: Callable[[], any],
     children: any = None,
 ) -> JsxElement {
-    return <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+    return <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 max-lg:gap-y-4">
         <div className="inline-flex items-center gap-0.5 rounded-md border bg-muted p-0.5">
             {
                 for item in LIST_TABS {
@@ -46,7 +46,10 @@ impl GithubListBar(
         </span>
         {
             if showAge {
-                <span key="age" className="flex items-center gap-1 text-xs text-subtle">
+                <span
+                    key="age"
+                    className="flex items-center gap-1 text-xs text-subtle max-lg:min-h-7"
+                >
                     {"· " + listAge}
                     <button
                         type="button"

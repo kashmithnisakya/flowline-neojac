@@ -40,7 +40,7 @@ neither.
 | --- | --- |
 | A toolbar control | 28 px high, one solid border |
 | A board row | 40 px from lg up |
-| A touch target below lg | 44 px at least (the target of #96) |
+| A touch target below lg | 44 px at least, whatever is drawn (`--tap`, #96) |
 | Radius | 4 px keys, 6 px controls and rows, 8 px menus, 12 px dialogs |
 | Round | Avatars, dots and progress only |
 | Shadow | Floating layers only: menus, dialogs, toasts |
@@ -52,7 +52,7 @@ neither.
 | The board's title column | at most 40rem | `--row-title` |
 | The docked task pane | `min(480px, 32vw)`, where `<main>` is 1056 px or more | `--task-pane`, `DOCK_MIN` |
 | The phone's header | 3rem | `--phone-bar` |
-| The pinned step line | 2.5rem; the strip below lg 1.25rem | `--line-h` |
+| The pinned step line | 2.5rem; the strip below lg 1.25rem, and 2.75rem on the roadmap and a tablet's board | `--line-h` |
 | The row grid | five variants, by which columns show | `--row-cols`, `-tight`, `-plain`, `-bare`, `-lean` |
 | The phone layout | below lg (1024 px) | |
 | Reading text | at most 66ch (the audit's target) | |

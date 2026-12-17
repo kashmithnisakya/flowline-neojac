@@ -11,7 +11,7 @@ impl StepHeader(
     ai: list[str] = [],
 ) -> JsxElement {
     return <div
-        className="sticky top-[calc(var(--phone-bar)+var(--line-h))] z-20 flex h-9 items-center gap-2 border-b border-border bg-bg-canvas pr-1 pl-2 lg:top-[calc(var(--line-h)+30px)]"
+        className="step-head sticky top-[calc(var(--phone-bar)+var(--line-h))] z-20 flex h-9 items-center gap-2 border-b border-border bg-bg-canvas pr-1 pl-2 lg:top-[calc(var(--line-h)+30px)]"
     >
         <button
             type="button"
@@ -62,6 +62,7 @@ impl StepHeader(
                 </span>
             }
         }
+        <span aria-hidden="true" className="min-w-11 flex-1 lg:hidden" />
         {
             if onAdd {
                 <StepAdd key="add" label={label} onAdd={onAdd} />

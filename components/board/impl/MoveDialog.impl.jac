@@ -58,7 +58,7 @@ impl MoveDialog(
                                     value={form["reviewer"]}
                                     onValueChange={lambda (v: str) { onField("reviewer", v) }}
                                 >
-                                    <SelectTrigger className="w-full">
+                                    <SelectTrigger className="w-full max-lg:min-h-11">
                                         <SelectValue placeholder="Who reviews it?" />
                                     </SelectTrigger>
                                     <SelectContent>

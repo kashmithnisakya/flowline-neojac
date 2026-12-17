@@ -27,7 +27,7 @@ impl ResponsibilityScope(
     return <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
             <Label>Runs on</Label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 max-lg:gap-y-4">
                 {
                     for s in steps {
                         <Pick

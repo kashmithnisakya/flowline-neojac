@@ -846,7 +846,8 @@ File-based routing, one file a route, flat under `pages/`:
   `lined`: its children are `LineBar`, the step line, in a strip under the header
   that stays pinned (`.line-strip`, `--line-h` tall). Below lg `LineBar` draws
   `StepStrip` there instead, 20px under the phone's header: a thin load track a step,
-  which a tap opens as a menu of the steps. From lg up a step is a `LineStep`: its count, a track filled with its
+  which a tap opens as a menu of the steps; a press in the 24px under it that lands on
+  no control opens it too, so it answers for 44. From lg up a step is a `LineStep`: its count, a track filled with its
   share of the busiest step, and a click that scrolls to its group
   (`[data-step]`). The line marks the step in view (`stepInView`), read off each
   group's `scroll-margin-top`, which is the height of what is pinned above the
@@ -962,7 +963,8 @@ File-based routing, one file a route, flat under `pages/`:
   names aliased onto it, so `components/ui/` follows unedited. Geist for UI,
   Geist Mono only for data (`brand/` still draws the og image in Archivo and
   Plex). The accent is for the primary button, focus rings, checked
-  controls and the logo only. Toolbar controls are 28px with one solid
+  controls and the logo only. Below lg every control answers for 44px (`--tap`), by padding nobody
+  sees: the rule is in `.claude/rules/ui.md`. Toolbar controls are 28px with one solid
   border; radius steps by role (4 kbd, 6 controls and rows, 8 menus, 12
   dialogs), and only avatars, dots and progress bars are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
   `.toolbar-filter`, `.data-table`, `.step-swatch` ...) are defined there;
@@ -1052,7 +1054,7 @@ File-based routing, one file a route, flat under `pages/`:
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
   and sticks under the step line and the column heads (below lg under the step strip,
-  which names no step); a step that shows nothing is one 30px line,
+  which names no step); a step that shows nothing is one 30px line (44px below lg),
   `EmptyStep`, still a drop target, which the page decides through `groupFold`, and
   a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`,
   a list item for click, M and drag-beside, whose controls are siblings: the title button in
@@ -1374,7 +1376,7 @@ until each can fill and its title column capped, an empty step folded to a line 
 drop, the step line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
-header), the task sheet docked beside the list, the
+header, and every control on every page answering for 44 by 44 px), the task sheet docked beside the list, the
 flow line, roadmap and overview, the
 workspace cache, the AI switch, an agent created, its canvas edited, saved and
 read back, an Ask proposal drawn on its step and a

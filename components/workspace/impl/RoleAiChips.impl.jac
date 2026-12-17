@@ -17,7 +17,7 @@ impl RoleAiChips(role: str, items: list[ResponsibilityView]) -> JsxElement {
                 Add AI
             </Link>;
     }
-    return <div className="flex flex-wrap items-center gap-1.5">
+    return <div className="flex flex-wrap items-center gap-1.5 max-lg:gap-y-6">
         {
             for item in items {
                 <Link

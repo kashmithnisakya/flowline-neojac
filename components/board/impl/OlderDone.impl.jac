@@ -7,7 +7,8 @@ impl OlderDone(
     onToggle: Callable[[], any],
     onMore: Callable[[], any],
 ) -> JsxElement {
-    link = "rounded-sm px-1 py-1 text-[13px] text-primary hover:underline disabled:opacity-60";
+    link = "rounded-sm px-1 py-1 text-[13px] text-primary max-lg:min-h-11 hover:underline "
+        "disabled:opacity-60";
     if total == 0 and not showing {
         return <></>;
     }

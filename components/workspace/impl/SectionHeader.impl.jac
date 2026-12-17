@@ -15,7 +15,7 @@ impl SectionHeader(
             if actions {
                 <div
                     key="actions"
-                    className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto"
+                    className="flex w-full flex-wrap items-center gap-2 max-lg:gap-y-4 sm:ml-auto sm:w-auto"
                 >{actions}</div>
             }
         }

@@ -12,7 +12,7 @@ impl NewTaskChips(
     onMore: Callable[[], any],
 ) -> JsxElement {
     names = [m.name for m in members if m.id in assignees];
-    return <div className="flex flex-wrap items-center gap-1.5">
+    return <div className="flex flex-wrap items-center gap-1.5 max-lg:gap-y-4">
         <Select value={form["project"]} onValueChange={lambda (v: str) { onField("project", v) }}>
             <SelectTrigger className={CHIP} aria-label="Project">
                 <SelectValue placeholder="Project" />

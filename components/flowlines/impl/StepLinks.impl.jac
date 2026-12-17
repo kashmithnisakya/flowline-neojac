@@ -1,6 +1,6 @@
 impl TransitionRow(label: str, back: bool, onRemove: Callable[[], any] = None) -> JsxElement {
     return <div
-        className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1 text-[13px]"
+        className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1 text-[13px] max-lg:min-h-11"
     >
         <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate">{label}</span>

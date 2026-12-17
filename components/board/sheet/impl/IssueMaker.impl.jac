@@ -8,11 +8,11 @@ impl IssueMaker(
     onCreate: Callable[[], any],
 ) -> JsxElement {
     return <PropRow label="">
-        <div className="grid gap-1.5 px-2 pb-1">
+        <div className="grid gap-1.5 px-2 pb-1 max-lg:pt-2">
             {
                 if len(repos) > 1 {
                     <Select key="repopick" value={choice} onValueChange={onChoice}>
-                        <SelectTrigger className="h-8 w-full">
+                        <SelectTrigger className="h-8 w-full max-lg:min-h-11">
                             <SelectValue placeholder="Pick a repo" />
                         </SelectTrigger>
                         <SelectContent>

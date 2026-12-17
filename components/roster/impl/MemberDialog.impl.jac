@@ -76,7 +76,7 @@ impl MemberDialog(
                 </div>
                 <div className="grid gap-2">
                     <Label>Colour</Label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 max-lg:gap-5">
                         {
                             for c in COLOR_KEYS {
                                 <button
@@ -103,7 +103,10 @@ impl MemberDialog(
                     <Label>Roles</Label>
                     {
                         if len(roleOptions) > 0 {
-                            <div key="fixed" className="flex flex-wrap items-center gap-1.5">
+                            <div
+                                key="fixed"
+                                className="flex flex-wrap items-center gap-1.5 max-lg:gap-y-4"
+                            >
                                 {
                                     for opt in roleOptions {
                                         <Chip
@@ -136,7 +139,10 @@ impl MemberDialog(
                                 }
                             </div>
                         } else {
-                            <div key="free" className="flex flex-wrap items-center gap-1.5">
+                            <div
+                                key="free"
+                                className="flex flex-wrap items-center gap-1.5 max-lg:gap-y-4"
+                            >
                                 {
                                     for r in roles {
                                         <Chip
@@ -166,7 +172,7 @@ impl MemberDialog(
                 </div>
                 <div className="grid gap-2">
                     <Label>Tags</Label>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 max-lg:gap-y-4">
                         {
                             for t in memberTags {
                                 <Chip
@@ -205,7 +211,7 @@ impl MemberDialog(
                     <Label>Projects</Label>
                     {
                         if len(projects) > 0 {
-                            <div key="projects" className="flex flex-wrap gap-1.5">
+                            <div key="projects" className="flex flex-wrap gap-1.5 max-lg:gap-y-4">
                                 {
                                     for p in projects {
                                         <Chip

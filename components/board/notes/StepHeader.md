@@ -2,7 +2,12 @@
 
 A step group's header: 36px, the page's own colour over a hairline, holding
 the collapse chevron, the step's status icon and name, its count, an
-overdue count when there is one, and an add button on hover or focus.
+overdue count when there is one, and an add button on hover or focus
+(always, below lg).
+
+Below lg its controls answer for 44px in a 36px bar: they reach down over the
+first row and not up, where the step strip has the room. The spacer keeps the
+name's target and the add button's apart.
 
 From lg up it sticks under what is pinned above it while its rows scroll:
 the step line (`--line-h`) and the column heads (30px). The background is

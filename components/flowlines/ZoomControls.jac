@@ -1,7 +1,7 @@
 """The flow line's zoom controls: out, the readout, in, and Fit."""
 
-glob ICON_BTN: str = "flex size-[30px] items-center justify-center rounded-md text-text-secondary "
-    "transition-colors hover:bg-bg-hover hover:text-text-primary";
+glob ICON_BTN: str = "flex size-[30px] max-lg:w-11 items-center justify-center rounded-md "
+    "text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary";
 
 def:pub ZoomControls(
     zoom: float,

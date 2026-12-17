@@ -1,7 +1,7 @@
 impl RolesPopover(roles: list[dict[str, any]]) -> JsxElement {
     return <Popover>
         <PopoverTrigger
-            className="ml-auto inline-flex h-6 items-center gap-1.5 rounded-sm px-1.5 text-[12.5px] text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-ring"
+            className="ml-auto inline-flex h-6 max-lg:h-7 items-center gap-1.5 rounded-sm px-1.5 text-[12.5px] text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-ring"
         >
                 Roles
                 <span className="num text-xs">{str(len(roles))}</span></PopoverTrigger>

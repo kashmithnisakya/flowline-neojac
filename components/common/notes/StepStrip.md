@@ -7,8 +7,12 @@ in view taller and darker. It names no step: the step's own header, stuck right
 under the strip, does (`StepHeader`).
 
 The whole strip is one button that opens every step as a menu (`StepPick`). It
-answers 24 px tall (`.step-strip::after`). A 44 px one would cost 24 px more on
-a screen whose pinned bars are a budget (#99).
+draws 20 px and answers for 44 (#96). The other 24 px cannot be padding: the
+step's header is stuck right under it with controls of its own, and a taller
+strip would cost 24 px on a screen whose pinned bars are a budget (#99). So a
+press on the room under the strip that no control holds opens the menu
+(`underStrip`). Where the strip has 44 px to itself, as on the roadmap and a
+tablet's board (`--line-h` there is 2.75rem), it takes none of that room.
 
 ## closed
 

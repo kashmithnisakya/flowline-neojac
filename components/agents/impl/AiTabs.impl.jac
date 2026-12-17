@@ -7,7 +7,7 @@ impl AiTabs(tab: str, onTab: Callable[[str], any]) -> JsxElement {
                     type="button"
                     role="tab"
                     aria-selected={tab == t[0]}
-                    className={"-mb-px border-b-2 px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors " + ("border-foreground font-medium text-foreground" if tab == t[0] else "border-transparent text-muted-foreground hover:text-foreground")}
+                    className={"-mb-px max-lg:min-h-[45px] border-b-2 px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors " + ("border-foreground font-medium text-foreground" if tab == t[0] else "border-transparent text-muted-foreground hover:text-foreground")}
                     onClick={lambda { onTab(t[0]) }}
                 >{t[1]}</button>
             }
