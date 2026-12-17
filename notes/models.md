@@ -202,7 +202,8 @@ When work on the task starts; the roadmap draws it to the due date.
 
 ## Task.ai_state
 
-"queued" or "running" while an AI run is open on the task, else "".
+"queued", "running" (a review) or "coding" while an AI run is open on the
+task, else "". A review at work hides a coding run beside it.
 Kept by the run's write points through settle_ai, so a row shows it.
 
 ## Task.ai_queued_at
@@ -490,7 +491,7 @@ How many checklist items are ticked, and how many there are.
 
 ## TaskRow.ai_state
 
-"queued" or "running" while an AI run is open on the task, else
+"queued", "running" or "coding" while an AI run is open on the task, else
 what its last settled review came to (Task.ai_outcome).
 
 ## TaskView.notes

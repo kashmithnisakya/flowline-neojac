@@ -481,16 +481,27 @@ impl active_run(holder: Root, tid: str, rid: str) -> list[AgentRun] {
 
 impl settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str) {
     seen: list[str] = [];
+    known: list[str] = [];
     for r in runs_of_task(holder, jid(t)) {
-        if jid(r) not in now {
-            seen.append(r.status);
+        status = now.get(jid(r), r.status);
+        seen.append("coding" if status == "running" and r.kind else status);
+        known.append(jid(r));
+    }
+    for (rid, status) in now.items() {
+        if rid not in known {
+            seen.append(status);
         }
     }
-    seen.extend(list(now.values()));
     if t.ai_queued_at == stamp {
         seen.append("queued");
     }
-    t.ai_state = "running" if "running" in seen else ("queued" if "queued" in seen else "");
+    t.ai_state = "";
+    for state in ["running", "coding", "queued"] {
+        if state in seen {
+            t.ai_state = state;
+            break;
+        }
+    }
 }
 
 impl note_ai_outcome(t: Task, run: AgentRun) {

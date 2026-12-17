@@ -8,8 +8,15 @@ impl AiChip(task: TaskRow) -> JsxElement {
                 Reviewing
             </span>;
     }
+    if task.ai_state == "coding" {
+        return <span className="ai-chip" title="A coding agent is working on it"><AiMark
+                running={True}
+            />
+                Coding
+            </span>;
+    }
     if task.ai_state == "queued" {
-        return <span className="ai-chip" title="An AI review is queued"><AiMark />
+        return <span className="ai-chip" title="An AI run is queued"><AiMark />
                 Queued
             </span>;
     }

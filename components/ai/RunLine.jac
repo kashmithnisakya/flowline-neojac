@@ -1,4 +1,4 @@
-"""One AI run as a line: the task and its pull request, what the run came to, when, and the action that applies."""
+"""One AI run as a line: the task and where it ran, what the run came to, when, and the action that applies."""
 
 import from "@jac/runtime" { Link }
 

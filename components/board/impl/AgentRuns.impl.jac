@@ -1,4 +1,7 @@
 impl runName(key: str) -> str {
+    if key in RUN_NAMES {
+        return RUN_NAMES[key];
+    }
     for known in AI_RESPONSIBILITIES {
         if known["key"] == key {
             return known["name"];
@@ -21,6 +24,8 @@ impl AgentRuns(
 ) -> JsxElement {
     has runs: list[AgentRunView] = [],
         tick: int = 0,
+        why: str = "",
+        missedAt: float = 0.0,
         busy: bool = False,
         wasOpen: Ref[bool] = Ref(True),
         showAll: bool = False;
@@ -31,8 +36,11 @@ impl AgentRuns(
             result = await (root spawn ListRuns(task_id=taskId));
             got = result.reports[0] if result.reports else [];
         } except Exception as e {
+            why = failureOf(e);
+            missedAt = Date.now();
             return;
         }
+        why = "";
         runs = got;
         live = anyOpen(got);
         if wasOpen.current and not live and len(got) > 0 and onSettled {
@@ -44,7 +52,7 @@ impl AgentRuns(
     useEffect(
         lambda -> any {
             timer: any = 0;
-            if anyOpen(runs) {
+            if why != "refused" and (why or anyOpen(runs)) {
                 timer = window.setTimeout(lambda { tick = tick + 1; }, POLL_RUNS_MS);
             }
             return lambda {
@@ -53,7 +61,7 @@ impl AgentRuns(
                 }
             };
         },
-        [runs],
+        [runs, missedAt],
     );
 
     async def act(runId: str, retry: bool) {
@@ -76,8 +84,13 @@ impl AgentRuns(
     }
 
     shown = runs if showAll else runs[:1];
-    return <section className="grid gap-2" hidden={len(runs) == 0} aria-label="AI reviews">
-        <ul className="grid gap-2">
+    return <section className="grid grid-cols-1 gap-2" hidden={len(runs) == 0} aria-label="AI runs">
+        {
+            if why {
+                <StaleDataStrip key="why" kind={why} onRetry={lambda { tick = tick + 1; }} />
+            }
+        }
+        <ul className="grid grid-cols-1 gap-2">
             {
                 for run in shown {
                     <AgentRunRow

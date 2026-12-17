@@ -3,7 +3,15 @@ impl RunLine(
 ) -> JsxElement {
     live = run.status == "queued" or run.status == "running";
     again = run.status in ["failed", "skipped", "cancelled"];
-    where = " · ".join([part for part in [run.project_name, "PR #" + str(run.pr_number)] if part]);
+    place = RUN_NAMES[run.key] + " in " + run.pr_repo
+        if run.key in RUN_NAMES
+        else "PR #" + str(run.pr_number);
+    came = run.error if run.kind else runLine(run);
+    where = " · ".join([
+        part
+        for part in [run.project_name, place, came if not live else ""]
+        if part
+    ]);
     return <li
         className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 last:border-b-0"
     >
@@ -22,9 +30,7 @@ impl RunLine(
                     </span>
                 }
             }
-            <p className="truncate text-[12.5px] text-text-tertiary">
-                {where + (" · " + runLine(run) if not live else "")}
-            </p>
+            <p className="truncate text-[12.5px] text-text-tertiary">{where}</p>
         </div>
         <span
             className={"w-32 shrink-0 text-[12.5px] " + ("text-danger" if run.status == "failed" else "text-text-secondary")}

@@ -113,7 +113,11 @@ impl LoadFailed(
 }
 
 impl StaleDataStrip(
-    since: str = "", kind: str = "server", onRetry: Callable[[], any] = None, retrying: bool = False
+    since: str = "",
+    kind: str = "server",
+    onRetry: Callable[[], any] = None,
+    retrying: bool = False,
+    title: str = "Could not refresh.",
 ) -> JsxElement {
     offline = useRecovery(kind, onRetry);
     return <div
@@ -127,9 +131,7 @@ impl StaleDataStrip(
                 <WarnIcon key="warn" size={14} className="shrink-0 text-warning" />
             }
         }
-        <span className="font-medium">
-            {"You are offline." if offline else "Could not refresh."}
-        </span>
+        <span className="font-medium">{"You are offline." if offline else title}</span>
         {
             if since {
                 <span key="since" className="text-muted-foreground">

@@ -1,7 +1,7 @@
 # TaskDialog
 
 The task sheet: a right-side Radix dialog (full screen below sm) with the
-route, title, the properties in use, the AI review, notes, checklist and travel
+route, title, the properties in use, the AI runs, notes, checklist and travel
 so far. The page owns the form dict and UpdateTask overwrites every field, so
 every property goes out on Save. Modal unless the page opts into `beside`
 and there is room to dock it.

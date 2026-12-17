@@ -48,6 +48,7 @@ Overview's charts), where the rest of the page is the way forward.
 
 ## StaleDataStrip
 
+`title` is for a strip inside a page, where what failed needs a name.
 `since` is the wall-clock time of the last good load ("10:42"); empty
 hides the "showing data from" part. Offline, the Retry link gives way to
 "Refreshes when you are back".

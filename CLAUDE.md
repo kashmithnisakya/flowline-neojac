@@ -276,7 +276,7 @@ are roster members.
   read the graph; `FLOWLINE_FAKE_LLM`, `FLOWLINE_AI_INTERVAL_SECONDS`,
   `_BACKOFF_SECONDS` and `_LEASE_SECONDS` are the gates' knobs;
   `FLOWLINE_AGENTS_PAUSED=1` stops it claiming; `Task.ai_state`
-  (queued or running, the row's AI chip) is kept by `settle_ai` at every
+  (queued, running or coding, the row's AI chip) is kept by `settle_ai` at every
   write point that moves a run (queue, claim, apply, `RetryRun`,
   `CancelRun`), so a new one must call it too; `note_ai_outcome` keeps what the
   last settled review came to on the task (`ai_outcome`, `ai_comments`,
@@ -979,7 +979,7 @@ File-based routing, one file a route, flat under `pages/`:
   key is what persists (`rose` renders orchid, clear of the andon red).
 - **One task sheet everywhere.** `components/board/TaskDialog` is a right-side
   sheet for an existing task (route breadcrumb, Move menu, properties, the AI
-  review, notes, checklist, and "Travel so far" from `ListLogEntries` with
+  runs, notes, checklist, and "Travel so far" from `ListLogEntries` with
   `task_id`). It shows Step, People, Due and Priority and any field with a value;
   an empty one is a chip that reveals its row (`OPTIONAL_FIELDS`), and the foot
   with Save appears only once a field differs from how the sheet opened. A new
@@ -1006,6 +1006,12 @@ File-based routing, one file a route, flat under `pages/`:
   rebases `baseForm` too, so the load never reads as an edit), and Save
   stays off until the view lands, or it would write empty notes over the
   real ones.
+- **A run in the sheet is a card, and a coding run opens.** `AgentRuns` polls
+  `ListRuns` every 5 s while one is open and draws a review (`AgentRunRow`) or, where the run has
+  a `kind`, `components/board/run/CodingRun`, whose head opens `RunPanel`: the facts, the plan, then
+  steps and messages (`timeline` in `lib/runs`). The panel has no timer: it reads
+  `ListRunEvents` after the last number it holds, only when the run's `seq` moved. An agent's text
+  is drawn through `Markdown`, which runs no HTML.
 - **A task's checklist is not part of the form.** `Task.checklist` is written
   only by `AddChecklistItem` / `SetChecklistItem` / `RemoveChecklistItem`,
   each applied at once from `components/board/Checklist.jac`, so a sheet
@@ -1368,7 +1374,9 @@ workspace cache, the AI switch, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), two filter sets
 saved on the board and one renamed, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
-stub with exactly one `CompleteGithubInstall`, the Overview's standup
+stub with exactly one `CompleteGithubInstall`, a review on the task sheet and a
+coding run's plan, steps and Cancel (its replies stood in: CI has no sandbox),
+the Overview's standup
 button with its wait counted and stopped, the board drawn in a browser without
 speech recognition (Safari has only its prefixed name), and last a second project: a page
 opened before one is picked, and the board's New task). Each
