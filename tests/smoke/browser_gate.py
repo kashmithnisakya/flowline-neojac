@@ -16,8 +16,9 @@ smaller window,
 delete a second task only once its question is answered, see the
 sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
-the cached workspace until a roster write drops it, turn on AI on its page and
-give a role code review,
+the cached workspace until a roster write drops it, turn on AI on its page,
+give a role code review, create an agent and see its canvas draw, save and
+read back,
 check a proposal from Ask is drawn dashed on its step until it is applied
 and a proposed move moves its task, make an MCP
 access token on the Workspace page and see it answer until revoked, land
@@ -480,6 +481,7 @@ def run(page, tag: str) -> list[str]:
     ai_switch_once(page)
     ai_responsibility_once(page)
     ai_agent_dialog_once(page)
+    ai_agent_canvas_once(page)
     ask_proposal_once(page)
     mcp_token_once(page)
     github_install_once(page)
@@ -717,6 +719,71 @@ def ai_agent_dialog_once(page) -> None:
         expect(dialog.get_by_role("button", name=name, exact=True)).to_have_count(0)
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
+
+
+def ai_agent_canvas_once(page) -> None:
+    # A created agent opens on its canvas. Every kind of node is opened there,
+    # since each reads settings the others do not have. The agent goes again at
+    # the end, so the runs the later steps count are the role's own.
+    step("ai: Create agent opens its canvas, drawn from its setup")
+    dialog = page.locator("[role=dialog][data-state=open]")
+    page.get_by_role("button", name="Create agent", exact=True).first.click()
+    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    for _ in range(2):
+        dialog.get_by_role("button", name="Next", exact=True).click()
+    dialog.get_by_role("button", name="Review pull requests", exact=True).click()
+    for _ in range(2):
+        dialog.get_by_role("button", name="Next", exact=True).click()
+    dialog.get_by_role("button", name="Create agent", exact=True).click()
+    page.wait_for_url("**/agent?id=*")
+    expect(page.get_by_role("heading", name="Reviewer agent", exact=True)).to_be_visible()
+    nodes = page.locator("[data-node]")
+    panel = page.get_by_label("Selected node")
+    expect(nodes).to_have_count(5)
+    expect(panel.get_by_text("Select a node to edit it.", exact=False)).to_be_visible()
+
+    def node(title: str):
+        return nodes.filter(has=page.get_by_text(title, exact=True))
+
+    def pick(title: str) -> None:
+        node(title).first.locator("> div").last.click()
+        expect(panel.get_by_role("heading", name=title, exact=True)).to_be_visible()
+
+    step("ai: the canvas edits every kind of node, and a step is switched twice")
+    pick("When")
+    for pressed in ("true", "false"):
+        panel.get_by_role("button", name="Doing", exact=True).click()
+        expect(panel.get_by_role("button", name="Doing", exact=True)).to_have_attribute("aria-pressed", pressed)
+    pick("Tool")
+    pick("Approval")
+    pick("Prompt")
+    panel.get_by_label("Prompt").fill("Look for missing tests.")
+    page.get_by_role("button", name=re.compile("^Condition")).click()
+    panel.get_by_label("Expression").fill("findings.blocking > 2")
+    expect(node("If").get_by_text("findings.blocking > 2", exact=True)).to_be_visible()
+
+    step("ai: the canvas saves, says so and reads back after a reload")
+    page.get_by_role("button", name="Save flow", exact=True).click()
+    expect(page.get_by_text("Flow saved", exact=True)).to_be_visible()
+    expect(page.get_by_text("Unsaved changes", exact=True)).to_have_count(0)
+    page.reload()
+    expect(nodes).to_have_count(6)
+    expect(node("Prompt").get_by_text("Look for missing tests.", exact=True)).to_be_visible()
+    pick("If")
+    expect(panel.get_by_label("Expression")).to_have_value("findings.blocking > 2")
+
+    step("ai: Edit on the agents list saves and says so, and Delete takes the agent away")
+    page.get_by_role("link", name="Back to agents", exact=True).click()
+    page.get_by_role("button", name="Edit", exact=True).click()
+    dialog.get_by_label("Agent name").fill("Careful reviewer")
+    for _ in range(4):
+        dialog.get_by_role("button", name="Next", exact=True).click()
+    dialog.get_by_role("button", name="Save agent", exact=True).click()
+    expect(page.get_by_text("Saved Careful reviewer", exact=True)).to_be_visible()
+    expect(dialog).to_be_hidden()
+    page.get_by_role("button", name="Delete", exact=True).click()
+    page.get_by_role("button", name="Delete agent", exact=True).click()
+    expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()
 
 
 def ask_proposal_once(page) -> None:
