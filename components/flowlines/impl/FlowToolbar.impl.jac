@@ -30,7 +30,7 @@ impl FlowToolbar(
             onView={onView}
         />
         <span className="meta hidden min-w-0 md:inline">{HINT_EDIT if editing else HINT_VIEW}</span>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap items-center gap-1.5 max-lg:gap-y-4">
             {
                 if editing {
                     <EditActions

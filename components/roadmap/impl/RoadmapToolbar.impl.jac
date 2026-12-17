@@ -8,7 +8,7 @@ impl RoadmapToolbar(
     busy: bool = False,
 ) -> JsxElement {
     undatedText = "1 task has no dates" if undated == 1 else str(undated) + " tasks have no dates";
-    return <div className="toolbar">
+    return <div className="toolbar max-lg:pt-2">
         <div className="flex items-center gap-1" role="group" aria-label="Weeks shown">
             <Button variant="outline" size="sm" className="h-[30px]" onClick={lambda { onToday() }}>
                     Today
@@ -16,14 +16,14 @@ impl RoadmapToolbar(
             <Button
                 variant="ghost"
                 size="icon-sm"
-                className="size-[30px]"
+                className="size-[30px] max-lg:w-11"
                 aria-label="Earlier weeks"
                 onClick={lambda { onEarlier() }}
             ><Chevron facing="left" /></Button>
             <Button
                 variant="ghost"
                 size="icon-sm"
-                className="size-[30px]"
+                className="size-[30px] max-lg:w-11"
                 aria-label="Later weeks"
                 onClick={lambda { onLater() }}
             ><Chevron facing="right" /></Button>
@@ -42,7 +42,7 @@ impl RoadmapToolbar(
                         key="undated"
                         to="/board"
                         title="Dates are set in the task sheet on the board"
-                        className="meta underline decoration-border-strong underline-offset-[3px] hover:text-text-primary"
+                        className="meta max-lg:flex max-lg:h-[30px] max-lg:items-center underline decoration-border-strong underline-offset-[3px] hover:text-text-primary"
                     >{undatedText}</Link>
                 }
             }

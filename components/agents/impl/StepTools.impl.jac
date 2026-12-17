@@ -9,7 +9,7 @@ impl StepTools(
     return <div className="flex flex-col gap-5">
         <div className="grid gap-2">
             <Label>Responsibilities, start from a template</Label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-lg:gap-y-4">
                 {
                     for d in offeredDuties() {
                         <PickChip
@@ -27,7 +27,7 @@ impl StepTools(
         </div>
         <div className="grid gap-2">
             <Label>Access</Label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-lg:gap-y-4">
                 <PickChip label="Read" on={True} disabled={True} onClick={lambda {}} />
                 <PickChip
                     label="Suggest"
@@ -45,7 +45,7 @@ impl StepTools(
         </div>
         <div className="grid gap-2">
             <Label>Tools</Label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-lg:gap-y-4">
                 {
                     for t in offeredTools() {
                         <PickChip

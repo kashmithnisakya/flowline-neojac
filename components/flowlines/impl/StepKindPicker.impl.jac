@@ -5,7 +5,11 @@ impl StepKindPicker(
     return <>
         <div className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium" id="kind-label">Kind</span>
-            <div role="radiogroup" aria-labelledby="kind-label" className="flex flex-wrap gap-1.5">
+            <div
+                role="radiogroup"
+                aria-labelledby="kind-label"
+                className="flex flex-wrap gap-1.5 max-lg:gap-y-4"
+            >
                 {
                     for k in STEP_KINDS {
                         <button
@@ -13,7 +17,7 @@ impl StepKindPicker(
                             type="button"
                             role="radio"
                             aria-checked={kind == k}
-                            className={"flex h-[26px] items-center gap-1.5 rounded-md border bg-card px-2 text-[12.5px] transition-colors " + ("border-foreground font-medium" if kind == k else "border-border hover:bg-bg-hover")}
+                            className={"flex h-[26px] max-lg:h-7 items-center gap-1.5 rounded-md border bg-card px-2 text-[12.5px] transition-colors " + ("border-foreground font-medium" if kind == k else "border-border hover:bg-bg-hover")}
                             onClick={lambda {
                                 if onField {
                                     launch(onField("kind", k));
@@ -35,7 +39,11 @@ impl StepKindPicker(
         </div>
         <div className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium" id="color-label">Colour</span>
-            <div role="radiogroup" aria-labelledby="color-label" className="flex gap-2">
+            <div
+                role="radiogroup"
+                aria-labelledby="color-label"
+                className="flex gap-2 max-lg:gap-5"
+            >
                 {
                     for c in COLOR_KEYS {
                         <button

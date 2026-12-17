@@ -1,6 +1,6 @@
 """The task sheet's top bar: the route through this step, Move, a menu of rarer actions, and Close."""
 
-glob ICON_BUTTON: str = "inline-flex size-7 items-center justify-center rounded-md "
+glob ICON_BUTTON: str = "inline-flex size-7 max-lg:size-11 items-center justify-center rounded-md "
     "text-muted-foreground hover:bg-accent hover:text-foreground";
 
 def Arrow -> JsxElement;

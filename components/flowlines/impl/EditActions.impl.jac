@@ -31,7 +31,7 @@ impl EditActions(
             <DropdownMenuTrigger
                 asChild={False}
                 aria-label="More flow line actions"
-                className="flex size-[30px] items-center justify-center rounded-md text-text-secondary transition-colors outline-none hover:bg-bg-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex size-[30px] max-lg:w-11 items-center justify-center rounded-md text-text-secondary transition-colors outline-none hover:bg-bg-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-ring"
             >
                 <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true">
                     <circle cx={3.5} cy={8} r={1.3} fill="currentColor" />

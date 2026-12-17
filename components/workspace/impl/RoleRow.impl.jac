@@ -23,7 +23,7 @@ impl RoleRow(
             }
         </div>
         <div
-            className="col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:contents"
+            className="col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 max-md:gap-y-3 md:contents"
         >
             <div className="min-w-0 md:col-start-2">
                 <AssignMenu
@@ -41,7 +41,7 @@ impl RoleRow(
             <div className="min-w-0 md:col-start-3">
                 <a
                     href="/flowlines"
-                    className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    className="flex min-w-0 max-lg:min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                 >
                     {
                         for s in owned {

@@ -30,7 +30,10 @@ impl EdgeGithub(
                 }}
             />
         </div>
-        <label htmlFor="edge-keep-label" className="flex items-center gap-2 text-[13px]"><Switch
+        <label
+            htmlFor="edge-keep-label"
+            className="flex items-center gap-2 text-[13px] max-lg:min-h-11"
+        ><Switch
                 id="edge-keep-label"
                 checked={form["keep_label"] == "yes"}
                 disabled={not named}

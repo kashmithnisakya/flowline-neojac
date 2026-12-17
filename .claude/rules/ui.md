@@ -103,8 +103,17 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Anything a mouse can do, the keyboard can.** A control that appears on
   hover appears on focus, focus goes back where it came from when a menu or
   dialog closes, and a row's shortcut works on the focused row (#78).
-- **Below lg, design for a thumb**: no hover-only affordance, 44 px targets
-  (#96), a row shape that does not change with its text (#101).
+- **Below lg, design for a thumb**: no hover-only affordance, a row shape that
+  does not change with its text (#101), and a 44 px target for every control
+  (#96). `styles/global.css` gives a button, a link and a summary that target
+  with an unseen `::after`, so what is drawn keeps its size; a field and a menu
+  row grow instead (a native `select` by `height`: Safari ignores its
+  `min-height`). Three things break it, and the gate finds them:
+  - Two targets closer than 44 px from middle to middle share the room. Give
+    the group `max-lg:gap-y-4` or the row `max-lg:min-h-11`.
+  - A control that clips itself (`truncate`, `line-clamp`) clips its target.
+    Put the clipping on a span inside it.
+  - A pinned bar or the edge of a scrolling box covers the target.
 - **Every control has a name of its own** (#98), and no control sits inside
   another control. A clickable row is a list item: its title is the button,
   its other actions are siblings named for the row, and the rest of it only

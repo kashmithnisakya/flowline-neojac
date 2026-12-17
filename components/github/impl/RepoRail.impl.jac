@@ -6,7 +6,9 @@ impl RepoRail(
     placeholder: int = 0,
 ) -> JsxElement {
     return <div className="surface overflow-hidden" aria-busy={placeholder > 0}>
-        <div className="flex items-center justify-between gap-2 border-b py-1.5 pr-1.5 pl-3">
+        <div
+            className="flex items-center justify-between gap-2 border-b py-1.5 pr-1.5 pl-3 max-lg:min-h-12"
+        >
             <h2 className="text-[13px] font-semibold">Repositories</h2>
             <Button
                 variant="ghost"

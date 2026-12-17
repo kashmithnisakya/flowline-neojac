@@ -1,6 +1,7 @@
 # EmptyStep
 
-A step that shows nothing, folded to one 30px line. It used to cost a 36px
+A step that shows nothing, folded to one 30px line (44px below lg, for
+its add button). It used to cost a 36px
 header and a 44px "No tasks here". The line sits inside the step's drop
 target, so a task can still be dropped on it.
 

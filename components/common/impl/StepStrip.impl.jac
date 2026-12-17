@@ -1,3 +1,13 @@
+impl underStrip(e: any) -> bool {
+    strip: any = document.querySelector("[data-step-strip]");
+    hit: any = e.target;
+    if not strip or not hit.closest("main") or hit.closest(TAKEN) {
+        return False;
+    }
+    box = strip.getBoundingClientRect();
+    return box.width > 0 and e.clientY >= box.bottom and e.clientY < box.top + TAP;
+}
+
 impl StepStrip(
     keys: list[str],
     labels: list[str],
@@ -9,7 +19,8 @@ impl StepStrip(
     current: str,
     onPick: Callable[[str], any],
 ) -> JsxElement {
-    has goRef: Ref[str] = Ref("");
+    has open: bool = False,
+        goRef: Ref[str] = Ref("");
     nowAt = "";
     for (i, key) in enumerate(keys) {
         if key == current {
@@ -26,7 +37,21 @@ impl StepStrip(
         }
     }
 
-    return <DropdownMenu>
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            onPress: any = lambda (e: any) {
+                if underStrip(e) {
+                    open = True;
+                }
+            };
+            w.addEventListener("click", onPress);
+            return lambda { w.removeEventListener("click", onPress); };
+        },
+        [],
+    );
+
+    return <DropdownMenu open={open} onOpenChange={lambda (o: bool) { open = o; }}>
         <DropdownMenuTrigger
             data-step-strip="true"
             className="step-strip lg:hidden"

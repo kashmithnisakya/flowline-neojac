@@ -74,7 +74,7 @@ impl ZoomControls(
         <button
             type="button"
             title="Fit the whole flow line (F)"
-            className="h-[30px] rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-bg-hover"
+            className="h-[30px] max-lg:min-w-11 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-bg-hover"
             onClick={lambda {
                 if onFit {
                     launch(onFit());

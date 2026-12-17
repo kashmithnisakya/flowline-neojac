@@ -22,8 +22,8 @@ impl RunLine(
                     <Link
                         key="task"
                         to={"/board?task=" + run.task_id}
-                        className="block truncate text-[13.5px] font-medium hover:underline"
-                    >{run.task_title}</Link>
+                        className="block text-[13.5px] font-medium hover:underline"
+                    ><span className="block truncate">{run.task_title}</span></Link>
                 } else {
                     <span key="gone" className="block truncate text-[13.5px] text-text-tertiary">
                         Deleted task

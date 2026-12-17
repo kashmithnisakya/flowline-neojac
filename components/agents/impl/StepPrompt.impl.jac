@@ -10,13 +10,13 @@ impl StepPrompt(draft: dict[str, any], onField: Callable[[str, any], any]) -> Js
                 value={draft["prompt"]}
                 onChange={lambda (e: any) { onField("prompt", e.target.value) }}
             />
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 max-lg:gap-y-4">
                 {
                     for v in VARS {
                         <button
                             key={v}
                             type="button"
-                            className="num h-6 rounded-sm border px-1.5 font-mono text-[12px] hover:bg-accent"
+                            className="num h-6 max-lg:h-7 rounded-sm border px-1.5 font-mono text-[12px] hover:bg-accent"
                             onClick={lambda { onField("prompt", draft["prompt"] + (" " if draft["prompt"] else "") + v) }}
                         >{v}</button>
                     }

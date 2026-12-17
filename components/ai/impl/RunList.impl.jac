@@ -21,7 +21,9 @@ impl RunList(
             )
     );
     return <section className="surface bg-bg-elevated" aria-label="AI activity">
-        <div className="flex min-h-11 flex-wrap items-center gap-2 border-b px-4 py-1.5">
+        <div
+            className="flex min-h-11 max-lg:min-h-13 flex-wrap items-center gap-2 border-b px-4 py-1.5"
+        >
             <h2 className="text-sm font-semibold">Activity</h2>
             <div
                 className="ml-auto inline-flex gap-0.5 rounded-md bg-bg-surface p-0.5"

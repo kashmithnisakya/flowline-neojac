@@ -429,7 +429,7 @@ impl page -> JsxPage {
         </div>;
     }
 
-    return <div className="flex min-w-0 flex-col gap-3">
+    return <div className="flex min-w-0 flex-col gap-3 max-lg:[--line-h:2.75rem]">
         <ProjectHead projects={activeProjects} project={fProject} view="roadmap" lined={True}>
             {
                 if shared and fProject {

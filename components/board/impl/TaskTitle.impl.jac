@@ -1,6 +1,8 @@
 impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
     total = task.checklist_total;
-    return <div className="flex min-w-0 flex-1 items-start gap-3 lg:col-span-2 lg:items-center">
+    return <div
+        className="flex min-w-0 flex-1 items-start gap-3 max-lg:flex-none lg:col-span-2 lg:items-center"
+    >
         <span className="mt-[3px] flex w-4 shrink-0 justify-center lg:mt-0">
             <StepIcon color={color} kind={kind} size={14} />
         </span>
