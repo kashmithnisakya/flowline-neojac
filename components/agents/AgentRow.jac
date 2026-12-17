@@ -7,6 +7,7 @@ def:pub AgentRow(
     roleName: str,
     steps: list[StepView],
     models: list[list[str]],
+    sandbox: bool,
     busy: bool,
     onToggle: Callable[[bool], any],
     onEdit: Callable[[], any],

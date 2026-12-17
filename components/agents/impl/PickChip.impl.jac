@@ -3,6 +3,7 @@ impl PickChip(
 ) -> JsxElement {
     return <button
         type="button"
+        tabIndex={0}
         aria-pressed={on}
         title={hint}
         disabled={disabled}

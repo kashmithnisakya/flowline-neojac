@@ -3,15 +3,16 @@ impl AgentRow(
     roleName: str,
     steps: list[StepView],
     models: list[list[str]],
+    sandbox: bool,
     busy: bool,
     onToggle: Callable[[bool], any],
     onEdit: Callable[[], any],
     onDelete: Callable[[], any],
 ) -> JsxElement {
-    status = statusOf(agent, models);
+    status = statusOf(agent, models, sandbox);
     needs = status[1] == "warn";
     return <li
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 hover:bg-accent md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] md:py-2"
+        className="grid grid-cols-1 items-center gap-x-4 gap-y-2 px-3 py-2.5 hover:bg-accent md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] md:py-2"
     >
         <div className="flex min-w-0 items-center gap-2">
             <AiMark />
@@ -29,9 +30,7 @@ impl AgentRow(
         <span className="hidden truncate text-[13px] text-muted-foreground md:block">
             {modelLabel(agent.model, models)}
         </span>
-        <div
-            className="col-start-2 row-span-2 row-start-1 flex items-center justify-self-end gap-2 md:col-start-5 md:row-span-1"
-        >
+        <div className="flex items-center gap-2 md:col-start-5 md:row-start-1 md:justify-self-end">
             <span className={"ai-chip " + ("" if needs else "ai-chip-settled")}>{status[0]}</span>
             <Switch
                 aria-label={"Turn " + agent.name + " on"}

@@ -40,6 +40,7 @@ graph import {
     bridge.sync ++> bridge.run { Line }
     components.agents.AgentSteps ++> components.agents.AgentDialog { AgentSteps }
     components.common.AiMark ++> components.agents.AgentDialog { AiMark }
+    components.common.ErrorNote ++> components.agents.AgentDialog { ErrorNote }
     components.common.glyphs ++> components.agents.AgentDialog { Spinner }
     components.ui.button ++> components.agents.AgentDialog { Button }
     components.ui.dialog ++> components.agents.AgentDialog {
@@ -50,7 +51,8 @@ graph import {
         DialogDescription,
         DialogFooter,
     }
-    models ++> components.agents.AgentDialog { RoleView, StepView, Project }
+    lib.coding ++> components.agents.AgentDialog { dialogSteps }
+    models ++> components.agents.AgentDialog { RoleView, StepView, Project, RepoView }
     components.common.AiMark ++> components.agents.AgentRow { AiMark }
     components.ui.button ++> components.agents.AgentRow { Button }
     components.ui.switch ++> components.agents.AgentRow { Switch }
@@ -59,9 +61,10 @@ graph import {
     components.agents.StepModel ++> components.agents.AgentSteps { StepModel }
     components.agents.StepPrompt ++> components.agents.AgentSteps { StepPrompt }
     components.agents.StepRole ++> components.agents.AgentSteps { StepRole }
+    components.agents.StepRunsOn ++> components.agents.AgentSteps { StepRunsOn }
     components.agents.StepTools ++> components.agents.AgentSteps { StepTools }
     components.agents.StepWhen ++> components.agents.AgentSteps { StepWhen }
-    models ++> components.agents.AgentSteps { RoleView, StepView, Project }
+    models ++> components.agents.AgentSteps { RoleView, StepView, Project, RepoView }
     components.agents.AgentRow ++> components.agents.AgentTable { AgentRow }
     components.agents.DeleteAgentDialog ++> components.agents.AgentTable { DeleteAgentDialog }
     components.ui.button ++> components.agents.AgentTable { Button }
@@ -79,9 +82,10 @@ graph import {
         seedFor,
         agentOf,
     }
+    lib.coding ++> components.agents.AgentsPanel { dialogSteps, stepRefused, settleCoding }
     lib.run ++> components.agents.AgentsPanel { launch }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
-    models ++> components.agents.AgentsPanel { AgentView, RoleView, StepView, Project }
+    models ++> components.agents.AgentsPanel { AgentView, RoleView, StepView, Project, RepoView }
     services.agents.crew ++> components.agents.AgentsPanel {
         ListAgents,
         SaveAgent,
@@ -99,6 +103,7 @@ graph import {
     components.ui.input ++> components.agents.KeyField { Input }
     components.ui.label ++> components.agents.KeyField { Label }
     lib.run ++> components.agents.KeyField { launch }
+    components.ui.button ++> components.agents.KeyNeeded { Button }
     components.agents.LimitsCard ++> components.agents.KeysPanel { LimitsCard }
     components.agents.ProviderCard ++> components.agents.KeysPanel { ProviderCard }
     components.ui.skeleton ++> components.agents.KeysPanel { Skeleton }
@@ -119,8 +124,10 @@ graph import {
     components.agents.KeyField ++> components.agents.ProviderCard { KeyField }
     components.ui.button ++> components.agents.ProviderCard { Button }
     models ++> components.agents.ProviderCard { ProviderView }
-    components.ui.button ++> components.agents.StepModel { Button }
+    components.agents.KeyNeeded ++> components.agents.StepModel { KeyNeeded }
     components.ui.label ++> components.agents.StepModel { Label }
+    lib.coding ++> components.agents.StepModel { codes, keyFor, modelsFor }
+    lib.runs ++> components.agents.StepModel { codingAgent }
     components.ui.label ++> components.agents.StepPrompt { Label }
     components.ui.textarea ++> components.agents.StepPrompt { Textarea }
     constants ++> components.agents.StepPrompt { AGENT_SETUP }
@@ -128,9 +135,18 @@ graph import {
     components.ui.input ++> components.agents.StepRole { Input }
     components.ui.label ++> components.agents.StepRole { Label }
     models ++> components.agents.StepRole { RoleView }
+    components.agents.KeyNeeded ++> components.agents.StepRunsOn { KeyNeeded }
+    components.agents.PickChip ++> components.agents.StepRunsOn { PickChip }
+    components.ui.label ++> components.agents.StepRunsOn { Label }
+    components.ui.textarea ++> components.agents.StepRunsOn { Textarea }
+    constants ++> components.agents.StepRunsOn { ACP_AGENTS, AGENT_SETUP }
+    lib.coding ++> components.agents.StepRunsOn { keyFor, modelsFor }
+    lib.runs ++> components.agents.StepRunsOn { codingAgent }
+    models ++> components.agents.StepRunsOn { RepoView }
     components.agents.PickChip ++> components.agents.StepTools { PickChip }
     components.ui.label ++> components.agents.StepTools { Label }
     lib.agents ++> components.agents.StepTools { covers, offeredTools, offeredDuties }
+    lib.coding ++> components.agents.StepTools { codes }
     components.agents.PickChip ++> components.agents.StepWhen { PickChip }
     components.ui.label ++> components.agents.StepWhen { Label }
     constants ++> components.agents.StepWhen { AGENT_EVENTS }
@@ -1435,6 +1451,7 @@ graph import {
     models ++> lib.agents { AgentView, StepView }
     lib.agents ++> lib.canvas { toolKind, covers, whenText, modelReady, nodeId }
     models ++> lib.canvas { AgentView, StepView, RoleView, Canvas, CanvasNode, CanvasEdge }
+    constants ++> lib.coding { ACP_AGENTS, AGENT_TOOLS, AGENT_DUTIES, AI_PROVIDERS }
     constants ++> lib.filters { BOARD_FILTERS }
     lib.session ++> lib.filters { BOARD_FILTERS_KEY }
     models ++> lib.filters { Project, MemberView }
@@ -1911,6 +1928,7 @@ graph import {
         ProviderView,
         ai_providers_box,
     }
+    services.agents.sandbox ++> services.agents.keys { sandbox_host }
     services.util ++> services.agents.keys { now_iso, today_iso }
     constants ++> services.agents.runner { AGENT_LIMITS }
     models ++> services.agents.runner {

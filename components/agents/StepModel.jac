@@ -1,4 +1,4 @@
-"""Step 5 of the agent dialog: the model, from the keys the workspace has saved."""
+"""The last step of the agent dialog: the model, from the keys the workspace has saved."""
 
 def:pub StepModel(
     draft: dict[str, any],

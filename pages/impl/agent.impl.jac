@@ -5,6 +5,7 @@ impl page -> JsxPage {
         steps: list[StepView] = [],
         roles: list[RoleView] = [],
         models: list[list[str]] = [],
+        sandbox: bool = False,
         sel: str = "",
         selEdge: str = "",
         link: str = "",
@@ -41,6 +42,7 @@ impl page -> JsxPage {
             steps = shared["steps"];
             keys: any = keyed.reports[0] if keyed.reports else None;
             models = keys.models if keys else [];
+            sandbox = keys.sandbox_ready if keys else False;
             if found is None {
                 missing = True;
             } else {
@@ -278,7 +280,7 @@ impl page -> JsxPage {
     if agent is None or loading {
         return <Skeleton className="h-[520px] w-full" />;
     }
-    status = statusOf(agent, models);
+    status = statusOf(agent, models, sandbox);
     return <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
             <Link

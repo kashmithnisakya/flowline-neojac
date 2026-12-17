@@ -10,8 +10,8 @@ and one that writes code (read_repo and edit_repo) in coding.jac.
 
 Why this setup cannot be saved, as a refusal, or {} when it can. `f` holds
 the walker's fields: name, role_id, event, tools, access, mode, prompt, rules,
-model, duties and runner. A setup that needs a sandbox is refused first for the
-server having none, then for access, then for its runner.
+model, duties, runner and commands. A setup that needs a sandbox is refused first for the
+server having none, then for access, then for its runner and its commands.
 
 ## sandbox_ready
 
@@ -49,6 +49,11 @@ whether it is on is SetAgentEnabled's, and the canvas is SaveAgentCanvas's.
 
 The coding agent, the commands it may run without asking and its repository.
 Stored for an agent that works in a repository, and emptied on any other.
+
+## commands_problem
+
+Why these commands cannot be saved, or {}: too many, or one that is too long.
+Said out loud, since a command dropped in silence looks allowed.
 
 ## kept_commands
 

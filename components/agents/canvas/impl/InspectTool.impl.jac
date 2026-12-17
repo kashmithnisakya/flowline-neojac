@@ -15,7 +15,7 @@ impl InspectTool(tool: str, access: dict[str, bool], onTool: Callable[[str], any
             onChange={lambda (e: any) { onTool(e.target.value) }}
         >
             {
-                for t in offeredTools() {
+                for t in offeredTools([tool], False) {
                     <option key={t["key"]} value={t["key"]}>
                         {t["key"] + " (" + t["kind"] + ")"}
                     </option>

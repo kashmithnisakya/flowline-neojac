@@ -128,6 +128,7 @@ impl read_keys(holder: Root) -> AiKeys {
         daily_tokens=box.daily_tokens if box else 500000,
         tokens_today=int(box.day_tokens.get(today_iso(), 0)) if box else 0,
         secrets_ready=secrets_ready(),
+        sandbox_ready=sandbox_host() != "",
     );
 }
 

@@ -8,6 +8,7 @@ def needs_sandbox(duties: list[str], tools: list[str]) -> bool;
 def runner_problem(holder: Root, runner: str, model: str) -> dict[str, any];
 
 def kept_ids(holder: Root, ids: list[str], steps: bool) -> list[str];
+def commands_problem(raw: list[str]) -> dict[str, any];
 def kept_commands(raw: list[str]) -> list[str];
 def kept_repo(holder: Root, rid: str) -> str;
 def setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any];
