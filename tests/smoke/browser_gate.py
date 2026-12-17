@@ -1374,8 +1374,9 @@ def coding_run_once(page, task_id: str) -> None:
     expect(head).to_contain_text("Cancelled")
     expect(card.get_by_role("button", name="Retry")).to_be_visible()
     assert len(stopped) == 1 and stopped[0], f"Cancel named {stopped}"
-    for name in ("ListRuns", "ListRunEvents", "CancelRun"):
-        page.unroute(f"**/{name}")
+    # The sheet can still be reading the run. Playwright passes a held request on
+    # when its last route goes, and the answer that comes late then fails the gate.
+    page.unroute_all(behavior="wait")
 
 
 def ai_run_once(page) -> None:
