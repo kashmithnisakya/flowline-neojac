@@ -671,7 +671,8 @@ obj AiKeys {
         default_model: str,
         daily_tokens: int,
         tokens_today: int,
-        secrets_ready: bool;
+        secrets_ready: bool,
+        sandbox_ready: bool = False;
 }
 
 def agent_reviews(a: Agent) -> bool;

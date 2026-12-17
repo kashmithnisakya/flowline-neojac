@@ -592,6 +592,11 @@ What the page learns of a provider account: never the key.
 
 False when the server has no secrets key, so no key can be saved.
 
+## AiKeys.sandbox_ready
+
+Can this server run a coding agent? The dialog offers one only then, beside
+the keys because the Agents tab reads both.
+
 ## agent_reviews
 
 An agent that reviews pull requests: it reads one and comments on it.

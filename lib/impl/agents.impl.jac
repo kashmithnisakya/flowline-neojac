@@ -40,12 +40,12 @@ impl draftOf(a: AgentView) -> dict[str, any] {
     };
 }
 
-impl offeredTools -> list[dict[str, str]] {
-    return [t for t in AGENT_TOOLS if "needs" not in t];
+impl offeredTools(held: list[str], sandbox: bool) -> list[dict[str, str]] {
+    return [t for t in AGENT_TOOLS if sandbox or "needs" not in t or t["key"] in held];
 }
 
-impl offeredDuties -> list[dict[str, any]] {
-    return [d for d in AGENT_DUTIES if "needs" not in d];
+impl offeredDuties(held: list[str], sandbox: bool) -> list[dict[str, any]] {
+    return [d for d in AGENT_DUTIES if sandbox or "needs" not in d or d["key"] in held];
 }
 
 impl toolKind(key: str) -> str {
@@ -226,7 +226,7 @@ impl modelLabel(model: str, models: list[list[str]]) -> str {
     return model.replace(":", " / ");
 }
 
-impl statusOf(a: AgentView, models: list[list[str]]) -> list[str] {
+impl statusOf(a: AgentView, models: list[list[str]], sandbox: bool) -> list[str] {
     if not a.model {
         return ["Needs a model", "warn"];
     }
@@ -235,6 +235,9 @@ impl statusOf(a: AgentView, models: list[list[str]]) -> list[str] {
     }
     if a.enabled and not a.runs {
         return ["On, runs soon", "muted"];
+    }
+    if a.enabled and a.runner and not sandbox {
+        return ["Cannot run here", "muted"];
     }
     return ["On", "ok"] if a.enabled else ["Off", "muted"];
 }

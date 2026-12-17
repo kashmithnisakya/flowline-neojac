@@ -6,32 +6,45 @@ impl AgentDialog(
     roles: list[RoleView],
     steps: list[StepView],
     projects: list[Project],
+    repos: list[RepoView],
     models: list[list[str]],
+    sandbox: bool,
+    refused: str,
     saving: bool,
     handlers: dict[str, any],
 ) -> JsxElement {
-    last = step == 4;
+    names = dialogSteps(draft);
+    last = step == len(names) - 1;
     blocked = (step == 0 and draft["role_id"] == "") or saving;
     return <Dialog open={open} onOpenChange={handlers["onOpenChange"]}>
-        <DialogContent className="bg-popover sm:max-w-2xl">
+        <DialogContent className="bg-popover sm:max-w-2xl" onCloseAutoFocus={handlers["onClosed"]}>
             <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                     <AiMark />
                     {"Edit agent" if editing else "Create agent"}
                 </DialogTitle>
                 <DialogDescription>
-                    {"Step " + str(step + 1) + " of 5: " + STEP_NAMES[step]}
+                    {"Step " + str(step + 1) + " of " + str(len(names)) + ": " + names[step]}
                 </DialogDescription>
             </DialogHeader>
             <div className="min-h-[260px] py-1">
+                <div role="alert" className={"mb-4" if refused != "" else ""}>
+                    {
+                        if refused != "" {
+                            <ErrorNote key="refused" message={refused} />
+                        }
+                    }
+                </div>
                 <AgentSteps
-                    step={step}
+                    at={names[step]}
                     editing={editing}
                     draft={draft}
                     roles={roles}
                     steps={steps}
                     projects={projects}
+                    repos={repos}
                     models={models}
+                    sandbox={sandbox}
                     handlers={handlers}
                 />
             </div>
@@ -39,10 +52,16 @@ impl AgentDialog(
                 <Button
                     type="button"
                     variant="ghost"
+                    tabIndex={0}
                     disabled={saving}
                     onClick={lambda { handlers["onBack"]() }}
                 >{"Back" if step > 0 else "Cancel"}</Button>
-                <Button type="button" disabled={blocked} onClick={lambda { handlers["onNext"]() }}>
+                <Button
+                    type="button"
+                    tabIndex={0}
+                    disabled={blocked}
+                    onClick={lambda { handlers["onNext"]() }}
+                >
                     {
                         if saving {
                             <Spinner key="sp" />

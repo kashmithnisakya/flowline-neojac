@@ -3,15 +3,20 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         roles: list[RoleView] = [],
         steps: list[StepView] = [],
         projects: list[Project] = [],
+        repos: list[RepoView] = [],
         models: list[list[str]] = [],
         defaultModel: str = "",
+        sandbox: bool = False,
         loading: bool = True,
         open: bool = False,
         editing: bool = False,
         step: int = 0,
         draft: dict[str, any] = blankAgent(""),
+        refused: str = "",
+        refusedAt: int = -1,
         saving: bool = False,
-        busyId: str = "";
+        busyId: str = "",
+        openerRef: Ref[any] = Ref();
 
     async can with entry {
         await load();
@@ -26,10 +31,12 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
             roles = shared["roles"];
             steps = shared["steps"];
             projects = shared["projects"];
+            repos = shared["repos"];
             keys: any = keyed.reports[0] if keyed.reports else None;
             if keys {
                 models = keys.models;
                 defaultModel = keys.default_model;
+                sandbox = keys.sandbox_ready;
             }
         } except Exception as e {
             toast.error("Could not load the agents");
@@ -73,13 +80,27 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
                 } else {
                     navigate("/agent?id=" + made.id);
                 }
+            } elif answer {
+                showRefusal(answer["error"], answer["message"]);
             } else {
-                toast.error(answer["message"] if answer else "Could not save that agent");
+                toast.error("Could not save that agent");
             }
         } except Exception as e {
             toast.error("Could not save that agent");
         }
         saving = False;
+    }
+    def showRefusal(error: str, message: str) {
+        at = stepRefused(draft, error);
+        if at >= 0 {
+            step = at;
+        }
+        refusedAt = at if at >= 0 else step;
+        refused = message;
+    }
+    def change(updated: dict[str, any]) {
+        draft = settleCoding(draft, updated, defaultModel);
+        refused = "";
     }
     async def toggle(id: str, wanted: bool) {
         busyId = id;
@@ -144,22 +165,32 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         }
         saving = False;
     }
+    def returnFocus(e: Event) {
+        if openerRef.current {
+            e.preventDefault();
+            openerRef.current.focus();
+        }
+    }
     def startCreate {
+        openerRef.current = document.activeElement;
         draft = blankAgent(defaultModel);
         editing = False;
         step = 0;
+        refused = "";
         open = True;
     }
     def startEdit(a: AgentView) {
+        openerRef.current = document.activeElement;
         draft = draftOf(a);
         editing = True;
         step = 0;
+        refused = "";
         open = True;
     }
     def setField(key: str, value: any) {
         updated = {**draft};
         updated[key] = value;
-        draft = updated;
+        change(updated);
     }
     def pickRole(id: str) {
         updated = {**draft};
@@ -169,16 +200,14 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
                 updated["name"] = r.name + " agent";
             }
         }
-        draft = updated;
         if not editing {
-            picked = {**updated};
             for r in roles {
                 if r.id == id {
-                    picked["duties"] = [];
+                    updated["duties"] = [];
                 }
             }
-            draft = picked;
         }
+        change(updated);
     }
     def toggleDuty(key: str) {
         held: list[str] = draft["duties"];
@@ -196,7 +225,7 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         }
         updated = {**draft};
         updated["duties"] = kept;
-        draft = applyDuties(updated, steps);
+        change(applyDuties(updated, steps));
     }
     def flip(key: str, id: str) {
         held: list[str] = draft[key];
@@ -217,10 +246,10 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         if key == "steps" {
             updated["event"] = "";
         }
-        draft = updated;
+        change(updated);
     }
     def setAccess(kind: str, on: bool) {
-        draft = withAccess(draft, kind, on);
+        change(withAccess(draft, kind, on));
     }
     def toggleTool(key: str) {
         kept: list[str] = [];
@@ -237,10 +266,10 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         }
         updated = {**draft};
         updated["tools"] = kept;
-        draft = updated;
+        change(updated);
     }
     async def next {
-        if step < 4 {
+        if step < len(dialogSteps(draft)) - 1 {
             step = step + 1;
             return;
         }
@@ -256,6 +285,7 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
     def makeHandlers -> dict[str, any] {
         return {
             "onOpenChange": lambda (o: bool) { open = o; },
+            "onClosed": returnFocus,
             "onField": setField,
             "onPickRole": pickRole,
             "onAllRoles": lambda { makeForEveryRole() },
@@ -289,6 +319,7 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
             roles={roles}
             steps={steps}
             models={models}
+            sandbox={sandbox}
             busyId={busyId}
             loading={loading}
             onCreate={startCreate}
@@ -304,7 +335,10 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
             roles={roles}
             steps={steps}
             projects={projects}
+            repos={repos}
             models={models}
+            sandbox={sandbox}
+            refused={refused if step == refusedAt else ""}
             saving={saving}
             handlers={handlers}
         />

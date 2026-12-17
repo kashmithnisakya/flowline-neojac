@@ -21,6 +21,7 @@ impl StepRole(
                     <button
                         key={r.id}
                         type="button"
+                        tabIndex={0}
                         aria-pressed={draft["role_id"] == r.id}
                         className={"rounded-md border p-3 text-left text-[13.5px] transition-colors " + ("border-dashed border-ai bg-ai-wash" if draft["role_id"] == r.id else "hover:bg-accent")}
                         onClick={lambda { onPick(r.id) }}
@@ -43,7 +44,13 @@ impl StepRole(
             </div>
             {
                 if not editing {
-                    <Button key="all" type="button" variant="outline" onClick={lambda { onAll() }}>
+                    <Button
+                        key="all"
+                        type="button"
+                        tabIndex={0}
+                        variant="outline"
+                        onClick={lambda { onAll() }}
+                    >
                         Create one agent for every role
                     </Button>
                 }

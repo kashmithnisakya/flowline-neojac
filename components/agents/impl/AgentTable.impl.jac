@@ -12,6 +12,7 @@ impl AgentTable(
     roles: list[RoleView],
     steps: list[StepView],
     models: list[list[str]],
+    sandbox: bool,
     busyId: str,
     loading: bool,
     onCreate: Callable[[], any],
@@ -53,6 +54,7 @@ impl AgentTable(
                             roleName={roleNameOf(roles, a.role_id)}
                             steps={steps}
                             models={models}
+                            sandbox={sandbox}
                             busy={busyId == a.id}
                             onToggle={lambda (v: bool) { onToggle(a.id, v) }}
                             onEdit={lambda { onEdit(a) }}

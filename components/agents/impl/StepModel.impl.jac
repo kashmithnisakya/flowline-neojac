@@ -4,17 +4,13 @@ impl StepModel(
     onField: Callable[[str, any], any],
     onGoKeys: Callable[[], any],
 ) -> JsxElement {
-    if len(models) == 0 {
-        return <div
-            className="flex flex-wrap items-center gap-3 rounded-md border border-dashed border-ai bg-ai-wash p-3 text-sm"
-        >
-            <span className="min-w-[240px] flex-1">
-                    No API key yet. Agents run on your own key, so Flowline never spends its tokens on your work. You can create the agent now and add a key after.
-                </span>
-            <Button type="button" variant="outline" onClick={lambda { onGoKeys() }}>
-                    Add an API key
-                </Button>
-        </div>;
+    offered = modelsFor(draft, models);
+    keyName = keyFor(draft["runner"]) if codes(draft) else "";
+    if len(offered) == 0 {
+        return <KeyNeeded
+            text={(codingAgent(draft["runner"]) + " takes a model of " + keyName + " only, and no key for it is saved yet. Add it first: the agent cannot be saved without it, and this draft is not kept.") if keyName else "No API key yet. Agents run on your own key, so Flowline never spends its tokens on your work. You can create the agent now and add a key after."}
+            onGoKeys={onGoKeys}
+        />;
     }
     return <div className="grid max-w-sm gap-2">
         <Label htmlFor="agent-model">Model</Label>
@@ -26,11 +22,15 @@ impl StepModel(
         >
             <option value="">Choose a model</option>
             {
-                for m in models {
+                for m in offered {
                     <option key={m[0]} value={m[0]}>{m[1]}</option>
                 }
             }
         </select>
-        <p className="meta">From the keys saved under Models and keys.</p>
+        <p className="meta">
+            {(codingAgent(draft["runner"]) + " takes a model of " + keyName + " only.")
+                if keyName
+                else "From the keys saved under Models and keys."}
+        </p>
     </div>;
 }

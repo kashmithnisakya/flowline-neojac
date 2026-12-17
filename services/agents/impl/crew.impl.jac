@@ -56,6 +56,23 @@ impl kept_ids(holder: Root, ids: list[str], steps: bool) -> list[str] {
     return out;
 }
 
+impl commands_problem(raw: list[str]) -> dict[str, any] {
+    said = [line.strip() for line in raw if line.strip()];
+    most = AGENT_SETUP["commands"];
+    if len(said) > most {
+        return refusal("bad_commands", "Keep it to " + str(most) + " commands.");
+    }
+    for line in said {
+        if len(line) > AGENT_SETUP["command"] or len(line.splitlines()) > 1 {
+            return refusal(
+                "bad_commands",
+                "A command is one line of up to " + str(AGENT_SETUP["command"]) + " characters.",
+            );
+        }
+    }
+    return {};
+}
+
 impl kept_commands(raw: list[str]) -> list[str] {
     out: list[str] = [];
     for line in raw {
@@ -111,7 +128,7 @@ impl setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any] {
         }
     }
     if coding {
-        problem = runner_problem(holder, f["runner"], model);
+        problem = runner_problem(holder, f["runner"], model) or commands_problem(f["commands"]);
         if problem {
             return problem;
         }
@@ -166,6 +183,7 @@ impl SaveAgent.start with Root entry {
             "model": self.model,
             "duties": self.duties,
             "runner": self.runner,
+            "commands": self.commands,
         },
     );
     if problem {
