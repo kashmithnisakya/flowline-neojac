@@ -15,9 +15,9 @@ impl PersonRow(
             aria-label={"Edit " + member.name}
             aria-pressed={editing}
             disabled={busy}
-            className="min-w-0 truncate rounded-sm text-left font-medium hover:underline"
+            className="min-w-0 rounded-sm text-left font-medium hover:underline"
             onClick={lambda { onEdit(member) }}
-        >{member.name}</button>
+        ><span className="block truncate">{member.name}</span></button>
         {
             if len(member.roles) > 0 {
                 <span key="roles" className="meta truncate">{", ".join(member.roles)}</span>

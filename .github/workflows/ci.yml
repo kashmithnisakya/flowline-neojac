@@ -64,8 +64,8 @@ jobs:
         run: neojac test bridge
 
   # Does the app come up and answer? Builds the native program and its pages,
-  # starts it beside a GitHub stand-in, and runs the four API gates and the
-  # browser gate against it.
+  # starts it beside a GitHub stand-in, and runs the API gates and the browser
+  # gate against it.
   serve:
     name: app builds / API gates / browser
     runs-on: ubuntu-latest
@@ -107,6 +107,10 @@ jobs:
             # The service container speaks no TLS.
             echo "JAC_STORE_TLS=off"
           } >> "$GITHUB_ENV"
+
+      # The program a coding run's sandbox starts, for the coding run gate.
+      - name: Build the bridge
+        run: neojac build bridge
 
       # A local GitHub stand-in so the connect round trip, the poll and the
       # webhook receiver run with no credentials. The App JWT needs a real
@@ -175,6 +179,13 @@ jobs:
 
       - name: Ask gate (a question, a proposed task and a proposed move from scripted model answers, two workspaces kept apart)
         run: python3 tests/smoke/ask_gate.py http://127.0.0.1:8000 http://127.0.0.1:8098
+
+      # The other gates need a server that runs no coding agents, so this one
+      # starts it again with a stand-in sandbox, then puts the plain one back.
+      - name: Coding run gate (a whole run with a scripted agent, its two tokens, cancel, a killed sandbox, a restart)
+        env:
+          FLOWLINE_BRIDGE: ${{ github.workspace }}/dist/bridge-linux-x86_64
+        run: python3 tests/smoke/acp_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
       - name: Install Playwright
         run: |

@@ -144,8 +144,8 @@ impl PrTable(
                                 href={r.html_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="line-clamp-2 text-[13.5px] font-medium underline-offset-2 hover:underline"
-                            >{r.title}</a>
+                                className="block text-[13.5px] font-medium underline-offset-2 hover:underline"
+                            ><span className="line-clamp-2">{r.title}</span></a>
                             <p className="meta mt-0.5 truncate">
                                 <span className="num">{"#" + str(r.number)}</span>
                                 {" · "

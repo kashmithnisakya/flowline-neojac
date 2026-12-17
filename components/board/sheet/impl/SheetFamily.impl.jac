@@ -28,7 +28,7 @@ impl SheetFamily(
                     <button
                         key={kid.id}
                         type="button"
-                        className="flex w-full items-center gap-2 border-b px-1 py-1.5 text-left text-[13px] hover:bg-accent"
+                        className="flex w-full items-center gap-2 border-b px-1 py-1.5 max-lg:min-h-11 text-left text-[13px] hover:bg-accent"
                         title={"Open " + kid.title}
                         onClick={lambda {
                             if onOpen {

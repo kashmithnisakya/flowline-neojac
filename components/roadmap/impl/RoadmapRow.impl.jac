@@ -20,7 +20,7 @@ impl RoadmapRow(
     return <button
         type="button"
         data-task-card={t.id}
-        className="group relative flex h-[34px] w-full items-center border-b border-border-subtle text-left outline-none"
+        className="group relative flex h-[34px] max-lg:h-[45px] w-full items-center border-b border-border-subtle text-left outline-none"
         title={t.title + ": " + dates + flags}
         aria-label={"Open " + t.title + ", " + dates + flags}
         onClick={lambda { onOpen(t.id) }}

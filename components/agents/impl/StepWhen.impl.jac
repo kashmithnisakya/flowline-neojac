@@ -10,7 +10,7 @@ impl StepWhen(
     return <div className="flex flex-col gap-5">
         <div className="grid gap-2">
             <Label>Projects</Label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-lg:gap-y-4">
                 <PickChip
                     label="All projects"
                     on={everywhere}
@@ -30,7 +30,7 @@ impl StepWhen(
         </div>
         <div className="grid gap-2">
             <Label>Runs when a task lands on</Label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-lg:gap-y-4">
                 {
                     for s in steps {
                         <PickChip

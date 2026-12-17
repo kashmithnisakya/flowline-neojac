@@ -150,12 +150,18 @@ impl IssueImportTable(
         <ul className="divide-y md:hidden">
             {
                 for r in rows {
-                    <li key={str(r.number)} className="flex items-start gap-3 px-3 py-2.5">
+                    <li
+                        key={str(r.number)}
+                        className="flex items-start gap-3 max-lg:gap-4 px-3 py-2.5"
+                    >
                         {
                             if r.already_imported {
                                 <span key="gap" className="size-4 shrink-0" aria-hidden="true" />
                             } else {
-                                <label key="pick" className="-m-2 flex shrink-0 p-2">
+                                <label
+                                    key="pick"
+                                    className="-m-2 flex shrink-0 p-2 max-lg:-mr-4 max-lg:-ml-3 max-lg:pr-4 max-lg:pl-3"
+                                >
                                     <Checkbox
                                         aria-label={"Pick issue " + str(r.number)}
                                         checked={r.number in selected}
@@ -169,8 +175,8 @@ impl IssueImportTable(
                                 href={r.html_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="line-clamp-2 text-[13.5px] font-medium underline-offset-2 hover:underline"
-                            >{r.title}</a>
+                                className="block text-[13.5px] font-medium underline-offset-2 hover:underline"
+                            ><span className="line-clamp-2">{r.title}</span></a>
                             <p className="meta mt-0.5 truncate">
                                 <span className="num">{"#" + str(r.number)}</span>
                                 {" · "

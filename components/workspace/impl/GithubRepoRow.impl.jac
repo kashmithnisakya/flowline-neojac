@@ -19,10 +19,10 @@ impl GithubRepoRow(
     return <div className={REPO_COLS + " min-h-11 border-b py-1.5"}>
         <button
             type="button"
-            className="num truncate text-left text-[13px] font-medium underline-offset-2 hover:underline"
+            className="num min-w-0 text-left text-[13px] font-medium underline-offset-2 hover:underline"
             title="Open its issues and pull requests"
             onClick={lambda { onOpen(repo.id) }}
-        >{repo.full_name}</button>
+        ><span className="block truncate">{repo.full_name}</span></button>
         <span className="truncate text-[13px] text-muted-foreground">
             {repo.project_name or "No project"}
         </span>

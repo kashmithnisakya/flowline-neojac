@@ -11,6 +11,7 @@ import re
 import sys
 import threading
 import time
+import urllib.request
 
 OPTIONS = [
     {"optionId": "allow-once", "name": "Yes", "kind": "allow_once"},
@@ -70,6 +71,17 @@ def edit(ref, name):
     update("tool_call_update", toolCallId=ref, status="completed" if allowed else "failed")
 
 
+def flowline(method, params):
+    """One call to the tool server the client named, with the headers it gave."""
+    server = state["servers"][0]
+    headers = {h["name"]: h["value"] for h in server["headers"]}
+    headers.update({"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
+                    "MCP-Protocol-Version": "2025-06-18"})
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    with urllib.request.urlopen(urllib.request.Request(server["url"], body, headers), timeout=30) as got:
+        return json.loads(got.read())["result"]
+
+
 def usage(cost):
     update("usage_update", used=17736, size=1000000, cost={"amount": cost, "currency": "USD"})
 
@@ -101,6 +113,12 @@ def play(scenario, text):
     elif scenario == "ignore-cancel":
         read("call_1", "README.md")
         time.sleep(600)
+    elif scenario == "use-flowline":
+        # The server's own words name the task, which is how a real agent learns its id.
+        said = flowline("initialize", {"protocolVersion": "2025-06-18"})["instructions"]
+        task = re.search(r"task's id is (\S+):", said).group(1)
+        done = flowline("tools/call", {"name": "add_checklist_item", "arguments": {"task_id": task, "text": "From the run"}})
+        words("Flowline refused it." if done.get("isError") else "I added a checklist item.", "msg_1")
     elif scenario == "leave-mode":
         update("current_mode_update", currentModeId="acceptEdits")
         time.sleep(600)

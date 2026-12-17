@@ -94,8 +94,8 @@ impl DatePicker(
                 }
             }
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-64 p-3">
-            <div className="mb-2 flex items-center justify-between">
+        <DropdownMenuContent className="w-64 p-3 max-lg:w-[min(21rem,100vw)] max-lg:px-1">
+            <div className="mb-2 flex items-center justify-between max-lg:px-2.5">
                 <Button
                     variant="ghost"
                     size="icon-xs"
@@ -150,7 +150,7 @@ impl DatePicker(
                     ><path d="m9 18 6-6-6-6" /></svg>
                 </Button>
             </div>
-            <div className="grid grid-cols-7 gap-0.5 text-center">
+            <div className="grid grid-cols-7 gap-0.5 text-center max-lg:gap-0">
                 {
                     for w in WEEKDAYS {
                         <span key={w} className="py-1 text-xs font-medium text-muted-foreground">
@@ -162,7 +162,7 @@ impl DatePicker(
                     for i in range(offset) {
                         <span
                             key={"pad" + str(i)}
-                            className="py-1 text-sm tabular-nums text-subtle"
+                            className="py-1 text-sm tabular-nums text-subtle max-lg:py-0 max-lg:leading-11"
                         >{prevTotal - offset + 1 + i}</span>
                     }
                 }
@@ -171,7 +171,7 @@ impl DatePicker(
                         <button
                             key={"d" + str(d)}
                             type="button"
-                            className={"rounded-md py-1 text-sm tabular-nums transition-colors " + ("bg-primary font-semibold text-primary-foreground" if isoOf(year, month, d) == value else ("font-semibold text-primary hover:bg-accent" if isoOf(year, month, d) == todayStr else "hover:bg-accent"))}
+                            className={"rounded-md py-1 text-sm tabular-nums transition-colors max-lg:h-11 " + ("bg-primary font-semibold text-primary-foreground" if isoOf(year, month, d) == value else ("font-semibold text-primary hover:bg-accent" if isoOf(year, month, d) == todayStr else "hover:bg-accent"))}
                             onClick={lambda { choose(isoOf(year, month, d)); }}
                         >{d}</button>
                     }
@@ -182,7 +182,7 @@ impl DatePicker(
                     <button
                         key="clear"
                         type="button"
-                        className="mt-2 w-full rounded-md py-1 text-xs text-muted-foreground transition-colors hover:bg-accent"
+                        className="mt-2 w-full rounded-md py-1 text-xs max-lg:mt-0 max-lg:h-11 text-muted-foreground transition-colors hover:bg-accent"
                         onClick={lambda { choose(""); }}
                     >
                         Clear

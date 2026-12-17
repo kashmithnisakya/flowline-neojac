@@ -96,8 +96,8 @@ impl ProjectTable(
                                             href={"https://github.com/" + r.full_name}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="num block truncate text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                        >{r.full_name}</a>
+                                            className="num block max-lg:leading-11 text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                        ><span className="block truncate">{r.full_name}</span></a>
                                     }
                                 }
                                 {

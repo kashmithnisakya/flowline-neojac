@@ -8,7 +8,7 @@ impl StepRules(
             for r in RULES {
                 <label
                     key={r["key"]}
-                    className="flex items-center gap-2 text-[13px]"
+                    className="flex items-center gap-2 text-[13px] max-lg:min-h-11"
                     htmlFor={"rule-" + r["key"]}
                 >
                     <Switch

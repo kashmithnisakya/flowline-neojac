@@ -185,6 +185,7 @@
 :root {
     --row-title: 40rem;
     --task-pane: min(480px, 32vw);
+    --tap: 44px;
     --phone-bar: 3rem;
     --line-h: 1.25rem;
     --row-cols: 28px minmax(0, var(--row-title)) 88px 84px 84px 132px minmax(40px, 1fr);
@@ -393,6 +394,24 @@
         outline: 2px solid var(--focus-ring);
         outline-offset: 2px;
     }
+    /* Below lg a control is made for a thumb: 44px, whatever it draws. A press
+       has its target padded by an unseen ::after, so nothing moves; a field and a
+       menu row cannot be padded, so they grow. Every rule here has no weight: a
+       utility at the call site wins. */
+    @media (max-width: 1023.98px) {
+        :where(button, summary, a[href]:not(p a, [data-prose] a)) {
+            position: relative;
+        }
+        :where(button, summary, a[href]:not(p a, [data-prose] a))::after {
+            content: "";
+            position: absolute;
+            inset: min(0px, (100% - var(--tap)) / 2);
+        }
+        :where(input:not([type="checkbox"], [type="radio"], [type="hidden"])),
+        :where([role^="menuitem"], [role="option"]) {
+            min-height: var(--tap);
+        }
+    }
     /* Thin themed scrollbars everywhere native chrome shows one. */
     * {
         scrollbar-width: thin;
@@ -457,7 +476,7 @@
     }
     /* A single filter row between hairlines; wraps on narrow screens. */
     .toolbar {
-        @apply flex flex-wrap items-center gap-2;
+        @apply flex flex-wrap items-center gap-2 max-lg:gap-y-4;
     }
     /* Step colour swatch: a 10px square; pair with bg-step-<key>. */
     .step-swatch {
@@ -567,12 +586,21 @@
         width: 100%;
         height: 100%;
     }
-    /* 4px past the strip, into the free edge of the header under it: a 24px
-       target. */
+    /* No padding of its own: the empty room under it answers for it (StepStrip). */
     .step-strip::after {
-        content: "";
-        position: absolute;
-        inset: 0 0 -4px;
+        inset: 0;
+    }
+    /* A step's 36px header sits right under the pinned strip, so below lg its
+       controls reach down for their 44px, over the row under it. */
+    @media (max-width: 1023.98px) {
+        .step-head > :is(button, a)::after {
+            top: calc((100% - 35px) / 2);
+            bottom: calc((100% - 35px) / 2 - 9px);
+        }
+        /* The first row gives those 9px up, so a row's arrow reaches 4px lower. */
+        .row-move::after {
+            bottom: calc((100% - var(--tap)) / 2 - 4px);
+        }
     }
     .step-strip > span {
         flex: 1 1 0;
@@ -1048,6 +1076,15 @@
 .data-table thead tr:hover {
     background-color: transparent;
 }
+/* Below lg a row that holds a control is tall enough for its 44px. */
+@media (max-width: 1023.98px) {
+    .data-table tbody tr:has(a, button) td {
+        height: 45px;
+    }
+    .data-table td:has([data-slot="checkbox"]) {
+        padding-left: 14px;
+    }
+}
 
 /* ---- Registry restyle (components/ui/ is import-only, so these data-slot
    hooks are the sanctioned path). Unlayered so they beat the primitives'
@@ -1178,6 +1215,22 @@
    the foreground darkens rust in light and lightens it in dark. */
 [data-slot="button"][data-variant="default"]:not(:disabled):hover {
     background-color: var(--accent-hover);
+}
+
+/* Below lg the registry's own padding gives way to the thumb's 44px, and a
+   dialog's stacked buttons grow, having no room between them to pad. A native
+   select takes a height: Safari ignores its min-height. */
+@media (max-width: 1023.98px) {
+    [data-slot="checkbox"]::after,
+    [data-slot="switch"]::after {
+        inset: min(0px, (100% - var(--tap)) / 2);
+    }
+    [data-slot="dialog-footer"] [data-slot="button"] {
+        min-height: var(--tap);
+    }
+    select {
+        height: var(--tap);
+    }
 }
 
 /* Skeletons: a shimmer on a ground mixed from foreground so it stays visible

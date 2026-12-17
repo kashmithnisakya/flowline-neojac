@@ -461,7 +461,7 @@ impl AssistantDock(
         </SheetTitle>;
     }
 
-    head = <div className="flex h-11 shrink-0 items-center gap-2 border-b pr-2 pl-3.5">
+    head = <div className="flex h-11 max-lg:h-12 shrink-0 items-center gap-2 border-b pr-2 pl-3.5">
         <AiMark running={busy} />
         {title}
         <div className="ml-auto flex items-center gap-0.5">
@@ -520,7 +520,7 @@ impl AssistantDock(
                                     type="button"
                                     disabled={busy}
                                     onClick={lambda { runQuick(q["kind"], q["value"]) }}
-                                    className="flex h-9 w-full items-center justify-between px-1 text-left text-[13.5px] text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                                    className="flex h-9 max-lg:h-11 w-full items-center justify-between px-1 text-left text-[13.5px] text-foreground transition-colors hover:bg-accent disabled:opacity-50"
                                 >
                                     {q["label"]}
                                     <svg
@@ -629,7 +629,7 @@ impl AssistantDock(
             if len(rows) > 0 {
                 <div
                     key="again"
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 max-lg:gap-y-7 max-lg:py-1.5 text-xs text-muted-foreground"
                 >
                     {
                         for q in QUICK_ASKS {
@@ -666,7 +666,7 @@ impl AssistantDock(
                         key="mic"
                         variant={"secondary" if listening else "outline"}
                         size="icon"
-                        className="size-9"
+                        className="size-9 max-lg:size-11"
                         aria-label={"Stop dictating" if listening else "Dictate"}
                         title={"Stop dictating" if listening else "Dictate"}
                         aria-pressed={listening}
@@ -687,7 +687,7 @@ impl AssistantDock(
             <Button
                 variant="outline"
                 size="icon"
-                className="size-9"
+                className="size-9 max-lg:size-11"
                 aria-label="Send"
                 title="Send"
                 disabled={busy or not draft.strip()}
@@ -756,7 +756,7 @@ impl Citations(cites: list[dict[str, str]], onOpen: Callable[[any, str], any]) -
                     key={c["id"]}
                     href={"/board?task=" + c["id"]}
                     onClick={lambda (e: any) { onOpen(e, c["id"]) }}
-                    className="w-fit max-w-full truncate text-foreground underline decoration-input underline-offset-2 hover:decoration-foreground"
+                    className="w-fit max-w-full truncate max-lg:leading-11 text-foreground underline decoration-input underline-offset-2 hover:decoration-foreground"
                 >{c["title"]}</a>
             }
         }

@@ -23,7 +23,7 @@ JAC_FLOWLINE_LISTEN=127.0.0.1:8000 JAC_FLOWLINE_DATA=$PWD/.gate-data \
 neojac docs <page> | neojac docs search <text>  # the manual, and what defines a word or a diagnostic
 ```
 
-Verification is a **hand-written gate suite** (`tests/smoke/`: six API gates
+Verification is a **hand-written gate suite** (`tests/smoke/`: seven API gates
 and a Playwright browser gate) plus **browser QA** (see Verification below).
 Only the `bridge` app has `test` blocks (`bridge/test/`). Flowline has none on
 purpose: on neojac 0.6.13 to 0.6.15 testing a module that reads `models` leaves
@@ -849,7 +849,8 @@ File-based routing, one file a route, flat under `pages/`:
   `lined`: its children are `LineBar`, the step line, in a strip under the header
   that stays pinned (`.line-strip`, `--line-h` tall). Below lg `LineBar` draws
   `StepStrip` there instead, 20px under the phone's header: a thin load track a step,
-  which a tap opens as a menu of the steps. From lg up a step is a `LineStep`: its count, a track filled with its
+  which a tap opens as a menu of the steps; a press in the 24px under it that lands on
+  no control opens it too, so it answers for 44. From lg up a step is a `LineStep`: its count, a track filled with its
   share of the busiest step, and a click that scrolls to its group
   (`[data-step]`). The line marks the step in view (`stepInView`), read off each
   group's `scroll-margin-top`, which is the height of what is pinned above the
@@ -965,7 +966,8 @@ File-based routing, one file a route, flat under `pages/`:
   names aliased onto it, so `components/ui/` follows unedited. Geist for UI,
   Geist Mono only for data (`brand/` still draws the og image in Archivo and
   Plex). The accent is for the primary button, focus rings, checked
-  controls and the logo only. Toolbar controls are 28px with one solid
+  controls and the logo only. Below lg every control answers for 44px (`--tap`), by padding nobody
+  sees: the rule is in `.claude/rules/ui.md`. Toolbar controls are 28px with one solid
   border; radius steps by role (4 kbd, 6 controls and rows, 8 menus, 12
   dialogs), and only avatars, dots and progress bars are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
   `.toolbar-filter`, `.data-table`, `.step-swatch` ...) are defined there;
@@ -1055,7 +1057,7 @@ File-based routing, one file a route, flat under `pages/`:
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
   and sticks under the step line and the column heads (below lg under the step strip,
-  which names no step); a step that shows nothing is one 30px line,
+  which names no step); a step that shows nothing is one 30px line (44px below lg),
   `EmptyStep`, still a drop target, which the page decides through `groupFold`, and
   a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`,
   a list item for click, M and drag-beside, whose controls are siblings: the title button in
@@ -1369,7 +1371,12 @@ the per-token limit, two workspaces' tokens kept apart), `ask_gate.py`
 which the server reaches through `JAC_LLM_ADDRESS`: the gate scripts what the
 model says and checks what the server does with it, so it holds the route, the
 name checks and the isolation, and says nothing of how a real model reads a
-message) and `browser_gate.py` (Playwright:
+message), `acp_gate.py` (whole coding runs: the built bridge, a clone from the stub's
+own repository and `fake_agent.py`, with no model and no container. The other gates need a
+server with no sandbox host, so it starts the server again with
+`FLOWLINE_SANDBOX=fake` through `FLOWLINE_GATE_RESTART` and puts the plain one back;
+`FLOWLINE_BRIDGE` names the bridge, and a run's two tokens are read from its `job.json`)
+and `browser_gate.py` (Playwright:
 the landing page's footer as a visitor (links only, no stand-in text),
 sign up, finish the three-step setup on the Simple template, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
@@ -1377,7 +1384,7 @@ until each can fill and its title column capped, an empty step folded to a line 
 drop, the step line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
-header), the task sheet docked beside the list, the
+header, and every control on every page answering for 44 by 44 px), the task sheet docked beside the list, the
 flow line, roadmap and overview, the
 workspace cache, the AI switch, an agent created, its canvas edited, saved and
 read back, an Ask proposal drawn on its step and a
@@ -1385,7 +1392,7 @@ proposed move applied by id (the server's reply stood in), two filter sets
 saved on the board and one renamed, an MCP token made and
 revoked on the Workspace page, then GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, a review on the task sheet and a
-coding run's plan, steps and Cancel (its replies stood in: CI has no sandbox),
+coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
 a step added last on every page that lists steps and its number on the task sheet,
 the Overview's standup
 button with its wait counted and stopped, the board drawn in a browser without

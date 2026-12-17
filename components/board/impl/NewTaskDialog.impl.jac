@@ -123,7 +123,7 @@ impl NewTaskDialog(
                     </button>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                     <label
-                        className="mr-2 flex items-center gap-2 text-[12.5px] text-text-tertiary"
+                        className="mr-2 flex max-lg:min-h-11 items-center gap-2 text-[12.5px] text-text-tertiary"
                     ><Switch
                             size="sm"
                             checked={another}

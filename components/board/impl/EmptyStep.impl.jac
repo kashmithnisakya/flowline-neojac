@@ -18,7 +18,7 @@ impl EmptyStep(
     label: str, color: str, kind: str, note: str, onAdd: Callable[[], any] | None = None
 ) -> JsxElement {
     return <div
-        className="flex h-[30px] items-center gap-2 pr-1 pl-2 text-[13px] text-text-tertiary"
+        className="flex h-[30px] items-center gap-2 pr-1 pl-2 text-[13px] text-text-tertiary max-lg:h-11"
     >
         <span aria-hidden="true" className="w-3.5 shrink-0" />
         <StepIcon color={color} kind={kind} size={14} />

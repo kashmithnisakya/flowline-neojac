@@ -102,7 +102,7 @@ impl ChecklistEditor(
                         for item in rows {
                             <li
                                 key={item["id"]}
-                                className="group flex items-center gap-2.5 border-b py-1"
+                                className="group flex items-center gap-2.5 max-lg:gap-3.5 border-b py-1 max-lg:py-0"
                             >
                                 <Checkbox
                                     checked={bool(item["done"])}
@@ -131,7 +131,7 @@ impl ChecklistEditor(
                                             key="text"
                                             type="button"
                                             title="Rename"
-                                            className={"min-w-0 flex-1 truncate py-0.5 text-left text-[13px] " + ("text-muted-foreground line-through" if item["done"] else "")}
+                                            className={"min-w-0 flex-1 truncate py-0.5 max-lg:h-11 text-left text-[13px] " + ("text-muted-foreground line-through" if item["done"] else "")}
                                             onClick={lambda {
                                                 editId = item["id"];
                                                 editText = item["text"];
@@ -143,7 +143,7 @@ impl ChecklistEditor(
                                     type="button"
                                     aria-label={"Remove " + str(item["text"])}
                                     disabled={busy}
-                                    className="flex size-6 flex-none items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity duration-150 hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+                                    className="flex size-6 max-lg:size-11 flex-none items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity duration-150 hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
                                     onClick={lambda { removeItem(item["id"]) }}
                                 >
                                     <svg

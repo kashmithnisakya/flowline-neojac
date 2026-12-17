@@ -1,5 +1,5 @@
 impl AddResponsibility(entries: list[dict[str, any]], onAdd: Callable[[str], any]) -> JsxElement {
-    return <div className="flex flex-wrap gap-1.5">
+    return <div className="flex flex-wrap gap-1.5 max-lg:gap-y-4">
         {
             for c in entries {
                 <Button

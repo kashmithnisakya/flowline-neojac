@@ -29,7 +29,8 @@ last on the canvas, the board, the roadmap and the phone's list, read a
 step's number off the task sheet as its place on the board, open the
 Overview with a task waiting on review and a blocked one, press its standup
 button and see the wait count and Stop drop the answer that comes late,
-then fail its load three ways and read what the panel says, and last add a
+then fail its load three ways and read what the panel says, press around
+every control of every page on a phone and find 44 by 44 px, and last add a
 second project and see a page opened before one is picked draw and New task
 open. Every step is a real click or keystroke, so a dead button fails here.
 Usage: browser_gate.py [base_url] [stub_url]"""
@@ -66,6 +67,7 @@ MODULES = {
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
+    "SaveAgent": "services.agents.crew",
     "SaveProject": "services.projects.projects",
     "SaveRole": "services.roster.roster",
     "SaveStep": "services.flowlines.flowlines",
@@ -499,6 +501,7 @@ def run(page, tag: str) -> list[str]:
     ask_wait_once(page)
     no_speech_once(page)
     load_failure_once(page)
+    touch_targets_once(page)
     second_project_once(page)
     return []
 
@@ -1723,6 +1726,143 @@ def phone_board_once(page, title: str) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
     page.evaluate("() => scrollTo({top: 0, behavior: 'instant'})")
     expect(strip).to_be_hidden()
+
+
+# Every control under a root whose hit area is less than 44 by 44 px, as a
+# fingertip finds it: from its middle, outwards while the page still answers
+# with it. A label answers for its control and a row for its title. Left out:
+# links inside a sentence and the steps drawn on the flow line's canvas (its
+# List view has the same steps). 43.5 is 44 less what stepping by half a px
+# can lose.
+SHORT_TARGETS = """rootSel => {
+    const CONTROL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option]';
+    const root = rootSel ? [...document.querySelectorAll(rootSel)].filter(e => e.checkVisibility()).pop() : document;
+    const strip = document.querySelector('[data-step-strip]');
+    const plain = document.head.appendChild(document.createElement('style'));
+    plain.textContent = ':disabled, [data-disabled] { pointer-events: auto !important } [data-sonner-toaster] { display: none !important }';
+    const owner = (x, y) => {
+        const el = document.elementFromPoint(x, y);
+        if (!el) return null;
+        const control = el.closest(CONTROL), label = el.closest('label'), row = el.closest('[data-task-row]');
+        if (control) return control;
+        if (label && label.control) return label.control;
+        if (row) return row.querySelector('[data-task-open]');
+        const bar = strip && strip.getBoundingClientRect();
+        return bar && bar.width && el.closest('main') && y >= bar.bottom && y < bar.top + 44 ? strip : null;
+    };
+    const short = [];
+    let seen = 0;
+    const at = [scrollX, scrollY];
+    for (const el of root.querySelectorAll(CONTROL)) {
+        if (!el.checkVisibility() || el.closest('[aria-hidden=true], [inert], p, [data-prose], [data-canvas=flow]')) continue;
+        if (el.getBoundingClientRect().width < 3) continue;
+        el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
+        const b = el.getBoundingClientRect();
+        const x = (Math.max(b.left, 0) + Math.min(b.right, innerWidth)) / 2;
+        const y = (Math.max(b.top, 0) + Math.min(b.bottom, innerHeight)) / 2;
+        const reach = (dx, dy) => { let n = 0; while (n < 200 && owner(x + dx * (n + .5), y + dy * (n + .5)) === el) n += .5; return n; };
+        const size = owner(x, y) === el ? [reach(-1, 0) + reach(1, 0), reach(0, -1) + reach(0, 1)] : [0, 0];
+        seen += 1;
+        const name = (el.getAttribute('aria-label') || el.innerText || el.placeholder || el.name || el.tagName).trim().slice(0, 40);
+        if (Math.min(...size) < 43.5) short.push(`${name} ${size.join(' x ')}`);
+    }
+    plain.remove();
+    scrollTo({left: at[0], top: at[1], behavior: 'instant'});
+    return {seen, short};
+}"""
+
+
+def touch_targets_once(page) -> None:
+    # Issue #96: 26 of the 37 controls on a phone's board were under 44 px.
+    # Below lg every control answers for 44, whatever it draws, so this walks
+    # the pages and the surfaces that open over them.
+    step("phone: every control answers for 44 by 44 px, on each page and in what opens over it")
+    page.set_viewport_size({"width": 390, "height": 844})
+    over = "[role=dialog]"
+    menu = "[role=menu]"
+    short: dict[str, list] = {}
+    counts: dict[str, int] = {}
+
+    def measure(where: str, root: str | None = None) -> None:
+        if root:
+            expect(page.locator(root).filter(visible=True).last).to_be_visible()
+        page.wait_for_timeout(500)
+        found = page.evaluate(SHORT_TARGETS, root)
+        counts[where] = found["seen"]
+        if found["short"]:
+            short[where] = found["short"]
+
+    def opened(path: str) -> None:
+        page.goto(f"{BASE}{path}")
+        expect(page.get_by_role("navigation", name="Pages", exact=True)).to_be_visible()
+        expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+
+    def press(name, root: str = "body") -> None:
+        page.locator(root).filter(visible=True).last.get_by_role("button", name=name, exact=True).filter(visible=True).first.click()
+
+    opened("/board")
+    expect(page.locator("[data-task-row]").first).to_be_visible()
+    measure("board")
+    press("Search and filters")
+    measure("board, search open")
+    press("Search and filters")
+    page.locator("[data-step-strip]").click()
+    measure("step menu", menu)
+    page.keyboard.press("Escape")
+    page.get_by_role("banner").get_by_role("button", name="New task", exact=True).click()
+    measure("new task", over)
+    press("Cancel", over)
+    page.locator("[data-task-open]").first.click()
+    measure("task sheet", over)
+    press("Close", over)
+    press("Ask")
+    measure("Ask", over)
+    opened("/flowlines")
+    measure("flow line")
+    press("Edit")
+    measure("flow line, editing")
+    for path in ("/roadmap", "/overview", "/ai?tab=agents", "/ai?tab=models", "/ai?tab=runs", "/workspace",
+                 "/workspace?tab=projects", "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp",
+                 "/workspace?tab=preferences", "/workspace?tab=people"):
+        opened(path)
+        measure(path)
+    press("Add person")
+    measure("add person", over)
+    role = next(r for r in api(page, "ListRoles", {}) if r["name"] == "Reviewer")
+    bot = api(page, "SaveAgent", {"name": "Thumb", "role_id": role["id"], "prompt": "Review.",
+                                  "tools": ["read_pr", "comment_on_pr"], "access": {"suggest": True, "write": True}})
+    assert bot and bot.get("agent"), f"the agent was not made: {bot!r}"
+    opened(f"/agent?id={urllib.parse.quote(bot['agent']['id'])}")
+    for title in ("When", "Prompt"):
+        page.locator("[data-node]").filter(has=page.get_by_text(title, exact=True)).locator("> div").last.click()
+        expect(page.get_by_label("Selected node").get_by_role("heading", name=title, exact=True)).to_be_visible()
+        measure(f"agent canvas, {title}")
+    empty = [where for where, n in counts.items() if n == 0]
+    assert not empty, f"no control was found on {empty}"
+    total = sum(len(names) for names in short.values())
+    assert not short, f"{total} of {sum(counts.values())} controls answer for less than 44 px: {json.dumps(short)[:1500]}"
+
+    # The strip draws 20 px, and the step's header has the 44 px under it. The
+    # room no control holds there answers for the strip.
+    step("phone: a press just under the step strip opens its menu, and a step's plus can be seen")
+    opened("/board")
+    expect(page.locator("[data-task-row]").first).to_be_visible()
+    spot = page.evaluate("""() => {
+        const bar = document.querySelector('[data-step-strip]').getBoundingClientRect(), y = bar.bottom + 12;
+        for (let x = bar.left + 1; x < bar.right; x += 4) {
+            if (!document.elementFromPoint(x, y).closest('a, button, input, label, [data-task-row]')) return [x, y];
+        }
+        return null;
+    }""")
+    assert spot, "no free room under the step strip"
+    page.mouse.move(0, 0)
+    plus = page.locator("[data-step] button[aria-label^='Add a task to']").first
+    expect(plus).to_have_css("opacity", "1")
+    page.mouse.click(*spot)
+    expect(page.get_by_role("menu").get_by_role("menuitem").first).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("menu")).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def second_project_once(page) -> None:
