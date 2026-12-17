@@ -2,6 +2,7 @@
 
 glob NODE_W: float = 176.0,
      NODE_H: float = 96.0,
+     NODE_DROP: float = 160.0,
      ZOOM_MIN: float = 0.3,
      ZOOM_MAX: float = 2.0,
      ZOOM_STOPS: list[float] = [0.3, 0.4, 0.5, 0.6, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0],
@@ -18,6 +19,8 @@ glob NODE_W: float = 176.0,
      CHIP_H: float = 20.0,
      CHIP_PAD_X: float = 6.0;
 def stepXY(s: StepView, live: dict[str, list[float]]) -> list[float];
+
+def newStepXY(steps: list[StepView]) -> list[float];
 
 def detailOf(z: float) -> str;
 

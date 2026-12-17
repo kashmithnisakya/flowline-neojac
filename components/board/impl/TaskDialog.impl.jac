@@ -288,12 +288,6 @@ impl TaskDialog(
     hereStep: list[StepView] = [s for s in steps if s.id == hereKey];
     whereLine = "";
     if len(hereStep) > 0 {
-        herePos = 0;
-        for (si, s) in enumerate(steps) {
-            if s.id == hereKey {
-                herePos = si + 1;
-            }
-        }
         hereOwner = (hereStep[0].owner or "").strip();
         held: list[str] = [];
         pool = inProject if hasProject else members;
@@ -302,7 +296,7 @@ impl TaskDialog(
                 held.append(m.name);
             }
         }
-        whereLine = "step " + str(herePos) + " of " + str(len(steps));
+        whereLine = "step " + str(hereIdx + 1) + " of " + str(len(columnKeys));
         if hereOwner == "anyone" {
             whereLine = whereLine + " · anyone";
         } elif hereOwner {

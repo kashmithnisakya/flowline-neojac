@@ -39,6 +39,24 @@ impl laneLayout(
             }
         }
     }
+    touched: list[str] = [];
+    deepest = 0;
+    for s in steps {
+        if depth[s.id] > deepest {
+            deepest = depth[s.id];
+        }
+        for nid in s.next_ids {
+            if nid in sortOf {
+                touched.append(s.id);
+                touched.append(nid);
+            }
+        }
+    }
+    for s in steps {
+        if s.id not in touched {
+            depth[s.id] = deepest;
+        }
+    }
     roleNames: list[str] = [];
     colorOf: dict[str, str] = {};
     holdersOf: dict[str, list[str]] = {};

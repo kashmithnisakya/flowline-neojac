@@ -30,7 +30,8 @@ boxW and `gutterPx` (the fixed label gutter). Both clamp to the zoom range.
 
 Column = longest forward path. sort_order is a topological order for
 forward edges by construction, so one relaxation pass in that order
-is exact.
+is exact. A step no arrow touches has no path: it goes in the last column,
+where the board puts a new step too, not beside the first one (#19).
 
 Role lookups: color and holders, for the lane labels.
 

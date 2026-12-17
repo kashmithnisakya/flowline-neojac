@@ -722,12 +722,7 @@ impl page -> JsxPage {
         }
         busyRef.current = True;
         if creatingStep {
-            ny = 40.0;
-            for s in steps {
-                if s.y + 124.0 > ny {
-                    ny = s.y + 124.0;
-                }
-            }
+            spot = newStepXY(steps);
             saving = True;
             try {
                 result = await (
@@ -737,8 +732,8 @@ impl page -> JsxPage {
                         color=form["color"] or "",
                         owner=form["owner"] or "",
                         blurb=form["blurb"] or "",
-                        x=40.0,
-                        y=ny,
+                        x=spot[0],
+                        y=spot[1],
                     )
                 );
                 made = result.reports[0] if result.reports else None;

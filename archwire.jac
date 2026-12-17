@@ -1594,6 +1594,7 @@ graph import {
         hitRect,
         nodeRects,
         stepXY,
+        newStepXY,
         clampZoom,
         nextStop,
         detailOf,
