@@ -1,5 +1,7 @@
 impl RoadmapToolbar(
     rangeLabel: str,
+    size: str,
+    onSize: Callable[[str], any],
     onEarlier: Callable[[], any],
     onToday: Callable[[], any],
     onLater: Callable[[], any],
@@ -28,7 +30,8 @@ impl RoadmapToolbar(
                 onClick={lambda { onLater() }}
             ><Chevron facing="right" /></Button>
         </div>
-        <span className="meta num" aria-live="polite">{rangeLabel}</span>
+        <Segmented label="How many weeks" options={SIZES} value={size} onChange={onSize} />
+        <span className="meta num max-lg:sr-only" aria-live="polite">{rangeLabel}</span>
         <Busy active={busy} />
         <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
             {

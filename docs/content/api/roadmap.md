@@ -7,8 +7,17 @@ and due dates. Source: `services/roadmap/roadmap.jac`.
 ::: walker RoadmapSnapshot
 
 **Reports** one [`RoadmapData`](types.md#roadmapdata) for the window
-`from_date` to `to_date`. A missing, malformed or inverted window reads as two
-weeks back to eight weeks ahead of today.
+`from_date` to `to_date`. Leave both out and the window is fitted to the
+project's dated work, which is how the page opens; `from_date` and `to_date` in
+the reply say which weeks that is. A malformed or inverted window is fitted too.
+
+| The project's dated work | The fitted window |
+| --- | --- |
+| Open tasks | Whole weeks, Monday to Sunday, from the first start to the last due date, with one to seven days to spare at each end |
+| No open task has a date | The same, round the dated tasks finished in the last seven days |
+| Nothing has a date | Four weeks from this one |
+| Less than four weeks of it | Four weeks, grown towards today |
+| More than 24 weeks of it | What lies within twelve weeks of today, else within twelve weeks of the earliest |
 
 `project_id` is required: a missing, unknown or foreign project reports an
 empty roadmap. The project's open tasks are loaded, plus the Done tasks whose
@@ -26,8 +35,8 @@ window, sorted by start; `starts` and `ends` hold each row's span, index-aligned
 with `rows`. At most 400 rows are returned (`truncated` says when more matched,
 `total` how many). `counts` is the line bar's, the project's working set per
 step keyed by step id, dated or not, so it matches the board. Open tasks with no
-date are counted in `unscheduled`
-instead.
+date are counted in `unscheduled` instead, and open tasks whose dates lie wholly
+outside the window in `outside`.
 
 ```bash
 curl -X POST $API/services.roadmap.roadmap/RoadmapSnapshot -H "Authorization: Bearer $TOKEN" \
@@ -42,7 +51,7 @@ curl -X POST $API/services.roadmap.roadmap/RoadmapSnapshot -H "Authorization: Be
     "rows": [ { "id": "<task-id>", "title": "Write the migration plan", "start_date": "2026-09-14", "due_date": "2026-09-18" } ],
     "starts": ["2026-09-14"],
     "ends": ["2026-09-18"],
-    "unscheduled": 7, "total": 1, "truncated": false,
+    "unscheduled": 7, "outside": 2, "total": 1, "truncated": false,
     "counts": { "<step-id>": 3 }
   }
 ]

@@ -26,7 +26,9 @@ on GitHub's install redirect and check the page finishes it with exactly one
 callback, save two filter sets on the board, rename one and read both back,
 read the flow line's count of roles beside its key, add a step and read it
 last on the canvas, the board, the roadmap and the phone's list, read a
-step's number off the task sheet as its place on the board, open the
+step's number off the task sheet as its place on the board, see the roadmap
+open on the weeks that hold its work with people on its bars and today's line
+behind them, change its size and fit it again from an empty window, open the
 Overview with a task waiting on review and a blocked one, press its standup
 button and see the wait count and Stop drop the answer that comes late,
 then fail its load three ways and read what the panel says, press around
@@ -42,6 +44,7 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
+from datetime import date, timedelta
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -63,6 +66,7 @@ MODULES = {
     "GetFlowLine": "services.flowlines.flowlines",
     "GetTask": "services.tasks.tasks",
     "GetWorkspace": "services.workspace.workspace",
+    "ListMembers": "services.roster.roster",
     "ListProjects": "services.projects.projects",
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
@@ -497,6 +501,7 @@ def run(page, tag: str) -> list[str]:
     flow_roles_once(page)
     new_step_once(page)
     step_number_once(page)
+    roadmap_fit_once(page)
     overview_worklist_once(page)
     ask_wait_once(page)
     no_speech_once(page)
@@ -1529,6 +1534,100 @@ def clear_step(page, name: str, task_ids: list[str]) -> None:
         api(page, "DeleteTask", {"task_id": task_id})
     steps = {st["name"]: st["id"] for st in api(page, "GetFlowLine", {"with_counts": False})}
     api(page, "DeleteStep", {"step_id": steps[name]})
+
+
+# What the roadmap draws: its week labels, each bar with the weeks it lies in,
+# its people and its words, and what is on top where today's line crosses it.
+ROADMAP = """() => {
+    const seen = e => e.getClientRects().length > 0;
+    const box = e => e.getBoundingClientRect();
+    const head = [...document.querySelectorAll('[data-roadmap-label]')].filter(seen)[0];
+    const weeks = [...head.nextElementSibling.children];
+    const rows = [...document.querySelectorAll('[data-task-card]')].filter(seen);
+    const hit = document.head.appendChild(document.createElement('style'));
+    hit.textContent = '[data-task-card] * { pointer-events: auto !important }';
+    const bars = rows.map(row => {
+        const bar = row.querySelector('[data-roadmap-bar]');
+        if (!bar) return null;
+        bar.scrollIntoView({block: 'center', behavior: 'instant'});
+        const b = box(bar), line = [...row.lastElementChild.children].find(e => box(e).width < 3);
+        const x = line ? box(line).left + box(line).width / 2 : 0;
+        const crossed = x > b.left + 1 && x < b.right - 1;
+        return {title: row.innerText.split('\\n')[0], tone: bar.dataset.roadmapBar, tip: row.title,
+                weeks: weeks.map((w, i) => i).filter(i => b.left < box(weeks[i]).right - 1 && b.right > box(weeks[i]).left + 1),
+                inside: b.left >= box(weeks[0]).left - 1 && b.right <= box(weeks.at(-1)).right + 1,
+                faces: [...bar.querySelectorAll('[role=img]')].filter(seen).map(e => e.getAttribute('aria-label')),
+                crossed, over: crossed ? !!document.elementFromPoint(x, b.top + b.height / 2).closest('[data-roadmap-bar]') : null,
+                solid: !/rgba\\(.*, 0?\\.?\\d+\\)$/.test(getComputedStyle(bar).backgroundColor)};
+    });
+    hit.remove();
+    return {labels: weeks.map(e => e.innerText.trim()), bars};
+}"""
+
+
+def roadmap_fit_once(page) -> None:
+    # Issue #79: the roadmap always drew twelve weeks, so three weeks of work
+    # left nine columns blank and cut every name on a bar to a few letters.
+    step("roadmap: opens on the weeks that hold its work, with at most a spare week at either end")
+    project = (api(page, "ListProjects", {}) or [{}])[0].get("__jid", "")
+    people = api(page, "ListMembers", {})
+    today = date.fromisoformat(page.evaluate("() => new Date().toLocaleDateString('en-CA')"))
+    work = {"Starts the roadmap": (-30, -24), "Crosses today": (-5, 5), "Ends the roadmap": (9, 16)}
+    made = [api(page, "CreateTask", {"title": title, "project_id": project, "status": "In Progress",
+                                     "assignee_ids": [people[0]["id"]] if title == "Crosses today" else [],
+                                     "start_date": (today + timedelta(days=a)).isoformat(),
+                                     "due_date": (today + timedelta(days=b)).isoformat()})["id"]
+            for title, (a, b) in work.items()]
+    first = today - timedelta(days=31)
+    first -= timedelta(days=first.weekday())
+    last = today + timedelta(days=17)
+    last += timedelta(days=6 - last.weekday())
+    weeks = ((last - first).days + 1) // 7
+
+    def opened() -> dict:
+        expect(page.get_by_text("Crosses today", exact=True).filter(visible=True).first).to_be_visible()
+        expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+        return page.evaluate(ROADMAP)
+
+    page.goto(f"{BASE}/roadmap")
+    drawn = opened()
+    assert len(drawn["labels"]) == weeks, f"the work needs {weeks} weeks and the roadmap draws {len(drawn['labels'])}"
+    start = f"{first.strftime('%b')} {first.day}"
+    assert drawn["labels"][0] == start, f"the roadmap starts on {drawn['labels'][0]}, its work on {start}"
+    bars = {bar["title"]: bar for bar in drawn["bars"]}
+    before, after = bars["Starts the roadmap"]["weeks"][0], weeks - 1 - bars["Ends the roadmap"]["weeks"][-1]
+    assert before <= 1 and after <= 1, f"{before} blank weeks before the work and {after} after it"
+    assert all(bar["inside"] for bar in drawn["bars"]), f"a bar leaves the weeks: {drawn['bars']}"
+
+    step("roadmap: a bar shows faces and no name, its tooltip says who, and today is named once, behind the bars")
+    held, nobody = bars["Crosses today"], bars["Ends the roadmap"]
+    assert held["faces"] == [people[0]["name"]] and held["tip"].endswith(people[0]["name"]), f"{held}"
+    assert nobody["faces"] == [] and nobody["tip"].endswith("nobody assigned"), f"{nobody}"
+    assert bars["Starts the roadmap"]["tone"] == "late" and "overdue" in bars["Starts the roadmap"]["tip"], f"{bars}"
+    assert drawn["labels"].count("Today") == 1, f"today is named {drawn['labels'].count('Today')} times"
+    assert held["crossed"] and held["over"] and held["solid"], f"today's line shows through a bar: {held}"
+
+    step("roadmap: 4, 8 and 12 weeks beside Today, and an empty window offers the fit again")
+    sizes = page.get_by_role("group", name="How many weeks")
+    fit = sizes.get_by_role("button", name="Fit to the scheduled work")
+    expect(fit).to_have_attribute("aria-pressed", "true")
+    for count in (4, 8, 12):
+        size = sizes.get_by_role("button", name=f"{count}w, {count} weeks", exact=True)
+        size.click()
+        expect(size).to_have_attribute("aria-pressed", "true")
+        expect(fit).to_have_attribute("aria-pressed", "false")
+        labels = opened()["labels"]
+        assert len(labels) == count and "Today" in labels, f"{count} weeks draws {labels}"
+    again = page.get_by_role("button", name="Fit to the work", exact=True)
+    for _ in range(4):
+        page.get_by_role("button", name="Later weeks").click()
+    expect(again).to_be_visible()
+    expect(page.locator("main .toolbar")).to_contain_text("outside these weeks")
+    again.click()
+    expect(fit).to_have_attribute("aria-pressed", "true")
+    assert len(opened()["labels"]) == weeks, "Fit does not come back to the work"
+    for task_id in made:
+        api(page, "DeleteTask", {"task_id": task_id})
 
 
 def overview_worklist_once(page) -> None:

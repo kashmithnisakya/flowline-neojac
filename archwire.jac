@@ -1092,9 +1092,11 @@ graph import {
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
     components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
     models ++> components.projects.ProjectTable { Project, RepoView, MemberView }
+    components.common.Avatar ++> components.roadmap.BarPeople { Avatar }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis { LabelCell, LABEL_OFFSET }
-    components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay }
+    components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay, ticksOf, pct }
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
+    components.roadmap.BarPeople ++> components.roadmap.RoadmapBar { BarPeople }
     components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle }
     components.ui.button ++> components.roadmap.RoadmapEmpty { Button }
     components.common.StepBadge ++> components.roadmap.RoadmapGroup { StepIcon }
@@ -1110,11 +1112,12 @@ graph import {
     lib.session ++> components.roadmap.RoadmapSkeleton { ROADMAP_SHAPE_KEY }
     components.common.Busy ++> components.roadmap.RoadmapToolbar { Busy }
     components.common.Chevron ++> components.roadmap.RoadmapToolbar { Chevron }
+    components.flowlines.controls ++> components.roadmap.RoadmapToolbar { Segmented }
     components.ui.button ++> components.roadmap.RoadmapToolbar { Button }
     components.roadmap.RoadmapAxis ++> components.roadmap.Timeline { RoadmapAxis, WeekLines }
     components.roadmap.RoadmapGroup ++> components.roadmap.Timeline { RoadmapGroup }
     components.roadmap.RoadmapSkeleton ++> components.roadmap.Timeline { RoadmapSkeleton }
-    components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay }
+    components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay, ticksOf }
     lib.session ++> components.roadmap.Timeline { ROADMAP_SHAPE_KEY }
     components.ui.dropdown_menu ++> components.roster.AssignMenu {
         DropdownMenu,
@@ -1756,9 +1759,9 @@ graph import {
     components.flowlines.kinds ++> pages.roadmap { colorKey, moveRefusal }
     components.roadmap.RoadmapEmpty ++> pages.roadmap { RoadmapEmpty }
     components.roadmap.RoadmapNotes ++> pages.roadmap { RoadmapNotes }
-    components.roadmap.RoadmapToolbar ++> pages.roadmap { RoadmapToolbar }
+    components.roadmap.RoadmapToolbar ++> pages.roadmap { RoadmapToolbar, WEEK_CHOICES }
     components.roadmap.Timeline ++> pages.roadmap { RoadmapTimeline }
-    components.roadmap.span ++> pages.roadmap { shiftIso, mondayOf }
+    components.roadmap.span ++> pages.roadmap { shiftIso, mondayOf, weeksIn }
     constants ++> pages.roadmap { STATUSES, STATUS_KIND, KIND_STATUS, KIND_COLORS }
     lib.dates ++> pages.roadmap { todayIso, prettyDay, dueTone }
     lib.failure ++> pages.roadmap { failureOf }
@@ -2367,6 +2370,7 @@ graph import {
         project_done_since,
         done_in_window,
         steps_of,
+        week_start,
     }
     services.flowlines.flowlines ++> services.roadmap.roadmap { landing_step }
     services.util ++> services.roadmap.roadmap {
