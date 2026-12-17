@@ -228,7 +228,7 @@ impl page -> JsxPage {
     }
     def addRole {
         draft = form["roleDraft"].strip();
-        if not draft or draft in mRoles {
+        if not draft or draft.lower() in [r.lower() for r in mRoles] {
             return;
         }
         mRoles = mRoles + [draft];

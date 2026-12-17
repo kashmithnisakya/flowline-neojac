@@ -24,9 +24,10 @@ lists, so the section and the page never disagree.
 
 ## RolesSection.addRole
 
-SaveRole is get-or-create by name, so adding a duplicate is a
-harmless no-op rather than a second row. touch_blurb only when
-something was typed, or re-adding a name would blank its wording.
+`must_be_new`, so a name some role already has (in any case) is refused and
+the form stays open with the reason under the name, naming the role as it is
+spelled. The server decides, so a role a colleague added a moment ago counts
+too. The reason goes once the name changes (#36).
 
 ## RolesSection.setHolders
 

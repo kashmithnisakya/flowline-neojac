@@ -57,6 +57,21 @@ impl clean_tags(raw: list[str]) -> list[str] {
     return kept;
 }
 
+impl role_named(roles: list[Role], said: str) -> Role | None {
+    for r in roles {
+        if r.name == said {
+            return r;
+        }
+    }
+    want = said.casefold();
+    for r in roles {
+        if r.name.casefold() == want {
+            return r;
+        }
+    }
+    return None;
+}
+
 impl page_bounds(page: int, page_size: int, fallback: int, cap: int) -> tuple[int, int, int, int] {
     size = page_size if page_size > 0 else fallback;
     if size > cap {

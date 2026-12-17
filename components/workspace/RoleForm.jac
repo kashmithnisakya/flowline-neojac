@@ -9,4 +9,5 @@ def:pub RoleForm(
     onBlurb: Callable[[str], any],
     onSubmit: Callable[[], any],
     onCancel: Callable[[], any],
+    problem: str = "",
 ) -> JsxElement;

@@ -7,6 +7,7 @@ impl RoleForm(
     onBlurb: Callable[[str], any],
     onSubmit: Callable[[], any],
     onCancel: Callable[[], any],
+    problem: str = "",
 ) -> JsxElement {
     return <form
         className="flex flex-wrap items-center gap-2"
@@ -19,9 +20,19 @@ impl RoleForm(
             className="h-8 w-48"
             placeholder="Role name"
             autoFocus={True}
+            aria-invalid={bool(problem)}
             value={name}
             onChange={lambda (e: any) { onName(e.target.value) }}
         />
+        {
+            if problem {
+                <p
+                    key="problem"
+                    role="alert"
+                    className="basis-full text-xs text-destructive sm:order-last"
+                >{problem}</p>
+            }
+        }
         <Input
             className="h-8 w-64 max-w-full"
             placeholder="What this role does (optional)"

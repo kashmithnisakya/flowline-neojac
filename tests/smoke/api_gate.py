@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Smoke test against a running `neojac run flowline` server: the API rejects
 anonymous calls, and a fresh account can register, sign in and drive the core
-walkers, including a burst of concurrent reads. Usage: api_gate.py [base_url]"""
+walkers, including a role name typed in two cases and a burst of concurrent
+reads. Usage: api_gate.py [base_url]"""
 import json
 import re
 import sys
@@ -824,6 +825,71 @@ def ai_suite(task_id, tag):
           str(settings()))
 
 
+def role_names_suite(tag):
+    # #18, #36: a role's name is one role whatever case it is typed in. In an
+    # account of its own, since a template needs a flow line with no steps.
+    global TOKEN
+    home = TOKEN
+    TOKEN = sign_up(f"{tag}r")
+    if not check("roles: an account of their own signs in", bool(TOKEN)):
+        TOKEN = home
+        return
+
+    def names():
+        return [r.get("name") for r in report("ListRoles") or []]
+
+    def owners():
+        return {s.get("name"): s.get("owner") for s in report("GetFlowLine", {"with_counts": False}) or []}
+
+    leo = report("SaveMember", {"first_name": "Leo", "roles": ["product engineer"]})
+    sam = report("SaveMember", {"first_name": "Sam", "roles": ["Product Engineer ", "PRODUCT ENGINEER"]})
+    check("roles: a name typed in another case joins the role that is there", names() == ["product engineer"]
+          and leo.get("roles") == sam.get("roles") == ["product engineer"], f"{names()} {leo} {sam}"[:300])
+    moved = report("SetMemberRoles", {"member_id": leo.get("id", ""), "roles": ["Product engineer", "Équipe"]})
+    again = report("SetMemberRoles", {"member_id": sam.get("id", ""), "roles": ["éQUIPE"]})
+    check("roles: so does one set on a member, accents included",
+          sorted(moved.get("roles", [])) == ["product engineer", "Équipe"] and again.get("roles") == ["Équipe"],
+          f"{moved.get('roles')} {again.get('roles')}")
+    report("DeleteRole", {"name": "Équipe"})
+
+    # The template's own "Product Engineer" is this workspace's role, so its
+    # steps are owned by the name the role has here and a hand-off finds Leo.
+    report("ApplyTemplate", {"template_key": "jaseci"})
+    held = owners()
+    check("roles: a template uses the role that is there", names().count("product engineer") == 1
+          and "Product Engineer" not in names() and held.get("Ready") == "product engineer",
+          f"{names()} {held}")
+    project = report("SaveProject", {"name": "Roles"}).get("__jid", "")
+    report("AssignToProject", {"member_id": leo.get("id", ""), "project_id": project})
+    steps = {s.get("name"): s.get("id") for s in report("GetFlowLine", {"with_counts": False}) or []}
+    made = report("CreateTask", {"title": "Handed on", "project_id": project, "step_id": steps.get("Incoming", ""),
+                                 "due_date": date.today().isoformat()})
+    landed = report("MoveTask", {"task_id": made.get("id", ""), "step_id": steps.get("Ready", "")})
+    check("roles: a move onto its step hands the task to who holds it", landed.get("assignee_names") == ["Leo"],
+          str(landed)[:300])
+
+    report("SaveRole", {"name": "Reviewer", "blurb": "Reads every pull request", "touch_blurb": True})
+    before = names()
+    for said in ("Reviewer", " reviewer "):
+        got = report("SaveRole", {"name": said, "blurb": "Something else", "touch_blurb": True, "must_be_new": True})
+        check(f"roles: SaveRole with must_be_new refuses {said!r} and names the role",
+              got.get("ok") is False and got.get("error") == "name_taken" and got.get("name") == "Reviewer", str(got))
+    blurbs = [r.get("blurb") for r in report("ListRoles") or [] if r.get("name") == "Reviewer"]
+    check("roles: a refused name writes nothing", names() == before and blurbs == ["Reads every pull request"],
+          f"{names()} {blurbs}")
+    same = report("SaveRole", {"name": "REVIEWER"})
+    check("roles: without it the role that is there answers",
+          (same.get("role") or {}).get("name") == "Reviewer" and names() == before, str(same))
+    clash = report("SaveRole", {"name": "Reviewer", "new_name": "Product Engineer"})
+    check("roles: a rename cannot take another role's name in another case",
+          clash.get("error") == "name_taken" and clash.get("name") == "product engineer" and names() == before, str(clash))
+    report("SaveRole", {"name": "product engineer", "new_name": "Product Engineer"})
+    check("roles: a role can change the case of its own name, and its steps follow",
+          "Product Engineer" in names() and "product engineer" not in names()
+          and owners().get("Ready") == "Product Engineer", f"{names()} {owners()}")
+    TOKEN = home
+
+
 def wait_ready():
     deadline = time.time() + READY_TIMEOUT
     while time.time() < deadline:
@@ -979,6 +1045,7 @@ def main() -> int:
     history_store_suite(project_id, member_id)
     filter_sets_suite(project_id, member_id, tag)
     ai_suite(task_id, tag)
+    role_names_suite(tag)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         codes = list(pool.map(lambda _: walker("ListTasks", {"scope": "working"})[0], range(16)))
