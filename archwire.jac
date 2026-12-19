@@ -902,46 +902,19 @@ graph import {
     components.ui.skeleton ++> components.github.RepoRail { Skeleton }
     components.workspace.icons ++> components.github.RepoRail { IconPlus }
     models ++> components.github.RepoRail { RepoView }
-    components.landing.PrimaryCta ++> components.landing.ClosingCta { PrimaryCta }
-    components.landing.Spine ++> components.landing.ClosingCta { SpineStep }
-    components.landing.Spine ++> components.landing.Faq { SpineStep, StepCopy }
-    components.common.AiMark ++> components.landing.HandOffCards { AiMark }
-    components.common.StepBadge ++> components.landing.HandOffCards { StepIcon }
     components.landing.PrimaryCta ++> components.landing.Hero { PrimaryCta }
-    components.landing.SiteMenu ++> components.landing.Hero { REPO_URL }
-    components.common.Avatar ++> components.landing.PhoneShot { AvatarStack }
-    components.common.ProgressRing ++> components.landing.PhoneShot { ProgressRing }
+    components.landing.PhoneShot ++> components.landing.Hero { PhoneShot }
+    components.landing.BoardShot ++> components.landing.Hero { BoardShot }
+    components.ui.button ++> components.landing.Hero { Button }
     components.common.StepBadge ++> components.landing.PhoneShot { StepIcon }
-    components.landing.shotData ++> components.landing.PhoneShot { ShotRow, ShotStep, SHOT_STEPS }
+    components.board.TaskCells ++> components.landing.PhoneShot { RoleChip }
+    components.landing.shotData ++> components.landing.PhoneShot { ShotRow, SHOT_STEPS, SHOT_ROWS }
     components.ui.button ++> components.landing.PrimaryCta { Button }
-    components.landing.PhoneShot ++> components.landing.ProductShot { PhoneShot }
-    components.landing.ShotBar ++> components.landing.ProductShot { ShotBar }
-    components.landing.ShotGroup ++> components.landing.ProductShot { ShotGroup }
-    components.landing.ShotHead ++> components.landing.ProductShot { ShotHead }
-    components.landing.ShotSidebar ++> components.landing.ProductShot { ShotSidebar }
-    components.landing.shotData ++> components.landing.ProductShot { SHOT_STEPS }
-    components.common.AiMark ++> components.landing.ShotGroup { AiMark }
-    components.common.Avatar ++> components.landing.ShotGroup { AvatarStack }
-    components.common.StepBadge ++> components.landing.ShotGroup { StepIcon }
-    components.landing.shotData ++> components.landing.ShotGroup { ShotRow, ShotStep }
-    components.common.AiMark ++> components.landing.ShotHead { AiMark }
-    components.common.StepBadge ++> components.landing.ShotHead { StepIcon }
-    components.landing.shotData ++> components.landing.ShotHead { SHOT_STEPS }
-    components.common.AiMark ++> components.landing.ShotSidebar { AiMark }
-    components.landing.Wordmark ++> components.landing.ShotSidebar { RouteMark }
     components.landing.SiteMenu ++> components.landing.SiteFooter { DOCS_URL, REPO_URL }
     components.landing.Wordmark ++> components.landing.SiteFooter { RouteMark }
     components.landing.SiteMenu ++> components.landing.SiteNav { SiteMenu, SECTIONS, DOCS_URL }
     components.landing.Wordmark ++> components.landing.SiteNav { Wordmark }
     components.ui.button ++> components.landing.SiteNav { Button }
-    components.landing.Spine ++> components.landing.StepConnect { SpineStep, StepCopy }
-    components.common.StepBadge ++> components.landing.StepDraw { StepIcon }
-    components.landing.Spine ++> components.landing.StepDraw { SpineStep, StepCopy }
-    components.landing.HandOffCards ++> components.landing.StepHandOff { HandOffCards }
-    components.landing.Spine ++> components.landing.StepHandOff { SpineStep, StepCopy }
-    components.landing.Spine ++> components.landing.StepMove { SpineStep, StepCopy }
-    components.common.StepBadge ++> components.landing.StepSee { StepIcon }
-    components.landing.Spine ++> components.landing.StepSee { SpineStep, StepCopy }
     components.common.glyphs ++> components.projects.ProjectDialog { Spinner }
     components.ui.button ++> components.projects.ProjectDialog { Button }
     components.ui.dialog ++> components.projects.ProjectDialog {
@@ -1376,17 +1349,12 @@ graph import {
     services.flowlines.flowlines ++> pages.flowlines { GetFlowLine, ListStepTasks, SeedWorkspace }
     services.tasks.tasks ++> pages.flowlines { UpdateTask, DeleteTask }
     pages.workspace ++> pages.github { page as WorkspacePage }
-    components.landing.ClosingCta ++> pages.index { ClosingCta }
     components.landing.Faq ++> pages.index { Faq }
+    components.landing.HowItWorks ++> pages.index { HowItWorks }
+    components.landing.FeatureCards ++> pages.index { FeatureCards }
     components.landing.Hero ++> pages.index { Hero }
-    components.landing.ProductShot ++> pages.index { ProductShot }
     components.landing.SiteFooter ++> pages.index { SiteFooter }
     components.landing.SiteNav ++> pages.index { SiteNav }
-    components.landing.StepConnect ++> pages.index { StepConnect }
-    components.landing.StepDraw ++> pages.index { StepDraw }
-    components.landing.StepHandOff ++> pages.index { StepHandOff }
-    components.landing.StepMove ++> pages.index { StepMove }
-    components.landing.StepSee ++> pages.index { StepSee }
     lib.auth ++> pages.index { jacIsLoggedIn }
     lib.session ++> pages.index { checkSession }
     components.chat.ChatDock ++> pages.layout { ChatDock }
@@ -2170,4 +2138,7 @@ graph import {
     lib.agents ++> components.agents.canvas.InspectAgent { modelOptions }
     components.agents.PickMenu ++> components.agents.canvas.InspectAgent { PickMenu }
     components.ui.label ++> components.agents.canvas.InspectAgent { Label }
+    components.landing.shotData ++> components.landing.BoardShot { SHOT_STEPS, SHOT_ROWS }
+    components.board.TaskCells ++> components.landing.BoardShot { RoleChip }
+    components.common.StepBadge ++> components.landing.BoardShot { StepIcon }
 }

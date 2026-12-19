@@ -21,8 +21,3 @@ Solid fill, for a small identity dot next to a name.
 ## initials
 
 "Amara Perera" -> "AP", "Priya" -> "P".
-
-## AvatarStack
-
-Overlapping avatars with a "+n" tail; the full name list lives in the title.
-Only the landing page's picture of the board draws it now; item 9 redraws that.

@@ -7,6 +7,18 @@ obj QA {
 
 glob FAQS: list[QA] = [
     QA(
+        q="Can I change the steps?",
+        a="No. Flowline sets the line: seven steps from Incoming to Done, each owned by one of "
+            "four roles. A workspace set up before keeps its own steps, read only.",
+    ),
+    QA(
+        q="Which agent runs the work?",
+        a="The Claude Agent SDK, over the Agent Client Protocol, in a sandbox on your Flowline "
+            "server, on your workspace's own Anthropic key. Agents start off. Today a run reads "
+            "the repository and reports what it would change: it changes no file and opens no pull "
+            "request.",
+    ),
+    QA(
         q="What does the AI see?",
         a="An agent, only while AI is on and only for a task it runs on, sees the task's title, "
             "notes and checklist, its own prompt, and the files it reads in its copy of the task's "
@@ -16,9 +28,15 @@ glob FAQS: list[QA] = [
             "Anthropic on the same key.",
     ),
     QA(
-        q="Where does my data live?",
-        a="Flowline is open source under the MIT license. Each workspace is its own isolated "
-            "graph, and you can run your own server.",
+        q="Can I ask about the work?",
+        a="Yes. The chat in the corner talks to a coding agent that reads your workspace through "
+            "Flowline's tools. It only reads: it moves no task and changes no file.",
+    ),
+    QA(
+        q="Can I run my own server?",
+        a="Yes. Flowline is open source under the MIT license and runs as one program beside a "
+            "Postgres database, with each workspace its own isolated graph. Agents and the chat "
+            "also need a sandbox host on that server.",
     ),
     QA(
         q="Do my teammates need their own accounts?",

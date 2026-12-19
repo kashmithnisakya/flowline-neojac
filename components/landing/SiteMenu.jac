@@ -3,9 +3,8 @@
 glob:pub DOCS_URL: str = "https://kashmithnisakya.github.io/flowline-neojac/",
          REPO_URL: str = "https://github.com/kashmithnisakya/flowline-neojac",
          SECTIONS: list[list[str]] = [
-             ["Flow line", "#draw"],
-             ["AI", "#ai"],
-             ["GitHub", "#github"],
+             ["Product", "#product"],
+             ["How it works", "#how"],
              ["FAQ", "#faq"],
          ];
 

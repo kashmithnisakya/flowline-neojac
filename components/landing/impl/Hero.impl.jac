@@ -1,27 +1,23 @@
 impl Hero(loggedIn: bool) -> JsxElement {
-    return <section className="lp-wrap flex flex-col gap-6 pt-12 pb-12 sm:pt-[72px] sm:pb-12">
-        <h1 className="lp-h1">
-                Draw how your team works.{" "}<span
-                className="block text-text-tertiary"
-            >The board follows.</span></h1>
-        <p className="lp-lead">
-                Name your steps once. The board stacks your work under them, every move lands in the task's own history, and GitHub and AI act only where you switch them on.
-            </p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <PrimaryCta loggedIn={loggedIn} className="w-full sm:w-auto" />
-            <a href="#draw" className="lp-link text-reading font-medium">
-                    See how it works
-                </a>
+    return <section
+        className="lp-wrap grid items-center gap-10 pt-12 pb-16 sm:pt-16 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:gap-12"
+    >
+        <div className="flex flex-col gap-6">
+            <h1
+                className="lp-hero"
+            >Your GitHub issues on one line, with an agent for every role.</h1>
+            <p className="lp-lead">
+                    Seven steps from issue to Done, each owned by a role. Each role has a coding agent that takes the tasks reaching its steps into a sandbox and reports back. You make the calls.
+                </p>
+            <div className="flex flex-wrap items-center gap-3">
+                <PrimaryCta loggedIn={loggedIn} className="w-full sm:w-auto" />
+                <Button
+                    asChild={True}
+                    variant="outline"
+                    className="h-10 w-full rounded-xl px-6 text-reading sm:w-auto"
+                ><a href="#how">See how it works</a></Button>
+            </div>
         </div>
-        <ul aria-label="Facts about Flowline" className="lp-facts">
-            <li>MIT licensed</li>
-            <li>Run your own server</li>
-            <li>Each workspace is its own isolated graph</li>
-            <li>
-                <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="lp-link">
-                        Source on GitHub
-                    </a>
-            </li>
-        </ul>
+        <div><BoardShot /><PhoneShot /></div>
     </section>;
 }

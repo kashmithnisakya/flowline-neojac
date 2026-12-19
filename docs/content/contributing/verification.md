@@ -116,9 +116,11 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        sandbox a workspace handed to the chat that waits, and the 20 chats a
        workspace keeps. It puts the server back as it was.
     11. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): read
-       the landing page as a visitor (a footer of links only, and on a phone
-       one filled button on the first screen and a phone's own picture of
-       the board), sign up,
+       the landing page as a visitor (its three sections, each a header
+       link that lands, the questions saying Flowline sets the line, a
+       dashed edge only on the chip of a row an agent works, a footer of
+       links only, and on a phone one filled button on the first screen and
+       a phone's own picture of the board), sign up,
        finish setup's one centred card, which names the seven steps it
        gives every workspace, land on the board
        with the new-task dialog open, create a task from the board and see

@@ -34,23 +34,3 @@ impl Avatar(name: str, size: str = "sm", className: str = "", color: str = "") -
         role="img"
     >{initials(name)}</span>;
 }
-
-impl AvatarStack(names: list[str], max: int = 3, size: str = "xs") -> JsxElement {
-    shown = names[:max];
-    extra = len(names) - len(shown);
-    return <span className="inline-flex shrink-0 items-center -space-x-px" title={", ".join(names)}>
-        {
-            for (i, n) in enumerate(shown) {
-                <Avatar key={str(i)} name={n} size={size} className="ring-2 ring-card" />
-            }
-        }
-        {
-            if extra > 0 {
-                <span
-                    key="more"
-                    className={"inline-flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-muted-foreground ring-2 ring-card " + SIZES.get(size, SIZES["xs"])}
-                >{"+" + str(extra)}</span>
-            }
-        }
-    </span>;
-}
