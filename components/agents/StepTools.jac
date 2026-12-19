@@ -1,4 +1,4 @@
-"""Step 3 of the agent dialog: the agent's responsibilities, its access and the tools that access allows."""
+"""Step 3 of the agent dialog: the agent's duties, its access and the tools that access allows."""
 
 def whatRuns(sandbox: bool, coding: bool) -> str;
 

@@ -1,4 +1,4 @@
-"""A step's AI responsibilities as the dashed chip under its card, linking to the AI page."""
+"""The agents that run on a step as the dashed chip under its card, linking to the AI page."""
 
 import from "@jac/runtime" { Link }
 

@@ -30,7 +30,7 @@ impl landing_tail(holder: Root, t: Task, was: str, from_step: str, moved_by: str
     if t.step_id and t.step_id != from_step {
         landed = resolve(t.step_id);
         if isinstance(landed, WorkflowStep) and owned(holder, landed) {
-            tail = tail + queue_responsibilities(holder, t, landed, t.updated_at);
+            tail = tail + queue_agents(holder, t, landed, t.updated_at);
         }
     }
     return tail;

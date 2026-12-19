@@ -1,4 +1,4 @@
-"""Agent setup in the browser: a blank draft, what a responsibility fills in, a row's status and the starting canvas."""
+"""Agent setup in the browser: a blank draft, what a duty fills in, a row's status and the starting canvas."""
 
 def:pub blankAgent(model: str) -> dict[str, any];
 def:pub draftOf(a: AgentView) -> dict[str, any];
@@ -9,7 +9,7 @@ def:pub offeredDuties(held: list[str], sandbox: bool) -> list[dict[str, any]];
 def:pub toolKind(key: str) -> str;
 def:pub covers(access: dict[str, bool], kind: str) -> bool;
 def:pub agentOf(agents: list[AgentView], roleId: str) -> bool;
-def:pub dutiesFor(roleName: str) -> list[str];
+def:pub dutyKnown(key: str) -> bool;
 
 def:pub dutyBy(key: str) -> dict[str, any];
 def:pub stepOfKind(steps: list[StepView], kind: str) -> str;

@@ -1,24 +1,16 @@
-"""The AI responsibility walkers: a role's responsibilities, the workspace's AI switch and a task's runs."""
+"""The workspace's AI switch and its runs: a task's, the AI page's, and a retry or a cancel."""
 
-import from stdjac { RemoteError, encode }
-import time;
-import logging;
+import from stdjac { encode }
 
-glob MODEL_NAME_MAX: int = 100,
-     ATTENTION_DAYS: int = 14,
+glob ATTENTION_DAYS: int = 14,
      RUNS_PAGE: int = 30,
-     RUNS_PAGE_MAX: int = 300,
-     log: logging.Logger = logging.getLogger("flowline.agents");
+     RUNS_PAGE_MAX: int = 300;
 
 def refusal(error: str, message: str) -> dict[str, any];
 
-def catalogue_entry(key: str) -> dict[str, any];
-def settings_problem(key: str, mode: str, instructions: str, model: str) -> dict[str, any];
-def kept_steps(holder: Root, ids: list[str]) -> list[str];
-
 def read_ai(holder: Root) -> AiSettings;
 
-walker:prot ListResponsibilities {
+walker:prot GetAiSettings {
     has reports: list[AiSettings] = [];
 
     can start with Root entry;
@@ -30,33 +22,6 @@ walker:prot SetAiEnabled {
     can start with Root entry;
 
     can turn with AgentRuns entry;
-}
-
-walker:prot SaveResponsibility {
-    has responsibility_id: str = "",
-        role_id: str = "",
-        key: str = "code_review",
-        enabled: bool = True,
-        on_steps: list[str] = [],
-        instructions: str = "",
-        mode: str = "comment",
-        model: str = "";
-
-    can start with Root entry;
-
-    can create with Role entry;
-
-    can update with Responsibility entry;
-
-    def apply(holder: Root, r: Responsibility);
-}
-
-walker:prot DeleteResponsibility {
-    has responsibility_id: str = "";
-
-    can start with Root entry;
-
-    can remove with Responsibility entry;
 }
 
 walker:prot ListRuns {
@@ -95,8 +60,4 @@ walker:prot RetryRun(find_run) {
 
 walker:prot CancelRun(find_run) {
     can cancel with AgentRun entry;
-}
-
-walker:prot CheckReviewService {
-    can check with Root entry;
 }

@@ -41,8 +41,8 @@ flowchart LR
 | --- | --- |
 | `root ++> Projects ++> Project ++> Task` | A task's project **is** its container. Every task has exactly one project, and moving a task to another project re-homes it. |
 | `root ++> Roles ++> Role` | Org-level roles. A step names the one that owns it, and a task's role is its step's owner. |
-| `Role ++> Responsibility` | An AI responsibility the role carries (an `AI_RESPONSIBILITIES` key, such as code review), run when a task enters one of the role's steps. |
-| `root ++> AgentRuns ++> AgentRun` | One run of a responsibility or an agent on a task: its status and result, what the task sheet shows. The box also carries the workspace's AI switch, off until someone turns it on. |
+| `Role ++> Responsibility` | An AI responsibility the role once carried, such as code review. Nothing reads or writes one since [#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195) removed them; the archetype stays declared so stored rows still load. |
+| `root ++> AgentRuns ++> AgentRun` | One run of an agent on a task: its status and result, what the task sheet shows. A review run from before #195 stays as history. The box also carries the workspace's AI switch, off until someone turns it on. |
 | `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. The [run API](../api/run-api.md) writes them. Only a server with a [sandbox host](../get-started/sandbox-host.md) has [coding runs](coding-runs.md). |
 | `root ++> Agents ++> Agent` | An [AI agent](../api/ai-agents.md): the role it plays, the steps it wakes on, its tools and its model. |
 | `root ++> AiProviders ++> AiProvider` | A model account of the workspace's own, its key sealed. The box also carries the daily token budget and what was used of it. |
@@ -100,8 +100,7 @@ Some references are stored as jid strings on purpose:
 | `WorkflowStep.transitions` | A list of `{to, label, carries}`. Cycles are allowed, so a step can point back upstream. Deleting a step strips its id from every other step's list. |
 | `Task.gh_parent_repo`, `gh_parent_number` | GitHub sub-issue family. An edge would cost a traversal per row in every list. |
 | `LogEntry.task_id`, `project_name` | The log is history: names are snapshotted when the entry is written. |
-| `AgentRun.task_id`, `responsibility_id` | Like a log entry, a run outlives a deleted task, responsibility or agent, and a task's runs are found by `task_id`. `responsibility_id` names the responsibility or the agent. |
-| `Responsibility.on_steps` | The steps of the role it runs on, by jid; empty means all of them. A deleted step's id simply never matches. |
+| `AgentRun.task_id`, `responsibility_id` | Like a log entry, a run outlives a deleted task or agent, and a task's runs are found by `task_id`. `responsibility_id` names the agent (an old review's, its responsibility). |
 
 ### Ids
 

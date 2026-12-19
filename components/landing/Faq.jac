@@ -8,11 +8,12 @@ obj QA {
 glob FAQS: list[QA] = [
     QA(
         q="What does the AI see?",
-        a="A responsibility, only while AI is on and only for a task it runs on, sees the changed "
-            "files of its linked pull request, the task's title and first note line, and your "
-            "team's instructions. Ask, when you use it, sees a summary of the workspace: counts, "
-            "blocked, overdue, aging and in-review tasks, projects and recent log lines. Both go "
-            "to the model provider your server is set up with.",
+        a="An agent, only while AI is on and only for a task it runs on, sees the task's title, "
+            "notes and checklist, its own prompt, and the files it reads in its copy of the task's "
+            "repository, inside a sandbox. Its run goes to Anthropic on your workspace's own key. "
+            "Ask, when you use it, sees a summary of the workspace: counts, blocked, overdue, "
+            "aging and in-review tasks, projects and recent log lines, and goes to the model your "
+            "server is set up with.",
     ),
     QA(
         q="Where does my data live?",

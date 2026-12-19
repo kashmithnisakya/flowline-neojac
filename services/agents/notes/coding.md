@@ -1,12 +1,33 @@
 # coding
 
-The coding runs' half of the AI runner. A review is asked and answered inside one
-thread. A coding run starts a sandbox, and its bridge reports through the run API
-(runapi.jac) for up to half an hour, so this half keeps nothing open: each tick
-reads the runs and does what is due. It holds no lease, and shares none with the
-reviews. Two instances that claim the same run both write it, and the store refuses
+The coding runs, the one kind of AI run (#195). A run starts a sandbox, and its
+bridge reports through the run API (runapi.jac) for up to half an hour, so the lane
+keeps nothing open: each tick reads the runs and does what is due. It holds no
+lease. Two instances that claim the same run both write it, and the store refuses
 the second write before that one starts anything. Nothing is started or stopped
 until the write is kept, and both happen on threads of their own.
+
+## knob
+
+Seconds from an environment knob, never below `floor`. The gates shorten
+them; a deployment keeps the defaults.
+
+## BACKOFF_SECONDS
+
+Retries wait one, four, then twenty times the base (`BACKOFF_STEPS`).
+
+## finish
+
+End a run: its status, why, and a log line when it failed. A coding run never
+writes the task's `ai_outcome`.
+
+## settle_tasks
+
+Settle ai_state on each task whose runs this request moved.
+
+## agent_brief
+
+The instructions an agent's run gets: its prompt, then its rules.
 
 ## RUN_SECONDS
 
@@ -81,3 +102,14 @@ bridge has ended: a restart of the server loses the watch that tidies up after i
 ## run_coding_agents
 
 FLOWLINE_AGENTS_PAUSED=1 stops new runs here too. Runs already going are settled.
+
+## NO_REVIEWS
+
+Why an old review run was closed: the review runner went in #195.
+
+## retire_reviews
+
+Close the reviews a workspace still had queued or running when the runner went,
+once, from the old review lane's row in the shared index, and clear their tasks'
+chips. A pushed filter has no OR, so each open status is its own query.
+

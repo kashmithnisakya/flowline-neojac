@@ -1390,27 +1390,12 @@ impl apply_pull(
         return delivery_outcome("stale", key);
     }
     apply_pr_item(ctx, full_name, key, item);
-    if action == "synchronize" {
-        rereview(ctx, hits[0], key, item);
-    }
     if action == "review_requested" {
         hits[0].pr_review_state = "requested";
     } elif action == "review_request_removed" {
         hits[0].pr_review_state = "";
     }
     return delivery_outcome("applied", key);
-}
-
-impl rereview(ctx: SyncContext, t: Task, key: str, item: dict[str, any]) {
-    step = resolve(t.step_id) if t.step_id else None;
-    if not isinstance(step, WorkflowStep) or not owned(ctx.holder, step) {
-        return;
-    }
-    stamp = event_time(item);
-    tail = queue_responsibilities(ctx.holder, t, step, stamp, True);
-    if tail {
-        record_task_event(ctx.holder, t, "New commits on PR " + key + tail, stamp);
-    }
 }
 
 impl apply_review(

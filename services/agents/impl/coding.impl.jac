@@ -1,3 +1,55 @@
+impl knob(name: str, fallback: int, floor: int) -> int {
+    raw = os.environ.get(name) or "";
+    value = fallback;
+    if raw {
+        try {
+            value = int(raw);
+        } except Exception {
+            value = fallback;
+        }
+    }
+    return value if value >= floor else floor;
+}
+
+impl stamp_after(seconds: int) -> str {
+    when = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        + datetime.timedelta(seconds=seconds);
+    return when.isoformat() + "Z";
+}
+
+impl finish(holder: Root, run: AgentRun, status: str, why: str, stamp: str) {
+    run.status = status;
+    run.error = why;
+    run.lease_until = "";
+    run.finished_at = stamp;
+    t = resolve(run.task_id);
+    if status == "failed" and isinstance(t, Task) and owned(holder, t) {
+        record_task_event(
+            holder, t, "AI " + catalogue_name(run.key).lower() + " failed · " + why, stamp
+        );
+    }
+}
+
+impl settle_tasks(holder: Root, moved: list[AgentRun], stamp: str) {
+    by_task: dict[str, dict[str, str]] = {};
+    for run in moved {
+        if run.task_id not in by_task {
+            by_task[run.task_id] = {};
+        }
+        by_task[run.task_id][jid(run)] = run.status;
+    }
+    for tid in by_task {
+        t = resolve(tid);
+        if isinstance(t, Task) and owned(holder, t) {
+            settle_ai(holder, t, by_task[tid], stamp);
+        }
+    }
+}
+
+impl agent_brief(a: Agent) -> str {
+    return (a.prompt + "\n\n" + a.rules).strip();
+}
+
 impl coding_prompt(t: Task, a: Agent, repo: str) -> str {
     parts = [
         "You are in a checkout of " + repo + ", the current folder.",
@@ -317,7 +369,38 @@ impl tend(holder: Root) {
     }
 }
 
+impl retire_reviews(holder: Root) {
+    now = stamp_after(0);
+    moved: list[AgentRun] = [];
+    for box in [holder --> [?:AgentRuns]] {
+        for open_state in ["queued", "running"] {
+            for r in [box --> [?:AgentRun, status == open_state]] {
+                if r.kind == "" {
+                    finish(holder, r, "cancelled", NO_REVIEWS, now);
+                    moved.append(r);
+                }
+            }
+        }
+    }
+    settle_tasks(holder, moved, now);
+    drop_queued(jid(holder), "");
+    commit();
+}
+
 impl run_coding_agents {
+    for root_jid in queued_workspaces(WORKSPACES_AT_ONCE, "") {
+        try {
+            holder = workspace_root(root_jid);
+            if holder is None {
+                drop_queued(root_jid, "");
+                commit();
+            } else {
+                retire_reviews(holder);
+            }
+        } except Exception as e {
+            log.warning("old reviews: " + root_jid + " raised " + type(e).__name__ + ": " + str(e));
+        }
+    }
     for root_jid in queued_workspaces(WORKSPACES_AT_ONCE, CODING) {
         try {
             holder = workspace_root(root_jid);

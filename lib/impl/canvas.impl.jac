@@ -135,8 +135,8 @@ impl flowProblems(
     }
     if not a.runs {
         out.append(
-            "Only a review agent (read_pr and comment_on_pr) runs today. This flow is saved for "
-            "when its kind does.",
+            "Only a coding agent (read_repo and edit_repo) runs. This flow is saved, but this "
+            "agent does not run.",
         );
     }
     return out;

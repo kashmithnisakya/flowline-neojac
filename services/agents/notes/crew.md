@@ -3,8 +3,8 @@
 Agent walkers: an AI teammate that plays one role. An agent hangs under the
 Agents box, so every jid-addressed write resolves the row and checks owned()
 first. Setup (when, tools, access, prompt, model) and the drawn canvas are
-saved here. Two kinds run: a review agent (read_pr and comment_on_pr) in runner.jac,
-and one that writes code (read_repo and edit_repo) in coding.jac.
+saved here. Only an agent that writes code (read_repo and edit_repo) runs, in
+coding.jac; review agents went in #195, and a saved one never queues.
 
 ## setup_problem
 
@@ -20,7 +20,7 @@ saved.
 
 ## needs_sandbox
 
-Does this setup work in a repository's checkout: the Implement responsibility,
+Does this setup work in a repository's checkout: the Implement duty,
 or any of the four repository tools?
 
 ## runner_problem

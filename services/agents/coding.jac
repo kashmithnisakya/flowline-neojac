@@ -1,14 +1,18 @@
-"""The coding runs of the AI runner: each tick starts a sandbox for a queued run and settles what a run came to."""
+"""The coding runs: each tick starts a sandbox for a queued run and settles what a run came to."""
 
 import os;
 import time;
 import threading;
 import logging;
 import hashlib;
+import datetime;
 import from stdjac { commit, StoreConflict }
+def knob(name: str, fallback: int, floor: int) -> int;
 
 glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60, 1),
      LEASE: int = knob("FLOWLINE_RUN_LEASE_SECONDS", RUN_LIMITS["lease_seconds"], 4),
+     BACKOFF_SECONDS: int = knob("FLOWLINE_RUN_BACKOFF_SECONDS", 30, 1),
+     BACKOFF_STEPS: list[int] = [1, 4, 20],
      LATE_SECONDS: int = 120,
      TOKEN_SECONDS: int = 900,
      WORKSPACES_AT_ONCE: int = 1000,
@@ -18,6 +22,7 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
          + "request is refused. If the repository has an AGENTS.md or a CLAUDE.md, read it first. "
          + "Then read the code the task is about. Keep a plan of your steps as you go. End with "
          + "what you would change, file by file, and what is still unclear.",
+     NO_REVIEWS: str = "Reviews no longer run.",
      STOPPED_EARLY: dict[str, str] = {
          "max_tokens": "The model ran out of room for its answer.",
          "max_turn_requests": "The coding agent used up the steps it may take.",
@@ -26,6 +31,11 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
      starting: dict[str, str] = {},
      starts: threading.Lock = threading.Lock(),
      log: logging.Logger = logging.getLogger("flowline.agents");
+
+def stamp_after(seconds: int) -> str;
+def finish(holder: Root, run: AgentRun, status: str, why: str, stamp: str);
+def settle_tasks(holder: Root, moved: list[AgentRun], stamp: str);
+def agent_brief(a: Agent) -> str;
 
 def coding_prompt(t: Task, a: Agent, repo: str) -> str;
 def agent_setup(holder: Root, a: Agent) -> dict[str, any];
@@ -40,6 +50,7 @@ def lose_run(holder: Root, run: AgentRun, why: str, now: str);
 def watch_run(holder: Root, run: AgentRun, now: str) -> bool;
 
 def tend(holder: Root);
+def retire_reviews(holder: Root);
 
 @schedule(interval=5.0)
 def run_coding_agents;

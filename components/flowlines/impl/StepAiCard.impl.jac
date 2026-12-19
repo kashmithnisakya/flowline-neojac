@@ -11,7 +11,7 @@ impl StepAiCard(names: list[str]) -> JsxElement {
             to="/ai"
             className="text-meta underline decoration-border-strong underline-offset-[3px] hover:decoration-current"
         >
-                Edit responsibility
+                Edit the agent
             </Link>
     </section>;
 }

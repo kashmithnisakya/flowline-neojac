@@ -14,14 +14,10 @@ impl KeysPanel -> JsxElement {
             toast.error("Could not load the model keys");
         }
     }
-    async def saveKey(provider: str, key: str, base: str, model: str) {
+    async def saveKey(provider: str, key: str) {
         busy = True;
         try {
-            result = await (
-                root spawn SaveProviderKey(
-                    provider=provider, api_key=key, base_url=base, custom_model=model
-                )
-            );
+            result = await (root spawn SaveProviderKey(provider=provider, api_key=key));
             answer: any = result.reports[0] if result.reports else None;
             if answer and answer["ok"] {
                 toast.success("Key saved. It will not be shown again.");
@@ -84,7 +80,7 @@ impl KeysPanel -> JsxElement {
     }
     return <div className="flex max-w-[860px] flex-col gap-3">
         <p className="text-ui text-muted-foreground">
-                Agents use your own provider account. Flowline never runs them on its key, and your provider bills you directly. A key is sealed before it is stored and is never shown again.
+                Agents use your own Anthropic account. Flowline never runs them on its key, and Anthropic bills you directly. A key is sealed before it is stored and is never shown again.
             </p>
         {
             if not view.secrets_ready {

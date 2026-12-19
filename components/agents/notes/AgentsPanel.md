@@ -26,7 +26,7 @@ The draft's list with `id` added or taken out.
 ## AgentsPanel.makeForEveryRole
 
 One agent per role that has none, each starting from that role's usual
-responsibilities, left off until a model is chosen.
+duties, left off until a model is chosen.
 
 ## AgentsPanel.change
 

@@ -50,7 +50,6 @@ still has to be followed by hand.
 | --- | --- |
 | `models.jac` | Every `node`, `edge` and `obj` archetype, plus the graph helpers (`owned`, the `*_box` get-or-create helpers, the `*_of` readers, the task readers such as `open_tasks` and `done_since`, the tally helpers, `hydrate_rows`). Nothing else. |
 | `services/<section>/` | The API, one folder per section: `projects`, `roster`, `tasks`, `board`, `log`, `flowlines`, `roadmap`, `filters`, `workspace`, `insights`, `assistant`, `agents`, `github`. `services/util.jac` holds shared server-only helpers such as `now_iso` and `page_bounds`, and `services/sharedindex.jac` what is kept for no one workspace. |
-| `review/` | The AI review engine: it reads a pull request, asks the model and posts the review. |
 | `bridge/` | A second program, which shares no module with the first: it runs beside a coding agent in a [coding run](coding-runs.md)'s sandbox. |
 | `constants.jac` | The vocabularies shared by client dropdowns and server validation: `STATUSES`, `PRIORITIES`, `STEP_KINDS`, `KIND_STATUS`, `FLOW_LINE_TEMPLATES` and friends. |
 | `archwire.jac` | The architecture: the layers (`shared`, `api`, `site`, `sandbox`) and which may read which, which modules are the server's space and which the client's, the two apps that run them, and every import between the project's modules, as a wire. |
@@ -185,8 +184,8 @@ page the server itself serves, so the client has no callback route of its own.
 - `/workspace` holds everything configured: Organization, Projects, Roles
   (read only), GitHub, MCP and Preferences (the theme), one section at a time
   beside a rail (`?tab=` names the section shown).
-- `/ai` holds everything AI: the switch for AI responsibilities, the workspace's
-  runs, each role's responsibilities and what is sent.
+- `/ai` holds everything AI: the switch for the workspace's AI agents, then its
+  agents, models and keys, and runs, one tab at a time, beside what is sent.
 - Pages are thin stateful shells. They own state and handlers (bodies in
   `pages/impl/`) and compose presentational components from
   `components/<area>/`.

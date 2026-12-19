@@ -2,8 +2,8 @@ graph layers {
     """What both sides share: the data graph's types and the fixed lists."""
     layer shared { models | constants; }
 
-    """The server: the walkers that are the API, and the pull request review engine."""
-    layer api { services.* | review.*; }
+    """The server: the walkers that are the API, and the coding runs they start."""
+    layer api { services.*; }
 
     """The browser: pages, the components they are made of, and the client's helpers."""
     layer site { pages.* | components.* | lib.*; }
@@ -15,7 +15,7 @@ graph layers {
 }
 
 graph spaces {
-    space api: native { models | services.* | review.*; }
+    space api: native { models | services.*; }
     space site: browser { entry main; pages.* | components.* | lib.*; }
 
     space sandbox: native { entry bridge.main; bridge.*; }
@@ -93,8 +93,6 @@ graph import {
         DeleteAgent,
     }
     services.agents.keys ++> components.agents.AgentsPanel { ListAiKeys }
-    components.ui.input ++> components.agents.CustomFields { Input }
-    components.ui.label ++> components.agents.CustomFields { Label }
     components.workspace.ConfirmDialog ++> components.agents.DeleteAgentDialog { ConfirmDialog }
     lib.run ++> components.agents.DeleteAgentDialog { launch }
     models ++> components.agents.DeleteAgentDialog { AgentView }
@@ -130,7 +128,6 @@ graph import {
         SelectContent,
         SelectItem,
     }
-    components.agents.CustomFields ++> components.agents.ProviderCard { CustomFields }
     components.agents.KeyField ++> components.agents.ProviderCard { KeyField }
     components.ui.button ++> components.agents.ProviderCard { Button }
     models ++> components.agents.ProviderCard { ProviderView }
@@ -212,8 +209,6 @@ graph import {
     lib.canvas ++> components.agents.canvas.NodeInspector { nodeTitle, cfgText }
     models ++> components.agents.canvas.NodeInspector { AgentView, StepView, RoleView }
     lib.run ++> components.agents.canvas.NodePort { launch }
-    constants ++> components.ai.AiStatus { AGENT_LIMITS }
-    services.agents.agents ++> components.ai.AiStatus { CheckReviewService }
     components.ai.AiSwitch ++> components.ai.AiState { AiSwitch }
     components.common.AiMark ++> components.ai.AiState { AiMark }
     components.ui.skeleton ++> components.ai.AiState { Skeleton }
@@ -234,30 +229,6 @@ graph import {
         DialogDescription,
         DialogFooter,
     }
-    components.ai.RoleLine ++> components.ai.EditResponsibility { respName }
-    components.workspace.roles.ResponsibilityEditor ++> components.ai.EditResponsibility {
-        ResponsibilityEditor,
-    }
-    models ++> components.ai.EditResponsibility { ResponsibilityView, StepView }
-    services.agents.agents ++> components.ai.EditResponsibility {
-        SaveResponsibility,
-        DeleteResponsibility,
-    }
-    components.ui.switch ++> components.ai.RoleLine { Switch }
-    constants ++> components.ai.RoleLine { AI_RESPONSIBILITIES }
-    lib.run ++> components.ai.RoleLine { launch }
-    models ++> components.ai.RoleLine { RoleView, StepView, ResponsibilityView }
-    services.agents.agents ++> components.ai.RoleLine { SaveResponsibility }
-    components.ai.EditResponsibility ++> components.ai.RolePanel { EditResponsibility }
-    components.ai.RoleRows ++> components.ai.RolePanel { RoleRows }
-    models ++> components.ai.RolePanel { RoleView, StepView, ResponsibilityView }
-    components.ai.MoreRoles ++> components.ai.RoleRows { MoreRoles }
-    components.ai.RoleLine ++> components.ai.RoleRows { RoleLine }
-    components.ai.RoleTable ++> components.ai.RoleRows { RoleTable }
-    constants ++> components.ai.RoleRows { AI_RESPONSIBILITIES }
-    models ++> components.ai.RoleRows { RoleView, StepView, ResponsibilityView }
-    components.ui.skeleton ++> components.ai.RoleTable { Skeleton }
-    constants ++> components.ai.RoleTable { AI_RESPONSIBILITIES }
     components.board.AgentRunRow ++> components.ai.RunLine { runStatus, runLine }
     components.common.AiMark ++> components.ai.RunLine { AiMark }
     components.common.CommandPalette ++> components.ai.RunLine { PageIcon }
@@ -309,7 +280,7 @@ graph import {
     models ++> components.board.AgentRunRow { AgentRunView }
     components.board.AgentRunRow ++> components.board.AgentRuns { AgentRunRow }
     components.common.LoadFailed ++> components.board.AgentRuns { StaleDataStrip }
-    constants ++> components.board.AgentRuns { AI_RESPONSIBILITIES, RUN_NAMES }
+    constants ++> components.board.AgentRuns { RUN_NAMES }
     lib.failure ++> components.board.AgentRuns { failureOf }
     lib.run ++> components.board.AgentRuns { launch }
     models ++> components.board.AgentRuns { AgentRunView }
@@ -1279,38 +1250,6 @@ graph import {
     components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
     lib.run ++> components.workspace.WorkspaceRail { launch }
     lib.strip ++> components.workspace.WorkspaceRail { watchStrip, showItem }
-    components.common.AiMark ++> components.workspace.roles.ResponsibilityEditor { AiMark }
-    components.common.glyphs ++> components.workspace.roles.ResponsibilityEditor { Spinner }
-    components.ui.button ++> components.workspace.roles.ResponsibilityEditor { Button }
-    components.ui.dialog ++> components.workspace.roles.ResponsibilityEditor {
-        Dialog,
-        DialogContent,
-        DialogHeader,
-        DialogTitle,
-        DialogDescription,
-        DialogFooter,
-    }
-    components.workspace.roles.ResponsibilityFields ++> components.workspace.roles.ResponsibilityEditor {
-        ResponsibilityFields,
-    }
-    lib.run ++> components.workspace.roles.ResponsibilityEditor { launch }
-    models ++> components.workspace.roles.ResponsibilityEditor { StepView }
-    components.ui.input ++> components.workspace.roles.ResponsibilityFields { Input }
-    components.ui.label ++> components.workspace.roles.ResponsibilityFields { Label }
-    components.ui.switch ++> components.workspace.roles.ResponsibilityFields { Switch }
-    components.ui.textarea ++> components.workspace.roles.ResponsibilityFields { Textarea }
-    components.workspace.roles.ResponsibilityScope ++> components.workspace.roles.ResponsibilityFields {
-        ResponsibilityScope,
-    }
-    constants ++> components.workspace.roles.ResponsibilityFields { AGENT_LIMITS }
-    models ++> components.workspace.roles.ResponsibilityFields { StepView }
-    components.ui.label ++> components.workspace.roles.ResponsibilityScope { Label }
-    components.workspace.icons ++> components.workspace.roles.ResponsibilityScope { IconCheck }
-    components.workspace.roles.SendBackNote ++> components.workspace.roles.ResponsibilityScope {
-        SendBackNote,
-    }
-    models ++> components.workspace.roles.ResponsibilityScope { StepView }
-    models ++> components.workspace.roles.SendBackNote { StepView }
     constants ++> lib.agents { AGENT_TOOLS, AGENT_DUTIES, AGENT_EVENTS }
     models ++> lib.agents { AgentView, StepView }
     lib.agents ++> lib.canvas { toolKind, covers, whenText, modelReady, nodeId }
@@ -1354,24 +1293,15 @@ graph import {
     components.agents.AiTabs ++> pages.ai { AiTabs, AI_TABS }
     components.agents.KeysPanel ++> pages.ai { KeysPanel }
     components.ai.AiState ++> pages.ai { AiState }
-    components.ai.AiStatus ++> pages.ai { AiStatus }
-    components.ai.RolePanel ++> pages.ai { RolePanel }
     components.ai.RunList ++> pages.ai { RunList }
     components.ai.WhatIsSent ++> pages.ai { WhatIsSent }
     components.common.LoadFailed ++> pages.ai { LoadFailed }
     lib.failure ++> pages.ai { failureOf }
     lib.run ++> pages.ai { together }
     lib.session ++> pages.ai { AI_SHAPE_KEY }
-    lib.workspace ++> pages.ai { loadWorkspace, forgetWorkspace }
-    models ++> pages.ai {
-        AgentRunLine,
-        ResponsibilityView,
-        RoleView,
-        StepView,
-        AgentRunPage,
-        AiSettings,
-    }
-    services.agents.agents ++> pages.ai { ListResponsibilities, ListAgentRuns, RetryRun, CancelRun }
+    lib.workspace ++> pages.ai { forgetWorkspace }
+    models ++> pages.ai { AgentRunLine, AgentRunPage, AiSettings }
+    services.agents.agents ++> pages.ai { GetAiSettings, ListAgentRuns, RetryRun, CancelRun }
     components.board.BoardActions ++> pages.board { BoardActions }
     components.board.BoardSkeleton ++> pages.board { BoardSkeleton, rememberGroups }
     components.board.ColumnHeads ++> pages.board { ColumnHeads }
@@ -1624,40 +1554,24 @@ graph import {
     components.workspace.sections ++> pages.workspace { SECTIONS, askedSection, currentFromAddress }
     lib.workspace ++> pages.workspace { loadWorkspace }
     models ++> pages.workspace { Project, RoleView, RepoView, StepView }
-    constants ++> review.engine { AGENT_LIMITS }
-    review.github ++> review.engine { gh }
-    review.model ++> review.engine { Creds, KeyedModel, ProviderRefused, AnswerUnread }
-    review.github ++> review.post { gh }
-    review.engine ++> review.service { run_review }
-    review.github ++> review.service { gh }
-    review.post ++> review.service { post_review }
-    constants ++> services.agents.agents { AI_RESPONSIBILITIES, AGENT_LIMITS }
+    constants ++> services.agents.agents { AGENT_LIMITS }
     models ++> services.agents.agents {
-        Role,
-        Roles,
         Task,
-        Responsibility,
         AgentRuns,
         AgentRun,
         RunResult,
-        WorkflowStep,
         AiSettings,
-        ResponsibilityView,
         AgentRunView,
         AgentRunLine,
         AgentRunPage,
-        responsibility_view,
         agent_run_view,
         agent_runs_box,
         ai_enabled,
         resolve,
         owned,
-        on_attached,
         settle_ai,
-        note_ai_outcome,
         projects_of,
     }
-    review.service ++> services.agents.agents { review_ping }
     services.agents.runs ++> services.agents.agents { CODING }
     services.sharedindex ++> services.agents.agents { note_queued }
     services.util ++> services.agents.agents { now_iso, page_bounds, shift_day, today_iso }
@@ -1709,9 +1623,8 @@ graph import {
     services.util ++> services.agents.events { page_bounds, now_iso }
     constants ++> services.agents.events { RUN_LIMITS }
     models ++> services.agents.runapi { AgentRun, RunResult }
-    services.agents.coding ++> services.agents.runapi { LEASE }
+    services.agents.coding ++> services.agents.runapi { LEASE, stamp_after }
     services.agents.events ++> services.agents.runapi { sent_text, good_events, store_events }
-    services.agents.runner ++> services.agents.runapi { stamp_after }
     services.agents.runtokens ++> services.agents.runapi { read_run_token, open_run }
     services.mcp.server ++> services.agents.runapi { MAX_BODY_BYTES, bearer_of, reply }
     services.sharedindex ++> services.agents.runapi { workspace_root }
@@ -1736,55 +1649,17 @@ graph import {
     }
     services.agents.sandbox ++> services.agents.keys { sandbox_host }
     services.util ++> services.agents.keys { now_iso, today_iso }
-    constants ++> services.agents.runner { AGENT_LIMITS }
-    models ++> services.agents.runner {
-        Task,
-        WorkflowStep,
-        Agent,
-        Responsibility,
-        agent_reviews,
-        AgentRun,
-        AgentRuns,
-        GithubConnection,
-        note_lead,
-        resolve,
-        owned,
-        agent_run_key,
-        runs_of_task,
-        settle_ai,
-        note_ai_outcome,
-    }
-    review.service ++> services.agents.runner { review_pr }
-    services.agents.keys ++> services.agents.runner {
-        provider_credentials,
-        tokens_left,
-        note_tokens,
-    }
-    services.agents.metrics ++> services.agents.runner { note_run }
-    services.agents.runs ++> services.agents.runner { catalogue_name }
-    services.github.util ++> services.agents.runner { installation_token, lease_owner }
-    services.log.log ++> services.agents.runner { record_task_event }
-    services.sharedindex ++> services.agents.runner {
-        workspace_root,
-        queued_workspaces,
-        drop_queued,
-        acquire_lease,
-        release_lease,
-    }
-    services.tasks.tasks ++> services.agents.runner { follow_trigger }
-    constants ++> services.agents.runs { AI_RESPONSIBILITIES, AGENT_LIMITS, RUN_NAMES }
+    constants ++> services.agents.runs { AGENT_LIMITS, RUN_NAMES }
     models ++> services.agents.runs {
         Agent,
         Project,
         Repo,
         HasRepo,
-        agent_implements,
         resolve,
         owned,
         Task,
         WorkflowStep,
         AgentRun,
-        responsibilities_on_step,
         agents_on_step,
         active_run,
         agent_runs_box,
@@ -1806,6 +1681,7 @@ graph import {
         agent_implements,
         resolve,
         owned,
+        settle_ai,
     }
     services.agents.crew ++> services.agents.coding { runner_problem }
     services.agents.keys ++> services.agents.coding {
@@ -1814,16 +1690,8 @@ graph import {
         note_tokens,
     }
     services.agents.metrics ++> services.agents.coding { note_run }
-    services.agents.runner ++> services.agents.coding {
-        BACKOFF_SECONDS,
-        BACKOFF_STEPS,
-        knob,
-        stamp_after,
-        agent_brief,
-        finish,
-        settle_tasks,
-    }
     services.agents.runs ++> services.agents.coding { CODING, catalogue_name }
+    services.agents.runs ++> services.tasks.tasks { queue_agents }
     services.agents.runtokens ++> services.agents.coding { make_run_tokens }
     services.agents.sandbox ++> services.agents.coding {
         acp_agent,
@@ -1924,11 +1792,9 @@ graph import {
         steps_of,
         roles_box,
         steps_box,
-        responsibilities_on_step,
         agents_on_step,
         ai_enabled,
     }
-    services.agents.runs ++> services.flowlines.flowlines { catalogue_name }
     services.util ++> services.flowlines.flowlines {
         now_iso,
         page_bounds,
@@ -1982,7 +1848,6 @@ graph import {
         shift_history,
         steps_of,
     }
-    services.agents.runs ++> services.github.github { queue_responsibilities }
     services.github.util ++> services.github.github {
         missing_config,
         install_url,
@@ -2243,7 +2108,6 @@ graph import {
         week_start,
         CheckItem,
     }
-    services.agents.runs ++> services.tasks.tasks { queue_responsibilities }
     services.github.util ++> services.tasks.tasks { sync_issue_state, sync_step_labels }
     services.log.log ++> services.tasks.tasks { record_task_event, sync_task_links }
     services.tasks.history ++> services.tasks.tasks {
@@ -2300,7 +2164,6 @@ graph import {
         step_view,
         open_run_count,
         ai_enabled,
-        responsibilities_on_step,
         agents_on_step,
         projects_of,
         roles_of,
@@ -2308,7 +2171,6 @@ graph import {
         Organization,
         OrganizationView,
     }
-    services.agents.runs ++> services.workspace.workspace { catalogue_name }
     services.github.github ++> services.workspace.workspace {
         connection_of,
         connection_view,

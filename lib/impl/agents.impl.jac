@@ -27,10 +27,10 @@ impl draftOf(a: AgentView) -> dict[str, any] {
         "projects": a.projects,
         "steps": a.steps,
         "event": a.event,
-        "tools": a.tools,
+        "tools": [t for t in a.tools if toolKind(t) != ""],
         "access": {"suggest": bool(a.access["suggest"]), "write": bool(a.access["write"])},
         "mode": a.mode,
-        "duties": a.duties,
+        "duties": [d for d in a.duties if dutyKnown(d)],
         "prompt": a.prompt,
         "rules": a.rules,
         "model": a.model,
@@ -54,14 +54,23 @@ impl toolKind(key: str) -> str {
             return t["kind"];
         }
     }
-    return "read";
+    return "";
+}
+
+impl dutyKnown(key: str) -> bool {
+    for d in AGENT_DUTIES {
+        if d["key"] == key {
+            return True;
+        }
+    }
+    return False;
 }
 
 impl covers(access: dict[str, bool], kind: str) -> bool {
     if kind == "read" {
         return True;
     }
-    return bool(access[kind]);
+    return kind in access and bool(access[kind]);
 }
 
 impl agentOf(agents: list[AgentView], roleId: str) -> bool {
@@ -71,26 +80,6 @@ impl agentOf(agents: list[AgentView], roleId: str) -> bool {
         }
     }
     return False;
-}
-
-impl dutiesFor(roleName: str) -> list[str] {
-    low = roleName.lower();
-    if "engineer" in low or "developer" in low {
-        return ["review", "notes"];
-    }
-    if "qa" in low or "test" in low {
-        return ["testplan"];
-    }
-    if "product" in low or "owner" in low {
-        return ["triage", "watch"];
-    }
-    if "release" in low {
-        return ["notes", "watch"];
-    }
-    if "design" in low {
-        return ["writer"];
-    }
-    return [];
 }
 
 impl dutyBy(key: str) -> dict[str, any] {
@@ -168,9 +157,8 @@ impl seedFor(roleId: str, roleName: str, steps: list[StepView], model: str) -> d
     seed = blankAgent(model);
     seed["role_id"] = roleId;
     seed["name"] = roleName + " agent";
-    seed["duties"] = dutiesFor(roleName);
     seed["rules"] = "Ask a person when unsure.";
-    return applyDuties(seed, steps);
+    return seed;
 }
 
 impl eventWord(key: str) -> str {
@@ -234,7 +222,7 @@ impl statusOf(a: AgentView, models: list[list[str]], sandbox: bool) -> list[str]
         return ["Needs an API key", "warn"];
     }
     if a.enabled and not a.runs {
-        return ["On, runs soon", "muted"];
+        return ["On, does not run", "muted"];
     }
     if a.enabled and a.runner and not sandbox {
         return ["Cannot run here", "muted"];

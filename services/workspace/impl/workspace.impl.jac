@@ -7,10 +7,7 @@ impl workspace_view(holder: Root) -> WorkspaceView {
     for st in line_steps {
         view = step_view(st, line_steps);
         if ai_on {
-            view.ai = [catalogue_name(r.key) for r in responsibilities_on_step(holder, st)] + [
-                a.name
-                for a in agents_on_step(holder, st, "")
-            ];
+            view.ai = [a.name for a in agents_on_step(holder, st, "")];
         }
         steps.append(view);
     }

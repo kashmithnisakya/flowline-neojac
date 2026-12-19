@@ -408,10 +408,7 @@ obj TaskRow {
         note_lead: str = "",
         checklist_done: int = 0,
         checklist_total: int = 0,
-        ai_state: str = "",
-        ai_outcome: str = "",
-        ai_comments: int = 0,
-        ai_blocking: int = 0;
+        ai_state: str = "";
 }
 
 obj TaskView(TaskRow) {
@@ -505,18 +502,6 @@ obj FilterSetView {
 
 def filter_set_view(s: FilterSet) -> FilterSetView;
 
-obj ResponsibilityView {
-    has id: str,
-        role_id: str,
-        key: str,
-        enabled: bool,
-        on_steps: list[str],
-        instructions: str,
-        mode: str,
-        model: str,
-        updated_at: str;
-}
-
 obj AgentRunView {
     has id: str,
         task_id: str,
@@ -582,8 +567,7 @@ obj AgentRunPage {
 
 obj AiSettings {
     has enabled: bool,
-        enabled_at: str,
-        responsibilities: list[ResponsibilityView];
+        enabled_at: str;
 }
 
 obj AgentView {
@@ -623,8 +607,6 @@ obj ProviderView {
         name: str,
         connected: bool,
         key_last: str,
-        base_url: str,
-        custom_model: str,
         tested_at: str;
 }
 
@@ -638,11 +620,9 @@ obj AiKeys {
         sandbox_ready: bool = False;
 }
 
-def agent_reviews(a: Agent) -> bool;
 def agent_implements(a: Agent) -> bool;
 
 def agent_view(a: Agent) -> AgentView;
-def responsibility_view(r: Responsibility, role_id: str = "") -> ResponsibilityView;
 
 def agent_run_view(r: AgentRun) -> AgentRunView;
 def run_event_view(e: RunEvent) -> RunEventView;
@@ -723,14 +703,12 @@ def filter_sets_of(holder: Root) -> list[FilterSet];
 def page_filter_sets(holder: Root, which: str) -> list[FilterSet];
 
 def steps_of(holder: Root) -> list[WorkflowStep];
-def responsibilities_on_step(holder: Root, step: WorkflowStep) -> list[Responsibility];
 def agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[Agent];
 def runs_of_task(holder: Root, tid: str) -> list[AgentRun];
 def run_by_key(holder: Root, said: str) -> list[AgentRun];
 def active_run(holder: Root, tid: str, rid: str) -> list[AgentRun];
 def events_of(run: AgentRun, after: int) -> list[RunEvent];
 def settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str);
-def note_ai_outcome(t: Task, run: AgentRun);
 def open_run_count(holder: Root) -> int;
 def ai_enabled(holder: Root) -> bool;
 

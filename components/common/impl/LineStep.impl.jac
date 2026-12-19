@@ -36,7 +36,7 @@ impl LineStep(
             <span className="num font-normal text-text-tertiary">{str(count)}</span>
             {
                 if ai {
-                    <span key="ai" className="flex" title="An AI responsibility runs on this step">
+                    <span key="ai" className="flex" title="An AI agent runs on this step">
                         <AiMark />
                     </span>
                 }

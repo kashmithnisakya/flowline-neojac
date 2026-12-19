@@ -2,13 +2,10 @@ impl ProviderCard(
     provider: ProviderView,
     secretsReady: bool,
     busy: bool,
-    onSave: Callable[[str, str, str, str], any],
+    onSave: Callable[[str, str], any],
     onTest: Callable[[str], any],
     onRemove: Callable[[str], any],
 ) -> JsxElement {
-    has baseUrl: str = provider.base_url,
-        customModel: str = provider.custom_model;
-    custom = provider.key == "custom";
     saved = provider.key_last != "";
     return <section className="surface flex flex-col gap-3 p-4" aria-label={provider.name}>
         <div className="flex flex-wrap items-center gap-2">
@@ -52,17 +49,6 @@ impl ProviderCard(
             </div>
         </div>
         {
-            if custom {
-                <CustomFields
-                    key="custom"
-                    baseUrl={baseUrl}
-                    model={customModel}
-                    onBase={lambda (v: str) { baseUrl = v; }}
-                    onModel={lambda (v: str) { customModel = v; }}
-                />
-            }
-        }
-        {
             if saved {
                 <p key="last" className="num text-ui text-muted-foreground">
                     {"Key ending in "
@@ -75,7 +61,7 @@ impl ProviderCard(
             provider={provider.key}
             secretsReady={secretsReady}
             busy={busy}
-            onSave={lambda (k: str) { onSave(provider.key, k, baseUrl, customModel) }}
+            onSave={lambda (k: str) { onSave(provider.key, k) }}
         />
     </section>;
 }

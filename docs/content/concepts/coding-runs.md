@@ -169,9 +169,6 @@ task's title, notes and checklist, the agent's prompt, and anything it reads
 through Flowline's tools, which cover the whole workspace. Flowline's own model
 key is never used.
 
-This is more than a [review](ai-responsibilities.md#what-is-sent-to-the-model)
-sends, which is the changed lines of one pull request.
-
 ## Where it runs
 
 | Part | Where | Source |

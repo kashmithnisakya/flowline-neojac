@@ -787,52 +787,16 @@ def roadmap_suite(tag):
 
 
 def ai_suite(task_id, tag):
-    # AI responsibilities: settings validate, a role holds one of each key,
-    # foreign step ids are dropped, the switch flips, deleting a role takes
-    # its responsibilities, and another account reaches none of it.
+    # The AI switch reads back and belongs to one account, a workspace with no
+    # runs lists none, and the review walkers #195 retired are not served.
     global TOKEN
 
     def settings():
-        return report("ListResponsibilities")
+        return report("GetAiSettings")
 
     fresh = settings()
-    check("ai: a fresh workspace has AI off and no responsibilities",
-          fresh.get("enabled") is False and fresh.get("responsibilities") == [], str(fresh))
-    role = next((r for r in report("ListRoles") or [] if r.get("name") == "Product Engineer"), {})
-    role_id = role.get("id", "")
-    step = next((s for s in report("GetFlowLine", {"with_counts": False}) or [] if s.get("name") == "In review"), {})
-    step_id = str(step.get("id") or "")
-    check("ai: a role and a step it owns to hang responsibilities on", bool(role_id and step_id), f"{role} {step}")
-    for what, body, error in (("an unknown key", {"role_id": role_id, "key": "triage"}, "unknown_key"),
-                              ("an unknown mode", {"role_id": role_id, "mode": "merge"}, "bad_mode"),
-                              ("long instructions", {"role_id": role_id, "instructions": "x" * 2001}, "too_long"),
-                              ("a bad model name", {"role_id": role_id, "model": "gpt 4o!"}, "bad_model"),
-                              ("a malformed role id", {"role_id": "not-a-jid"}, "not_found"),
-                              ("a task id as the role", {"role_id": task_id}, "not_found"),
-                              ("a role id as the responsibility", {"responsibility_id": role_id}, "not_found")):
-        got = report("SaveResponsibility", body)
-        check(f"ai: SaveResponsibility refuses {what} as {error}",
-              got.get("ok") is False and got.get("error") == error, str(got)[:200])
-    made = report("SaveResponsibility", {"role_id": role_id, "on_steps": [step_id, "not-a-jid", task_id, step_id],
-                                         "instructions": "  Check error handling.  ", "model": "claude-sonnet-5"})
-    resp = made.get("responsibility") or {}
-    resp_id = resp.get("id", "")
-    check("ai: SaveResponsibility creates on the role, keeps the workspace's step once, trims instructions",
-          made.get("ok") and resp.get("role_id") == role_id and resp.get("key") == "code_review"
-          and resp.get("on_steps") == [step_id] and resp.get("instructions") == "Check error handling."
-          and resp.get("mode") == "comment" and resp.get("enabled") is True
-          and resp.get("model") == "claude-sonnet-5", str(made))
-    again = report("SaveResponsibility", {"role_id": role_id, "mode": "request_changes"})
-    check("ai: a role holds one responsibility per key", (again.get("responsibility") or {}).get("id") == resp_id
-          and again["responsibility"].get("mode") == "request_changes" and again["responsibility"].get("on_steps") == [],
-          str(again))
-    upd = report("SaveResponsibility", {"responsibility_id": resp_id, "enabled": False, "on_steps": [step_id]})
-    check("ai: SaveResponsibility updates by id", upd.get("ok") and upd["responsibility"].get("enabled") is False
-          and upd["responsibility"].get("on_steps") == [step_id] and upd["responsibility"].get("role_id") == role_id,
-          str(upd))
-    listed = settings().get("responsibilities", [])
-    check("ai: ListResponsibilities lists it with its role", [(r.get("id"), r.get("role_id")) for r in listed]
-          == [(resp_id, role_id)], str(listed))
+    check("ai: a fresh workspace has AI off", fresh.get("enabled") is False and fresh.get("enabled_at") == "",
+          str(fresh))
     on = report("SetAiEnabled", {"enabled": True})
     check("ai: SetAiEnabled turns AI on with a stamp", on.get("enabled") is True and bool(on.get("enabled_at")), str(on))
     check("ai: the switch reads back", settings().get("enabled") is True, str(settings()))
@@ -843,38 +807,40 @@ def ai_suite(task_id, tag):
     check("ai: a workspace with no runs has an empty activity page and the daily limit",
           activity.get("rows") == [] and activity.get("has_more") is False and activity.get("daily_limit", 0) > 0,
           str(activity))
-    check("ai: a task row starts with no AI outcome",
-          report("GetTask", {"task_id": task_id}).get("ai_outcome") == "", "")
+    row = report("GetTask", {"task_id": task_id})
+    check("ai: a task carries no review outcome any more", row.get("ai_state") == ""
+          and not any(k in row for k in ("ai_outcome", "ai_comments", "ai_blocking")), str(sorted(row))[:300])
     check("ai: GetWorkspace counts no open runs", report("GetWorkspace").get("ai_open") == 0, "")
     for name in ("RetryRun", "CancelRun"):
-        for what, rid in (("a malformed id", "not-a-jid"), ("a task id", task_id), ("a responsibility id", resp_id)):
+        for what, rid in (("a malformed id", "not-a-jid"), ("a task id", task_id)):
             got = report(name, {"run_id": rid})
             check(f"ai: {name} on {what} is not found", got.get("error") == "not_found", str(got))
+    for name in ("ListResponsibilities", "SaveResponsibility", "DeleteResponsibility", "CheckReviewService"):
+        status, payload, reports = req_walker_at("services.agents.agents", name)
+        check(f"ai: {name} is no longer served", status == 404 and not reports, f"{status} {str(payload)[:200]}")
 
     home = TOKEN
     TOKEN = sign_up(f"{tag}ai")
     if check("ai: a second account signs in", bool(TOKEN)):
-        theirs = settings()
-        check("ai: another account sees AI off and nothing", theirs.get("enabled") is False
-              and theirs.get("responsibilities") == [], str(theirs))
-        for name, body in (("SaveResponsibility", {"role_id": role_id}),
-                           ("SaveResponsibility", {"responsibility_id": resp_id, "enabled": True}),
-                           ("DeleteResponsibility", {"responsibility_id": resp_id})):
-            got = report(name, body)
-            check(f"ai: another account cannot {name} {sorted(body)}", got.get("error") == "not_found", str(got))
         report("SetAiEnabled", {"enabled": True})
+        check("ai: another account's switch is its own", settings().get("enabled") is True, str(settings()))
         check("ai: another account cannot list a task's runs", report("ListRuns", {"task_id": task_id}) == [], "")
         check("ai: another account's activity page is its own", report("ListAgentRuns").get("rows") == [], "")
     TOKEN = home
-    mine = settings()
-    check("ai: the responsibility and the switch are untouched", mine.get("enabled") is False
-          and [(r.get("id"), r.get("enabled")) for r in mine.get("responsibilities", [])] == [(resp_id, False)],
-          str(mine))
-    gone = report("DeleteResponsibility", {"responsibility_id": resp_id})
-    check("ai: DeleteResponsibility deletes it", gone.get("deleted") == resp_id
-          and settings().get("responsibilities") == [], str(gone))
-    check("ai: a deleted responsibility is not found",
-          report("DeleteResponsibility", {"responsibility_id": resp_id}).get("error") == "not_found", "")
+    check("ai: the first account's switch is untouched", settings().get("enabled") is False, str(settings()))
+
+
+def req_walker_at(module, name):
+    # A walker at a path the server may no longer declare: what was served
+    # there before is asked for by its old module.
+    status, _, raw = req("POST", f"/__jac/spawn/{SPACE}/{module}/{name}", {"fields": {}})
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        payload = {"raw": raw[:300].decode(errors="replace")}
+    data = payload.get("data") if isinstance(payload, dict) else None
+    reports = data.get("reports") if isinstance(data, dict) else None
+    return status, payload, reports or []
 
 
 def role_names_suite(tag):
@@ -1063,12 +1029,6 @@ def main() -> int:
           len(ws.get("projects", [])) == counts["ListProjects"] == 1
           and len(ws.get("roles", [])) == counts["ListRoles"],
           f"{ {k: len(ws.get(k, [])) for k in lists} } vs {counts}")
-
-    # The PR review service's modules, called in the server's own process.
-    status, payload, reports = walker("CheckReviewService")
-    answer = reports[0] if reports else {}
-    check("CheckReviewService reaches the review service", status == 200 and answer.get("ok") is True
-          and isinstance(answer.get("ms"), int), f"{status} {payload}")
 
     parity_suite(project_id, tag)
     log_paging_suite(project_id, tag)

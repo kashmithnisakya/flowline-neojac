@@ -5,7 +5,7 @@ impl StepHandOff -> JsxElement {
                 <div className="mb-10 max-w-[760px]">
                     <StepCopy
                         label="Step 3, hand off"
-                        body="Give a role an AI responsibility and it runs when a task lands on that role's step. Ask reads the workspace and answers with the tasks it used. A change Ask proposes is drawn dashed until you apply it."
+                        body="Give a step an AI agent and it runs when a task lands there, in a sandbox of its own. Ask reads the workspace and answers with the tasks it used. A change Ask proposes is drawn dashed until you apply it."
                     >
                             Hand a step to AI.
                             <br />
@@ -14,12 +14,12 @@ impl StepHandOff -> JsxElement {
                 </div>
                 <HandOffCards />
                 <ul className="lp-facts mt-8 gap-x-8 gap-y-2.5 text-reading">
-                    <li>Responsibilities stay off until you turn them on</li>
+                    <li>Agents stay off until you turn them on</li>
                     <li>
-                            A review sends a pull request's changes, never the whole repository
+                            An agent works in its own copy of the repository, in a sandbox
                         </li>
                     <li>Ask changes nothing until you press Apply</li>
-                    <li>Runs on the model your server is set up with</li>
+                    <li>Agents run on your workspace's own Anthropic key</li>
                 </ul>
             </SpineStep>
         </div>

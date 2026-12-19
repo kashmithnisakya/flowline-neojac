@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start the built server for the gates, in the background, from the project's
-# root. The agents gate runs it again after it kills the server mid review
+# root. The ACP gate runs it again to start the server with a sandbox host
 # (FLOWLINE_GATE_RESTART="bash tests/smoke/serve.sh"). Each gate account says a
 # client address of its own in X-Gate-Client, so the server is told to read
 # the caller's address from that header: the registration limit then counts

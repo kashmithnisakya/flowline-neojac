@@ -388,7 +388,6 @@ impl task_detail(view: TaskView, names: dict[str, str]) -> dict[str, any] {
         "github_repo": view.gh_repo,
         "github_issue_state": view.gh_issue_state,
         "pull_request_state": view.pr_state,
-        "ai_review": view.ai_outcome,
     };
     if view.gh_issue_number > 0 {
         more["github_issue"] = view.gh_issue_number;

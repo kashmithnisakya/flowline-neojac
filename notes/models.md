@@ -7,8 +7,8 @@ path, so relocating a declaration orphans persisted data.
 Layout: root ++> Projects ++> Project ++> Task, root ++> Members ++> Member,
 root ++> Roles ++> Role, root ++> WorkflowSteps ++> WorkflowStep and
 root ++> Logs ++> LogDay ++> LogEntry and root ++> FilterSets ++> FilterSet;
-a role's AI responsibilities hang under it (Role ++> Responsibility) and
-their runs under root ++> AgentRuns ++> AgentRun; repos and the GitHub
+AI runs hang under root ++> AgentRuns ++> AgentRun (a role's old
+Responsibility rows stay under it, read by nothing); repos and the GitHub
 connection hang off the root directly. `owned()` climbs those container edges.
 
 ---------------------------------------------------------------- archetypes
@@ -202,9 +202,9 @@ When work on the task starts; the roadmap draws it to the due date.
 
 ## Task.ai_state
 
-"queued", "running" (a review) or "coding" while an AI run is open on the
-task, else "". A review at work hides a coding run beside it.
-Kept by the run's write points through settle_ai, so a row shows it.
+"queued" or "coding" while an AI run is open on the task, else "".
+"running" is an old review still open. Kept by the run's write points
+through settle_ai, so a row shows it.
 
 ## Task.ai_queued_at
 
@@ -212,8 +212,8 @@ The stamp of the request that last queued a run here (settle_ai).
 
 ## Task.ai_outcome
 
-The last settled review, for the row's chip: "changes", "reviewed",
-"failed" or "" (kept by note_ai_outcome where a run settles).
+What the last review came to, with ai_comments and ai_blocking. Reviews
+no longer run (#195), so nothing writes or reads these three.
 
 ## Task.project_id
 
@@ -294,9 +294,8 @@ reaches members on its own; a step's `owner` still holds the NAME.
 
 ## Responsibility
 
-An AI responsibility a role carries (an AI_RESPONSIBILITIES key), run when a
-task enters one of the role's steps. `on_steps` narrows it to some of those
-steps by jid ([] means all of them); "" for `model` means the byllm default.
+An AI responsibility a role carried. Nothing runs or reads one since #195;
+the archetype stays so a stored row still loads, until item 9.
 
 ## Agents
 
@@ -323,18 +322,18 @@ the tokens agents used on the current UTC day ("2026-11-12" -> n).
 ## AiProvider
 
 One provider account. `secret` is the key sealed with the server's secrets
-key; it is never reported, only its last four characters are.
+key; it is never reported, only its last four characters are. `base_url` and
+`custom_model` were a custom provider's, which went in #195: read by nothing.
 
 ## AgentRun
 
-One run of a responsibility on a task, what the task sheet shows. It names
-the task and the responsibility by jid, like a log entry; `run_key` (see
-agent_run_key) is unique per task, responsibility and PR head commit.
+One run of an agent on a task, what the task sheet shows. It names the task
+and the agent (before #195, a responsibility) by jid, like a log entry;
+`run_key` (see agent_run_key) is unique per task, agent and head commit.
 
 ## AgentRun.step_id
 
-The step the task landed on when the run was queued: a review that
-requests changes sends the task back only if it is still there.
+The step the task landed on when the run was queued.
 
 ## AgentRun.status
 
@@ -342,7 +341,7 @@ An AGENT_RUN_STATUSES value.
 
 ## AgentRun.verdict
 
-"comment" or "request_changes", once the review is written.
+"comment" or "request_changes", what an old review came to.
 
 ## AgentRun.error
 
@@ -350,8 +349,8 @@ Why a run failed or was skipped, in words a person can act on.
 
 ## AgentRun.attempts
 
-The runner's bookkeeping: tries so far, when the claim on a running
-run lapses (a pod that died mid-review), and when a queued run is
+The coding lane's bookkeeping: tries so far, when the claim on a running
+run lapses (a sandbox that stopped calling back), and when a queued run is
 due (a retry waits out its backoff).
 
 ## AgentRun.tries_from
@@ -491,8 +490,7 @@ How many checklist items are ticked, and how many there are.
 
 ## TaskRow.ai_state
 
-"queued", "running" or "coding" while an AI run is open on the task, else
-what its last settled review came to (Task.ai_outcome).
+"queued" or "coding" while an AI run is open on the task, else "".
 
 ## TaskView.notes
 
@@ -568,11 +566,11 @@ One page of the workspace's runs, and how much of today's budget is used.
 
 ## AiSettings
 
-What the Roles editor reads: the switch and every role's responsibilities.
+The workspace's AI switch, and when it was last turned on.
 
 ## AgentView.runs
 
-Whether this agent's kind runs at all: a review, or one that writes code.
+Whether this agent runs at all: only one that writes code does.
 
 ## AccessTokenView
 
@@ -597,17 +595,9 @@ False when the server has no secrets key, so no key can be saved.
 Can this server run a coding agent? The dialog offers one only then, beside
 the keys because the Agents tab reads both.
 
-## agent_reviews
-
-An agent that reviews pull requests: it reads one and comments on it.
-
 ## agent_implements
 
 An agent that writes code: it reads a repository and changes it.
-
-## responsibility_view
-
-`role_id` saves the hop to the role when the caller already holds it.
 
 ## StepView.next_labels
 
@@ -625,7 +615,7 @@ count, so a close zoom on the flow line needs no request.
 
 ## StepView.ai
 
-The AI responsibilities that run when a task lands here, by name.
+The agents that start when a task lands here, by name.
 
 ## GithubConnectionView
 
@@ -648,15 +638,9 @@ passes, the last one primary). None when no project is active.
 
 One page's saved sets.
 
-## responsibilities_on_step
-
-The enabled responsibilities that run when a task enters this step: those
-of the role the step's owner names, kept to the step when `on_steps` lists
-any. A role holds a handful, so those two tests run in Python.
-
 ## agents_on_step
 
-The enabled agents that run and wake when a task of `project_id` enters this
+The enabled coding agents that wake when a task of `project_id` enters this
 step. An agent's own step list decides, not the step's owner role.
 
 ## runs_of_task
@@ -666,13 +650,13 @@ a few runs, so the order (queued_at, then jid) is a Python sort.
 
 ## run_by_key
 
-The run for one task, responsibility and head commit, if there is one: the
-check that keeps a second trigger from queuing the same review twice.
+The run for one task, agent and head commit, if there is one: the check
+that keeps a second trigger from queuing the same run twice.
 
 ## active_run
 
-A task's queued or running run of one responsibility, if any: the check
-that keeps a second move from queuing the same review again.
+A task's queued or running run of one agent, if any: the check that keeps
+a second move from queuing the same run again.
 
 ## events_of
 
@@ -685,12 +669,6 @@ Recompute a task's ai_state from its runs. `now` maps a run jid to the
 status this request (`stamp`) gave it, and a run queued in this request
 counts through ai_queued_at, so the answer never depends on a reader
 seeing this request's own writes.
-
-## note_ai_outcome
-
-What a settled review leaves on its task's row. A coding run leaves nothing there,
-and keeps what the last review said. A skip or a cancel has nothing
-to say about the code, so it clears the last result rather than keeping it.
 
 ## open_run_count
 

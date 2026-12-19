@@ -1,7 +1,7 @@
 impl RunActions(
     run: AgentRunView, busy: bool, onRetry: Callable[[str], any], onCancel: Callable[[str], any]
 ) -> JsxElement {
-    again = run.status in ["failed", "skipped", "cancelled"];
+    again = run.kind != "" and run.status in ["failed", "skipped", "cancelled"];
     stoppable = run.status == "queued" or (run.status == "running" and not run.cancel);
     return <div
         className="flex items-center gap-2"

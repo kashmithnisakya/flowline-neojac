@@ -245,7 +245,6 @@ def apply_issue(
 def apply_pull(
     ctx: SyncContext, full_name: str, action: str, item: dict[str, any]
 ) -> dict[str, any];
-def rereview(ctx: SyncContext, t: Task, key: str, item: dict[str, any]);
 def apply_review(
     ctx: SyncContext, full_name: str, review: dict[str, any], item: dict[str, any]
 ) -> dict[str, any];
