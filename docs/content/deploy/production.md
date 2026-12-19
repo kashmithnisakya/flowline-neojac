@@ -138,8 +138,8 @@ client bundle, run two workers, and keep the gateway inside its bounds.
   while rows of a type it no longer declares are kept, and says which. The
   first release removes the rows as it starts, the second drops the type. A
   removed field needs no such step: a row that holds it still loads. The
-  people and review types leave this way (#199): run the release with
-  `services/retire` once on a server's data before the one without it.
+  people and review types left this way (#199): a server's data must run the
+  release that added `services/retire` before any later one.
 - **Changing a Jac release changes the store's reader.** Bump the pin on dev
   first and verify with real walker calls. See
   [Operations](operations.md#upgrading-jac-on-a-live-deployment).

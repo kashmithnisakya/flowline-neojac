@@ -90,17 +90,6 @@ node Project {
         keys_at: str = "";
 }
 
-node Member {
-    has first_name: str = "",
-        last_name: str = "",
-        email: str = "",
-        github_username: str = "",
-        tags: list[str] = [],
-        color: str = "",
-        active: bool = True;
-    def full_name -> str;
-}
-
 node Repo {
     has full_name: str,
         auto_sync: bool = False,
@@ -206,17 +195,6 @@ node Role {
         blurb: str = "",
         color: str = "",
         sort_order: float = 0.0;
-}
-
-node Responsibility {
-    has key: str,
-        enabled: bool = True,
-        on_steps: list[str] = [],
-        instructions: str = "",
-        mode: str = "comment",
-        model: str = "",
-        created_at: str = "",
-        updated_at: str = "";
 }
 
 node Agents {}
@@ -360,8 +338,6 @@ node Projects {
     has categories: list[str] = [];
 }
 
-node Members {}
-
 node Roles {}
 
 node WorkflowSteps {
@@ -393,14 +369,6 @@ node FilterSet {
 }
 
 edge HasRepo: Project --> Repo {}
-
-edge AssignedTo: Task --> Member {}
-
-edge By: LogEntry --> Member {}
-
-edge OnProject: Member --> Project {}
-
-edge HasRole: Member --> Role {}
 
 obj TaskRow {
     has id: str,

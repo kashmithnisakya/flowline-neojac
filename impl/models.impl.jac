@@ -34,13 +34,11 @@ impl is_container(owner: Node) -> bool {
     return (
         isinstance(owner, Projects)
         or isinstance(owner, Project)
-        or isinstance(owner, Members)
         or isinstance(owner, Roles)
         or isinstance(owner, WorkflowSteps)
         or isinstance(owner, Logs)
         or isinstance(owner, LogDay)
         or isinstance(owner, FilterSets)
-        or isinstance(owner, Role)
         or isinstance(owner, AgentRuns)
         or isinstance(owner, AgentRun)
         or isinstance(owner, ChatSession)
@@ -88,10 +86,6 @@ impl home_of(target: Node) -> Root {
         frontier = higher;
     }
     raise LookupError("this node hangs under no workspace");
-}
-
-impl Member.full_name -> str {
-    return (self.first_name + " " + self.last_name).strip();
 }
 
 impl Task.keep_keys {
