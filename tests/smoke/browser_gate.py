@@ -1905,6 +1905,11 @@ def move_motion_once(page, title: str) -> None:
     moves = "() => ({flown: window.__flown.splice(0), flashed: window.__flashed.splice(0)})"
     row = page.locator("[data-task-row]").filter(has_text=title).first
     top = "el => el.getBoundingClientRect().top"
+    # The step before this one dropped the row twice and its last flight is
+    # still on its way. A row is measured at rest: read in flight, this and
+    # the board's own reading fall a frame apart (2.4 px on dev's CI).
+    flying = page.locator("[data-travel]")
+    expect(flying).to_have_count(0)
     was = row.evaluate(top)
     drop_on(page, title, "Doing")
     expect(page.locator("[data-step][aria-label='Doing']").get_by_role("button", name=title, exact=True)).to_be_visible()
@@ -1915,9 +1920,9 @@ def move_motion_once(page, title: str) -> None:
     assert flight["ms"] == 260 and flight["easing"].startswith("cubic-bezier") and flight["to"] == "none", (
         f"the row's flight is {flight}")
     came = float(re.search(r",\s*(-?[\d.]+)px\)", flight["from"]).group(1))
+    expect(flying).to_have_count(0)
     now = row.evaluate(top)
     assert abs(came - (was - now)) < 1.5, f"the row flew from {came} px away, and it was {was - now} px away: {flight}"
-    expect(page.locator("[data-travel]")).to_have_count(0)
 
     page.emulate_media(reduced_motion="reduce")
     drop_on(page, title, "To do")
