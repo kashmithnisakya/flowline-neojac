@@ -2,7 +2,11 @@
 
 def dayFill(count: int) -> str;
 
+def stripLabel(byDay: list[int], dayNames: list[str], todayIndex: int) -> str;
+
 def DayStrip(byDay: list[int], dayNames: list[str], todayIndex: int) -> JsxElement;
+
+def DayInitials(dayNames: list[str], todayIndex: int) -> JsxElement;
 
 def:pub PeopleUpdates(
     rows: list[dict[str, any]],

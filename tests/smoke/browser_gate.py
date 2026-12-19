@@ -500,6 +500,7 @@ def run(page, tag: str) -> list[str]:
     new_step_once(page)
     step_number_once(page)
     overview_worklist_once(page)
+    overview_figures_once(page)
     ask_wait_once(page)
     no_speech_once(page)
     load_failure_once(page)
@@ -1590,6 +1591,93 @@ def overview_worklist_once(page) -> None:
         group = page.get_by_role("group", name=label, exact=True)
         expect(group.get_by_text(title, exact=True)).to_be_visible()
     expect(page.get_by_text("Could not load the overview")).to_have_count(0)
+
+
+def overview_figures_once(page) -> None:
+    # A figure once stood alone: "6", with nothing to set it against. Each now
+    # says how it moved on last week and draws its last eight weeks from the
+    # weekly history the page already reads. Overdue has no history on the
+    # server, so it draws no line and says how late the oldest task is. The
+    # history is stood in: a gate's workspace is a few minutes old.
+    past = {"added": [0, 0, 0, 0, 7, 3, 5, 0, 7, 4, 6, 5], "finished": [0, 0, 0, 0, 3, 4, 3, 0, 5, 6, 4, 2],
+            "scope": [0, 0, 0, 0, 7, 10, 15, 15, 22, 26, 32, 37], "done": [0, 0, 0, 0, 3, 7, 10, 10, 15, 21, 25, 27]}
+    new = {key: [0] * 11 + values[-1:] for key, values in past.items()}
+
+    def history(weeks: dict):
+        def answer(route) -> None:
+            real = route.fetch()
+            data = real.json()
+            data["data"]["fields"]["reports"][0].update(weeks)
+            route.fulfill(response=real, json=data)
+        return answer
+
+    def moved(now: int, before: int) -> str:
+        if now == before:
+            return "same as last week"
+        return f"{'up' if now > before else 'down'} {abs(now - before)} on last week"
+
+    def tile(name: str):
+        return page.locator(f"main [data-figure='{name}']")
+
+    def note(name: str):
+        return tile(name).locator("[data-figure-note]")
+
+    def value(name: str) -> int:
+        return int(tile(name).locator(".page-title").inner_text())
+
+    step("overview: each figure says how it moved on last week and draws its last eight weeks")
+    first = (api(page, "ListProjects", {}) or [{}])[0]
+    late = page.evaluate("() => { const d = new Date(Date.now() - 3 * 86400000);"
+                         " return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }")
+    api(page, "CreateTask", {"title": "Three days late", "project_id": first.get("__jid", ""), "due_date": late})
+    page.route("**/TaskHistory", history(past))
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    expect(note("Added this week")).to_have_text("down 1 on last week")
+    expect(tile("Added this week").get_by_role(
+        "img", name="Added per week, last 8 weeks, oldest first: 7, 3, 5, 0, 7, 4, 6, 5", exact=True)).to_be_visible()
+    expect(note("Done this week")).to_have_text(moved(value("Done this week"), 4))
+    expect(note("Open")).to_have_text(moved(value("Open"), 7))
+    for name in ("Done this week", "Open"):
+        expect(tile(name).locator("svg[role=img]")).to_have_count(1)
+    expect(tile("Overdue").locator("svg")).to_have_count(0)
+    expect(note("Overdue")).to_have_text(re.compile(r"^oldest is \d+ days late$"))
+    assert int(note("Overdue").inner_text().split()[2]) >= 3, note("Overdue").inner_text()
+    # A direction is not good or bad here: its line reads in the label's grey.
+    tints = tile("Done this week").evaluate(
+        "cell => [cell.querySelector('dt'), cell.querySelector('[data-figure-note]'), cell.querySelector('svg')]"
+        ".map(part => getComputedStyle(part).color)")
+    assert len(set(tints)) == 1, f"the Done figure's label, note and line are tinted {tints}"
+
+    step("overview: History's cards share a row height, and the update squares carry day initials")
+    close = page.get_by_role("button", name="Close Ask", exact=True)
+    if close.is_visible():
+        close.click()
+    page.set_viewport_size({"width": 1440, "height": 900})
+    boxes = [page.locator("main section").filter(has=page.get_by_role("heading", name=name, exact=True))
+             .last.bounding_box() for name in ("Burn-up", "Projects", "This week", "Updates this week")]
+    for left, right in ((boxes[0], boxes[1]), (boxes[2], boxes[3])):
+        assert left["y"] == right["y"], f"History's cards are not side by side: {boxes}"
+        assert abs(left["height"] - right["height"]) < 1, f"History's cards differ in height: {boxes}"
+    page.set_viewport_size({"width": 1280, "height": 900})
+    off = page.evaluate("""() => {
+        const letters = [...document.querySelectorAll('[data-day-initials] > *')];
+        const squares = [...document.querySelector('[aria-label^="Updates by day"]').children];
+        const mid = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+        return {said: letters.map(el => el.innerText).join(''),
+                off: Math.max(...letters.map((el, i) => Math.abs(mid(el) - mid(squares[i]))))};
+    }""")
+    assert off["said"] == "MTWTFSS" and off["off"] < 1, f"the day initials are {off}"
+
+    step("overview: a workspace in its first week says so, and draws no line")
+    page.unroute("**/TaskHistory")
+    page.route("**/TaskHistory", history(new))
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    for name in ("Done this week", "Added this week", "Open"):
+        expect(note(name)).to_have_text("first week of history")
+    expect(page.locator("main [data-figure] svg")).to_have_count(0)
+    page.unroute("**/TaskHistory")
 
 
 def ask_wait_once(page) -> None:
