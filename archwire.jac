@@ -358,39 +358,33 @@ graph import {
     }
     components.board.StepAdd ++> components.board.EmptyStep { StepAdd }
     components.common.StepBadge ++> components.board.EmptyStep { StepIcon }
+    components.board.FacetRow ++> components.board.FacetList { FacetRow }
     components.board.BoardSearch ++> components.board.FilterBar { BoardSearch }
     components.board.DisplayMenu ++> components.board.FilterBar { DisplayMenu }
     components.board.FilterMenu ++> components.board.FilterBar { FilterMenu, optionLabel }
+    components.board.FilterPanel ++> components.board.FilterBar { facetOf }
     components.board.FilterSheet ++> components.board.FilterBar { FilterSheet }
     components.ui.button ++> components.board.FilterBar { Button }
+    lib.facets ++> components.board.FilterBar { DUE_CHOICES }
     models ++> components.board.FilterBar { MemberView }
-    components.ui.dropdown_menu ++> components.board.FilterMenu {
-        DropdownMenu,
-        DropdownMenuTrigger,
-        DropdownMenuContent,
-        DropdownMenuItem,
-        DropdownMenuRadioGroup,
-        DropdownMenuRadioItem,
-        DropdownMenuSeparator,
-        DropdownMenuSub,
-        DropdownMenuSubTrigger,
-        DropdownMenuSubContent,
+    components.board.FilterPanel ++> components.board.FilterMenu { FilterPanel }
+    components.ui.popover ++> components.board.FilterMenu {
+        Popover,
+        PopoverTrigger,
+        PopoverContent,
     }
+    lib.run ++> components.board.FilterMenu { launch }
+    components.board.FacetList ++> components.board.FilterPanel { FacetList }
+    components.board.FilterPanel ++> components.board.FilterSheet { FilterPanel }
     components.ui.button ++> components.board.FilterSheet { Button }
     components.ui.checkbox ++> components.board.FilterSheet { Checkbox }
-    components.ui.select ++> components.board.FilterSheet {
-        Select,
-        SelectTrigger,
-        SelectValue,
-        SelectContent,
-        SelectItem,
-    }
     components.ui.sheet ++> components.board.FilterSheet {
         Sheet,
         SheetContent,
         SheetHeader,
         SheetTitle,
     }
+    lib.run ++> components.board.FilterSheet { launch }
     components.ui.button ++> components.board.FilteredEmpty { Button }
     components.ui.button ++> components.board.FirstTask { Button }
     constants ++> components.board.GitHubChip { MERGE_SUGGEST_STATUSES }
@@ -1520,6 +1514,8 @@ graph import {
     lib.agents ++> lib.canvas { toolKind, covers, whenText, modelReady, nodeId }
     models ++> lib.canvas { AgentView, StepView, RoleView, Canvas, CanvasNode, CanvasEdge }
     constants ++> lib.coding { ACP_AGENTS, AGENT_TOOLS, AGENT_DUTIES, AI_PROVIDERS }
+    lib.dates ++> lib.facets { daysUntil, dueTone }
+    models ++> lib.facets { TaskRow }
     constants ++> lib.filters { BOARD_FILTERS }
     lib.session ++> lib.filters { BOARD_FILTERS_KEY }
     models ++> lib.filters { Project, MemberView }
@@ -1599,6 +1595,7 @@ graph import {
     constants ++> pages.board { STATUSES, STATUS_KIND, KIND_STATUS, KIND_COLORS }
     lib.auth ++> pages.board { jacIsLoggedIn }
     lib.dates ++> pages.board { todayIso, dueTone }
+    lib.facets ++> pages.board { readQuery, rowHas, typedHit }
     lib.failure ++> pages.board { failureOf }
     lib.filters ++> pages.board {
         defaultProject,

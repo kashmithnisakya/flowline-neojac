@@ -96,7 +96,8 @@ fProject a switch is in flight, and the rows on screen stay
 rather than blanking until the new set lands.
 
 A tag the card must carry, or "All"; the estimate filter is "All",
-"yes" (estimated) or "no" (unestimated). Client-side, like the rest.
+"yes" (estimated) or "no" (unestimated); the due filter is "All", "overdue",
+"week" or "none" (`DUE_CHOICES` in lib/facets). Client-side, like the rest.
 
 The account's saved sets, the one the filters came from ("" none),
 its name as this browser last saw it (the first frame's label), and
@@ -113,7 +114,9 @@ board with no task at all and no filter on: it shows one invitation in
 place of the column heads.
 
 Live search over the loaded board: matches a task title or its
-issue/PR number, so one box covers "payment" and "412".
+issue/PR number, so one box covers "payment" and "412". A facet can be
+typed into it too (`person:tomas due:overdue`, lib/facets). Neither is
+saved: a typed facet lives in the search text, which is never stored.
 
 The form and assignees as the sheet opened (or last moved), so
 opening another card over edits asks first instead of losing them.
@@ -214,18 +217,29 @@ Every category the workspace uses, counted server-side: built from the
 working set alone it would lose the ones only old Done tasks carry,
 and then you could not filter by them.
 
-Tags for the filter dropdown, from the loaded set (unlike categories,
+The Filter panel lists the categories the working set carries
+(rowCategories) and keeps the workspace's others behind "N more", so
+another project's categories do not crowd the list and one that only old
+Done tasks carry can still be picked.
+
+Tags for the filter panel, from the loaded set (unlike categories,
 tags are not carried in the snapshot; the working set is enough to
 filter what the board shows).
 
-Normalised search query, matched against the title and the issue/PR
-numbers, so typing digits finds "#412" and typing words finds a title.
+The search text with its typed facets taken out (readQuery), normalised
+and matched against the title and the issue/PR numbers, so typing digits
+finds "#412" and typing words finds a title.
 
 The filters on screen as a saved set stores them, and the board's sets.
 
 One filter predicate for both the working set and the older-Done list,
 so a new condition is added once. hideDone and the older-list's own
 showAllDone guard stay at the call sites, since they differ per list.
+leaveOut names one facet to skip: tally counts a facet's values among the
+rows every other filter leaves, which is what picking one would show.
+It counts the rows on the board (older Done only while it is open), so
+with older Done open a count for another person or category misses the
+older rows the server has not been asked for.
 
 The issue/PR number lives in the synced numeric field OR the tail of
 a hand-pasted link, so search the number wherever it actually is.

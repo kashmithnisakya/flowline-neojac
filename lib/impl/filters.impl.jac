@@ -64,6 +64,8 @@ impl filterSummary(filters: dict[str, str], members: list[MemberView]) -> str {
             parts.append("Tag " + value);
         } elif key == "estimate" {
             parts.append("Estimated" if value == "yes" else "Unestimated");
+        } elif key == "due" {
+            parts.append(DUE_SAID[value] if value in DUE_SAID else "Due " + value);
         } elif key == "done" {
             parts.append("Done hidden");
         }

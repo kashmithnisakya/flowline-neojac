@@ -21,6 +21,7 @@ defaults are a glob, shared by the client and the server's validation:
 | `priority` | `High`, `Medium` or `Low` |
 | `category`, `tag` | The category or tag text |
 | `estimate` | `yes` (estimated) or `no` (unestimated) |
+| `due` | `overdue` (late and not Done), `week` (due this week, Monday to Sunday) or `none` (no due date) |
 | `done` | `hide` hides the Done step's recent tasks |
 
 The pages a set can belong to are `FILTER_SET_PAGES`, today only `board`.
@@ -29,7 +30,8 @@ A key the board does not know (a stored `project` included), a value equal to
 the default, or a value outside the listed words is dropped, and every value is
 trimmed and capped at 200 characters. Ids are not checked: an id that names
 nothing filters out every task, and the board drops a member that is no longer
-there when it opens. The title search is never stored.
+there when it opens. The title search is never stored, and neither is a filter
+typed into it (`person:tomas`, `due:overdue`).
 
 The sets ride on [`GetWorkspace`](board.md#getworkspace) as `filter_sets`, and
 [`BoardSnapshot`](board.md#boardsnapshot) with `with_workspace` also carries
