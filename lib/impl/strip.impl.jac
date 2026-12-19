@@ -63,9 +63,11 @@ impl showItem(strip: any, item: any, smooth: bool = True) {
         box: any = strip.getBoundingClientRect();
         at: any = item.getBoundingClientRect();
         if at.left < box.left + STRIP_FADE or at.right > box.right - STRIP_FADE {
+            w: any = window;
+            calm: bool = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
             strip.scrollTo({
                 "left": strip.scrollLeft + at.left - box.left - (box.width - at.width) / 2,
-                "behavior": "smooth" if smooth else "instant",
+                "behavior": "smooth" if smooth and not calm else "instant",
             });
         }
     }

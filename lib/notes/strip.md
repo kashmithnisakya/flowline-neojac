@@ -46,3 +46,7 @@ press and the release would lose the click.
 Scrolls the strip, never the page, until the item is clear of both fades: it
 lands in the middle, or as near to it as the strip's ends allow. An item
 already clear of them is left where it is.
+
+The scroll is smooth only where the caller asks and the reader has not asked
+for less motion (`prefers-reduced-motion`): a script that asks for a smooth
+scroll gets one whatever the stylesheet says.
