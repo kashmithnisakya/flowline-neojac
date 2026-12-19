@@ -31,7 +31,7 @@ SIZE_CLASS = re.compile(
 )
 FONT_SIZE = re.compile(r"font-size:\s*([^;]+);")
 SPACE_PX = (0, 2, 4, 8, 12, 16, 24, 32, 48)
-SPACE_BASELINE = 299
+SPACE_BASELINE = 288
 SPACE_CLASS = re.compile(
     r"(?<![\w\-/.\[])((?:[a-z0-9\-\[\]=&>_*.]+:)*(?:gap|gap-x|gap-y|p|px|py|pt|pb|pl|pr|ps|pe)-"
     r"(\d+(?:\.\d+)?|\[\d+(?:\.\d+)?(?:px|rem)\])!?)(?![\w\-/.%\]])"

@@ -1,8 +1,6 @@
-"""The setup wizard: name the workspace and first project, add people, choose how work moves."""
+"""Setup: name the workspace and its first project; Flowline gives it the one flow line and its roles."""
 
 import from "@jac/runtime" { navigate }
-def rememberPeopleStep(project: str);
-
-def peopleStepDone(project: str) -> bool;
+def boardOrder(steps: list[dict[str, any]]) -> list[dict[str, any]];
 
 def:pub page -> JsxPage;

@@ -1,13 +1,13 @@
 impl RoleTable(waiting: bool, rowsHint: int, tallHint: int, children: any = None) -> JsxElement {
     return <div style={{"minHeight": (str(tallHint) + "px") if waiting else "0"}}>
-        <table className="data-table" data-role-table="true" aria-busy={waiting}>
+        <table className="data-table table-fixed" data-role-table="true" aria-busy={waiting}>
             <thead>
                 <tr>
-                    <th>Role</th>
+                    <th className="w-2/5">Role</th>
                     <th>Owns</th>
                     {
                         for c in AI_RESPONSIBILITIES {
-                            <th key={c["key"]} className="w-px">{c["name"]}</th>
+                            <th key={c["key"]} className="w-28">{c["name"]}</th>
                         }
                     }
                 </tr>

@@ -62,9 +62,10 @@ optional and switches on through environment variables.
 
 4.  **Sign up**
 
-    Open <http://127.0.0.1:8000> and choose **Sign up**. The three-step setup
-    names the workspace and its first project, adds people (or skips), and
-    picks how work moves; the board then opens with a new task ready to type.
+    Open <http://127.0.0.1:8000> and choose **Sign up**. Setup asks for the
+    workspace's name and its first project, and gives it the Software team
+    flow line and its four roles; the board then opens with a new task ready
+    to type.
 
 ## Next steps
 

@@ -388,4 +388,6 @@ glob STATUSES: list[str] = [
 
 glob BAD_PR: str = "Not a pull request link: paste one like https://github.com/org/repo/pull/12.";
 
+glob SETUP_TEMPLATE: str = "jaseci";
+
 def is_pr_link(link: str) -> bool;

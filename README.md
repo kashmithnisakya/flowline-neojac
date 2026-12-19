@@ -22,14 +22,11 @@ Most tools hand every team the same columns. Here you name the steps your team
 really uses, connect them however work moves (loops and branches included), and
 the board's columns become those steps, each in its own colour.
 
-Setup takes three steps: name the workspace and its first project, add people
-(or skip), then pick how work moves. **Simple** (recommended) is To do, Doing,
-Review and Done, with Review able to send work back to Doing. **Software team**
-is seven steps across four roles from the GitHub issue pool to done: GitHub
-labels, a linked PR, a review and a merge move work along it, and steps can
-require a due date or a PR before work enters them. **Draw my own** goes to
-the flow line page so you draw the steps yourself. A template opens the board
-with a new task ready to type.
+Setup is one card: name the workspace and its first project. Every workspace
+gets the same flow line, **Software team**: seven steps across four roles from
+the GitHub issue pool to done. GitHub labels, a linked PR, a review and a merge
+move work along it, and steps can require a due date or a PR before work enters
+them. The board then opens with a new task ready to type.
 
 On the flow line page, Edit lets you drag a step to move it, drag from its edge
 onto another step to connect them, and click a transition to label or delete

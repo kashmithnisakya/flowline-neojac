@@ -170,11 +170,6 @@ impl page -> JsxPage {
         refitRef: Ref[any] = Ref();
 
     async can with entry {
-        w: any = window;
-        params: any = new(w.URLSearchParams, w.location.search);
-        if params.get("start") == "blank" {
-            startScratch();
-        }
         await boot();
     }
     useLayoutEffect(

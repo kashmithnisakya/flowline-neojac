@@ -96,7 +96,7 @@ gateway writes the real address into, with `JAC_TRANSPORT_CLIENT_HEADER`
 ## The organization's name
 
 An account keeps no profile, so the organization's name is data in the
-account's own graph: one `Organization` node under its root. The setup wizard
+account's own graph: one `Organization` node under its root. Setup
 writes it and the Organization form in Workspace renames it.
 
 ::: walker GetOrganization h3
