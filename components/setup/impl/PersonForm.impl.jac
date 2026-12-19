@@ -12,7 +12,7 @@ impl PersonForm(
     return <form
         onSubmit={onSubmit}
         noValidate={True}
-        className={"grid gap-2 p-3 " + ("sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]" if editing else "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]")}
+        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 p-3"
     >
         <Label htmlFor="setup-first" className="sr-only">First name</Label>
         <Input
@@ -35,41 +35,48 @@ impl PersonForm(
             placeholder="Last name"
             className="h-9"
         />
-        <Label htmlFor="setup-role" className="sr-only">Role (optional)</Label>
-        <Input
-            id="setup-role"
-            value={role}
-            autoComplete="off"
-            onChange={lambda (e: any) { onField("role", e.target.value) }}
-            placeholder="Role (optional)"
-            className="h-9"
-        />
-        <Button type="submit" variant="outline" disabled={busy} className="h-9 px-4 font-semibold">
-            {
-                if busy {
-                    <Spinner key="sp" />
-                }
-            }
-            {"Save" if editing else "Add"}
-        </Button>
-        {
-            if editing {
-                <Button
-                    key="cancel"
-                    type="button"
-                    variant="ghost"
-                    disabled={busy}
-                    className="h-9 px-3"
-                    onClick={lambda { onCancel() }}
-                >Cancel</Button>
-            }
-        }
         {
             if firstError {
-                <div key="first-error" className="sm:col-span-5">
+                <div key="first-error" className="col-span-2">
                     <FieldError id="setup-first-error" message={firstError} />
                 </div>
             }
         }
+        <div className="col-span-2 flex min-w-0 gap-2">
+            <Label htmlFor="setup-role" className="sr-only">Role (optional)</Label>
+            <Input
+                id="setup-role"
+                value={role}
+                autoComplete="off"
+                onChange={lambda (e: any) { onField("role", e.target.value) }}
+                placeholder="Role (optional)"
+                className="h-9 min-w-0 flex-1"
+            />
+            <Button
+                type="submit"
+                variant="outline"
+                disabled={busy}
+                className="h-9 flex-none px-4 font-semibold"
+            >
+                {
+                    if busy {
+                        <Spinner key="sp" />
+                    }
+                }
+                {"Save" if editing else "Add"}
+            </Button>
+            {
+                if editing {
+                    <Button
+                        key="cancel"
+                        type="button"
+                        variant="ghost"
+                        disabled={busy}
+                        className="h-9 flex-none px-3"
+                        onClick={lambda { onCancel() }}
+                    >Cancel</Button>
+                }
+            }
+        </div>
     </form>;
 }

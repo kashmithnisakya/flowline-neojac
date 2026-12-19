@@ -1166,7 +1166,15 @@ graph import {
     components.common.Avatar ++> components.setup.PersonRow { Avatar }
     lib.run ++> components.setup.PersonRow { launch }
     models ++> components.setup.PersonRow { MemberView }
+    components.common.Avatar ++> components.setup.PreviewBoard { Avatar }
+    components.common.ProjectDot ++> components.setup.PreviewBoard { ProjectDot }
+    components.common.StepBadge ++> components.setup.PreviewBoard { StepIcon }
+    components.chrome.Mark ++> components.setup.PreviewSide { Mark }
+    components.common.ProjectDot ++> components.setup.PreviewSide { ProjectDot }
     components.common.glyphs ++> components.setup.SetupParts { WarnIcon }
+    components.setup.PreviewBoard ++> components.setup.SetupPreview { PreviewBoard }
+    components.setup.PreviewSide ++> components.setup.SetupPreview { PreviewSide }
+    constants ++> components.setup.SetupPreview { FLOW_LINE_TEMPLATES }
     components.common.KindGlyph ++> components.setup.SetupProgress { KindGlyph }
     components.common.glyphs ++> components.setup.TeamStep { Spinner }
     components.setup.SetupParts ++> components.setup.TeamStep { StepTitle, FieldError, SaveError }
@@ -1778,6 +1786,7 @@ graph import {
     services.tasks.tasks ++> pages.roadmap { UpdateTask, DeleteTask }
     components.setup.FlowStep ++> pages.setup { FlowStep }
     components.setup.PeopleStep ++> pages.setup { PeopleStep }
+    components.setup.SetupPreview ++> pages.setup { SetupPreview }
     components.setup.SetupProgress ++> pages.setup { SetupProgress }
     components.setup.TeamStep ++> pages.setup { TeamStep }
     components.ui.skeleton ++> pages.setup { Skeleton }

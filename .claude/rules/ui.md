@@ -47,6 +47,11 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   a filter never makes it come and go (#74).
 - **An empty group costs one line** that says why it is empty and what to do
   (`EmptyStep`). An empty page leads with one invitation (`FirstTask`) (#76).
+- **A short form does not sit alone on a wide page.** Size its fields to what
+  goes in them (about 360 px for a name) and give the room beside it to what
+  the answers make, drawn from the form's own state: the names typed, the real
+  steps and fills, a quiet bar for what is not answered yet, never sample text
+  (`SetupPreview`) (#83).
 - **A detail view does not cover the list it came from.** Dock it where there
   is room; where there is not, cover the whole list behind a scrim (#75).
 - **Text from outside never widens what holds it.** A `grid` with no columns
