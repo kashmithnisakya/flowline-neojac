@@ -1,55 +1,29 @@
 # setup
 
-flowline - the setup wizard, three steps on one page with no reloads: name the
-workspace and first project, add people, choose how work moves. A step saves only
-what it owns when it completes; the last one applies the template and opens the
-board with the create dialog. Resumes at the first open step.
+flowline - setup, one card in the middle of the page: the workspace's name and
+its first project. Every workspace gets the same flow line and its four roles
+(`SETUP_TEMPLATE`), so there is nothing to choose and the card names the steps
+it will make instead. Continue saves what changed, applies the template and
+opens the board with the create dialog.
 
-From lg up the page is two columns: the form in a 400 px track (its fields are
-360 px, about what a name needs) and `SetupPreview` in the rest, which stays in
-view while a long form scrolls. Below lg the preview goes under the form, so
-the fields and the step's button keep the top of a phone. The preview is given
-the template only on step 3: before that the choice is not an answer.
+The card is centred both ways from sm up and sits at the top of a phone, where
+the keyboard takes the bottom half. Nobody is added here: the person who signs
+up runs the workspace.
 
-Implementations for the setup wizard.
+Implementations for setup.
 
-## rememberPeopleStep
+## boardOrder
 
-A skipped step 2 leaves nothing on the server, so this browser remembers per
-project that it was answered and a revisit resumes at step 3.
+The steps as the board stacks them: the canvas left to right, a tie in the
+template's own order, so the list matches the board that opens next.
 
 ## SetupPage.boot
 
-Resume at the first open step: no name or no project is step 1; a
-project with no flow line is step 2, or 3 once people exist or step 2
-was answered here; a flow line means setup is done.
+A workspace with a name, a project and a flow line is set up already: go to
+the board. Anything less shows the card, filled with what exists.
 
-## SetupPage.saveWorkspace
+## SetupPage.submit
 
-The app header shows the name; tell it without a reload.
-
-## SetupPage.addPerson
-
-The question was who works on this project, so put them on it.
-
-## SetupPage.continuePeople
-
-A name still in the fields counts: moving on must not drop it.
-
-## SetupPage.goBack
-
-Everything a step saved stays saved; its fields keep what was typed.
-
-## SetupPage.drawOwn
-
-start=blank asks the flow line page for its empty designer rather than
-the template picker; nothing is written here.
-
-## SetupPage.radioKey
-
-Radio group keys: arrows move and select, Enter also opens the board.
-
-## SetupPage.finish
-
-A flow line that already exists comes back unchanged, so a second
-click (or a resumed setup) still lands on the same board.
+The app header shows the name; tell it without a reload. `ApplyTemplate` hands
+back a flow line that exists unchanged, so a second click (or a setup left
+halfway) still lands on the same board.

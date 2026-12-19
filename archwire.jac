@@ -1241,40 +1241,14 @@ graph import {
     components.ui.skeleton ++> components.roster.MemberTable { Skeleton }
     components.workspace.RowActions ++> components.roster.MemberTable { RowActions }
     models ++> components.roster.MemberTable { Project, MemberView }
-    components.common.glyphs ++> components.setup.FlowStep { Spinner }
-    components.setup.SetupParts ++> components.setup.FlowStep { StepTitle, SaveError }
-    components.setup.TemplateCard ++> components.setup.FlowStep { TemplateCard }
-    components.ui.button ++> components.setup.FlowStep { Button }
-    constants ++> components.setup.FlowStep { FLOW_LINE_TEMPLATES }
-    components.setup.PersonForm ++> components.setup.PeopleStep { PersonForm }
-    components.setup.PersonRow ++> components.setup.PeopleStep { PersonRow }
-    components.setup.SetupParts ++> components.setup.PeopleStep { StepTitle, SaveError }
-    components.ui.button ++> components.setup.PeopleStep { Button }
-    models ++> components.setup.PeopleStep { MemberView }
-    components.common.glyphs ++> components.setup.PersonForm { Spinner }
-    components.setup.SetupParts ++> components.setup.PersonForm { FieldError }
-    components.ui.button ++> components.setup.PersonForm { Button }
-    components.ui.input ++> components.setup.PersonForm { Input }
-    components.ui.label ++> components.setup.PersonForm { Label }
-    components.common.Avatar ++> components.setup.PersonRow { Avatar }
-    lib.run ++> components.setup.PersonRow { launch }
-    models ++> components.setup.PersonRow { MemberView }
-    components.common.Avatar ++> components.setup.PreviewBoard { Avatar }
-    components.common.ProjectDot ++> components.setup.PreviewBoard { ProjectDot }
-    components.common.StepBadge ++> components.setup.PreviewBoard { StepIcon }
-    components.chrome.Mark ++> components.setup.PreviewSide { Mark }
-    components.common.ProjectDot ++> components.setup.PreviewSide { ProjectDot }
+    components.common.glyphs ++> components.setup.SetupCard { Spinner }
+    components.setup.SetupParts ++> components.setup.SetupCard { StepTitle, FieldError, SaveError }
+    components.setup.SetupSteps ++> components.setup.SetupCard { SetupSteps }
+    components.ui.button ++> components.setup.SetupCard { Button }
+    components.ui.input ++> components.setup.SetupCard { Input }
+    components.ui.label ++> components.setup.SetupCard { Label }
     components.common.glyphs ++> components.setup.SetupParts { WarnIcon }
-    components.setup.PreviewBoard ++> components.setup.SetupPreview { PreviewBoard }
-    components.setup.PreviewSide ++> components.setup.SetupPreview { PreviewSide }
-    constants ++> components.setup.SetupPreview { FLOW_LINE_TEMPLATES }
-    components.common.KindGlyph ++> components.setup.SetupProgress { KindGlyph }
-    components.common.glyphs ++> components.setup.TeamStep { Spinner }
-    components.setup.SetupParts ++> components.setup.TeamStep { StepTitle, FieldError, SaveError }
-    components.ui.button ++> components.setup.TeamStep { Button }
-    components.ui.input ++> components.setup.TeamStep { Input }
-    components.ui.label ++> components.setup.TeamStep { Label }
-    components.common.StepBadge ++> components.setup.TemplateCard { StepIcon }
+    components.common.StepBadge ++> components.setup.SetupSteps { StepIcon }
     lib.utils ++> components.ui.badge { cn }
     lib.utils ++> components.ui.button { cn }
     lib.utils ++> components.ui.card { cn }
@@ -1869,19 +1843,13 @@ graph import {
     services.roadmap.roadmap ++> pages.roadmap { RoadmapSnapshot }
     services.roster.roster ++> pages.roadmap { ListMembers }
     services.tasks.tasks ++> pages.roadmap { UpdateTask, DeleteTask }
-    components.setup.FlowStep ++> pages.setup { FlowStep }
-    components.setup.PeopleStep ++> pages.setup { PeopleStep }
-    components.setup.SetupPreview ++> pages.setup { SetupPreview }
-    components.setup.SetupProgress ++> pages.setup { SetupProgress }
-    components.setup.TeamStep ++> pages.setup { TeamStep }
+    components.setup.SetupCard ++> pages.setup { SetupCard }
     components.ui.skeleton ++> pages.setup { Skeleton }
-    constants ++> pages.setup { FLOW_LINE_TEMPLATES }
+    constants ++> pages.setup { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
     lib.session ++> pages.setup { fetchProfile, patchProfile }
     lib.workspace ++> pages.setup { forgetWorkspace }
-    models ++> pages.setup { MemberView }
     services.flowlines.flowlines ++> pages.setup { ApplyTemplate, GetFlowLine }
-    services.projects.projects ++> pages.setup { ListProjects, SaveProject, AssignToProject }
-    services.roster.roster ++> pages.setup { ListMembers, SaveMember, ArchiveMember }
+    services.projects.projects ++> pages.setup { ListProjects, SaveProject }
     components.roster.MemberDialog ++> pages.workspace { MemberDialog }
     components.workspace.ConfirmDialog ++> pages.workspace { ConfirmDialog }
     components.workspace.GithubSection ++> pages.workspace { GithubSection }

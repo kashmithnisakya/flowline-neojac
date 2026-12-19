@@ -129,20 +129,16 @@ It never moves to another port by itself.
 
 1. Open <http://127.0.0.1:8000> and choose **Sign up** (or go straight to
    `/login?mode=signup`).
-2. **Name your workspace** and its first project. One account is one
-   organization: everything it owns hangs under the account's own graph root,
-   and every task belongs to a project.
-3. **Add people** to the roster, or skip. They are assignees, not accounts:
-   nobody gets an email or a login.
-4. **Pick how work moves**: Simple (To do, Doing, Review, Done; recommended),
-   Software team (seven steps and four roles), or Draw my own. A template
-   opens the board with a new task ready to type (`/board?new=1`); Draw my own
-   goes to the flow line page to draw the steps yourself. The board's step
-   groups are the steps you end up with. See
+2. **Name your workspace** and its first project, on one card. One account is
+   one organization: everything it owns hangs under the account's own graph
+   root, and every task belongs to a project.
+3. **Continue** gives the workspace the Software team flow line (Incoming,
+   Ready, Building, Design, In review, Final check, Done) and its four roles,
+   and opens the board with a new task ready to type (`/board?new=1`). There
+   is nothing to choose: every workspace works the same steps. See
    [Flow lines](../concepts/flow-lines.md).
 
-Setup resumes at the first unfinished step, and once a flow line exists
-`/setup` sends you to the board.
+Once a flow line exists, `/setup` sends you to the board.
 
 ## Useful local URLs
 
@@ -151,7 +147,7 @@ Setup resumes at the first unfinished step, and once a flow line exists
 | `/` | The public landing page |
 | `/login` | Sign in; `?mode=signup` opens the sign-up tab |
 | `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/workspace` | The app (signed in) |
-| `/setup` | The setup wizard |
+| `/setup` | Setup: the workspace's name and first project |
 | `/workspace?tab=github` | The GitHub connection (`/github`, the App's callback, renders the same section) |
 | `/workspace?tab=preferences` | The theme |
 | `/__jac/auth/` | What signing in takes, as JSON. It answers `200` as soon as the server is up, so the gates wait on it. |

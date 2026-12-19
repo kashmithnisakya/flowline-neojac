@@ -85,9 +85,10 @@ order, one entry per target:
 
 ## Templates
 
-Two templates ship in `FLOW_LINE_TEMPLATES`. Setup's last step offers both plus
-Draw my own, and the flow line page offers both plus a blank canvas whenever
-there are no steps. `ApplyTemplate` only seeds an **empty** flow line;
+Two templates ship in `FLOW_LINE_TEMPLATES`. Setup offers no choice: it applies
+Software team (`SETUP_TEMPLATE`) with its four roles to every new workspace. The
+flow line page still offers both plus a blank canvas whenever there are no
+steps (a workspace whose steps were all deleted). `ApplyTemplate` only seeds an **empty** flow line;
 if any step exists it reports the existing steps and writes nothing. The
 template's key is stored as the box's `template_key`, so a template can be
 renamed but never re-keyed.

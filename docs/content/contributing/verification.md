@@ -121,9 +121,8 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        the landing page as a visitor (a footer of links only, and on a phone
        one filled button on the first screen and a phone's own picture of
        the board), sign up,
-       finish the three-step setup on the Simple template beside a preview
-       that takes the names typed, the people added and the template
-       chosen, land on the board
+       finish setup's one centred card, which names the seven steps it
+       gives every workspace, land on the board
        with the new-task dialog open, create a task from the board and see
        it survive a reload, see a moved row travel to its new place and
        stay put under reduced motion, see a phone's rows keep one shape,

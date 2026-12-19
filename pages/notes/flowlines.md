@@ -72,9 +72,6 @@ Mirrors of zoom and pan for native listeners and quick repeats.
 The zoom the last lane fit landed on (the bands grow for it), and
 the zoom and pan of the last fit, to tell whether anyone moved since.
 
-Setup's "Draw my own" lands here with start=blank: open the empty
-designer, not the template picker. Setting it on each mount is safe.
-
 Fit when the visible area changes: first load, a new step count, a
 view flip, the edit column appearing, a resize, the step panel docking
 beside the canvas, or a re-lay (`fitTick`, which Tidy stamps: the step

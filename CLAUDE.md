@@ -206,8 +206,8 @@ about the runtime is replaced by this list wherever the two disagree:
 
 Multi-tenant flow line and task tracker. **The account is the organization**:
 its name is the `Organization` node under the account's root
-(`GetOrganization`, `SaveOrganization` in `services/workspace`), which the
-setup wizard writes. The app asks for no personal name; the people it tracks
+(`GetOrganization`, `SaveOrganization` in `services/workspace`), which
+setup writes. The app asks for no personal name; the people it tracks
 are roster members.
 
 ### Server
@@ -1117,7 +1117,7 @@ File-based routing, one file a route, flat under `pages/`:
   trails the row (the last track is `minmax(40px, 1fr)`), so People and Due stay beside the
   title on a wide screen; in a narrow board the title gives way first, as before.
 - **Board deep links**: `/board?task=<id>` opens a task, `/board?new=1` the
-  new-task sheet (setup lands there after applying a template); an already
+  new-task sheet (setup lands there after applying the flow line); an already
   mounted board listens for `flowline:open-task` / `flowline:new-task` instead
   (the palette uses both paths).
 - **A move on the board travels.** `moveTo` calls `travel` (`lib/motion`) before
@@ -1421,8 +1421,8 @@ server with no sandbox host, so it starts the server again with
 and `browser_gate.py` (Playwright:
 the landing page as a visitor (a footer of links only, no stand-in text, and on a
 phone one filled button on its first screen and a phone's own picture of the board),
-sign up, finish the three-step setup on the Simple template beside a preview that
-takes the names typed, the people added and the template chosen, create a task
+sign up, finish setup's one centred card, which names the seven steps it gives
+every workspace (`SETUP_TEMPLATE`, the Software team), create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
 drop, a moved row travelling to its new place and still under reduced motion, the step

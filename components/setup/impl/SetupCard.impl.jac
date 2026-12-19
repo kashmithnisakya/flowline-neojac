@@ -1,20 +1,27 @@
-impl TeamStep(
+impl SetupCard(
     orgName: str,
     projectName: str,
     orgError: str,
     projectError: str,
     saveError: str,
     busy: bool,
+    steps: list[dict[str, any]],
     onOrg: Callable[[str], any],
     onProject: Callable[[str], any],
     onSubmit: Callable[[any], any],
 ) -> JsxElement {
-    return <form onSubmit={onSubmit} noValidate={True} className="flex flex-col gap-5">
-        <StepTitle title="Name your workspace" />
-        <div className="grid gap-1.5">
-            <Label htmlFor="setup-org" className={FIELD_LABEL}>
-                    Team or company
-                </Label>
+    return <form
+        onSubmit={onSubmit}
+        noValidate={True}
+        data-setup-card="true"
+        className="surface flex flex-col gap-6 rounded-xl p-4 sm:p-8"
+    >
+        <StepTitle
+            title="Name your workspace"
+            sub="You run it. Flowline sets up its flow line and roles."
+        />
+        <div className="grid gap-2">
+            <Label htmlFor="setup-org" className={FIELD_LABEL}>Team or company</Label>
             <Input
                 id="setup-org"
                 value={orgName}
@@ -32,10 +39,8 @@ impl TeamStep(
                 }
             }
         </div>
-        <div className="grid gap-1.5">
-            <Label htmlFor="setup-project" className={FIELD_LABEL}>
-                    First project
-                </Label>
+        <div className="grid gap-2">
+            <Label htmlFor="setup-project" className={FIELD_LABEL}>First project</Label>
             <Input
                 id="setup-project"
                 value={projectName}
@@ -55,6 +60,7 @@ impl TeamStep(
                 }
             }
         </div>
+        <SetupSteps steps={steps} />
         {
             if saveError {
                 <SaveError key="err" message={saveError} />
@@ -67,7 +73,7 @@ impl TeamStep(
                         <Spinner key="sp" />
                     }
                 }
-                {"Saving…" if busy else "Continue"}
+                {"Setting up…" if busy else "Continue"}
             </Button>
         </div>
     </form>;

@@ -109,6 +109,11 @@ Legacy status -> kind, for placing tasks that carry no step_id.
 
 What a PR field says under text that is not a pull request link.
 
+## SETUP_TEMPLATE
+
+The one flow line setup gives every new workspace, with its roles. Setup offers
+no choice: every workspace works the same seven steps.
+
 ## is_pr_link
 
 A pull request link as the app reads one: http(s), with `/pull/<number>`
