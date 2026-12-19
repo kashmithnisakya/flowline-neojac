@@ -267,7 +267,7 @@ setup writes. The app asks for no personal name and tracks no people
   a sentence of their own, and it writes nothing), `agents` (the
   workspace's AI switch on the `AgentRuns` box, off by default, read by
   `GetAiSettings`, and a task's runs, `ListRuns` never cached; `runs.jac`
-  queues each coding agent on the step from `landing_tail` (`queue_agents`), so
+  queues the agent of each role on the step, when it is on, from `landing_tail` (`queue_agents`), so
   every kind of move queues, and notes the workspace in the `ai_queue`
   docs-store index; `coding.jac` runs them (see AI agents below) and, once per
   workspace, cancels a review run left open from before #195
@@ -509,18 +509,26 @@ setup writes. The app asks for no personal name and tracks no people
   wakes on `steps` (jids) in its `projects` (empty means all) and runs on the
   workspace's own Anthropic key (`model` is `provider:name`; `AI_PROVIDERS` holds
   `anthropic` only since #195). `AGENT_TOOLS`, `AGENT_DUTIES` (`implement` only)
-  and `AI_PROVIDERS` in `constants.jac` are the registries. **Only an implementing
-  agent runs** (`agent_implements`): `queue_agents` queues `agents_on_step`, and
-  `AgentRun.responsibility_id` names the `Agent`. A coding run is recorded under
-  `implement`, with `kind` set, its repository in `pr_repo` and a `pr_number` of 0;
-  a review run from before #195 has an empty `kind` and is history. Other agents
-  are saved, drawn and switched on but never queue, and a review agent saved
-  before keeps its row; its retired tools drop from the draft when it is opened
-  (`draftOf`), and `SaveAgent` refuses them (`bad_tool`). **An agent that works in a repository (#117) only reads it so far, and
-  cannot be saved on a server with no sandbox host:** a tool or duty row with `needs: "sandbox"` is refused by
-  `setup_problem` while `FLOWLINE_SANDBOX` is unset, and the pages draw
-  `offeredTools` / `offeredDuties` (`lib/agents`), never the registries. They read
-  `AiKeys.sandbox_ready`, and still draw what a saved agent holds, so it can be taken off.
+  and `AI_PROVIDERS` in `constants.jac` are the registries. **Each role that owns a
+  step has one agent, and nothing else runs** (#196): `role_agents` makes it
+  (`Agent.for_role`, named for the role, the role's steps by `sort_order`, the
+  `implement` duty and its tools, `ROLE_AGENT_MODEL`, the first of `ACP_AGENTS`, off),
+  called by `SeedWorkspace` and, for a workspace seeded before, by the first
+  `ListAgents` (`ensure_role_agents`; two first reads at once could make two, which is
+  accepted). `queue_agents` queues `agents_on_step`, which takes enabled role agents
+  only, and `AgentRun.responsibility_id` names the `Agent`. A coding run is recorded
+  under `implement`, with `kind` set, its repository in `pr_repo` and a `pr_number` of 0;
+  a review run from before #195 has an empty `kind` and is history. **There is no create
+  and no delete:** `SaveAgent` edits the prompt, rules, model, repository and commands
+  of a role's agent only (an empty or unknown id is `not_found`), refuses a change of
+  `role_id`, `steps` or `duties` (`fixed_by_role`) and ignores every other field;
+  `SetAgentEnabled` refuses `older`, then `no_model` (no key, or a model the key does
+  not list), then `no_sandbox` while `FLOWLINE_SANDBOX` is unset. An agent made by hand
+  before #196 is an "older" agent: listed under the table, never queued, never edited
+  or switched on, never deleted. `ListAgents(today, monday)` reports each agent's
+  runs today, open runs and the week's runs, done, cancelled and tokens
+  (`run_counts`, pushed `queued_at >= since`), read by the table and the Overview.
+  A run only reads the repository so far (#117).
   `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
   objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
   calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
@@ -574,9 +582,8 @@ setup writes. The app asks for no personal name and tracks no people
   and handed to that run's sandbox only. A key saved before #195 for OpenAI or a
   custom address stays sealed and unused; `RemoveProviderKey` still forgets it.
   Tokens count against `AiProviders.day_tokens`
-  (`tokens_left`, `note_tokens`). Setup is checked server-side (`setup_problem`):
-  a tool needing suggest or write access the agent lacks is refused, so a prompt can
-  never widen access.
+  (`tokens_left`, `note_tokens`). An agent's tools and access come from its role's
+  duty, never from a save, so a prompt can never widen access.
 - **`constants.jac`**: `STATUSES`, `PRIORITIES`, `STEP_KINDS`, `KIND_COLORS`,
   `KIND_STATUS`, `STATUS_KIND` and `FLOW_LINE_TEMPLATES` as `glob`s shared by
   client dropdowns and server validation.
@@ -883,18 +890,26 @@ File-based routing, one file a route, flat under `pages/`:
   GitHub section (`initialTab` reads the path), where `GithubSection`
   finishes an install round trip and moves the address to
   `/workspace?tab=github`; the section's own list view rides in `?view=`.
-- **`/ai` has three tabs** (`?tab=agents|models|runs`; `AiTabs`): Agents
-  (`components/agents/AgentsPanel`: the list, the create dialog and its steps, five, or six
-  with "Runs on" for a coding agent: `dialogSteps` in `lib/coding`, whose `REFUSED_AT` says
-  which step shows a refusal, so a new code in `setup_problem` needs a row there; `lib/agents`
-  for drafts and statuses), Models and keys (`KeysPanel`,
-  `ProviderCard` for Anthropic alone, `LimitsCard`) and Runs (`RunList`, the
-  workspace's runs from `ListAgentRuns`, polled while one is open, beside `WhatIsSent`).
+- **`/ai` is titled Agents and has three tabs** (`?tab=agents|key|runs`, an old
+  `?tab=models` opens Key; `AiTabs`): Agents (`components/agents/AgentsPanel`: `AgentTable`
+  of `AgentRow`s, a row a role's agent with the steps it wakes on, its coding agent, its
+  model, today's runs and its switch; `AgentCard` under it for the picked row, with
+  Edit, which opens `AgentSheet` (brief, model, repository, commands), and Open canvas;
+  `OlderAgents` for the agents made by hand before; `KeyNeeded` when a switch is
+  refused for want of a key; `lib/agents` for drafts and names), Key (`KeysPanel`,
+  `ProviderCard` for Anthropic alone, `LimitsCard`: the daily token limit) and Runs
+  (`RunList`, the workspace's runs from `ListAgentRuns`, polled while one is open,
+  beside `WhatIsSent`). The sidebar and the palette call the page Agents. Elsewhere:
+  the Workspace page's Roles section has an Agent column (`RoleView.agent_id`,
+  `agent_on`), the Overview an "Agents this week" panel (`components/dashboard/
+  AgentsWeek`, drawn only while an agent ran this week) and a board row's role chip
+  is dashed teal (`.role-chip-ai`) while its task's `ai_state` is `coding`.
   **`/agent?id=`** (`pages/(auth)/agent.jac`, `components/agents/canvas/`) is one
   agent's canvas: nodes dragged by their header with pointer capture, connected by
   clicking a right port then a left port, edited in `NodeInspector`, saved with
   `SaveAgentCanvas`. The When node is the agent's own setup, so it saves through
-  `SaveAgent`. Its "Check flow" is client-side (`lib/canvas.flowProblems`); there is no
+  `SaveAgent`, which refuses a change of a role agent's steps until #198 redraws the
+  canvas. Its "Check flow" is client-side (`lib/canvas.flowProblems`); there is no
   run on the canvas. `node` and `test` are Jac keywords: neither can name a parameter or an
   ability.
 - Pages are **thin stateful shells**: they own `has` state and handlers (bodies
@@ -1391,7 +1406,8 @@ filter sets, the AI settings, a concurrent burst), `webhook_gate.py` (the connec
 deliveries queued by the receiver and applied by the drain, three workspaces
 kept apart, the scheduled pass), `automation_gate.py` (entry rules and the
 label, merge and review triggers), `agents_gate.py` (the AI switch, the
-Anthropic key, an agent's setup checks, the run API's refusals), `mcp_gate.py` (access tokens, both
+Anthropic key, the agent each role is given and what an edit of it may change, the
+run API's refusals), `mcp_gate.py` (access tokens, both
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart), `ask_gate.py`
 (Ask's server route with the model stood in by `tests/smoke/model_stub.py`,
@@ -1422,10 +1438,11 @@ flow line, roadmap and overview, the
 workspace cache, a card as the raised surface in both themes, every page's text at
 one of the six sizes and every control that draws a box at 28, 32 or 40 px, the Workspace page's
 title at one height in every section, a cut strip fading on its cut side (the step
-line, a phone's Workspace tabs), the AI page's state card and switch, one Create agent
-while there is none, an agent created, the app's own dropdown in its dialog, its canvas
-edited, saved and
-read back, an Ask proposal drawn on its step and a
+line, a phone's Workspace tabs), the AI page's state card and switch, an agent for each
+role that owns a step, off, one edited in its sheet (the app's own dropdown for its
+model), its switch with no key, its canvas edited, saved and read back, each role
+naming its agent on the Workspace page, the Overview's agents this week, a role drawn
+dashed while its agent codes, an Ask proposal drawn on its step and a
 proposed move applied by id (the server's reply stood in), an MCP token made and
 revoked on the Workspace page, no dashed edge on anything that is not AI's work, then
 GitHub's install redirect against the

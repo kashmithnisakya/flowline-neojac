@@ -1,17 +1,12 @@
-"""The agents as a list under one header, or an empty state that says what an agent is."""
-
-def roleNameOf(roles: list[RoleView], id: str) -> str;
+"""The role agents as a table under one header: the role, its steps, the agent, its model, today and its switch."""
 
 def:pub AgentTable(
     agents: list[AgentView],
-    roles: list[RoleView],
     steps: list[StepView],
-    models: list[list[str]],
     sandbox: bool,
+    picked: str,
     busyId: str,
     loading: bool,
-    onCreate: Callable[[], any],
+    onPick: Callable[[str], any],
     onToggle: Callable[[str, bool], any],
-    onEdit: Callable[[AgentView], any],
-    onDelete: Callable[[AgentView], any],
 ) -> JsxElement;

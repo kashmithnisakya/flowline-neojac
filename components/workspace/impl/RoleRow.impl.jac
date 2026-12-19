@@ -26,5 +26,18 @@ impl RoleRow(role: RoleView, steps: list[StepView]) -> JsxElement {
                 }
             }
         </div>
+        <div data-role-agent="" className="text-meta">
+            {
+                if role.agent_id {
+                    <Link
+                        key="agent"
+                        to="/ai?tab=agents"
+                        className="inline-flex items-center gap-1.5 hover:underline"
+                    ><AiMark />{"Agent on" if role.agent_on else "Agent off"}</Link>
+                } else {
+                    <span key="none" className="text-muted-foreground">No agent</span>
+                }
+            }
+        </div>
     </div>;
 }

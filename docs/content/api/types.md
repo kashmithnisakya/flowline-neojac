@@ -67,11 +67,11 @@ workspace's AI may do, and `RUN_NAMES` names a run's kind on the pages.
 
 ## AI agents
 
-An agent plays one role and runs on the workspace's own Anthropic key. The tools
-an agent may be given, the duty templates it starts from and the providers it
-can use are `AGENT_TOOLS`, `AGENT_DUTIES` and `AI_PROVIDERS` in
-`constants.jac`. A tool or a template with `needs` set to `sandbox` is offered
-only on a server with a [sandbox host](../get-started/sandbox-host.md).
+Flowline makes one agent for each role that owns a step, and it runs on the
+workspace's own Anthropic key. Its tools and its one duty come from
+`implement` in `AGENT_DUTIES`, its model starts as `ROLE_AGENT_MODEL` and the
+models it may take are `AI_PROVIDERS`' (all in `constants.jac`). It runs only on
+a server with a [sandbox host](../get-started/sandbox-host.md).
 
 ::: obj AgentView h3
 
@@ -80,6 +80,8 @@ only on a server with a [sandbox host](../get-started/sandbox-host.md).
 ::: obj AiKeys h3
 
 ::: glob AGENT_LIMITS
+
+::: glob ROLE_AGENT_MODEL
 
 ::: glob RUN_NAMES
 

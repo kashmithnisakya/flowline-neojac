@@ -1,4 +1,4 @@
 # AiTabs
 
-The AI page's tabs: the agents, the workspace's own model key, and the
-workspace's runs.
+The Agents page's tabs: the role agents, the workspace's Anthropic key, and
+the workspace's runs. `?tab=models`, the Key tab's old name, still opens it.

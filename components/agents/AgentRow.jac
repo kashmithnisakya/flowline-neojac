@@ -1,15 +1,13 @@
-"""One agent as a row: its name, role, when it wakes, its model and its switch, canvas, edit and delete."""
+"""One role's agent as a row: the role, the steps it wakes on, the agent, its model, today's runs and its switch."""
 
-import from "@jac/runtime" { Link }
+glob AGENT_COLS: str = "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.8fr)_3rem]";
 
 def:pub AgentRow(
     agent: AgentView,
-    roleName: str,
     steps: list[StepView],
-    models: list[list[str]],
     sandbox: bool,
+    picked: bool,
     busy: bool,
+    onPick: Callable[[], any],
     onToggle: Callable[[bool], any],
-    onEdit: Callable[[], any],
-    onDelete: Callable[[], any],
 ) -> JsxElement;

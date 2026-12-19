@@ -2,6 +2,9 @@ impl tabFromAddress -> str {
     w: any = window;
     params: any = new(w.URLSearchParams, w.location.search);
     wanted = str(params.get("tab") or "");
+    if wanted == "models" {
+        wanted = "key";
+    }
     for t in AI_TABS {
         if t[0] == wanted {
             return wanted;
@@ -186,7 +189,7 @@ impl page -> JsxPage {
 
     if failed and len(rows) == 0 {
         return <LoadFailed
-            title="Could not load AI"
+            title="Could not load the agents"
             kind={failKind}
             onRetry={loadAll}
             retrying={loading}
@@ -216,7 +219,7 @@ impl page -> JsxPage {
     />;
     return <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="page-title">AI</h1>
+            <h1 className="page-title">Agents</h1>
             {
                 if dailyLimit > 0 {
                     <span key="used" className="num text-meta text-text-tertiary">
@@ -235,9 +238,9 @@ impl page -> JsxPage {
         <AiTabs tab={tab} onTab={pickTab} />
         {
             if tab == "agents" {
-                <AgentsPanel key="agents" onGoKeys={lambda { pickTab("models"); }} />
-            } elif tab == "models" {
-                <KeysPanel key="models" />
+                <AgentsPanel key="agents" onGoKeys={lambda { pickTab("key"); }} />
+            } elif tab == "key" {
+                <KeysPanel key="key" />
             } else {
                 <div
                     key="runs"

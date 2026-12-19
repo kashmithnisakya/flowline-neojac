@@ -79,11 +79,11 @@ the Docker of its own machine.
         `JAC_FLOWLINE_LISTEN=0.0.0.0:8000`, which also opens it to your
         network.
 
-4.  **Make an agent.** In the app, open **AI**, then **Models and keys**, and
-    save a key for Anthropic. Turn AI on, and connect a public repository under
-    **Workspace**, **GitHub**. Then create an agent with the duty
-    **Implement the task**, pick the coding agent under **Runs on**, and switch
-    the agent on in the list: a new agent is off.
+4.  **Turn an agent on.** In the app, open **Agents**, then **Key**, and save
+    your Anthropic key. Turn AI on, and connect a public repository under
+    **Workspace**, **GitHub**. Then, on the **Agents** tab, switch on the agent
+    of the role that owns the step you will move a task to (Model Pilot
+    Engineer owns Building): every role has one, made off.
 
 5.  **Try it.** Move a task onto the agent's step and open the task. The run
     shows as a card, first Queued, then Working. While it works, `docker ps`
@@ -155,7 +155,7 @@ docker network ls --filter label=flowline.sandbox
 | --- | --- |
 | The agent dialog offers no **Implement the task** | `FLOWLINE_SANDBOX` is unset or misspelled in the server's environment |
 | "The sandbox could not be started." | The server's output, a line that starts with `sandbox`: Docker is not answering or is older than 28, or the image is not on the machine (`No such image`) |
-| "The coding agent could not sign in. Check the model key." | The key saved under **Models and keys** is wrong, or was revoked |
+| "The coding agent could not sign in. Check the model key." | The key saved under **Key** is wrong, or was revoked |
 | "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
 | "The repository could not be cloned: it is private, or there is no such repository" | Only a public repository works for now |
 | A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |

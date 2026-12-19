@@ -80,8 +80,9 @@ sort_orders keep one order across pages instead of swapping.
 
 ## SeedWorkspace
 
-Seed the org's flow line and its roles from `SETUP_TEMPLATE`, atomically.
-Setup calls it, and so does the flow line page of a workspace with no step.
+Seed the org's flow line, its roles and one agent for each role that owns a
+step (off, #196) from `SETUP_TEMPLATE`, atomically. Setup calls it, and so
+does the flow line page of a workspace with no step.
 Idempotent by refusal: with any step already present the existing flow line
 is reported instead, so a double-click cannot overlay two flow lines.
 

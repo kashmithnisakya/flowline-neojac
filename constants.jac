@@ -241,7 +241,6 @@ glob STATUSES: list[str] = [
      AGENT_MODES: list[str] = ["suggest", "apply"],
      AGENT_NODE_TYPES: list[str] = ["trigger", "prompt", "tool", "condition", "approval"],
      AGENT_SETUP: dict[str, int] = {
-         "max_agents": 30,
          "name": 80,
          "prompt": 8000,
          "rules": 2000,
@@ -278,5 +277,7 @@ glob STATUSES: list[str] = [
 glob BAD_PR: str = "Not a pull request link: paste one like https://github.com/org/repo/pull/12.";
 
 glob SETUP_TEMPLATE: str = "jaseci";
+
+glob ROLE_AGENT_MODEL: str = "anthropic:claude-sonnet-5-5";
 
 def is_pr_link(link: str) -> bool;

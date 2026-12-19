@@ -308,6 +308,12 @@ An agent plays the role `role_id` names, wakes when a task lands on one of
 workspace's own model (`model` is "provider:name"). `projects` empty means every
 project. `canvas` is the flow the user drew: {"nodes": [...], "edges": [...]}.
 
+## Agent.for_role
+
+Flowline made this agent for its role (#196): only such an agent queues, and
+only its brief, rules, model, repository and commands can change. One made by
+hand before is an older agent: listed, never run.
+
 ## Agent.runner
 
 For an agent that writes code: the ACP_AGENTS key that does the work, the
@@ -572,6 +578,11 @@ The workspace's AI switch, and when it was last turned on.
 
 Whether this agent runs at all: only one that writes code does.
 
+## AgentView.today
+
+Counted by ListAgents, not stored: runs queued today, running now, and this
+week's runs, done, cancelled and tokens. Zero wherever a view is made alone.
+
 ## AccessTokenView
 
 An access token as the Workspace page lists it: its name, what it may do
@@ -640,8 +651,9 @@ One page's saved sets.
 
 ## agents_on_step
 
-The enabled coding agents that wake when a task of `project_id` enters this
-step. An agent's own step list decides, not the step's owner role.
+The enabled role agents that write code and wake when a task of `project_id`
+enters this step. An agent's own step list decides, which its role's steps
+filled when it was made.
 
 ## runs_of_task
 

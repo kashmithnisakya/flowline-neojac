@@ -17,8 +17,11 @@ delete a second task only once its question is answered, see the
 sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page,
-create an agent and see its canvas draw, save and read back, follow a coding
-run on the task sheet (stood in: the gated server has no sandbox host),
+find an agent for each role, off, edit one in its sheet and see its canvas
+draw, save and read back, see each role name its agent and the Overview count
+the week's runs by agent, see a role drawn dashed while its agent codes a task,
+follow a coding run on the task sheet (stood in: the gated server has no
+sandbox host),
 check a proposal from Ask is drawn dashed on its step until it is applied
 and a proposed move moves its task, make an MCP
 access token on the Workspace page and see it answer until revoked, land
@@ -70,6 +73,7 @@ MODULES = {
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
+    "ListAgents": "services.agents.crew",
     "SaveAgent": "services.agents.crew",
     "SaveProject": "services.projects.projects",
     "SetChecklistItem": "services.tasks.tasks",
@@ -527,12 +531,12 @@ def run(page, tag: str) -> list[str]:
     workspace_sections_once(page)
     scroll_strips_once(page)
     ai_agents_once(page)
-    one_create_agent_once(page)
     ai_switch_once(page)
-    ai_agent_dialog_once(page)
-    ai_agent_coding_once(page)
+    agent_sheet_once(page)
+    agent_switch_once(page)
     agent_menus_once(page)
     ai_agent_canvas_once(page)
+    agents_elsewhere_once(page)
     ask_proposal_once(page)
     mcp_token_once(page)
     dashed_edges_once(page)
@@ -960,7 +964,7 @@ def ai_switch_once(page) -> None:
     assert "Ask is separate" in said, f"the switch is described by: {said!r}"
     tabs = page.get_by_role("tablist", name="AI", exact=True)
     assert card.bounding_box()["y"] + card.bounding_box()["height"] <= tabs.bounding_box()["y"], "the card is under the tabs"
-    for tab in ("Agents", "Models and keys", "Runs"):
+    for tab in ("Agents", "Key", "Runs"):
         page.get_by_role("tab", name=tab, exact=True).click()
         expect(card.get_by_role("heading", name="AI is off", exact=True)).to_be_visible()
 
@@ -1000,204 +1004,192 @@ def ai_switch_once(page) -> None:
     expect(page.locator("[data-ai-layout=busy]")).to_be_visible()
 
 
+def role_agents(page) -> list:
+    """The workspace's agents as ListAgents reports them, and the steps' owners."""
+    owners = sorted({st["owner"] for st in api(page, "GetFlowLine", {"with_counts": False})
+                     if st["owner"] and st["owner"] != "anyone"})
+    return api(page, "ListAgents", {}) or [], owners
+
+
+def builder_agent(page) -> dict:
+    # The agent of the role that owns the gate's work step.
+    work = {st["name"]: st for st in api(page, "GetFlowLine", {"with_counts": False})}[WORK]["id"]
+    return next(a for a in role_agents(page)[0] if work in a["steps"])
+
+
 def ai_agents_once(page) -> None:
-    # The page opens on its Agents tab; Models and keys is a tab of its own.
-    step("ai: the page opens on Agents, with a tab for Models and keys")
+    # #196: each role that owns a step has an agent of its own, made off by the
+    # seed. The page opens on them as a table; nothing adds or deletes one, and
+    # the key has a tab of its own.
+    step("ai: the page opens on Agents, one row for each role that owns a step, all off")
     page.goto(f"{BASE}/ai")
+    expect(page.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
     expect(page.get_by_role("tab", name="Agents", exact=True)).to_have_attribute("aria-selected", "true")
-    expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()
-    page.get_by_role("tab", name="Models and keys", exact=True).click()
+    agents, owners = role_agents(page)
+    rows = page.locator("[data-agent-row]")
+    expect(rows).to_have_count(len(owners))
+    names = sorted(rows.locator("button[aria-pressed]").all_inner_texts())
+    assert names == owners == sorted(a["name"] for a in agents), f"the rows {names} against the owners {owners}"
+    switches = page.get_by_role("switch", name=re.compile(r"^Turn the .+ agent on$"))
+    expect(switches).to_have_count(len(owners))
+    for switch in switches.all():
+        expect(switch).to_have_attribute("aria-checked", "false")
+        expect(switch).to_be_disabled()
+    expect(page.locator("[data-no-host]")).to_have_text(re.compile("not set up to run agents"))
+    # Each cell sits under its column's head: a cell placed for the phone once
+    # pulled the switch into the first column at every width.
+    lefts = page.evaluate("""() => {
+        const left = e => Math.round(e.getBoundingClientRect().left);
+        const heads = [...document.querySelectorAll('[aria-label=Agents] [role=columnheader]')].map(left);
+        const cells = [...document.querySelectorAll('[data-agent-row]')[0].querySelectorAll(':scope > [role=cell]')].map(left);
+        return [heads, cells];
+    }""")
+    assert lefts[0] == lefts[1] and len(lefts[0]) == 6, f"the agents' cells are not under their heads: {lefts}"
+    for gone in ("Create agent", "Delete"):
+        expect(page.get_by_role("button", name=gone, exact=True)).to_have_count(0)
+
+    step("ai: a row picks the agent the card under the table shows")
+    expect(page.locator("[data-agent-card]")).to_have_count(1)
+    second = rows.nth(1)
+    second.locator("button[aria-pressed]").click()
+    expect(second.locator("button[aria-pressed]")).to_have_attribute("aria-pressed", "true")
+    picked = second.get_attribute("data-agent-row")
+    card = page.locator(f"[data-agent-card='{picked}']")
+    expect(card.get_by_role("link", name="Open canvas", exact=True)).to_have_attribute("href", re.compile(picked))
+
+    step("ai: Key is a tab, and an old link to Models and keys opens it")
+    page.get_by_role("tab", name="Key", exact=True).click()
     expect(page.get_by_text("Agents use your own Anthropic account", exact=False)).to_be_visible()
+    expect(page.get_by_role("region", name="Daily token limit", exact=True)).to_be_visible()
+    page.goto(f"{BASE}/ai?tab=models")
+    expect(page.get_by_role("tab", name="Key", exact=True)).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("link", name=re.compile(r"^Agents")).first).to_have_attribute("aria-current", "page")
 
 
-def one_create_agent_once(page) -> None:
-    # Issue #92: an empty list drew Create agent twice, in the toolbar and in the
-    # empty state. The empty state owns it, and the toolbar's comes with an agent.
-    step("ai: with no agent yet, Create agent is drawn once, in the empty state")
+def agent_sheet_once(page) -> None:
+    # The card's Edit opens a sheet with what a workspace may change: the brief,
+    # the model, the repository and the commands. The save sends the role, steps
+    # and duty as they were, which the server refuses to change.
+    step("ai: Edit opens the agent's sheet, and Save keeps its role, steps and duty")
+    agent = builder_agent(page)
     page.goto(f"{BASE}/ai")
-    expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()
-    expect(page.get_by_role("button", name="Create agent", exact=True)).to_have_count(1)
-    assert page.evaluate(FILLED_IN_VIEW) == [{"name": "Create agent", "header": False}], "more than one filled button"
+    page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
+    card = page.locator(f"[data-agent-card='{agent['id']}']")
+    card.get_by_role("button", name="Edit", exact=True).click()
+    sheet = page.locator("[role=dialog][data-state=open]")
+    expect(sheet.get_by_text(f"Edit the {agent['name']} agent", exact=True)).to_be_visible()
+    sheet.get_by_label("Brief", exact=True).fill("Implement {task.title}, and say what is left.")
+    sheet.get_by_label("Allowed commands", exact=True).fill("npm test\n\nnpm run lint")
+    expect(sheet.get_by_label("Repository", exact=True)).to_have_text("The task's or its project's own")
+    model = sheet.get_by_label("Model", exact=True)
+    expect(model).to_have_text("sonnet")
+    model.click()
+    page.get_by_role("option", name="haiku", exact=True).click()
+    expect(model).to_have_text("haiku")
+    with page.expect_request("**/SaveAgent") as sent:
+        sheet.get_by_role("button", name="Save", exact=True).click()
+    fields = sent.value.post_data_json["fields"]
+    assert (fields["role_id"], fields["steps"], fields["duties"]) == (agent["role_id"], agent["steps"], ["implement"]) \
+        and fields["model"] == "anthropic:claude-haiku-5-5" and "npm run lint" in fields["commands"], \
+        f"the save changed what the role fixes, or left out the edit: {fields}"
+    expect(page.get_by_text(f"Saved the {agent['name']} agent", exact=True)).to_be_visible()
+    expect(sheet).to_be_hidden()
+    expect(card).to_contain_text("Implement {task.title}, and say what is left.")
+    expect(card).to_contain_text(re.compile(r"Commands:\s*npm test, npm run lint"))
+    page.reload()
+    expect(page.locator(f"[data-agent-row='{agent['id']}']")).to_contain_text("haiku")
 
 
-def ai_agent_dialog_once(page) -> None:
-    # The gated server has no sandbox host, so an agent that writes code cannot
-    # run there and the dialog must not offer what one needs.
-    step("ai: the create dialog offers no tool or duty that needs a sandbox")
-    page.goto(f"{BASE}/ai")
-    page.get_by_role("button", name="Create agent", exact=True).first.click()
-    dialog = page.locator("[role=dialog][data-state=open]")
-    dialog.get_by_role("button", name=re.compile("^Architect")).click()
-    for _ in range(2):
-        dialog.get_by_role("button", name="Next", exact=True).click()
-    expect(dialog.get_by_role("button", name="read_task", exact=True)).to_be_visible()
-    expect(dialog.get_by_text("an agent saved here does not run", exact=False)).to_be_visible()
-    # #195: the review tools and duties are gone, whatever the host.
-    for name in ("Implement the task", "read_repo", "edit_repo", "run_commands", "open_pr",
-                 "Review pull requests", "read_pr", "comment_on_pr", "move_task"):
-        expect(dialog.get_by_role("button", name=name, exact=True)).to_have_count(0)
-    page.keyboard.press("Escape")
-    expect(dialog).to_be_hidden()
-
-
-def ai_agent_coding_once(page) -> None:
-    # The same dialog told there is a host and an Anthropic key. Only that reply
-    # is stood in, so the save meets the server's own refusal.
-    step("ai: told of a sandbox host, the dialog asks what a coding agent runs on")
+def agent_switch_once(page) -> None:
+    # The gated server has no sandbox host, so its answer is stood in: told
+    # there is one, the switch can be pressed, and with no key saved the server
+    # refuses and the page says what is missing.
+    step("ai: told of a sandbox host, a switch with no key saved says to add one")
 
     def with_host(route) -> None:
         real = route.fetch()
         answer = real.json()
         data = answer["data"]
-        keys = (data["fields"].get("reports") or data["reports"])[0]
-        keys["sandbox_ready"] = True
-        keys["models"] = [["anthropic:claude-opus-5-5", "Anthropic / opus"]]
+        (data["fields"].get("reports") or data["reports"])[0]["sandbox_ready"] = True
         route.fulfill(response=real, json=answer)
 
     page.route("**/ListAiKeys", with_host)
+    agent = builder_agent(page)
     page.goto(f"{BASE}/ai")
-    dialog = page.locator("[role=dialog][data-state=open]")
-    opener = page.get_by_role("button", name="Create agent", exact=True).first
-    ahead = dialog.get_by_role("button", name="Next", exact=True)
-    opener.click()
-    dialog.get_by_role("button", name=re.compile("^Architect")).click()
-    ahead.click()
-    ahead.click()
-    expect(dialog.get_by_text("Step 3 of 5: Tools", exact=True)).to_be_visible()
-    dialog.get_by_role("button", name="Implement the task", exact=True).click()
-    expect(dialog.get_by_text("Step 3 of 6: Tools", exact=True)).to_be_visible()
-    ahead.click()
-    expect(dialog.get_by_text("Step 4 of 6: Runs on", exact=True)).to_be_visible()
-    picked = dialog.get_by_role("button", name="Claude Agent SDK", exact=True)
-    expect(picked).to_have_attribute("aria-pressed", "true")
-    expect(dialog.get_by_text("For now a run only reads the repository", exact=False)).to_be_visible()
-    expect(dialog.get_by_label("Repository", exact=True)).to_have_text("The task's or its project's own")
-    dialog.get_by_label("Allowed commands", exact=True).fill("npm test\n\nnpm run lint")
-    ahead.click()
-    ahead.click()
-    model = dialog.get_by_label("Model", exact=True)
-    expect(model).to_have_text("Choose a model")
-    model.click()
-    expect(page.get_by_role("option")).to_have_text(["Anthropic / opus"])
-    page.keyboard.press("Escape")
-    expect(page.get_by_role("listbox")).to_have_count(0)
-
-    step("ai: the server's refusal shows on the step it is about, until the draft changes")
-    with page.expect_request("**/SaveAgent") as sent:
-        dialog.get_by_role("button", name="Create agent", exact=True).click()
-    fields = sent.value.post_data_json["fields"]
-    assert fields["runner"] == "claude" and "npm test" in fields["commands"], f"the save left out its setup: {fields}"
-    expect(dialog.get_by_text("Step 3 of 6: Tools", exact=True)).to_be_visible()
-    expect(dialog.get_by_role("alert")).to_have_text("This server is not set up to run coding agents.")
-    expect(dialog.get_by_role("alert")).to_be_in_viewport(ratio=1)
-    dialog.get_by_role("button", name="Implement the task", exact=True).click()
-    expect(dialog.get_by_role("alert")).to_be_empty()
-    expect(dialog.get_by_text("Step 3 of 5: Tools", exact=True)).to_be_visible()
-    page.keyboard.press("Escape")
-    expect(dialog).to_be_hidden()
-    expect(opener).to_be_focused()
-    page.unroute("**/ListAiKeys")
-    page.goto(f"{BASE}/ai")
+    switch = page.get_by_role("switch", name=f"Turn the {agent['name']} agent on", exact=True)
+    expect(switch).to_be_enabled()
+    expect(page.locator("[data-no-host]")).to_have_count(0)
+    with page.expect_response("**/SetAgentEnabled"):
+        switch.click()
+    note = page.locator("[data-setup-note]")
+    expect(note).to_contain_text("none is saved yet")
+    expect(switch).to_have_attribute("aria-checked", "false")
+    with page.expect_response("**/ListAiKeys"):
+        note.get_by_role("button", name="Add an API key", exact=True).click()
+    expect(page.get_by_role("tab", name="Key", exact=True)).to_have_attribute("aria-selected", "true")
+    page.unroute_all(behavior="wait")
 
 
 def agent_menus_once(page) -> None:
-    # Issue #91: seven dropdowns of the agent forms were the browser's own, drawn
-    # unlike every other menu, and the two labels of Defaults and limits sat 6.5 px
-    # apart. Each is the registry's menu now, so the keyboard is checked here.
-    step("ai: Defaults and limits has its labels level, and its dropdown is the app's own menu")
-
-    def with_models(route) -> None:
-        real = route.fetch()
-        answer = real.json()
-        data = answer["data"]
-        keys = (data["fields"].get("reports") or data["reports"])[0]
-        keys["models"] = [["anthropic:claude-sonnet-5-5", "Anthropic / sonnet"], ["anthropic:claude-opus-5-5", "Anthropic / opus"]]
-        route.fulfill(response=real, json=answer)
-
-    page.route("**/ListAiKeys", with_models)
-    page.goto(f"{BASE}/ai?tab=models")
-    card = page.get_by_role("region", name="Defaults and limits", exact=True)
-    menu = card.get_by_label("Default model for new agents", exact=True)
-    expect(menu).to_be_visible()
-    tops = page.evaluate("""() => ['lim-model', 'lim-budget'].map((id) => {
-        const text = document.createRange();
-        text.selectNodeContents(document.querySelector(`label[for="${id}"]`));
-        return [text.getBoundingClientRect().top, document.getElementById(id).getBoundingClientRect().top];
-    })""")
-    assert abs(tops[0][0] - tops[1][0]) < 1 and abs(tops[0][1] - tops[1][1]) < 1, \
-        f"the two fields of Defaults and limits are not level (label, control): {tops}"
-    assert card.locator("select").count() == 0, "the default model is the browser's own dropdown"
-    expect(menu).to_have_text("None")
+    # Issue #91: the agent forms' dropdowns were the browser's own, drawn unlike
+    # every other menu. The sheet's model is the registry's menu, so the keyboard
+    # and a phone are checked here.
+    step("ai: the sheet's model is the app's own menu, and Escape closes it and leaves the sheet")
+    agent = builder_agent(page)
+    page.goto(f"{BASE}/ai")
+    page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
+    page.locator(f"[data-agent-card='{agent['id']}']").get_by_role("button", name="Edit", exact=True).click()
+    sheet = page.locator("[role=dialog][data-state=open]")
+    menu = sheet.get_by_label("Model", exact=True)
+    assert sheet.locator("select").count() == 0, "the model is the browser's own dropdown"
     menu.focus()
     page.keyboard.press("Enter")
     rows = page.get_by_role("option")
-    expect(rows).to_have_text(["None", "Anthropic / sonnet", "Anthropic / opus"])
-    expect(rows.first).to_be_focused()
-    page.keyboard.press("ArrowDown")
-    expect(rows.nth(1)).to_be_focused()
-    page.keyboard.press("Enter")
-    expect(menu).to_have_text("Anthropic / sonnet")
-    expect(menu).to_be_focused()
-
-    step("ai: the dialog's dropdown closes on Escape and leaves the dialog open")
-    page.goto(f"{BASE}/ai")
-    dialog = page.locator("[role=dialog][data-state=open]")
-    page.get_by_role("button", name="Create agent", exact=True).first.click()
-    dialog.get_by_role("button", name=re.compile("^Architect")).click()
-    dialog.get_by_role("button", name="Next", exact=True).click()
-    event = dialog.get_by_label("Or when", exact=True)
-    assert dialog.locator("select").count() == 0, "the event is the browser's own dropdown"
-    expect(event).to_have_text("Task lands on the steps picked")
-    event.click()
-    page.get_by_role("option", name="A pull request merges", exact=True).click()
-    expect(event).to_have_text("A pull request merges")
-    event.click()
-    expect(page.get_by_role("listbox")).to_be_visible()
+    expect(rows).to_have_text(["haiku", "sonnet", "opus"])
     page.keyboard.press("Escape")
     expect(page.get_by_role("listbox")).to_have_count(0)
-    expect(dialog.get_by_text("Step 2 of 5", exact=False)).to_be_visible()
+    expect(sheet).to_be_visible()
+    expect(menu).to_be_focused()
 
     step("phone: a dropdown's rows answer for 44 px and its list stays on the screen")
     page.set_viewport_size({"width": 390, "height": 844})
-    event.click()
-    rows = page.get_by_role("option")
-    expect(rows).to_have_count(4)
+    menu.click()
+    expect(rows).to_have_count(3)
     page.wait_for_timeout(300)
     box = page.get_by_role("listbox").bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 390 and box["y"] >= 0 and box["y"] + box["height"] <= 844, \
         f"the open list runs off a 390 px screen: {box}"
     found = page.evaluate(SHORT_TARGETS, "[role=listbox]")
-    assert found["seen"] == 4 and not found["short"], f"a dropdown's rows answer for less than 44 px: {found}"
-    rows.first.click()
+    assert found["seen"] == 3 and not found["short"], f"a dropdown's rows answer for less than 44 px: {found}"
+    page.keyboard.press("Escape")
     found = page.evaluate(SHORT_TARGETS, "[role=dialog]")
-    assert found["seen"] and not found["short"], f"the dialog's controls answer for less than 44 px: {found}"
-    expect(event).to_have_text("Task lands on the steps picked")
+    assert found["seen"] and not found["short"], f"the sheet's controls answer for less than 44 px: {found}"
     page.set_viewport_size({"width": 1280, "height": 900})
     page.keyboard.press("Escape")
-    expect(dialog).to_be_hidden()
-    page.unroute("**/ListAiKeys")
-    page.goto(f"{BASE}/ai")
+    expect(sheet).to_be_hidden()
+
+    step("ai: the token limit is one field, with no default model beside it")
+    page.goto(f"{BASE}/ai?tab=key")
+    card = page.get_by_role("region", name="Daily token limit", exact=True)
+    expect(card.get_by_label("Daily token budget", exact=True)).to_be_visible()
+    expect(card.get_by_text("Default model", exact=False)).to_have_count(0)
 
 
 def ai_agent_canvas_once(page) -> None:
-    # A created agent opens on its canvas. Every kind of node is opened there,
-    # since each reads settings the others do not have. The agent goes again at
-    # the end, so the runs the later steps count are the role's own.
-    step("ai: Create agent opens its canvas, drawn from its setup")
-    dialog = page.locator("[role=dialog][data-state=open]")
-    page.get_by_role("button", name="Create agent", exact=True).first.click()
-    dialog.get_by_role("button", name=re.compile("^Architect")).click()
-    for _ in range(2):
-        dialog.get_by_role("button", name="Next", exact=True).click()
-    dialog.get_by_role("button", name="read_task", exact=True).click()
-    for _ in range(2):
-        dialog.get_by_role("button", name="Next", exact=True).click()
-    dialog.get_by_role("button", name="Create agent", exact=True).click()
+    # A role's agent opens on its canvas. Every kind of node is opened there,
+    # since each reads settings the others do not have. Its steps are its
+    # role's, so the When node's switch is refused until #198 redraws it.
+    step("ai: Open canvas draws the agent from its setup")
+    agent = builder_agent(page)
+    page.goto(f"{BASE}/ai")
+    page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
+    page.locator(f"[data-agent-card='{agent['id']}']").get_by_role("link", name="Open canvas", exact=True).click()
     page.wait_for_url("**/agent?id=*")
-    expect(page.get_by_role("heading", name="Architect agent", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name=agent["name"], exact=True)).to_be_visible()
     nodes = page.locator("[data-node]")
     panel = page.get_by_label("Selected node")
-    expect(nodes).to_have_count(3)
+    # When, the two reading tools, the brief, the approval, then the three that act.
+    expect(nodes).to_have_count(8)
     expect(panel.get_by_text("Select a node to edit it.", exact=False)).to_be_visible()
 
     def node(title: str):
@@ -1207,14 +1199,15 @@ def ai_agent_canvas_once(page) -> None:
         node(title).first.locator("> div").last.click()
         expect(panel.get_by_role("heading", name=title, exact=True)).to_be_visible()
 
-    step("ai: the canvas edits every kind of node, and a step is switched twice")
+    step("ai: the canvas edits every kind of node, and a step of the role's is not the canvas's to drop")
     pick("When")
-    for pressed in ("true", "false"):
-        panel.get_by_role("button", name=WORK, exact=True).click()
-        expect(panel.get_by_role("button", name=WORK, exact=True)).to_have_attribute("aria-pressed", pressed)
+    held = panel.get_by_role("button", name=WORK, exact=True)
+    expect(held).to_have_attribute("aria-pressed", "true")
+    held.click()
+    expect(page.get_by_text("An agent's role, steps and duty come from its role.", exact=True)).to_be_visible()
+    expect(held).to_have_attribute("aria-pressed", "true")
     pick("Tool")
-    page.get_by_role("button", name=re.compile("^Approval")).click()
-    expect(panel.get_by_role("heading", name="Approval", exact=True)).to_be_visible()
+    pick("Approval")
     approver = panel.get_by_label("Who approves", exact=True)
     approver.click()
     page.get_by_role("option", name="Architect", exact=True).click()
@@ -1230,26 +1223,51 @@ def ai_agent_canvas_once(page) -> None:
     expect(page.get_by_text("Flow saved", exact=True)).to_be_visible()
     expect(page.get_by_text("Unsaved changes", exact=True)).to_have_count(0)
     page.reload()
-    expect(nodes).to_have_count(5)
+    expect(nodes).to_have_count(9)
     expect(node("Prompt").get_by_text("Look for missing tests.", exact=True)).to_be_visible()
     pick("If")
     expect(panel.get_by_label("Expression")).to_have_value("findings.blocking > 2")
     pick("Approval")
     expect(panel.get_by_label("Who approves", exact=True)).to_have_text("Architect")
-
-    step("ai: Edit on the agents list saves and says so, and Delete takes the agent away")
     page.get_by_role("link", name="Back to agents", exact=True).click()
-    page.get_by_role("button", name="Edit", exact=True).click()
-    dialog.get_by_label("Agent name").fill("Careful reviewer")
-    for _ in range(4):
-        dialog.get_by_role("button", name="Next", exact=True).click()
-    dialog.get_by_role("button", name="Save agent", exact=True).click()
-    expect(page.get_by_text("Saved Careful reviewer", exact=True)).to_be_visible()
-    expect(dialog).to_be_hidden()
-    expect(page.get_by_role("button", name="Create agent", exact=True)).to_have_count(1)
-    page.get_by_role("button", name="Delete", exact=True).click()
-    page.get_by_role("button", name="Delete agent", exact=True).click()
-    expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()
+    expect(page.locator(f"[data-agent-row='{agent['id']}']")).to_be_visible()
+
+
+def agents_elsewhere_once(page) -> None:
+    # #196: the agents show where their work does. The Workspace page's roles
+    # each name their agent, and the Overview counts the week's runs by agent,
+    # only while there are some (CI runs none, so the counts are stood in).
+    step("workspace: each role that owns a step names its agent, and the name opens Agents")
+    agents, owners = role_agents(page)
+    page.goto(f"{BASE}/workspace?tab=roles")
+    cells = page.locator("#section-roles [data-role-agent]")
+    expect(cells.get_by_role("link", name="Agent off", exact=True)).to_have_count(len(owners))
+    cells.get_by_role("link", name="Agent off", exact=True).first.click()
+    settle(page, "/ai\\?tab=agents", "Agents")
+    expect(page.locator("[data-agent-row]")).to_have_count(len(owners))
+
+    step("overview: the week's agent runs, by agent, only while there are some")
+    with page.expect_response("**/ListAgents"):
+        page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    expect(page.locator("[data-agents-week]")).to_have_count(0)
+    busy = agents[0]["id"]
+
+    def a_busy_week(route) -> None:
+        real = route.fetch()
+        data = real.json()
+        fields = data["data"].get("fields") or {}
+        for a in (fields if "reports" in fields else data["data"])["reports"][0]:
+            if a.get("id") == busy:
+                a.update({"week_runs": 3, "week_done": 2, "week_cancelled": 1, "week_tokens": 12400})
+        route.fulfill(response=real, json=data)
+
+    page.route("**/ListAgents", a_busy_week)
+    page.reload()
+    table = page.locator("[data-agents-week]")
+    expect(table.locator("tbody tr")).to_have_count(1)
+    expect(table.locator("tbody tr td")).to_have_text([agents[0]["name"], "3", "2", "1", "12k"])
+    page.unroute_all(behavior="wait")
 
 
 def ask_proposal_once(page) -> None:
@@ -1401,11 +1419,11 @@ def dashed_edges_once(page) -> None:
         route.fulfill(response=real, json=answer)
 
     page.route("**/ListAiKeys", no_store)
-    page.goto(f"{BASE}/ai?tab=models")
+    page.goto(f"{BASE}/ai?tab=key")
     expect(page.get_by_text("This server cannot store keys yet", exact=False)).to_be_visible()
     expect(page.get_by_text("No key", exact=True).first).to_be_visible()
     found = page.evaluate(DASHED, "main")
-    assert found == [], f"Models and keys draws a dashed edge on what is not AI's: {found}"
+    assert found == [], f"the Key tab draws a dashed edge on what is not AI's: {found}"
     page.unroute("**/ListAiKeys")
 
     step("board: a new task's fields are solid chips, and only Ask's is dashed")
@@ -1533,10 +1551,10 @@ def card_surfaces_once(page) -> None:
     settle(page, "/overview", "Overview")
     page.wait_for_timeout(800)
     judge("the Overview", False)
-    page.goto(f"{BASE}/ai?tab=models")
-    settle(page, "/ai\\?tab=models", "Models and keys")
+    page.goto(f"{BASE}/ai?tab=key")
+    settle(page, "/ai\\?tab=key", "Agents")
     expect(page.get_by_text("Agents use your own Anthropic account", exact=False)).to_be_visible()
-    judge("the AI page's Models and keys", False)
+    judge("the AI page's Key tab", False)
     page.emulate_media(color_scheme="null")
 
 
@@ -1637,7 +1655,7 @@ def type_scale_once(page) -> None:
         page.locator("[data-task-open]").first.click()
         expect(page.locator("[role=dialog][data-state=open]").get_by_role("button", name="Close", exact=True)).to_be_visible()
         measure(f"the task sheet at {width}", page)
-        for path in ("/flowlines", "/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=models",
+        for path in ("/flowlines", "/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=key",
                      "/workspace?tab=organization", "/workspace?tab=projects",
                      "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp"):
             opened(path)
@@ -1740,7 +1758,7 @@ def control_heights_once(page) -> None:
     page.get_by_role("button", name="Close Ask", exact=True).click()
     opened("/flowlines")
     measure("/flowlines", page)
-    for path in ("/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=models",
+    for path in ("/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=key",
                  "/workspace?tab=organization", "/workspace?tab=projects",
                  "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp", "/workspace?tab=preferences"):
         opened(path)
@@ -2130,6 +2148,43 @@ def answer_with(rows: list):
     return answer
 
 
+def role_chip_working_once(page, task_id: str) -> None:
+    # #196: while a role's agent codes a task, the row's role chip is drawn as
+    # AI's work, dashed teal. Only the row's state is stood in.
+    step("board: the role of a task its agent is coding is drawn dashed, as AI's work")
+
+    def coding(node) -> None:
+        if isinstance(node, dict):
+            if node.get("id") == task_id:
+                node.update({"ai_state": "coding"})
+            for value in node.values():
+                coding(value)
+        elif isinstance(node, list):
+            for value in node:
+                coding(value)
+
+    def answer(route) -> None:
+        real = route.fetch()
+        data = real.json()
+        coding(data)
+        route.fulfill(response=real, json=data)
+
+    page.route("**/BoardSnapshot", answer)
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    chip = page.locator(f"[data-task-row='{task_id}'] [data-role-chip]").filter(visible=True)
+    expect(chip).to_have_attribute("data-working", "true")
+    expect(chip).to_have_text("Model Pilot Engineer")
+    edges = chip.evaluate("e => [getComputedStyle(e).borderTopStyle, getComputedStyle(e).borderTopColor]")
+    ai = page.evaluate("() => { const s = document.createElement('span'); s.style.color = 'var(--ai)';"
+                       " document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }")
+    assert edges == ["dashed", ai], f"a working role's chip is drawn {edges}, not dashed in {ai}"
+    rest = page.locator("[data-role-chip]:not([data-working])").filter(visible=True)
+    if rest.count():
+        assert rest.first.evaluate("e => getComputedStyle(e).borderTopStyle") != "dashed", "an idle role is dashed"
+    page.unroute_all(behavior="wait")
+
+
 def ai_chip_catches_up(page, task_id: str) -> None:
     # A run can end between the board's read and the sheet's first read, and the
     # board's poll shows it only up to 60 s later. This board answers from before
@@ -2268,6 +2323,7 @@ def ai_run_once(page) -> None:
     page.unroute_all(behavior="wait")
     # Wide enough that the list keeps its AI column beside the docked sheet.
     page.set_viewport_size({"width": 1600, "height": 900})
+    role_chip_working_once(page, made["id"])
     ai_chip_catches_up(page, made["id"])
     coding_run_once(page, made["id"])
     page.set_viewport_size({"width": 1280, "height": 900})
@@ -3087,7 +3143,7 @@ def touch_targets_once(page) -> None:
     measure("Ask", over)
     opened("/flowlines")
     measure("flow line")
-    for path in ("/roadmap", "/overview", "/ai?tab=agents", "/ai?tab=models", "/ai?tab=runs", "/workspace",
+    for path in ("/roadmap", "/overview", "/ai?tab=agents", "/ai?tab=key", "/ai?tab=runs", "/workspace",
                  "/workspace?tab=projects", "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp",
                  "/workspace?tab=preferences"):
         opened(path)
@@ -3095,11 +3151,8 @@ def touch_targets_once(page) -> None:
     opened("/workspace?tab=projects")
     press("New project")
     measure("new project", over)
-    role = next(r for r in api(page, "ListRoles", {}) if r["name"] == "Architect")
-    bot = api(page, "SaveAgent", {"name": "Thumb", "role_id": role["id"], "prompt": "Review.",
-                                  "tools": ["read_task"], "access": {"suggest": True, "write": True}})
-    assert bot and bot.get("agent"), f"the agent was not made: {bot!r}"
-    opened(f"/agent?id={urllib.parse.quote(bot['agent']['id'])}")
+    bot = builder_agent(page)
+    opened(f"/agent?id={urllib.parse.quote(bot['id'])}")
     for title in ("When", "Prompt"):
         page.locator("[data-node]").filter(has=page.get_by_text(title, exact=True)).locator("> div").last.click()
         expect(page.get_by_label("Selected node").get_by_role("heading", name=title, exact=True)).to_be_visible()

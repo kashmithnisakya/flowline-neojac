@@ -128,7 +128,7 @@ impl flowProblems(
         out.append("Pick a step or an event in the When node.");
     }
     if not modelReady(a.model, models) {
-        out.append("Choose a model whose provider has a key under Models and keys.");
+        out.append("Save your Anthropic key under Key, and pick a model.");
     }
     if len(nodes) > 1 and len(edges) == 0 {
         out.append("Connect the nodes: click a round port, then another node's port.");

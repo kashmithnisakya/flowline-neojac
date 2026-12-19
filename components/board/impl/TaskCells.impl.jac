@@ -28,10 +28,13 @@ impl roleOf(owner: str) -> str {
     return "" if owner == "anyone" else owner;
 }
 
-impl RoleChip(role: str) -> JsxElement {
-    return <span data-role-chip={role} className="role-chip" title={role}>
-        <span className="truncate">{role}</span>
-    </span>;
+impl RoleChip(role: str, working: bool = False) -> JsxElement {
+    return <span
+        data-role-chip={role}
+        data-working={"true" if working else None}
+        className={"role-chip" + (" role-chip-ai" if working else "")}
+        title={(role + ": its agent is working on this") if working else role}
+    ><span className="truncate">{role}</span></span>;
 }
 
 impl TaskCells(task: TaskRow, today: str, role: str) -> JsxElement {
@@ -41,7 +44,7 @@ impl TaskCells(task: TaskRow, today: str, role: str) -> JsxElement {
         <span data-col="0" className="flex min-w-0 items-center">
             {
                 if role {
-                    <RoleChip key="role" role={role} />
+                    <RoleChip key="role" role={role} working={task.ai_state == "coding"} />
                 }
             }
         </span>

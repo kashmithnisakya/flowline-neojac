@@ -1,26 +1,28 @@
-"""The agent walkers: an AI teammate that plays one role, its setup and its drawn canvas."""
+"""The agent walkers: one agent for each role, made by Flowline, its few editable settings and its canvas."""
 
 import from stdjac { encode }
 
 def tool_kind(key: str) -> str;
 def sandbox_ready -> bool;
-def needs_sandbox(duties: list[str], tools: list[str]) -> bool;
 def runner_problem(holder: Root, runner: str, model: str) -> dict[str, any];
 
-def kept_ids(holder: Root, ids: list[str], steps: bool) -> list[str];
 def commands_problem(raw: list[str]) -> dict[str, any];
 def kept_commands(raw: list[str]) -> list[str];
 def kept_repo(holder: Root, rid: str) -> str;
-def setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any];
+def edit_problem(f: dict[str, any]) -> dict[str, any];
 def model_ready(holder: Root, model: str) -> bool;
-def oldest_first(a: Agent) -> str;
+
+def role_agents(holder: Root, roles: list[Role], steps: list[WorkflowStep]) -> list[Agent];
+def ensure_role_agents(holder: Root) -> list[Agent];
+def run_counts(holder: Root, today: str, monday: str) -> dict[str, dict[str, int]];
+def listed(agents: list[Agent], holder: Root, today: str, monday: str) -> list[AgentView];
 
 walker:prot ListAgents {
-    has reports: list[list[AgentView]] = [];
+    has today: str = "",
+        monday: str = "",
+        reports: list[list[AgentView]] = [];
 
     can start with Root entry;
-
-    can read with Agents entry;
 }
 
 walker:prot SaveAgent {
@@ -42,8 +44,6 @@ walker:prot SaveAgent {
         repo_id: str = "";
 
     can start with Root entry;
-
-    can create with Agents entry;
 
     can update with Agent entry;
 
@@ -68,12 +68,4 @@ walker:prot SaveAgentCanvas {
     can start with Root entry;
 
     can save with Agent entry;
-}
-
-walker:prot DeleteAgent {
-    has agent_id: str = "";
-
-    can start with Root entry;
-
-    can remove with Agent entry;
 }

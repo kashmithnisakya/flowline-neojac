@@ -4,7 +4,7 @@ impl RolesSection(
     return <SectionPanel
         section="roles"
         title="Roles"
-        help="Every workspace has these roles. Each owns the steps of the flow line listed beside it."
+        help="Every workspace has these roles. Each owns the steps listed beside it, and has an agent that wakes on them."
         count={"" if loading else str(len(roles))}
         actions={<SetByFlowline note={ROLES_NOTE} />}
         flush={True}

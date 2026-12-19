@@ -688,6 +688,7 @@ impl page -> JsxPage {
                 } else {
                     <div key="body" className="flex flex-col gap-4">
                         <OverviewFigures figures={figures} />
+                        <AgentsWeek monday={monday} />
                         <div className={zones}>
                             <NeedsYou
                                 groups={groups}

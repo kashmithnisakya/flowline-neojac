@@ -1,9 +1,9 @@
 # Coding runs
 
-An [AI agent](../api/ai-agents.md) that works in a repository runs a coding
-agent on a task. When a task lands on one of the agent's steps, Flowline starts
-a sandbox, the coding agent reads the repository there, and its plan and steps
-show on the task as they happen.
+Each role has an [AI agent](../api/ai-agents.md), and while it is on it runs a
+coding agent on a task. When a task lands on one of its role's steps, Flowline
+starts a sandbox, the coding agent reads the repository there, and its plan and
+steps show on the task as they happen.
 { .fl-lede }
 
 !!! info "What a run does today"
@@ -14,8 +14,8 @@ show on the task as they happen.
     ([the plan](https://github.com/kashmithnisakya/flowline-neojac/issues/117)).
 
     A server runs coding agents only when its operator has set up a
-    [sandbox host](../get-started/sandbox-host.md). On any other server the
-    pages do not offer such an agent and `SaveAgent` refuses one.
+    [sandbox host](../get-started/sandbox-host.md). On any other server no
+    agent can be turned on, and `SetAgentEnabled` refuses `no_sandbox`.
 
 ```mermaid
 sequenceDiagram
@@ -44,9 +44,9 @@ agent itself is a program Flowline did not write.
 
 ## When a run is queued
 
-An agent that holds both `read_repo` and `edit_repo` is a coding agent. Any
-move that lands a task on one of its steps, in one of its projects, queues a
-run: a drag, the sheet, a GitHub trigger. The move's log line ends with
+A role's agent that is on queues a run on any move that lands a task on one of
+its role's steps: a drag, the sheet, a GitHub trigger. An older agent, made by
+hand before each role had its own, never queues. The move's log line ends with
 "Queued AI coding run", or says why not:
 
 | The log says | Cause |
@@ -54,7 +54,7 @@ run: a drag, the sheet, a GitHub trigger. The move's log line ends with
 | `AI is off` | The workspace's AI switch is off |
 | `this server runs no coding agents` | The server has no sandbox host |
 | `no repository` | None of the three places below names a connected repository |
-| `daily AI budget reached` | The workspace queued its 50 runs today, reviews included |
+| `daily AI budget reached` | The workspace queued its 50 runs today |
 
 A task and an agent have one open run at a time: a second move onto the step
 queues nothing while one is open. New commits on a pull request never queue a

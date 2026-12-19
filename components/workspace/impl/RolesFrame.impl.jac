@@ -1,7 +1,7 @@
 impl RolesHeads(className: str = "") -> JsxElement {
     return <div
-        className={"hidden grid-cols-[minmax(0,18rem)_minmax(0,1fr)] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground " + className}
-    ><span>Role</span><span>Owns</span></div>;
+        className={"hidden grid-cols-[minmax(0,18rem)_minmax(0,1fr)_8rem] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground " + className}
+    ><span>Role</span><span>Owns</span><span>Agent</span></div>;
 }
 
 impl RolesFrame -> JsxElement {
@@ -23,6 +23,7 @@ impl RolesFrame -> JsxElement {
                                 </div>
                             </div>
                             <div className="min-w-0"><Skeleton className="h-3 w-28" /></div>
+                            <div className="min-w-0"><Skeleton className="h-3 w-16" /></div>
                         </div>
                     </li>
                 }

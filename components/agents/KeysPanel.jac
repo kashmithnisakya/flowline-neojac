@@ -1,4 +1,4 @@
-"""The Models and keys tab: the workspace's own provider accounts, which agents run on."""
+"""The Key tab: the workspace's own Anthropic key, which agents run on, and the daily token limit."""
 
 import from "sonner" { toast }
 

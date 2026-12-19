@@ -1,24 +1,3 @@
-impl blankAgent(model: str) -> dict[str, any] {
-    return {
-        "id": "",
-        "name": "",
-        "role_id": "",
-        "projects": [],
-        "steps": [],
-        "event": "",
-        "tools": [],
-        "access": {"suggest": True, "write": False},
-        "mode": "suggest",
-        "duties": [],
-        "prompt": "",
-        "rules": "",
-        "model": model,
-        "runner": "",
-        "commands": [],
-        "repo_id": "",
-    };
-}
-
 impl draftOf(a: AgentView) -> dict[str, any] {
     return {
         "id": a.id,
@@ -30,7 +9,7 @@ impl draftOf(a: AgentView) -> dict[str, any] {
         "tools": [t for t in a.tools if toolKind(t) != ""],
         "access": {"suggest": bool(a.access["suggest"]), "write": bool(a.access["write"])},
         "mode": a.mode,
-        "duties": [d for d in a.duties if dutyKnown(d)],
+        "duties": list(a.duties),
         "prompt": a.prompt,
         "rules": a.rules,
         "model": a.model,
@@ -44,10 +23,6 @@ impl offeredTools(held: list[str], sandbox: bool) -> list[dict[str, str]] {
     return [t for t in AGENT_TOOLS if sandbox or "needs" not in t or t["key"] in held];
 }
 
-impl offeredDuties(held: list[str], sandbox: bool) -> list[dict[str, any]] {
-    return [d for d in AGENT_DUTIES if sandbox or "needs" not in d or d["key"] in held];
-}
-
 impl toolKind(key: str) -> str {
     for t in AGENT_TOOLS {
         if t["key"] == key {
@@ -57,108 +32,11 @@ impl toolKind(key: str) -> str {
     return "";
 }
 
-impl dutyKnown(key: str) -> bool {
-    for d in AGENT_DUTIES {
-        if d["key"] == key {
-            return True;
-        }
-    }
-    return False;
-}
-
 impl covers(access: dict[str, bool], kind: str) -> bool {
     if kind == "read" {
         return True;
     }
     return kind in access and bool(access[kind]);
-}
-
-impl agentOf(agents: list[AgentView], roleId: str) -> bool {
-    for a in agents {
-        if a.role_id == roleId {
-            return True;
-        }
-    }
-    return False;
-}
-
-impl dutyBy(key: str) -> dict[str, any] {
-    for d in AGENT_DUTIES {
-        if d["key"] == key {
-            return d;
-        }
-    }
-    return AGENT_DUTIES[0];
-}
-
-impl stepOfKind(steps: list[StepView], kind: str) -> str {
-    found = "";
-    at = 0.0;
-    for s in steps {
-        if s.kind == kind and (found == "" or s.sort_order < at) {
-            found = s.id;
-            at = s.sort_order;
-        }
-    }
-    return found;
-}
-
-impl applyDuties(draft: dict[str, any], steps: list[StepView]) -> dict[str, any] {
-    out = {**draft};
-    tools: list[str] = [];
-    prompts: list[str] = [];
-    for k in draft["duties"] {
-        d = dutyBy(k);
-        for t in d["tools"] {
-            if t not in tools {
-                tools.append(t);
-            }
-        }
-        prompts.append(d["prompt"]);
-    }
-    access = {"suggest": bool(draft["access"]["suggest"]), "write": bool(draft["access"]["write"])};
-    for t in tools {
-        kind = toolKind(t);
-        if kind != "read" {
-            access[kind] = True;
-        }
-    }
-    out["tools"] = tools;
-    out["access"] = access;
-    out["prompt"] = " ".join(prompts);
-    if len(draft["duties"]) > 0 and len(draft["steps"]) == 0 and draft["event"] == "" {
-        first = dutyBy(draft["duties"][0]);
-        sid = stepOfKind(steps, first["kind"]);
-        if sid {
-            out["steps"] = [sid];
-        } elif first["event"] {
-            out["event"] = first["event"];
-        }
-    }
-    return out;
-}
-
-impl withAccess(draft: dict[str, any], kind: str, on: bool) -> dict[str, any] {
-    access = {"suggest": bool(draft["access"]["suggest"]), "write": bool(draft["access"]["write"])};
-    access[kind] = on;
-    kept: list[str] = [];
-    for t in draft["tools"] {
-        if covers(access, toolKind(t)) {
-            kept.append(t);
-        }
-    }
-    out = {**draft};
-    out["access"] = access;
-    out["tools"] = kept;
-    return out;
-}
-
-impl seedFor(roleId: str, roleName: str, steps: list[StepView], model: str) -> dict[str, any] {
-    seed = blankAgent(model);
-    seed["role_id"] = roleId;
-    seed["name"] = roleName + " agent";
-    seed["rules"] = "Ask a person when unsure.";
-    return seed;
 }
 
 impl eventWord(key: str) -> str {
@@ -228,6 +106,25 @@ impl statusOf(a: AgentView, models: list[list[str]], sandbox: bool) -> list[str]
         return ["Cannot run here", "muted"];
     }
     return ["On", "ok"] if a.enabled else ["Off", "muted"];
+}
+
+impl modelShort(model: str) -> str {
+    for word in ["haiku", "sonnet", "opus"] {
+        if word in model {
+            return word;
+        }
+    }
+    return model.split(":")[-1] if model else "No model";
+}
+
+impl stepsText(stepIds: list[str], steps: list[StepView]) -> str {
+    names: list[str] = [];
+    for s in steps {
+        if s.id in stepIds {
+            names.append(s.name);
+        }
+    }
+    return ", ".join(names) if len(names) > 0 else "No step";
 }
 
 impl nodeId -> str {

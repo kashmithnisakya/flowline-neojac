@@ -1,21 +1,11 @@
-"""Agent setup in the browser: a blank draft, what a duty fills in, a row's status and the starting canvas."""
+"""Agents in the browser: an agent as a draft to save, how a row names its steps and model, and the starting canvas."""
 
-def:pub blankAgent(model: str) -> dict[str, any];
 def:pub draftOf(a: AgentView) -> dict[str, any];
 
 def:pub offeredTools(held: list[str], sandbox: bool) -> list[dict[str, str]];
-def:pub offeredDuties(held: list[str], sandbox: bool) -> list[dict[str, any]];
 
 def:pub toolKind(key: str) -> str;
 def:pub covers(access: dict[str, bool], kind: str) -> bool;
-def:pub agentOf(agents: list[AgentView], roleId: str) -> bool;
-def:pub dutyKnown(key: str) -> bool;
-
-def:pub dutyBy(key: str) -> dict[str, any];
-def:pub stepOfKind(steps: list[StepView], kind: str) -> str;
-def:pub applyDuties(draft: dict[str, any], steps: list[StepView]) -> dict[str, any];
-def:pub withAccess(draft: dict[str, any], kind: str, on: bool) -> dict[str, any];
-def:pub seedFor(roleId: str, roleName: str, steps: list[StepView], model: str) -> dict[str, any];
 
 def:pub eventWord(key: str) -> str;
 
@@ -26,6 +16,9 @@ def:pub modelReady(model: str, models: list[list[str]]) -> bool;
 
 def:pub modelLabel(model: str, models: list[list[str]]) -> str;
 def:pub statusOf(a: AgentView, models: list[list[str]], sandbox: bool) -> list[str];
+
+def:pub modelShort(model: str) -> str;
+def:pub stepsText(stepIds: list[str], steps: list[StepView]) -> str;
 
 def:pub nodeId -> str;
 def:pub startCanvas(a: AgentView) -> dict[str, any];

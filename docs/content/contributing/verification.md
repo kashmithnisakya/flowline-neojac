@@ -89,10 +89,11 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        merge moving one issue down the line.
     8. **Agents gate** (`tests/smoke/agents_gate.py`): the AI switch, the
        workspace's own Anthropic key (sealed, never reported, the only
-       provider), an agent's setup checks (the retired review tools refused,
-       a coding agent refused with no sandbox host), an agent that does not
-       code marking no step and queuing nothing, two workspaces kept apart,
-       and the run API refusing every caller without a run token.
+       provider), the agent the seed makes for each role that owns a step
+       (off, its role, steps and duty fixed, its brief and model edited, no
+       switching on without a key or with no sandbox host), two workspaces
+       kept apart, and the run API refusing every caller without a run
+       token.
     9. **MCP gate** (`tests/smoke/mcp_gate.py`): a workspace makes, lists and
        revokes access tokens, `/mcp` answers both protocol shapes and refuses
        what it should, every tool does what its walker does, a read-only
@@ -115,8 +116,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        tokens opens only its own side, and the agent writes only the run's
        own task; two run at once and the rest wait; a cancel, a deleted
        task, a killed sandbox, the time limit and a restart of the server
-       end as they should; and a second workspace sees none of it. It puts
-       the server back as it was.
+       end as they should; a second workspace sees none of it; and removing
+       the key switches the role's agent off. Every run is the seeded agent
+       of the role that owns Building. It puts the server back as it was.
     12. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): read
        the landing page as a visitor (a footer of links only, and on a phone
        one filled button on the first screen and a phone's own picture of
@@ -138,9 +140,11 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        that the Workspace page's title sits at one
        height in every section and that a strip that is cut fades on that
        side, turn on
-       AI from its state card, create an agent (one Create agent button while there is
-       none, the app's own dropdown in the dialog) and see its canvas
-       draw, save and read back, check a proposal from Ask is drawn
+       AI from its state card, find an agent for each role that owns a step,
+       off, edit one in its sheet (the app's own dropdown for its model) and
+       see its canvas draw, save and read back, see each role name its agent
+       on the Workspace page and the Overview count the week's runs by agent,
+       see a role drawn dashed while its agent codes a task, check a proposal from Ask is drawn
        dashed on its step until it is applied and a proposed move moves its
        task, and that nothing but AI's work wears a dashed edge, see the
        flow line fitted with each label on its arrow and a step opened

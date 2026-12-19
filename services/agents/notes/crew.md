@@ -1,54 +1,61 @@
 # crew
 
-Agent walkers: an AI teammate that plays one role. An agent hangs under the
-Agents box, so every jid-addressed write resolves the row and checks owned()
-first. Setup (when, tools, access, prompt, model) and the drawn canvas are
-saved here. Only an agent that writes code (read_repo and edit_repo) runs, in
-coding.jac; review agents went in #195, and a saved one never queues.
-
-## setup_problem
-
-Why this setup cannot be saved, as a refusal, or {} when it can. `f` holds
-the walker's fields: name, role_id, event, tools, access, mode, prompt, rules,
-model, duties, runner and commands. A setup that needs a sandbox is refused first for the
-server having none, then for access, then for its runner and its commands.
+Agent walkers: one agent for each role that owns a step, made by Flowline
+(#196), never created or deleted by hand. An agent hangs under the Agents box,
+so every jid-addressed write resolves the row and checks owned() first. Only a
+role's agent (`for_role`) queues; one made by hand before is an older agent,
+listed and never run.
 
 ## sandbox_ready
 
-Does FLOWLINE_SANDBOX name a host we know? Without one, no coding agent can be
-saved.
-
-## needs_sandbox
-
-Does this setup work in a repository's checkout: the Implement duty,
-or any of the four repository tools?
+Does FLOWLINE_SANDBOX name a host we know? Without one, no agent can be turned on.
 
 ## runner_problem
 
 Why this coding agent cannot be used here, or {}: it is not one of ACP_AGENTS, the
 workspace has no key for its provider, or the model is another provider's.
+The coding lane asks it before it starts a run.
+
+## edit_problem
+
+Why a role agent's edit cannot be saved, or {}: a brief or rules too long, a
+model that is not Anthropic's, or commands_problem's answer.
 
 ## model_ready
 
 Is this agent's model one a connected provider offers right now?
 
-## oldest_first
+## role_agents
 
-Oldest first; the jid breaks a tie so the order never changes between reads.
+Makes the agent of each of these roles that owns one of these steps and has no
+agent yet, and answers the ones it made. The seed hands it what it just made,
+since a step written in this request may not be found by a query in it.
 
-## ListAgents.reports
+## ensure_role_agents
 
-Every agent of the workspace, oldest first.
+Every agent of the workspace, after making any role agent it lacks: a workspace
+set up before #196 gets its agents on its first ListAgents.
+
+## run_counts
+
+Runs per agent jid: today's, this week's (and of those done, cancelled and the
+tokens), and how many are running. One pushed query from the earlier of the two
+days, and one for the running ones.
+
+## listed
+
+The agents as views, role agents in the roles' order, then older agents
+oldest first, each with its counts.
+
+## ListAgents.today
+
+The caller's day and the Monday of its week, as dates. Empty, the server's.
 
 ## SaveAgent.agent_id
 
-Create or update an agent. An empty agent_id creates one. Setup only:
-whether it is on is SetAgentEnabled's, and the canvas is SaveAgentCanvas's.
-
-## SaveAgent.runner
-
-The coding agent, the commands it may run without asking and its repository.
-Stored for an agent that works in a repository, and emptied on any other.
+Edit a role's agent: its brief, rules, model, repository and commands. There
+is no create. Role, steps and duty are the role's: sent changed, they are
+refused; every other field sent is ignored.
 
 ## commands_problem
 
@@ -66,13 +73,10 @@ The workspace's own Repo by jid, or "" for one it does not own.
 
 ## SetAgentEnabled.agent_id
 
-Switch an agent on or off. On needs a model whose provider has a key.
+Switch an agent on or off. On needs a role agent, the key and a model, and a
+sandbox host, asked in that order so the page can ask for the key first.
 
 ## SaveAgentCanvas.agent_id
 
 Save the flow drawn for an agent. The canvas is its design; the runner
 follows the agent's setup, not this graph, so nothing here widens access.
-
-## DeleteAgent.agent_id
-
-Delete an agent. Its past runs stay, as history.
