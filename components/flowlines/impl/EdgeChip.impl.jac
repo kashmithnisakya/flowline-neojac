@@ -10,8 +10,6 @@ impl EdgeChip(
     moves: str = "",
     lit: bool = False,
     dim: bool = False,
-    editing: bool = False,
-    onPick: Callable[[], any] = None,
 ) -> JsxElement {
     has shown: bool = False;
     box = {
@@ -27,23 +25,6 @@ impl EdgeChip(
                 else " border-border text-muted-foreground"
         )
         + (" opacity-30" if dim else "");
-    if editing {
-        return <button
-            type="button"
-            tabIndex={0}
-            data-chip="label"
-            data-for={wire}
-            aria-label={"Edit the arrow from " + route}
-            className={look + CHIP_FOCUS}
-            style={box}
-            onClick={lambda (e: MouseEvent) {
-                e.stopPropagation();
-                if onPick {
-                    launch(onPick());
-                }
-            }}
-        >{text}</button>;
-    }
     if not carries and not moves {
         return <span
             data-chip="label"

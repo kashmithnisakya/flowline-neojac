@@ -40,6 +40,12 @@ def flow_steps():
     return {st["name"]: st for st in (rep[0] if rep and isinstance(rep[0], list) else [])}
 
 
+def seeded():
+    # The Software team line every workspace is given (#192), by step name.
+    walker("SeedWorkspace")
+    return flow_steps()
+
+
 def ai_state(task_id):
     return walker("GetTask", {"task_id": task_id}).get("ai_state")
 
@@ -68,10 +74,9 @@ def move(task_id, step_id):
 def queue_suite():
     wg.login("agents")
     pid = project()
+    line = seeded()
     role = walker("SaveRole", {"name": "Product Engineer"}).get("role", {})
-    walker("SaveRole", {"name": "Developer"})
-    building = walker("SaveStep", {"name": "Building", "kind": "active", "owner": "Developer"})
-    review = walker("SaveStep", {"name": "In review", "kind": "handoff", "owner": "Product Engineer"})
+    building, review = line.get("Building", {}), line.get("In review", {})
     bid, rid = building.get("id", ""), review.get("id", "")
     check("a role and the two steps", bool(role.get("id") and bid and rid), (role, building, review))
     saved = walker("SaveResponsibility", {"role_id": role["id"], "on_steps": [rid]})
@@ -122,14 +127,19 @@ def queue_suite():
           len([r for r in relanded if r.get("status") not in SETTLED]) <= 1,
           [(r.get("status"), r.get("attempts")) for r in relanded])
 
-    plain = walker("CreateTask", {"title": "No PR yet", "project_id": pid, "step_id": bid})
-    move(plain["id"], rid)
+    # In review turns away a task with no PR, so the skip is tried on Ready,
+    # the role's other step, which asks only for a due date.
+    ready = line.get("Ready", {}).get("id", "")
+    walker("SaveResponsibility", {"responsibility_id": resp_id, "enabled": True, "on_steps": [rid, ready]})
+    plain = walker("CreateTask", {"title": "No PR yet", "project_id": pid, "step_id": bid, "due_date": "2027-01-08"})
+    move(plain["id"], ready)
     check("a task with no PR is skipped", runs(plain["id"]) == []
           and any("skipped: no linked pull request" in a for a in task_log(plain["id"])), task_log(plain["id"]))
+    walker("SaveResponsibility", {"responsibility_id": resp_id, "enabled": True, "on_steps": [rid]})
 
-    other = walker("CreateTask", {"title": "Somewhere else", "project_id": pid, "step_id": rid})
+    other = walker("CreateTask", {"title": "Somewhere else", "project_id": pid, "step_id": bid})
     other = update(other, pr_link=f"https://github.com/{REPO}/pull/9")
-    move(other["id"], bid)
+    move(other["id"], line.get("Final check", {}).get("id", ""))
     check("a step the responsibility is not on queues nothing", runs(other["id"]) == [], runs(other["id"]))
 
     home = wg.TOKEN
@@ -171,10 +181,9 @@ def runner_suite():
     wg.login("runner")
     check("runner: connect GitHub", connect(INST).get("ok"))
     pid = project()
+    line = seeded()
     role = walker("SaveRole", {"name": "Product Engineer"}).get("role", {})
-    walker("SaveRole", {"name": "Developer"})
-    bid = walker("SaveStep", {"name": "Building", "kind": "active", "owner": "Developer"}).get("id", "")
-    rid = walker("SaveStep", {"name": "In review", "kind": "handoff", "owner": "Product Engineer"}).get("id", "")
+    bid, rid = line.get("Building", {}).get("id", ""), line.get("In review", {}).get("id", "")
     walker("SaveResponsibility", {"role_id": role["id"], "on_steps": [rid], "instructions": "Check errors."})
     walker("SetAiEnabled", {"enabled": True})
 
@@ -288,8 +297,7 @@ def runner_suite():
           and "app/a.py:2" in (later[0].get("body") or ""), later)
 
     # Request-changes mode: a blocking finding posts REQUEST_CHANGES and sends
-    # the task back along In review's "changes requested" arrow.
-    walker("LinkTransition", {"from_id": rid, "to_id": bid, "trigger": "changes_requested"})
+    # the task back along the seeded line's "changes requested" arrow.
     resp = (walker("ListResponsibilities").get("responsibilities") or [{}])[0]
     walker("SaveResponsibility", {"responsibility_id": resp.get("id", ""), "on_steps": [rid],
                                   "instructions": "Check errors.", "mode": "request_changes"})
@@ -309,7 +317,7 @@ def runner_suite():
     posted16 = [r for r in wg.stub_state().get("reviews", []) if r["number"] == 16]
     check("request changes: warnings alone comment and leave the task", walker("GetTask", {"task_id": m}).get("step_id") == rid
           and posted16 and posted16[0]["event"] == "COMMENT", posted16)
-    ready = walker("SaveStep", {"name": "Ready", "kind": "start", "owner": "Developer"}).get("id", "")
+    ready = line.get("Incoming", {}).get("id", "")
     stub("/_stub/fault", {"method": "GET", "path": f"/repos/{REPO}/pulls/17", "times": 1, "delay": 5})
     n = landed("Moved on meanwhile", 17)
     move(n, ready)
@@ -386,9 +394,9 @@ def agent_suite():
     pid = project()
     other = walker("SaveProject", {"name": "Elsewhere"})
     other_pid = other.get("id") or other.get("__jid") or ""
+    line = seeded()
     role = walker("SaveRole", {"name": "Engineer"}).get("role", {})
-    bid = walker("SaveStep", {"name": "Building", "kind": "active", "owner": "Developer"}).get("id", "")
-    rid = walker("SaveStep", {"name": "In review", "kind": "handoff", "owner": "Engineer"}).get("id", "")
+    bid, rid = line.get("Building", {}).get("id", ""), line.get("In review", {}).get("id", "")
     walker("SetAiEnabled", {"enabled": True})
     keys = walker("ListAiKeys")
     check("agent: the server can seal a key", keys.get("secrets_ready") is True and keys.get("models") == [], keys)

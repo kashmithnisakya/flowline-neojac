@@ -11,7 +11,6 @@ impl StepTasksPanel(
     closable: bool = True,
     onMore: Callable[[], any] = None,
     onOpenTask: Callable[[str], any] = None,
-    onEdit: Callable[[], any] = None,
     onClose: Callable[[], any] = None,
 ) -> JsxElement {
     count = total if total > len(tasks) else len(tasks);
@@ -53,19 +52,6 @@ impl StepTasksPanel(
             >
                     Open on Board
                 </Link>
-            {
-                if onEdit {
-                    <Button
-                        key="edit"
-                        variant="outline"
-                        size="sm"
-                        className="ml-auto"
-                        onClick={lambda { onEdit() }}
-                    >
-                        Edit step
-                    </Button>
-                }
-            }
         </div>
     </aside>;
 }

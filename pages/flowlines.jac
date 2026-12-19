@@ -1,10 +1,9 @@
-"""The Flow line page, at /flowlines: the project's flow line as a diagram to view or edit."""
+"""The Flow line page, at /flowlines: the project's flow line as a diagram to view, and the work on each step."""
 
 import from "sonner" { toast }
 import from "react" { useEffect, useLayoutEffect }
 
-glob BLANK_STEP: dict[str, str] = {"name": "", "kind": "active", "color": "indigo", "blurb": ""},
-     BLANK_TASK: dict[str, str] = {
+glob BLANK_TASK: dict[str, str] = {
          "title": "",
          "category": "",
          "tags": "",

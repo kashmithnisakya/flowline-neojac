@@ -288,7 +288,7 @@ without it a forged callback could bind someone else's installation here.
 
 ## Role
 
-An org-level role definition, seeded by ApplyTemplate and editable on the
+An org-level role definition, seeded by SeedWorkspace and editable on the
 Roles tab. A member holds it through a HasRole edge, so a rename or delete
 reaches members on its own; a step's `owner` still holds the NAME.
 
@@ -783,8 +783,8 @@ reference.
 
 ## tasks_on_step
 
-Rows the flow line walkers rewrite: every task on one step, on any of a
-list of steps, or on a step with a status other than the one it maps to.
+Every task on one step, across the workspace's projects (`step_column`
+reads it).
 
 ## done_in_window
 

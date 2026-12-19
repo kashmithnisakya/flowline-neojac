@@ -34,20 +34,6 @@ glob STATUSES: list[str] = [
      FILTER_SET_PAGES: list[str] = ["board"],
      FLOW_LINE_TEMPLATES: list[dict[str, any]] = [
          {
-             "key": "simple",
-             "name": "Simple",
-             "description": "Four steps, and Review can send work back to Doing.",
-             "steps": [
-                 {"name": "To do", "kind": "start", "color": "sky", "x": 60.0, "y": 60.0},
-                 {"name": "Doing", "kind": "active", "color": "indigo", "x": 400.0, "y": 60.0},
-                 {"name": "Review", "kind": "handoff", "color": "rose", "x": 740.0, "y": 60.0},
-                 {"name": "Done", "kind": "done", "color": "emerald", "x": 1080.0, "y": 60.0},
-             ],
-             "links": [[0, 1], [1, 2], [2, 3], [2, 1]],
-             "link_labels": ["", "", "", "Changes requested"],
-             "link_triggers": ["", "", "", "changes_requested"],
-         },
-         {
              "key": "jaseci",
              "name": "Software team",
              "description": "Seven steps from the GitHub issue pool to Done: validate, pick, "

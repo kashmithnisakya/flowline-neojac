@@ -70,7 +70,7 @@ def main() -> int:
     pid = project()
 
     # ------------------------------------------------------------ template
-    walker("ApplyTemplate", {"template_key": "jaseci"})
+    walker("SeedWorkspace")
     steps = (wg.spawn("GetFlowLine", {"project_id": pid})[1] or [[]])[0]
     by = {s["name"]: s for s in steps}
     check("template seeds the seven steps in order", [s["name"] for s in steps] == STEPS, [s["name"] for s in steps])
@@ -198,16 +198,15 @@ def main() -> int:
     walker("MoveTask", {"task_id": t12["id"], "step_id": by["Building"]["id"]})
     check("turned off again, moves stop writing", len(label_calls()) == before and labels(30) == ["ready-to-review"], label_calls()[before:])
 
-    # ------------------------------------------------------ editing triggers
-    r = walker("LabelTransition", {"from_id": by["Building"]["id"], "to_id": by["In review"]["id"],
-                                   "label": "ready", "carries": "pr", "trigger": "label", "github_label": ""})
-    check("a label trigger without a label is refused", r.get("error") == "match_required", r)
-    r = walker("LabelTransition", {"from_id": by["Building"]["id"], "to_id": by["In review"]["id"],
-                                   "label": "ready", "carries": "pr", "trigger": "bogus", "github_label": "x"})
-    check("  an unknown trigger is stored as none, the arrow keeps its label",
-          r.get("ok") and r.get("trigger") == "" and r.get("github_label") == "x", r)
-    r = walker("SetStepRules", {"step_id": by["Ready"]["id"], "needs_due_date": False, "needs_pr": True})
-    check("SetStepRules writes both rules", r.get("needs_due_date") is False and r.get("needs_pr") is True, r)
+    # ------------------------------------------------- the line is given (#192)
+    gone = ["ApplyTemplate", "SaveStep", "MoveStep", "SetStepRules", "DeleteStep", "DeleteFlowLine",
+            "LinkTransition", "LabelTransition", "UnlinkTransition", "RenameFlowLine"]
+    served = [name for name in gone
+              if req(wg.BASE, "POST", f"/__jac/spawn/api/services.flowlines.flowlines/{name}", {"fields": {}})[0] == 200]
+    check("no walker writes a step or an arrow but the seed", not served, served)
+    again = (wg.spawn("SeedWorkspace")[1] or [[]])[0]
+    check("  a second seed changes nothing", sorted(s["id"] for s in again) == sorted(s["id"] for s in steps),
+          [s["name"] for s in again])
 
     print(f"\n{len(wg.FAILS)} failed" if wg.FAILS else "\nall automation checks passed")
     return 1 if wg.FAILS else 0

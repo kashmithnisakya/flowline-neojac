@@ -328,13 +328,15 @@ def parity_suite(project_id, member_id, tag):
     # Tasks across statuses, projects, members and categories, some created
     # Done and some moved there, then deletes and a re-parent; the counters
     # and the pushed readers must agree with a brute-force pass each time.
-    steps = report("ApplyTemplate", {"template_key": "simple"}) or []
+    steps = report("SeedWorkspace") or []
     by_kind = {}
     for s in steps:
-        by_kind.setdefault(s["kind"], s["id"])
-    check("parity: the Simple template is applied", len(steps) == 4, str(steps)[:200])
-    review = next((s for s in steps if s["name"] == "Review"), {})
-    check("parity: the Simple template's way back fires on changes requested",
+        # The first step of each kind with no entry rule, so every planned row lands.
+        if not s["needs_due_date"] and not s["needs_pr"]:
+            by_kind.setdefault(s["kind"], s["id"])
+    check("parity: the Software team line is seeded", len(steps) == 7, str(steps)[:200])
+    review = next((s for s in steps if s["name"] == "In review"), {})
+    check("parity: In review's way back fires on changes requested",
           "changes_requested" in review.get("next_triggers", []), review)
     p2 = report("SaveProject", {"name": "CI Parity", "description": ""})
     p2_id = str(find_key(p2, "id", "__jid") or "")
@@ -390,12 +392,12 @@ def parity_suite(project_id, member_id, tag):
 def log_wording_check(project_id, steps, tag):
     # A new task's first line names the step the org calls it, as a move's does,
     # not the status behind it ("In Progress").
-    doing = next(s for s in steps if s["name"] == "Doing")
+    doing = next(s for s in steps if s["name"] == "Building")
     task = report("CreateTask", {"title": f"Log wording {tag}", "project_id": project_id, "step_id": doing["id"]})
     today = date.fromisoformat(time.strftime("%Y-%m-%d", time.gmtime()))
     rows = report("ListLogEntries", {"task_id": task.get("id", ""), "from_date": (today - timedelta(days=1)).isoformat(),
                                      "to_date": (today + timedelta(days=1)).isoformat()}).get("rows", [])
-    check("log: a new task is added to its step by name", [r.get("activity") for r in rows] == ["Added to Doing"], rows)
+    check("log: a new task is added to its step by name", [r.get("activity") for r in rows] == ["Added to Building"], rows)
 
 
 def log_pages(body):
@@ -809,8 +811,8 @@ def ai_suite(task_id, tag):
           fresh.get("enabled") is False and fresh.get("responsibilities") == [], str(fresh))
     role = (report("SaveRole", {"name": "Product Engineer"}).get("role") or {})
     role_id = role.get("id", "")
-    step = report("SaveStep", {"name": "In review", "kind": "handoff", "owner": "Product Engineer"})
-    step_id = str(find_key(step, "id") or "")
+    step = next((s for s in report("GetFlowLine", {"with_counts": False}) or [] if s.get("name") == "In review"), {})
+    step_id = str(step.get("id") or "")
     check("ai: a role and a step it owns to hang responsibilities on", bool(role_id and step_id), f"{role} {step}")
     for what, body, error in (("an unknown key", {"role_id": role_id, "key": "triage"}, "unknown_key"),
                               ("an unknown mode", {"role_id": role_id, "mode": "merge"}, "bad_mode"),
@@ -892,7 +894,7 @@ def ai_suite(task_id, tag):
 
 def role_names_suite(tag):
     # #18, #36: a role's name is one role whatever case it is typed in. In an
-    # account of its own, since a template needs a flow line with no steps.
+    # account of its own, since the seed adds nothing to a line with steps.
     global TOKEN
     home = TOKEN
     TOKEN = sign_up(f"{tag}r")
@@ -917,9 +919,9 @@ def role_names_suite(tag):
           f"{moved.get('roles')} {again.get('roles')}")
     report("DeleteRole", {"name": "Équipe"})
 
-    # The template's own "Product Engineer" is this workspace's role, so its
+    # The seed's own "Product Engineer" is this workspace's role, so its
     # steps are owned by the name the role has here and a hand-off finds Leo.
-    report("ApplyTemplate", {"template_key": "jaseci"})
+    report("SeedWorkspace")
     held = owners()
     check("roles: a template uses the role that is there", names().count("product engineer") == 1
           and "Product Engineer" not in names() and held.get("Ready") == "product engineer",

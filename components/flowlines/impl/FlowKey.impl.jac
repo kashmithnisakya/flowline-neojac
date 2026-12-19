@@ -10,12 +10,7 @@ impl Wire(dash: str = "") -> JsxElement {
     </svg>;
 }
 
-impl FlowKey(
-    usedKinds: list[str],
-    showBack: bool = False,
-    issues: list[str] = [],
-    roles: list[dict[str, any]] = [],
-) -> JsxElement {
+impl FlowKey(usedKinds: list[str], showBack: bool = False, issues: list[str] = []) -> JsxElement {
     extra = len(issues) - 1;
     return <div
         aria-label="Key"
@@ -57,8 +52,7 @@ impl FlowKey(
                 </span>
             }
         }
-        <RolesPopover roles={roles} />
-        <span className="hidden items-center gap-1 text-text-tertiary md:inline-flex">
+        <span className="ml-auto hidden items-center gap-1 text-text-tertiary md:inline-flex">
                 Drag to pan ·
                 <span className="kbd">F</span>
                 fits

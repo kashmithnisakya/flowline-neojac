@@ -6,19 +6,10 @@ impl StepNode(
     showTitles: bool = False,
     showOwner: bool = True,
     selected: bool = False,
-    portsOn: bool = False,
-    target: bool = False,
-    editing: bool = False,
-    dragging: bool = False,
     dim: bool = False,
     onSelect: Callable[[str], any] = None,
 ) -> JsxElement {
-    hover = "";
-    if target {
-        hover = " cursor-pointer hover:ring-2 hover:ring-ring";
-    } elif not selected {
-        hover = " hover:border-foreground" + ("" if editing else " cursor-pointer");
-    }
+    hover = "" if selected else " cursor-pointer hover:border-foreground";
     return <div
         data-step={step.id}
         className={"absolute transition-opacity duration-150 " + ("z-20" if selected else "z-10") + (" opacity-40" if dim else "")}
@@ -27,7 +18,7 @@ impl StepNode(
         <button
             type="button"
             title={step.name + (", " + step.blurb if step.blurb else "")}
-            className={"group relative flex h-full w-full items-start gap-2 rounded-xl border bg-card px-3 py-[7px] text-left transition-[border-color,box-shadow] duration-150 " + ("border-foreground ring-1 ring-foreground" if selected else "border-border-strong") + (" shadow-md" if dragging else "") + hover}
+            className={"group relative flex h-full w-full items-start gap-2 rounded-xl border bg-card px-3 py-[7px] text-left transition-[border-color,box-shadow] duration-150 " + ("border-foreground ring-1 ring-foreground" if selected else "border-border-strong") + hover}
             onClick={lambda (e: MouseEvent) {
                 e.stopPropagation();
                 if onSelect {
@@ -55,11 +46,6 @@ impl StepNode(
                     }
                 }
             </span>
-            {
-                if editing {
-                    <NodePorts key="ports" shown={portsOn} />
-                }
-            }
         </button>
         {
             if len(step.ai) > 0 {

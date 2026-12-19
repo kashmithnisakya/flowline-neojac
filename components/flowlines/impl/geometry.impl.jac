@@ -5,22 +5,6 @@ impl stepXY(s: StepView, live: dict[str, list[float]]) -> list[float] {
     return [s.x, s.y];
 }
 
-impl newStepXY(steps: list[StepView]) -> list[float] {
-    nx = 40.0;
-    ny = 40.0;
-    for s in steps {
-        if s.x > nx {
-            nx = s.x;
-        }
-    }
-    for s in steps {
-        if s.x + NODE_W > nx and s.y + NODE_DROP > ny {
-            ny = s.y + NODE_DROP;
-        }
-    }
-    return [nx, ny];
-}
-
 impl detailOf(z: float) -> str {
     if z < DETAIL_LOW {
         return "low";
@@ -138,32 +122,6 @@ impl nodeRects(
         out[s.id] = [c[0] - w / 2.0, c[1] - c[2] / 2.0, w, c[2]];
     }
     return out;
-}
-
-impl hitRect(
-    steps: list[StepView], rects: dict[str, list[float]], sx: float, sy: float
-) -> dict[str, any] {
-    found = "";
-    onEdge = False;
-    for s in steps {
-        if s.id not in rects {
-            continue;
-        }
-        r = rects[s.id];
-        if sx >= r[0] and sx <= r[0] + r[2] and sy >= r[1] and sy <= r[1] + r[3] {
-            found = s.id;
-            onEdge = (
-                sx - r[0] < PORT_ZONE
-                or sy - r[1] < PORT_ZONE
-                or r[0] + r[2] - sx < PORT_ZONE
-                or r[1] + r[3] - sy < PORT_ZONE
-            );
-        }
-    }
-    if not found {
-        return {};
-    }
-    return {"id": found, "onEdge": onEdge};
 }
 
 impl link(a: list[float], b: list[float], twoWay: bool) -> dict[str, any] {

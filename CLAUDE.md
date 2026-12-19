@@ -240,10 +240,8 @@ are roster members.
   keep_label}`; arrows saved before Sep 27 2026 said `trigger_label`, and
   `ensure_arrows` in `services/util.jac` renames it once per workspace,
   stamped `WorkflowSteps.arrows_at`, so a new reader of an arrow's label
-  calls it first), so `DeleteStep`
-  strips the removed step's id from every other step's list, and
-  `step_view(s, steps)` reads incoming ids off the whole flow line and
-  drops a transition to a step that is gone. **A task's project is its
+  calls it first), and `step_view(s, steps)` reads incoming ids off the
+  whole flow line and drops a transition to a step that is gone. **A task's project is its
   container** (no project edge), so every task has exactly one project and `CreateTask` refuses to create
   without an owned, active one; `AddRepo` needs a project for the same
   reason (the sync files issues under the repo's project). A box is made
@@ -442,8 +440,8 @@ are roster members.
   (`BoardData` carries the whole `WorkspaceView`), `forgetWorkspace()`
   drops it and `forgetSession` drops it too. **Every client call site that
   writes roster data calls `forgetWorkspace()` right after the write, before
-  its refetch** (members, projects, roles, steps and
-  transitions, the template and flow line name, repos and their switches,
+  its refetch** (members, projects, roles, the seeded flow line, repos and
+  their switches,
   the GitHub connection, a sync, an assignment to a project, a saved
   filter set, the org rename through `patchProfile`); a new writer must do
   the same or the next page shows the old roster for a minute. **A task
@@ -603,18 +601,21 @@ are roster members.
 
 ### The flow line drives the board
 
-An org designs its own steps on `/flowlines` (`WorkflowStep` nodes under the
-`WorkflowSteps` box, transitions stored on each step, cycles allowed on
-purpose). **The
+**Flowline sets the flow line; nobody edits it** (#192). `SeedWorkspace`
+(`services/flowlines`) seeds the Software team line (`SETUP_TEMPLATE`, seven
+steps, four roles) into an empty `WorkflowSteps` box, from setup or the flow
+line page's empty state, and reports the steps it finds otherwise; no other
+walker writes a step or an arrow, and `/flowlines` only shows the line ("Set by
+Flowline" where Edit was). A workspace set up earlier keeps its own steps,
+read-only, so **nothing may assume the seven names**. **The
 board's step groups ARE those steps**, in the order the canvas reads left to
 right (`x`, a tie falls to `sort_order`), stacked top to bottom, so the two
 views cannot disagree. A page counts or lists steps from its `columnKeys`,
-never from `steps`, which the server sends by `sort_order` (#41). A step added
-by hand lands in the last column, so it is the last group (`newStepXY`, #19).
+never from `steps`, which the server sends by `sort_order` (#41).
 The feature was called "workflow" until Aug 2026; the archetypes keep that name.
 
 Each step carries a semantic `kind` (`start` / `active` / `handoff` /
-`blocked` / `done`) behind the user's chosen name. **Roughly thirty places key
+`blocked` / `done`) behind its name. **Roughly thirty places key
 behavior on what a status MEANS** (`Done` is terminal, `Blocked` needs
 attention, `Review` is a handoff), so every task write sets `step_id` *and*
 the mapped legacy `status` via `KIND_STATUS`. Insights, GitHub sync, the
@@ -1028,8 +1029,8 @@ File-based routing, one file a route, flat under `pages/`:
   window, or 1640 px with Ask docked) the sheet docks as a full-height pane with no
   scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
   rows reflow, down to title and People under 620 px of board (`--row-cols-lean`); in
-  less room it covers the board at full height behind a scrim. Clicking a step in the flow line
-  page's view mode docks `StepTasksPanel` beside the diagram, or floats it over the diagram where the canvas would keep under 600 px (a bottom sheet on
+  less room it covers the board at full height behind a scrim. Clicking a step on the flow line
+  page docks `StepTasksPanel` beside the diagram, or floats it over the diagram where the canvas would keep under 600 px (a bottom sheet on
   phones), and a row opens the sheet on the same form dict and the same
   `UpdateTask` / `DeleteTask` walkers the board drives it with. `/roadmap`
   opens it from a bar. **`UpdateTask` overwrites every field**, so each page
@@ -1449,8 +1450,8 @@ the keyboard, Due kept on the account, a facet typed into search), a review on t
 task sheet and a
 coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
 the AI page's one table of roles, the flow line fitted with each label on its arrow, a
-step opened beside the line and Tidy,
-a step added last on every page that lists steps and its number on the task sheet,
+step opened beside the line, the flow line page view only (Set by Flowline, no
+editor, and a step that opens its work and a row that opens the task sheet),
 the roadmap opened on the weeks that hold its work and, on a phone, as a list by week,
 the Overview's figures with how each moved on last week, its standup
 button with its wait counted and stopped, the board drawn in a browser without

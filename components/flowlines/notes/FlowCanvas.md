@@ -5,7 +5,7 @@ presentational (positions, zoom and pan come in as data, every gesture is the
 page's). Everything is laid out in screen px from canvas px times the zoom, so
 text never shrinks: the zoom picks how much a node shows instead.
 
-## EDGE_EDITOR_H
+## AI_CHIP_H
 
 The AI chip's drop below a card: its 22px and a 6px gap.
 
@@ -30,13 +30,7 @@ Label anchors kept inside the source lane's band ([lo, hi] for a chip's
 centre). A trunk anchor ([5] and [6] its span, [7] its start) becomes spots
 along the part of the trunk inside the band: below or above the card row.
 
-## edgeFields
-
-A drawn transition's stored fields, the edge editor's starting draft.
-
 ## FlowCanvas
-
-The selected transition's draft: label, carries, trigger, github_label.
 
 Lane view bands from lanes.jac. Non-empty flips lane mode: elbow wires,
 a fixed label column, and `live` holds the computed lane positions.
@@ -80,14 +74,6 @@ reach. With one fact on a chip instead of three, chips stay down to
 keeps its labels.
 
 A transition that moves work on its own says so after its words.
-
-The selected transition, so its label editor can be drawn over the
-canvas. Tracked with a bool: len() on a dict is undefined in JS.
-
-The editor opens below the arrow, lifted as far as it must be to stay
-inside the viewport: the canvas clips what overflows, Save included.
-
-And kept clear of the sides: the popover is centred on this x.
 
 Lane bands and labels in viewport px: the bands follow the pan, the
 label column stays pinned to the left edge.

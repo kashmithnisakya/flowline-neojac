@@ -90,13 +90,7 @@ glob CARD_BAR: dict[str, str] = {
      };
 def:pub colorKey(raw: str) -> str;
 
-glob:pub CARRY_LABEL: dict[str, str] = {"issue": "Issue", "pr": "PR"},
-         TRIGGER_PICKS: list[dict[str, str]] = [
-             {"key": "", "text": "Never"},
-             {"key": "label", "text": "A label is added"},
-             {"key": "pr_merged", "text": "PR merged"},
-             {"key": "changes_requested", "text": "Changes requested"},
-         ];
+glob:pub CARRY_LABEL: dict[str, str] = {"issue": "Issue", "pr": "PR"};
 def:pub triggerNote(trigger: str, wanted: str) -> str;
 def:pub ownerWord(owner: str) -> str;
 def:pub ruleWords(step: StepView) -> str;

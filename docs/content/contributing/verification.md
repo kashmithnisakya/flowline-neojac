@@ -142,11 +142,10 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        draw, save and read back, check a proposal from Ask is drawn
        dashed on its step until it is applied and a proposed move moves its
        task, and that nothing but AI's work wears a dashed edge, see the
-       flow line fitted with each label on its arrow, a step opened beside
-       the line and Tidy, add a step and read it last on the canvas, the
-       board, the
-       roadmap and the phone's list, read a step's number off the task sheet
-       as its place on the board, see the roadmap open on the weeks that hold
+       flow line fitted with each label on its arrow and a step opened
+       beside the line, check the flow line page is view only (Set by
+       Flowline where Edit was, no Add step, Templates or Tidy, and a step
+       opens its work, whose row opens the task sheet), see the roadmap open on the weeks that hold
        its work, with people on its bars and today's line behind them, fit
        it again from an empty window, and read it on a phone as a list by
        week, make an MCP access token on the

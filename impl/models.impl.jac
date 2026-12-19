@@ -781,22 +781,6 @@ impl tasks_on_step(holder: Root, step: str) -> list[Task] {
     return out;
 }
 
-impl tasks_on_steps(holder: Root, step_ids: list[str]) -> list[Task] {
-    out: list[Task] = [];
-    for step in step_ids {
-        out.extend(tasks_on_step(holder, step));
-    }
-    return out;
-}
-
-impl mismatched_on_step(holder: Root, step: str, landing: str) -> list[Task] {
-    out: list[Task] = [];
-    for box in [holder --> [?:Projects]] {
-        out.extend([box --> [?:Project] --> [?:Task, step_id == step, status != landing]]);
-    }
-    return out;
-}
-
 impl done_in_window(holder: Root, lo: str, hi: str) -> list[Task] {
     seen: dict[str, bool] = {};
     out: list[Task] = [];

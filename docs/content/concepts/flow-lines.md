@@ -1,9 +1,8 @@
 # Flow lines
 
-An organization draws its own steps on `/flowlines`,
-connects them however work really moves, and the board's step groups
-**are** those steps. The two views cannot disagree because they
-read the same nodes.
+Flowline sets one flow line for every workspace, the Software team line,
+and `/flowlines` shows it. The board's step groups **are** those steps, so
+the two views cannot disagree: they read the same nodes.
 { .fl-lede }
 
 !!! note "Naming"
@@ -14,9 +13,9 @@ read the same nodes.
 
 ## Steps and kinds
 
-A step is a `WorkflowStep` node under the `WorkflowSteps` box. It has a name
-the team chose, a colour, an owner **role** (not a person), a one-line blurb, a
-canvas position and a `sort_order`. Behind the name sits a semantic **kind**:
+A step is a `WorkflowStep` node under the `WorkflowSteps` box. It has a name,
+a colour, an owner **role** (not a person), a one-line blurb, a canvas position
+and a `sort_order`. Behind the name sits a semantic **kind**:
 
 | Kind | Means | Legacy status written | Default colour |
 | --- | --- | --- | --- |
@@ -26,8 +25,9 @@ canvas position and a `sort_order`. Behind the name sits a semantic **kind**:
 | `blocked` | Stopped, needs attention | `Blocked` | <span class="fl-step fl-step--rose">rose</span> |
 | `done` | Terminal | `Done` | <span class="fl-step fl-step--emerald">emerald</span> |
 
-The app keys behaviour on the kind, never the name, so renaming "Review &amp;
-merge" to "Code review" changes nothing about how tasks behave.
+The app keys behaviour on the kind, never the name. A workspace set up before
+the line was fixed keeps its own steps under its own names, and they behave
+the same way.
 
 ::: glob KIND_STATUS
 
@@ -78,47 +78,30 @@ order, one entry per target:
 - `label` says what has to be true to cross.
 - `carries` is `issue` (no code yet), `pr` (code, waiting on a person) or
   empty.
-- Cycles and branches are allowed on purpose; a self-loop is refused.
+- Cycles and branches are allowed on purpose: In review sends work back to
+  Building.
 - There are no edges between steps. Incoming transitions are computed by
   reading every step's list (`StepView.prev_ids`), and a transition that
-  points at a deleted step is dropped from the view.
+  points at a step that is gone is dropped from the view.
 
 ## Templates
 
-Two templates ship in `FLOW_LINE_TEMPLATES`. Setup offers no choice: it applies
-Software team (`SETUP_TEMPLATE`) with its four roles to every new workspace. The
-flow line page still offers both plus a blank canvas whenever there are no
-steps (a workspace whose steps were all deleted). `ApplyTemplate` only seeds an **empty** flow line;
-if any step exists it reports the existing steps and writes nothing. The
-template's key is stored as the box's `template_key`, so a template can be
-renamed but never re-keyed.
+One template ships in `FLOW_LINE_TEMPLATES`: Software team
+(`SETUP_TEMPLATE`). `SeedWorkspace` seeds it with its four roles. Setup calls
+it, and so does the flow line page when a workspace has no steps (its one
+button, "Set up the flow line"). The seed writes only into an **empty** flow
+line: if any step exists it reports the steps and writes nothing, so a second
+call changes nothing. The template's key is stored as the box's
+`template_key`.
 
-### Simple (`simple`)
+| | Steps | Can it change? |
+| --- | --- | --- |
+| A new workspace | The Software team line below | No: the page shows "Set by Flowline" where Edit was |
+| A workspace set up before the line was fixed | Its own steps, as it left them (Simple's four, or its own) | No: read-only, the same as above |
+| A workspace with no steps | None, until the page's button seeds Software team | Only by that seed |
 
-The recommended start: four steps, and Review can send work back to Doing. A
-review that requests changes takes that arrow on its own (the `changes_requested`
-trigger), whether a person left it on the linked PR or an AI responsibility did.
-It seeds no roles and no step owners.
-
-```mermaid
-flowchart LR
-    T["To do<br/><small>start</small>"]
-    G["Doing<br/><small>active</small>"]
-    R["Review<br/><small>handoff</small>"]
-    D["Done<br/><small>done</small>"]
-
-    T --> G --> R --> D
-    R -- "Changes requested" --> G
-
-    classDef sky stroke:#2e6c97,stroke-width:2px
-    classDef indigo stroke:#5550ac,stroke-width:2px
-    classDef rose stroke:#a34b83,stroke-width:2px
-    classDef emerald stroke:#387a51,stroke-width:2px
-    class T sky
-    class G indigo
-    class R rose
-    class D emerald
-```
+No walker writes a step or an arrow but the seed, so nothing in the app may
+assume the seven names below: an older workspace still runs on its own.
 
 ### Software team (`jaseci`)
 
@@ -167,11 +150,13 @@ the box records `template_key = "jaseci"`.
 
 ## Automation
 
-Two settings on the flow line itself make it act on its own; both are edited
-on `/flowlines` in Edit mode.
+Two settings on the flow line itself make it act on its own. The seed sets
+both, and the flow line page shows them: a rule in the facts of the step's
+panel, a trigger as *auto* on its arrow.
 
-**Entry rules** on a step (`needs_due_date`, `needs_pr`, set with
-`SetStepRules`) turn a task away unless it has a due date or a linked PR.
+**Entry rules** on a step (`needs_due_date`, `needs_pr`; Ready needs a due
+date and In review a PR in the Software team line) turn a task away unless it
+has a due date or a linked PR.
 They hold for every move onto the step: a board drag, a sheet save, a new
 task and a GitHub trigger. The page stops the move before sending it and the
 server refuses it too (`refused` on the reported task view).
@@ -231,8 +216,7 @@ carry an empty `step_id`. Both fallbacks below are load-bearing.
 
     The server takes the first step of a kind by `sort_order`; the board
     orders its step groups by canvas `x`, then `sort_order`. They agree unless a step
-    of the same kind was created later but sits further left. A step added in the
-    editor lands in the last column, so it starts out last by both.
+    of the same kind was created later but sits further left.
 
 ## Handoffs follow roles
 
@@ -240,19 +224,19 @@ A step's `owner` is a role name such as `Model Pilot Engineer`. When `MoveTask` 
 **onto a different step**, it looks for the one active member who holds that
 role **and** is on the task's project. If there is exactly one, the task's
 assignees are replaced by that person and the log line names them
-(`Moved to Implement · Priya Raman`). With no owner, `anyone`, no project, or
+(`Moved to Building · Priya Raman`). With no owner, `anyone`, no project, or
 zero or several holders, the assignees are left alone. Reordering a task
 within its own step is never a handoff.
 
-## Editing rules
+## What can still change
 
-| Action | What happens |
+The steps and the arrows are fixed. What moves the line is a role:
+
+| Change | What happens |
 | --- | --- |
-| Rename a step | Nothing else changes; behaviour follows the kind. |
-| Change a step's kind | Every task whose `step_id` is that step gets the new mapped `status` (no log line, no `updated_at` bump). |
-| Move a step on the canvas | `MoveStep` stores `x` and `y`; a coordinate outside 0..20000 is reset to 0. |
-| Delete a step | Refused for the only `start` or only `done` step. Otherwise tasks on it keep their `status` and fall back per the rules above, and every transition into it is removed. |
-| Delete the flow line | Every step and transition goes, tasks keep their `status`, and `template_key` resets so the picker appears again. Roles stay. |
-| Rename or delete a role | A rename rewrites every step `owner` that used the old name; a delete clears it. Members follow through their `HasRole` edge. |
+| A step or an arrow | Nothing can change one: no walker writes them but `SeedWorkspace`, and it writes only into an empty line. |
+| Rename a role | Every step `owner` that used the old name is rewritten, so the line follows. Members follow through their `HasRole` edge. |
+| Delete a role | Every step it owned is left with no owner. |
+| A task's step | Every move still goes through the entry rules and writes `step_id` and `status` together. |
 
 The walkers are documented in the [Flow lines API](../api/flow-lines.md).

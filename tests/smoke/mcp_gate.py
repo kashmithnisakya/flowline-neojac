@@ -329,7 +329,7 @@ def isolation_suite(a_token, a_token_id, a_tid, a_pid, a_by):
     nothing of the first with its own."""
     wg.login("mcp-b")
     b_pid = project("Other project")
-    walker("ApplyTemplate", {"template_key": "jaseci"})
+    walker("SeedWorkspace")
     b_mid = walker("SaveMember", {"first_name": "Bea", "last_name": "Other"}).get("id", "")
     b_step = next(s["id"] for s in (wg.spawn("GetFlowLine", {"project_id": b_pid})[1] or [[]])[0] if s["name"] == "Building")
     b_tid = walker("CreateTask", {"title": "Theirs alone", "project_id": b_pid}).get("id", "")
@@ -372,7 +372,7 @@ def main() -> int:
         return 2
     session = wg.login("mcp-a")
     pid = project("MCP project")
-    walker("ApplyTemplate", {"template_key": "jaseci"})
+    walker("SeedWorkspace")
     mid = walker("SaveMember", {"first_name": "Ada", "last_name": "Agent"}).get("id", "")
     check("a workspace with a project, a flow line and a member", bool(pid and mid), (pid, mid))
 

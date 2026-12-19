@@ -17,6 +17,4 @@ def:pub EdgeChip(
     moves: str = "",
     lit: bool = False,
     dim: bool = False,
-    editing: bool = False,
-    onPick: Callable[[], any] = None,
 ) -> JsxElement;

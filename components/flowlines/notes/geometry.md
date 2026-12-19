@@ -1,8 +1,8 @@
 # geometry
 
 Canvas geometry shared by FlowCanvas and the flow line page impl, in ONE
-module so hit-testing and drawing cannot drift apart. Positions persist in
-canvas px; everything drawn is in SCREEN px (position times zoom), so text and
+module so the page's fit and pan and the drawing cannot drift apart.
+Positions persist in canvas px; everything drawn is in SCREEN px (position times zoom), so text and
 strokes keep their size at every zoom and only the layout scales.
 
 ## NODE_W
@@ -15,20 +15,9 @@ above HIGH the first task titles as well.
 
 Node anatomy in screen px.
 
-How close to a drawn border counts as grabbing the port, screen px.
-
 ## stepXY
 
 The position a step is actually drawn at: its live override, else persisted.
-
-## newStepXY
-
-Where a step added by hand is dropped: the last column, under its lowest card.
-The board reads the canvas left to right and a tie falls to sort_order, so the
-new step is the board's last group (#19). A column of its own would be last
-too, but the canvas would shrink to fit it (47% to 37% on the Software team
-template). NODE_DROP leaves room for the arrow label between two cards: at 124
-it was pushed onto the next label.
 
 ## nodeTitles
 
@@ -46,11 +35,6 @@ A flow card adds its owner's row; a lane's card has the lane to say it.
 
 Split the gap to any node on the same band evenly, so two
 growing neighbours can never meet.
-
-## hitRect
-
-Which drawn node is under a pan-origin screen point, and whether the point
-is on its border strip (the wire port). Last in `steps` order wins.
 
 ## link
 

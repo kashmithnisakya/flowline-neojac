@@ -91,7 +91,7 @@ def sentence(name, reply, made, wanted):
 
 
 def seed():
-    walker("ApplyTemplate", {"template_key": "jaseci"})
+    walker("SeedWorkspace")
     first = walker("SaveProject", {"name": "Checkout"})
     second = walker("SaveProject", {"name": "Mobile app"})
     pid, scope = first.get("__jid") or first.get("id") or "", second.get("__jid") or second.get("id") or ""

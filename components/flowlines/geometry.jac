@@ -1,8 +1,7 @@
-"""The flow line canvas's geometry, shared by the drawing and the hit-testing so the two cannot drift apart."""
+"""The flow line canvas's geometry, shared by the drawing and the page's fit and pan so the two cannot drift apart."""
 
 glob NODE_W: float = 176.0,
      NODE_H: float = 96.0,
-     NODE_DROP: float = 160.0,
      ZOOM_MIN: float = 0.3,
      ZOOM_MAX: float = 2.0,
      ZOOM_STOPS: list[float] = [0.3, 0.4, 0.5, 0.6, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0],
@@ -15,13 +14,10 @@ glob NODE_W: float = 176.0,
      RULE_H: float = 9.0,
      MIN_NODE_W: float = 88.0,
      MAX_NODE_W: float = 240.0,
-     PORT_ZONE: float = 10.0,
      CHIP_H: float = 20.0,
      CHIP_PAD_X: float = 6.0,
      CHIP_BESIDE: float = 30.0;
 def stepXY(s: StepView, live: dict[str, list[float]]) -> list[float];
-
-def newStepXY(steps: list[StepView]) -> list[float];
 
 def detailOf(z: float) -> str;
 
@@ -40,9 +36,6 @@ def nodeRects(
     footH: float,
     need: dict[str, float] = {},
 ) -> dict[str, list[float]];
-def hitRect(
-    steps: list[StepView], rects: dict[str, list[float]], sx: float, sy: float
-) -> dict[str, any];
 def link(a: list[float], b: list[float], twoWay: bool) -> dict[str, any];
 def cubicAt(p: list[float], t: float) -> list[float];
 

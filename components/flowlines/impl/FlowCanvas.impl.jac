@@ -56,28 +56,13 @@ impl bandAnchors(anchors: list[list[float]], lo: float, hi: float) -> list[list[
     return out;
 }
 
-impl edgeFields(l: dict[str, any]) -> dict[str, str] {
-    return {
-        "label": str(l["label"]),
-        "carries": str(l["carries"]),
-        "trigger": str(l["trigger"]),
-        "github_label": str(l["github_label"]),
-        "keep_label": "yes" if l["keep_label"] else "",
-    };
-}
-
 impl FlowCanvas(
     steps: list[StepView],
     live: dict[str, list[float]] = {},
     selectedId: str = "",
-    connectFrom: str = "",
-    selectedEdge: str = "",
-    edgeForm: dict[str, str] = {},
     zoom: float = 1.0,
     panX: float = 0.0,
     panY: float = 0.0,
-    editing: bool = False,
-    dragId: str = "",
     lanes: list[dict[str, any]] = [],
     laneOf: dict[str, str] = {},
     laneCols: dict[str, int] = {},
@@ -87,12 +72,7 @@ impl FlowCanvas(
     layoutRef: Ref[any] = None,
     viewportRef: Ref[any] = None,
     onSelect: Callable[[str], any] = None,
-    onSelectEdge: Callable[[str, dict[str, str]], any] = None,
-    onEdgeField: Callable[[str, str], any] = None,
-    onSaveEdge: Callable[[str, str, dict[str, str]], any] = None,
-    onDeleteEdge: Callable[[str, str], any] = None,
     onCanvasClick: Callable[[], any] = None,
-    onAddStep: Callable[[], any] = None,
 ) -> JsxElement {
     has hoverLane: str = "",
         fontTick: int = 0;
@@ -242,7 +222,7 @@ impl FlowCanvas(
         l["tag"] = tag;
         l["note"] = triggerNote(str(l["trigger"]), str(l["github_label"]));
         l["route"] = byId[l["from"]].name + " to " + byId[l["to"]].name;
-        l["text"] = text if showChips and selectedEdge != l["key"] else "";
+        l["text"] = text if showChips else "";
         l["cw"] = textWidth(text, CHIP_FONT, 6.2) + CHIP_PAD_X * 2.0 + 3.0 if text else 0.0;
         l["lit"] = bool(selectedId) and (l["from"] == selectedId or l["to"] == selectedId);
         l["cx"] = -9999.0;
@@ -320,41 +300,6 @@ impl FlowCanvas(
         }
         return (laneOf[sid] if sid in laneOf else "") != hoverLane;
     }
-    activeEdge: dict[str, any] = {};
-    activeFound = False;
-    for l in links {
-        if l["key"] == selectedEdge {
-            activeEdge = l;
-            activeFound = True;
-        }
-    }
-    edgeFromName = "";
-    edgeToName = "";
-    edgeLeft = 0.0;
-    edgeTop = 0.0;
-    if activeFound {
-        edgeTop = float(activeEdge["my"]) + panY + 14.0;
-        pane: any = viewportRef.current if viewportRef else None;
-        paneH = float(pane.clientHeight) if pane else 0.0;
-        if paneH > 0.0 and edgeTop + EDGE_EDITOR_H > paneH {
-            edgeTop = paneH - EDGE_EDITOR_H - 8.0;
-        }
-        if edgeTop < 8.0 {
-            edgeTop = 8.0;
-        }
-        edgeLeft = float(activeEdge["mx"]) + panX;
-        paneW = float(pane.clientWidth) if pane else 0.0;
-        halfW = EDGE_EDITOR_W / 2.0 + 8.0;
-        if paneW > 0.0 and edgeLeft + halfW > paneW {
-            edgeLeft = paneW - halfW;
-        }
-        if edgeLeft < halfW {
-            edgeLeft = paneW / 2.0 if paneW < halfW * 2.0 else halfW;
-        }
-        edgeFromName = byId[activeEdge["from"]].name;
-        edgeToName = byId[activeEdge["to"]].name;
-    }
-    connecting = bool(connectFrom);
     laneRows: list[dict[str, any]] = [];
     for (i, ln) in enumerate(lanes) {
         lk = str(ln["key"]);
@@ -382,7 +327,7 @@ impl FlowCanvas(
     return <div
         ref={viewportRef}
         data-canvas="flow"
-        className={"relative h-full w-full touch-none select-none overflow-hidden bg-background" + ("" if editing else " cursor-grab active:cursor-grabbing")}
+        className={"relative h-full w-full touch-none select-none overflow-hidden bg-background" + " cursor-grab active:cursor-grabbing"}
         style={dict[str, any]() if laneMode else {"backgroundImage": "radial-gradient(var(--border-strong) 1px, transparent 1px)", "backgroundSize": "20px 20px", "backgroundPosition": str(panX) + "px " + str(panY) + "px"}}
         onClick={lambda {
             if onCanvasClick {
@@ -416,34 +361,18 @@ impl FlowCanvas(
                         <g
                             key={l["key"]}
                             data-wire={l["key"]}
-                            className={("text-primary" if selectedEdge == l["key"] else ("text-foreground" if l["lit"] else "text-wire")) + (" opacity-30" if dimStep(l["from"]) and dimStep(l["to"]) else "")}
+                            className={("text-foreground" if l["lit"] else "text-wire") + (" opacity-30" if dimStep(l["from"]) and dimStep(l["to"]) else "")}
                         >
                             <path
                                 d={l["d"]}
                                 fill="none"
                                 stroke="currentColor"
-                                strokeWidth={2.2 if selectedEdge == l["key"] or l["lit"] else 1.6}
+                                strokeWidth={2.2 if l["lit"] else 1.6}
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
                                 strokeDasharray={"5 4" if l["back"] else ""}
                             />
                             <path d={l["arrow"]} fill="currentColor" stroke="none" />
-                            {
-                                if editing and onSelectEdge {
-                                    <path
-                                        key="hit"
-                                        d={l["d"]}
-                                        fill="none"
-                                        stroke="transparent"
-                                        strokeWidth={14}
-                                        style={{"pointerEvents": "stroke", "cursor": "pointer"}}
-                                        onClick={lambda (e: MouseEvent) {
-                                            e.stopPropagation();
-                                            launch(onSelectEdge(l["key"], edgeFields(l)));
-                                        }}
-                                    />
-                                }
-                            }
                         </g>
                     }
                 }
@@ -466,17 +395,6 @@ impl FlowCanvas(
                                     moves={l["note"]}
                                     lit={l["lit"]}
                                     dim={dimStep(l["from"]) and dimStep(l["to"])}
-                                    editing={editing and bool(onSelectEdge)}
-                                    onPick={lambda { onSelectEdge(l["key"], edgeFields(l)) }}
-                                />
-                            }
-                        }
-                        {
-                            if selectedEdge == l["key"] {
-                                <span
-                                    key="dot"
-                                    className="pointer-events-none absolute block size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary"
-                                    style={{"left": str(l["mx"]) + "px", "top": str(l["my"]) + "px"}}
                                 />
                             }
                         }
@@ -493,11 +411,7 @@ impl FlowCanvas(
                         titles={nodeTitles(s, stepTitles)}
                         showTitles={detail == "high" and s.id in stepTitles}
                         showOwner={not laneMode}
-                        selected={selectedId == s.id or connectFrom == s.id}
-                        portsOn={selectedId == s.id}
-                        target={connecting and s.id != connectFrom}
-                        editing={editing}
-                        dragging={dragId == s.id}
+                        selected={selectedId == s.id}
                         dim={dimStep(s.id)}
                         onSelect={onSelect}
                     />
@@ -512,66 +426,6 @@ impl FlowCanvas(
                     left={labelLeft}
                     width={laneLabelW}
                     onHover={lambda (lane: str) { hoverLane = lane; }}
-                />
-            }
-        }
-        {
-            if len(steps) == 0 {
-                <div
-                    key="empty"
-                    className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-4"
-                >
-                    <div
-                        className="flex max-w-sm flex-col items-center gap-1 rounded-2xl border bg-card px-8 py-8 text-center"
-                    >
-                        <p className="text-reading font-semibold">A blank canvas</p>
-                        <p className="text-reading text-muted-foreground">
-                            Add a step, then drag from its edge to another step to draw how work moves.
-                        </p>
-                        {
-                            if onAddStep {
-                                <Button
-                                    key="cta"
-                                    size="sm"
-                                    className="pointer-events-auto mt-3"
-                                    onClick={lambda (e: MouseEvent) {
-                                        e.stopPropagation();
-                                        launch(onAddStep());
-                                    }}
-                                >
-                                Add your first step
-                            </Button>
-                            }
-                        }
-                    </div>
-                </div>
-            }
-        }
-        {
-            if activeFound {
-                <EdgeEditor
-                    key="edgeeditor"
-                    fromName={edgeFromName}
-                    toName={edgeToName}
-                    form={edgeForm}
-                    left={edgeLeft}
-                    top={edgeTop}
-                    onField={onEdgeField}
-                    onSave={lambda {
-                        if onSaveEdge {
-                            launch(onSaveEdge(activeEdge["from"], activeEdge["to"], edgeForm));
-                        }
-                    }}
-                    onCancel={lambda {
-                        if onSelectEdge {
-                            launch(onSelectEdge("", {}));
-                        }
-                    }}
-                    onDelete={lambda {
-                        if onDeleteEdge {
-                            launch(onDeleteEdge(activeEdge["from"], activeEdge["to"]));
-                        }
-                    }}
                 />
             }
         }

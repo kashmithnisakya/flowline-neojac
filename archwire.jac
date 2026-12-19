@@ -849,39 +849,16 @@ graph import {
     lib.dates ++> components.dashboard.needsRows { daysUntil, prettyDay }
     models ++> components.dashboard.needsRows { StepView, TaskRow }
     services.insights.insights ++> components.dashboard.needsRows { ReviewItem, BlockedItem }
-    components.ui.button ++> components.flowlines.EdgeActions { Button }
-    lib.run ++> components.flowlines.EdgeActions { launch }
     components.flowlines.EdgeFacts ++> components.flowlines.EdgeChip { EdgeFacts }
+    components.ui.button ++> components.flowlines.EmptyFlowLine { Button }
+    lib.run ++> components.flowlines.EmptyFlowLine { launch }
     components.flowlines.geometry ++> components.flowlines.EdgeChip { CHIP_H }
     components.ui.popover ++> components.flowlines.EdgeChip {
         Popover,
         PopoverTrigger,
         PopoverContent,
     }
-    lib.run ++> components.flowlines.EdgeChip { launch }
-    components.flowlines.EdgeActions ++> components.flowlines.EdgeEditor { EdgeActions }
-    components.flowlines.EdgeGithub ++> components.flowlines.EdgeEditor { EdgeGithub }
-    components.flowlines.EdgePicks ++> components.flowlines.EdgeEditor { EdgePicks }
-    components.flowlines.kinds ++> components.flowlines.EdgeEditor { TRIGGER_PICKS }
-    components.ui.input ++> components.flowlines.EdgeEditor { Input }
-    lib.run ++> components.flowlines.EdgeEditor { launch }
-    components.flowlines.kinds ++> components.flowlines.EdgeGithub { triggerNote }
-    components.ui.input ++> components.flowlines.EdgeGithub { Input }
-    components.ui.switch ++> components.flowlines.EdgeGithub { Switch }
-    lib.run ++> components.flowlines.EdgeGithub { launch }
-    lib.run ++> components.flowlines.EdgePicks { launch }
-    components.ui.button ++> components.flowlines.EditActions { Button }
-    components.ui.dropdown_menu ++> components.flowlines.EditActions {
-        DropdownMenu,
-        DropdownMenuTrigger,
-        DropdownMenuContent,
-        DropdownMenuItem,
-        DropdownMenuSeparator,
-    }
-    lib.run ++> components.flowlines.EditActions { launch }
-    components.common.glyphs ++> components.flowlines.EditGuide { WarnIcon }
     components.flowlines.EdgeChip ++> components.flowlines.FlowCanvas { EdgeChip }
-    components.flowlines.EdgeEditor ++> components.flowlines.FlowCanvas { EdgeEditor }
     components.flowlines.LaneLabels ++> components.flowlines.FlowCanvas { LaneLabels }
     components.flowlines.StepNode ++> components.flowlines.FlowCanvas { StepNode }
     components.flowlines.geometry ++> components.flowlines.FlowCanvas {
@@ -909,34 +886,20 @@ graph import {
         laneRects,
         laneWires,
     }
-    components.ui.button ++> components.flowlines.FlowCanvas { Button }
     lib.run ++> components.flowlines.FlowCanvas { launch }
     models ++> components.flowlines.FlowCanvas { StepView }
     components.common.KindGlyph ++> components.flowlines.FlowKey { KindGlyph }
     components.common.glyphs ++> components.flowlines.FlowKey { WarnIcon }
-    components.flowlines.RolesPopover ++> components.flowlines.FlowKey { RolesPopover }
     components.flowlines.kinds ++> components.flowlines.FlowKey { KIND_LABEL, KIND_TONE }
     components.ui.skeleton ++> components.flowlines.FlowSkeleton { Skeleton }
-    components.ui.input ++> components.flowlines.FlowTitle { Input }
     components.ui.skeleton ++> components.flowlines.FlowTitle { Skeleton }
-    lib.run ++> components.flowlines.FlowTitle { launch }
-    components.flowlines.EditActions ++> components.flowlines.FlowToolbar { EditActions }
     components.flowlines.ViewSwitches ++> components.flowlines.FlowToolbar { ViewSwitches }
     components.flowlines.ZoomControls ++> components.flowlines.FlowToolbar { ZoomControls }
-    components.ui.button ++> components.flowlines.FlowToolbar { Button }
     lib.run ++> components.flowlines.FlowToolbar { launch }
     components.flowlines.lanes ++> components.flowlines.LaneLabels { LANE_LABEL_W }
     lib.run ++> components.flowlines.LaneLabels { launch }
-    components.ui.button ++> components.flowlines.NewStepForm { Button }
-    components.ui.input ++> components.flowlines.NewStepForm { Input }
-    lib.run ++> components.flowlines.NewStepForm { launch }
     components.flowlines.kinds ++> components.flowlines.NodeMeta { ownerWord, nodeCount }
     models ++> components.flowlines.NodeMeta { StepView }
-    components.ui.popover ++> components.flowlines.RolesPopover {
-        Popover,
-        PopoverTrigger,
-        PopoverContent,
-    }
     components.common.AiMark ++> components.flowlines.StepAiCard { AiMark }
     components.common.AiMark ++> components.flowlines.StepAiChip { AiMark }
     components.flowlines.kinds ++> components.flowlines.StepFacts {
@@ -945,28 +908,6 @@ graph import {
         ruleWords,
     }
     models ++> components.flowlines.StepFacts { StepView }
-    components.common.glyphs ++> components.flowlines.StepInspector { Spinner }
-    components.flowlines.StepAiCard ++> components.flowlines.StepInspector { StepAiCard }
-    components.flowlines.StepLinks ++> components.flowlines.StepInspector { StepLinks }
-    components.flowlines.StepPeek ++> components.flowlines.StepInspector { StepPeek }
-    components.flowlines.StepRules ++> components.flowlines.StepInspector { StepRules }
-    components.flowlines.StepSettings ++> components.flowlines.StepInspector { StepSettings }
-    components.flowlines.StepSheetHead ++> components.flowlines.StepInspector { StepSheetHead }
-    components.ui.button ++> components.flowlines.StepInspector { Button }
-    lib.run ++> components.flowlines.StepInspector { launch }
-    models ++> components.flowlines.StepInspector { StepView }
-    components.common.StepBadge ++> components.flowlines.StepKindPicker { StepIcon }
-    components.flowlines.kinds ++> components.flowlines.StepKindPicker {
-        KIND_LABEL,
-        KIND_HINT,
-        COLOR_KEYS,
-        DOT_FILL,
-        colorKey,
-    }
-    constants ++> components.flowlines.StepKindPicker { STEP_KINDS }
-    lib.run ++> components.flowlines.StepKindPicker { launch }
-    lib.run ++> components.flowlines.StepLinks { launch }
-    models ++> components.flowlines.StepLinks { StepView }
     components.flowlines.StepListRow ++> components.flowlines.StepList { StepListRow }
     components.flowlines.kinds ++> components.flowlines.StepList { CARRY_LABEL, triggerNote }
     models ++> components.flowlines.StepList { StepView }
@@ -977,25 +918,11 @@ graph import {
     models ++> components.flowlines.StepListRow { StepView }
     components.common.StepBadge ++> components.flowlines.StepNode { StepIcon }
     components.flowlines.NodeMeta ++> components.flowlines.StepNode { NodeMeta }
-    components.flowlines.NodePorts ++> components.flowlines.StepNode { NodePorts }
     components.flowlines.NodeTitles ++> components.flowlines.StepNode { NodeTitles }
     components.flowlines.StepAiChip ++> components.flowlines.StepNode { StepAiChip }
     components.flowlines.kinds ++> components.flowlines.StepNode { colorKey }
     lib.run ++> components.flowlines.StepNode { launch }
     models ++> components.flowlines.StepNode { StepView }
-    models ++> components.flowlines.StepPeek { StepView }
-    components.ui.switch ++> components.flowlines.StepRules { Switch }
-    lib.run ++> components.flowlines.StepRules { launch }
-    components.flowlines.StepKindPicker ++> components.flowlines.StepSettings { StepKindPicker }
-    components.ui.input ++> components.flowlines.StepSettings { Input }
-    components.ui.select ++> components.flowlines.StepSettings {
-        Select,
-        SelectTrigger,
-        SelectValue,
-        SelectContent,
-        SelectItem,
-    }
-    lib.run ++> components.flowlines.StepSettings { launch }
     components.common.StepBadge ++> components.flowlines.StepSheetHead { StepIcon }
     components.flowlines.kinds ++> components.flowlines.StepSheetHead { colorKey }
     lib.run ++> components.flowlines.StepSheetHead { launch }
@@ -1013,28 +940,9 @@ graph import {
     components.flowlines.StepFacts ++> components.flowlines.StepTasksPanel { StepFacts }
     components.flowlines.StepSheetHead ++> components.flowlines.StepTasksPanel { StepSheetHead }
     components.flowlines.StepTaskList ++> components.flowlines.StepTasksPanel { StepTaskList }
-    components.ui.button ++> components.flowlines.StepTasksPanel { Button }
     lib.dates ++> components.flowlines.StepTasksPanel { todayIso }
     models ++> components.flowlines.StepTasksPanel { StepView, TaskRow }
-    components.common.StepName ++> components.flowlines.TemplatePicker { StepName }
-    components.common.glyphs ++> components.flowlines.TemplatePicker { Spinner }
-    components.flowlines.kinds ++> components.flowlines.TemplatePicker { colorKey }
-    components.ui.badge ++> components.flowlines.TemplatePicker { Badge }
-    components.ui.button ++> components.flowlines.TemplatePicker { Button }
-    constants ++> components.flowlines.TemplatePicker { FLOW_LINE_TEMPLATES }
-    lib.run ++> components.flowlines.TemplatePicker { launch }
     components.flowlines.controls ++> components.flowlines.ViewSwitches { Segmented }
-    components.common.glyphs ++> components.flowlines.WipeDialog { Spinner }
-    components.ui.button ++> components.flowlines.WipeDialog { Button }
-    components.ui.dialog ++> components.flowlines.WipeDialog {
-        Dialog,
-        DialogContent,
-        DialogHeader,
-        DialogTitle,
-        DialogDescription,
-        DialogFooter,
-    }
-    lib.run ++> components.flowlines.WipeDialog { launch }
     components.ui.skeleton ++> components.flowlines.ZoomControls { Skeleton }
     lib.run ++> components.flowlines.ZoomControls { launch }
     lib.run ++> components.flowlines.controls { launch }
@@ -1053,7 +961,6 @@ graph import {
         polySamples,
     }
     models ++> components.flowlines.lanes { StepView, RoleView, MemberView }
-    models ++> components.flowlines.tidy { StepView }
     components.ui.switch ++> components.github.AutomationRow { Switch }
     components.common.glyphs ++> components.github.ConnectCard { Spinner }
     components.ui.button ++> components.github.ConnectCard { Button }
@@ -1637,33 +1544,27 @@ graph import {
         DeleteTask,
     }
     components.board.TaskDialog ++> pages.flowlines { TaskDialog }
+    components.flowlines.EmptyFlowLine ++> pages.flowlines { EmptyFlowLine }
     components.common.LoadFailed ++> pages.flowlines { LoadFailed }
     components.common.ProjectHead ++> pages.flowlines { ProjectHead }
     components.common.Reveal ++> pages.flowlines { Reveal }
-    components.flowlines.EditGuide ++> pages.flowlines { EditGuide }
     components.flowlines.FlowCanvas ++> pages.flowlines { FlowCanvas }
     components.flowlines.FlowKey ++> pages.flowlines { FlowKey }
     components.flowlines.FlowSkeleton ++> pages.flowlines { FlowSkeleton }
     components.flowlines.FlowTitle ++> pages.flowlines { FlowTitle }
     components.flowlines.FlowToolbar ++> pages.flowlines { FlowToolbar }
-    components.flowlines.NewStepForm ++> pages.flowlines { NewStepForm }
-    components.flowlines.StepInspector ++> pages.flowlines { StepInspector }
     components.flowlines.StepList ++> pages.flowlines { StepList }
     components.flowlines.StepTasksPanel ++> pages.flowlines { StepTasksPanel }
-    components.flowlines.TemplatePicker ++> pages.flowlines { TemplatePicker }
-    components.flowlines.WipeDialog ++> pages.flowlines { WipeDialog }
     components.flowlines.geometry ++> pages.flowlines {
-        hitRect,
         nodeRects,
         stepXY,
-        newStepXY,
         clampZoom,
         nextStop,
         detailOf,
         NODE_W,
         NODE_H,
     }
-    components.flowlines.kinds ++> pages.flowlines { DOT_FILL, colorKey, moveRefusal }
+    components.flowlines.kinds ++> pages.flowlines { moveRefusal }
     components.flowlines.lanes ++> pages.flowlines {
         laneLayout,
         laneRects,
@@ -1673,14 +1574,12 @@ graph import {
         LANE_LABEL_W,
         LANE_LABEL_NARROW,
     }
-    components.flowlines.tidy ++> pages.flowlines { tidyLayout, movedBy }
-    components.ui.button ++> pages.flowlines { Button }
     components.ui.sheet ++> pages.flowlines { Sheet, SheetContent, SheetTitle, SheetDescription }
     constants ++> pages.flowlines { KIND_STATUS }
     lib.failure ++> pages.flowlines { failureOf }
     lib.filters ++> pages.flowlines { defaultProject }
     lib.project ++> pages.flowlines { currentProject, pickProject }
-    lib.run ++> pages.flowlines { together, launch }
+    lib.run ++> pages.flowlines { together }
     lib.utils ++> pages.flowlines { fmtEstimate, parseEstimate }
     lib.workspace ++> pages.flowlines {
         loadWorkspace,
@@ -1697,20 +1596,7 @@ graph import {
         RoleView,
         TaskPage,
     }
-    services.flowlines.flowlines ++> pages.flowlines {
-        GetFlowLine,
-        ApplyTemplate,
-        SaveStep,
-        MoveStep,
-        DeleteStep,
-        DeleteFlowLine,
-        LinkTransition,
-        LabelTransition,
-        UnlinkTransition,
-        SetStepRules,
-        RenameFlowLine,
-        ListStepTasks,
-    }
+    services.flowlines.flowlines ++> pages.flowlines { GetFlowLine, ListStepTasks, SeedWorkspace }
     services.projects.projects ++> pages.flowlines { AssignToProject }
     services.tasks.tasks ++> pages.flowlines { UpdateTask, DeleteTask }
     pages.workspace ++> pages.github { page as WorkspacePage }
@@ -1848,7 +1734,7 @@ graph import {
     constants ++> pages.setup { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
     lib.session ++> pages.setup { fetchProfile, patchProfile }
     lib.workspace ++> pages.setup { forgetWorkspace }
-    services.flowlines.flowlines ++> pages.setup { ApplyTemplate, GetFlowLine }
+    services.flowlines.flowlines ++> pages.setup { GetFlowLine, SeedWorkspace }
     services.projects.projects ++> pages.setup { ListProjects, SaveProject }
     components.roster.MemberDialog ++> pages.workspace { MemberDialog }
     components.workspace.ConfirmDialog ++> pages.workspace { ConfirmDialog }
@@ -2158,12 +2044,11 @@ graph import {
     services.util ++> services.filters.filters { now_iso }
     constants ++> services.flowlines.flowlines {
         STEP_KINDS,
-        KIND_COLORS,
-        KIND_STATUS,
         STATUS_KIND,
         CARRY_KINDS,
         TRANSITION_TRIGGERS,
         FLOW_LINE_TEMPLATES,
+        SETUP_TEMPLATE,
     }
     models ++> services.flowlines.flowlines {
         WorkflowStep,
@@ -2181,9 +2066,6 @@ graph import {
         home_of,
         default_project,
         project_working,
-        tasks_on_step,
-        tasks_on_steps,
-        mismatched_on_step,
         steps_of,
         roles_box,
         steps_box,
