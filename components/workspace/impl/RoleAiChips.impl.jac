@@ -10,7 +10,7 @@ impl chipName(key: str) -> str {
 impl RoleAiChips(role: str, items: list[ResponsibilityView]) -> JsxElement {
     if len(items) == 0 {
         return <Link
-            to="/ai?tab=runs"
+            to={"/ai?tab=runs&role=" + encodeURIComponent(role)}
             aria-label={"Add AI to " + role}
             className="ai-chip ai-chip-settled border-dashed border-input hover:bg-bg-hover"
         >

@@ -759,6 +759,7 @@ impl page -> JsxPage {
             }
             working = spliced;
         }
+        travel(taskId, columnKey);
         tasks = working;
         olderDone = [t for t in olderDone if t.id != taskId];
         movesRef.current = (movesRef.current or 0) + 1;

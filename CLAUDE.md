@@ -254,7 +254,9 @@ are roster members.
   `first_name` and `last_name`; `full_name()` is the display name.
 - **`services/`**: the API, one folder per section (`projects`, `roster`,
   `tasks`, `board`, `log`, `flowlines`, `insights`, `assistant`,
-  `roadmap` (`RoadmapSnapshot`, one project's dated tasks; `assistant`'s
+  `roadmap` (`RoadmapSnapshot`, one project's dated tasks; asked for no window it
+  fits one to the open work, `fit_window`, which is how the page opens, and
+  `outside` counts the open dated tasks a window leaves out; `assistant`'s
   `AskOrPropose` is Ask's one input: `read_intent` says new task, move or
   neither, then `draft_task` / `draft_move` fill a draft from the board's own
   lists (`BoardFacts`, under `CHANGE_RULES`, never the snapshot's rules) or
@@ -875,16 +877,22 @@ File-based routing, one file a route, flat under `pages/`:
   Preferences (the theme) as panels from
   `components/workspace/`; a rail picks the section drawn and `?tab=<section>`
   names it. Only the chosen section is mounted, so GitHub starts only when opened.
-  **`/ai` is everything AI** (`pages/(auth)/ai.jac`, `components/ai/`): the switch
-  (`AiSwitch`, `SetAiEnabled`; turning it on asks first through `ConsentDialog`,
+  **`/ai` is everything AI** (`pages/(auth)/ai.jac`, `components/ai/`): the state
+  card above its tabs (`AiState`: whether AI is on, what that means, and the switch,
+  `AiSwitch`, `SetAiEnabled`; turning it on asks first through `ConsentDialog`,
   and `WhatIsSent` says what leaves the server, including that Ask does not
   depend on this switch), the workspace's runs (`ListAgentRuns`, polled while
-  one is open), each role's responsibilities (`components/workspace/roles/`: a
-  line each with its own switch, add buttons from `AI_RESPONSIBILITIES`, and the
-  editor dialog) and the review service's status. The Roles section only shows a
+  one is open), each role's responsibilities (`RolePanel`: one table, a row a role
+  with the steps it owns and, for each entry of `AI_RESPONSIBILITIES`, a switch
+  named for the role; the roles that own no step sit behind a line; the line under
+  a role's name opens the editor dialog from `components/workspace/roles/`) and the
+  review service's status. While AI is off and nothing has run, "What is sent" has
+  the main column and Activity the side one. The Roles section only shows a
   chip per responsibility, linking there, which is why the workspace page still
   reads `ListResponsibilities`; a free-text role has no `Role` node, so it gets
   none until it is added as a role.
+  A section is a `SectionPanel`: its title and one line of help above one white
+  group of rows, and what adds a row is the group's last row, `AddRow` (#81).
   The page loads one `GetWorkspace` and hands the Projects and Roles
   sections their lists as props (open counts are the projects' own
   tallies), so a jump between sections is a scroll, not a request; a section's write
@@ -1072,7 +1080,7 @@ File-based routing, one file a route, flat under `pages/`:
   a list item for click, M and drag-beside, whose controls are siblings: the title button in
   `TaskTitle` (`data-task-open`, what code focuses) and the arrow; then `TaskCells` from
   lg up on the `ROW_COLUMNS` grid under `ColumnHeads`, or `TaskMetaLine`
-  below lg, and `RowMove`, the step menu, mounted only while open). A row is quiet at rest:
+  below lg (one line of facts under the title: every row there is 64px, #101), and `RowMove`, the step menu, mounted only while open). A row is quiet at rest:
   its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
   where the pointer cannot hover; a checklist is `ChecklistCount` (the ring beside its count) and
   a task nobody holds shows `EmptyAvatar` in the People cell.
@@ -1096,6 +1104,14 @@ File-based routing, one file a route, flat under `pages/`:
   new-task sheet (setup lands there after applying a template); an already
   mounted board listens for `flowline:open-task` / `flowline:new-task` instead
   (the palette uses both paths).
+- **A move on the board travels.** `moveTo` calls `travel` (`lib/motion`) before
+  its optimistic write, so a drag, the M menu, the sheet's Move, "Mark done" and
+  Undo all animate alike: the row springs from where it was to where it lands,
+  or a copy of it slides toward a step that is out of view or draws no rows
+  (Done, closed) and that step flashes in the line bar. Nothing runs under
+  reduced motion. The time and the curves are the motion tokens in
+  `styles/global.css` (`--motion-*`, `--ease-*`), which nothing else reads yet
+  (#94). A new way to move a task goes through `moveTo`, or it jumps.
 - **A log entry's `member_name` is every assignee comma-joined**, so split
   it before comparing to a member.
 - **`brand/logo.jac`** generates every logo variant into `assets/brand/` and

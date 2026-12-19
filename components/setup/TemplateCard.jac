@@ -1,4 +1,4 @@
-"""One starting flow line as a radio card: its name, what it does and a small line of its steps' glyphs."""
+"""One starting flow line as a radio card: its name, what it does and its steps, a line of glyphs over their names."""
 
 def:pub TemplateCard(
     template: dict[str, any],

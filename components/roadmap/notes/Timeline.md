@@ -1,14 +1,16 @@
 # Timeline
 
 The roadmap grid: the week row, then one group per step in the board's
-column order. Positions are percentages of the window, so the grid scrolls
-sideways when it is narrow; a phone opens with today in view.
+column order. Positions are percentages of the window. A week line keeps 52px, so
+four weeks fit a phone and a longer window scrolls sideways inside the grid,
+opening with today in view.
 
 ## RoadmapTimeline
 
 Step groups from the page (see RoadmapGroup), empty ones left out.
 
-The first load: skeleton groups shaped like the last visit.
+The first load: skeleton groups shaped like the last visit, under a week row that
+names no week, since the server has not said which weeks hold the work.
 
 Keep the groups' shape for the next first-load frame.
 

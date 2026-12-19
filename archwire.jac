@@ -116,15 +116,24 @@ graph import {
         TestProvider,
         SaveAiLimits,
     }
+    components.agents.PickMenu ++> components.agents.LimitsCard { PickMenu }
     components.ui.button ++> components.agents.LimitsCard { Button }
     components.ui.input ++> components.agents.LimitsCard { Input }
     components.ui.label ++> components.agents.LimitsCard { Label }
     components.workspace.icons ++> components.agents.PickChip { IconCheck }
+    components.ui.select ++> components.agents.PickMenu {
+        Select,
+        SelectTrigger,
+        SelectValue,
+        SelectContent,
+        SelectItem,
+    }
     components.agents.CustomFields ++> components.agents.ProviderCard { CustomFields }
     components.agents.KeyField ++> components.agents.ProviderCard { KeyField }
     components.ui.button ++> components.agents.ProviderCard { Button }
     models ++> components.agents.ProviderCard { ProviderView }
     components.agents.KeyNeeded ++> components.agents.StepModel { KeyNeeded }
+    components.agents.PickMenu ++> components.agents.StepModel { PickMenu }
     components.ui.label ++> components.agents.StepModel { Label }
     lib.coding ++> components.agents.StepModel { codes, keyFor, modelsFor }
     lib.runs ++> components.agents.StepModel { codingAgent }
@@ -137,6 +146,7 @@ graph import {
     models ++> components.agents.StepRole { RoleView }
     components.agents.KeyNeeded ++> components.agents.StepRunsOn { KeyNeeded }
     components.agents.PickChip ++> components.agents.StepRunsOn { PickChip }
+    components.agents.PickMenu ++> components.agents.StepRunsOn { PickMenu }
     components.ui.label ++> components.agents.StepRunsOn { Label }
     components.ui.textarea ++> components.agents.StepRunsOn { Textarea }
     constants ++> components.agents.StepRunsOn { ACP_AGENTS, AGENT_SETUP }
@@ -148,6 +158,7 @@ graph import {
     lib.agents ++> components.agents.StepTools { covers, offeredTools, offeredDuties }
     lib.coding ++> components.agents.StepTools { codes }
     components.agents.PickChip ++> components.agents.StepWhen { PickChip }
+    components.agents.PickMenu ++> components.agents.StepWhen { PickMenu }
     components.ui.label ++> components.agents.StepWhen { Label }
     constants ++> components.agents.StepWhen { AGENT_EVENTS }
     models ++> components.agents.StepWhen { StepView, Project }
@@ -166,16 +177,19 @@ graph import {
     components.agents.canvas.NodeHeader ++> components.agents.canvas.CanvasNode { NodeHeader }
     components.agents.canvas.NodePort ++> components.agents.canvas.CanvasNode { NodePort }
     lib.canvas ++> components.agents.canvas.CanvasPalette { NODE_TYPES }
+    components.agents.PickMenu ++> components.agents.canvas.InspectOther { PickMenu }
     components.ui.input ++> components.agents.canvas.InspectOther { Input }
     components.ui.label ++> components.agents.canvas.InspectOther { Label }
     models ++> components.agents.canvas.InspectOther { RoleView }
     components.ui.label ++> components.agents.canvas.InspectPrompt { Label }
     components.ui.textarea ++> components.agents.canvas.InspectPrompt { Textarea }
     constants ++> components.agents.canvas.InspectPrompt { AGENT_SETUP }
+    components.agents.PickMenu ++> components.agents.canvas.InspectTool { PickMenu }
     components.ui.label ++> components.agents.canvas.InspectTool { Label }
     constants ++> components.agents.canvas.InspectTool { AGENT_TOOLS }
     lib.agents ++> components.agents.canvas.InspectTool { toolKind, covers, offeredTools }
     components.agents.PickChip ++> components.agents.canvas.InspectTrigger { PickChip }
+    components.agents.PickMenu ++> components.agents.canvas.InspectTrigger { PickMenu }
     components.ui.label ++> components.agents.canvas.InspectTrigger { Label }
     constants ++> components.agents.canvas.InspectTrigger { AGENT_EVENTS }
     models ++> components.agents.canvas.InspectTrigger { StepView }
@@ -198,10 +212,13 @@ graph import {
     lib.run ++> components.agents.canvas.NodePort { launch }
     constants ++> components.ai.AiStatus { AGENT_LIMITS }
     services.agents.agents ++> components.ai.AiStatus { CheckReviewService }
+    components.ai.AiSwitch ++> components.ai.AiState { AiSwitch }
+    components.common.AiMark ++> components.ai.AiState { AiMark }
+    components.ui.skeleton ++> components.ai.AiState { Skeleton }
+    lib.dates ++> components.ai.AiState { prettyDay }
     components.ai.ConsentDialog ++> components.ai.AiSwitch { ConsentDialog }
     components.ui.skeleton ++> components.ai.AiSwitch { Skeleton }
     components.ui.switch ++> components.ai.AiSwitch { Switch }
-    lib.dates ++> components.ai.AiSwitch { prettyDay }
     lib.run ++> components.ai.AiSwitch { launch }
     services.agents.agents ++> components.ai.AiSwitch { SetAiEnabled }
     components.ai.WhatIsSent ++> components.ai.ConsentDialog { WhatIsSent }
@@ -215,8 +232,30 @@ graph import {
         DialogDescription,
         DialogFooter,
     }
-    components.workspace.roles.Responsibilities ++> components.ai.RolePanel { Responsibilities }
+    components.ai.RoleLine ++> components.ai.EditResponsibility { respName }
+    components.workspace.roles.ResponsibilityEditor ++> components.ai.EditResponsibility {
+        ResponsibilityEditor,
+    }
+    models ++> components.ai.EditResponsibility { ResponsibilityView, StepView }
+    services.agents.agents ++> components.ai.EditResponsibility {
+        SaveResponsibility,
+        DeleteResponsibility,
+    }
+    components.ui.switch ++> components.ai.RoleLine { Switch }
+    constants ++> components.ai.RoleLine { AI_RESPONSIBILITIES }
+    lib.run ++> components.ai.RoleLine { launch }
+    models ++> components.ai.RoleLine { RoleView, StepView, ResponsibilityView }
+    services.agents.agents ++> components.ai.RoleLine { SaveResponsibility }
+    components.ai.EditResponsibility ++> components.ai.RolePanel { EditResponsibility }
+    components.ai.RoleRows ++> components.ai.RolePanel { RoleRows }
     models ++> components.ai.RolePanel { RoleView, StepView, ResponsibilityView }
+    components.ai.MoreRoles ++> components.ai.RoleRows { MoreRoles }
+    components.ai.RoleLine ++> components.ai.RoleRows { RoleLine }
+    components.ai.RoleTable ++> components.ai.RoleRows { RoleTable }
+    constants ++> components.ai.RoleRows { AI_RESPONSIBILITIES }
+    models ++> components.ai.RoleRows { RoleView, StepView, ResponsibilityView }
+    components.ui.skeleton ++> components.ai.RoleTable { Skeleton }
+    constants ++> components.ai.RoleTable { AI_RESPONSIBILITIES }
     components.board.AgentRunRow ++> components.ai.RunLine { runStatus, runLine }
     components.common.AiMark ++> components.ai.RunLine { AiMark }
     components.common.CommandPalette ++> components.ai.RunLine { PageIcon }
@@ -478,11 +517,11 @@ graph import {
     components.board.TaskMetaLine ++> components.board.TaskLine { TaskMetaLine }
     components.board.TaskTitle ++> components.board.TaskLine { TaskTitle }
     components.board.taskFacts ++> components.board.TaskLine { alertLine }
+    components.common.Avatar ++> components.board.TaskLine { AvatarStack, EmptyAvatar }
     models ++> components.board.TaskLine { TaskRow }
     components.board.AiChip ++> components.board.TaskMetaLine { AiChip }
-    components.board.GitHubChip ++> components.board.TaskMetaLine { ghNumber }
-    components.board.taskFacts ++> components.board.TaskMetaLine { dueWords, isLate }
-    components.common.Avatar ++> components.board.TaskMetaLine { AvatarStack }
+    components.board.GitHubChip ++> components.board.TaskMetaLine { GitHubChip, ghNumber }
+    components.board.taskFacts ++> components.board.TaskMetaLine { dateFact, isLate }
     components.common.ProgressRing ++> components.board.TaskMetaLine { ChecklistCount }
     models ++> components.board.TaskMetaLine { TaskRow }
     components.common.PriorityIcon ++> components.board.TaskTitle { PriorityIcon }
@@ -759,6 +798,8 @@ graph import {
     components.dashboard.Panel ++> components.dashboard.OverTime { Panel }
     components.ui.skeleton ++> components.dashboard.OverTime { Skeleton }
     lib.dates ++> components.dashboard.OverTime { prettyDay }
+    components.dashboard.Spark ++> components.dashboard.OverviewFigures { Spark }
+    components.dashboard.figureRows ++> components.dashboard.OverviewFigures { plainFigure }
     components.ui.skeleton ++> components.dashboard.OverviewFigures { Skeleton }
     components.dashboard.Panel ++> components.dashboard.PeopleTable { Panel, EmptyLine }
     components.dashboard.PersonRow ++> components.dashboard.PeopleTable { PersonRow }
@@ -782,6 +823,8 @@ graph import {
     components.ui.skeleton ++> components.dashboard.ThroughputChart { Skeleton }
     lib.run ++> components.dashboard.ThroughputChart { launch }
     components.dashboard.ChartTip ++> components.dashboard.WeekBars { ChartTip }
+    lib.dates ++> components.dashboard.figureRows { daysUntil }
+    models ++> components.dashboard.figureRows { TaskRow }
     constants ++> components.dashboard.needsRows { STATUS_KIND, KIND_COLORS }
     lib.dates ++> components.dashboard.needsRows { daysUntil, prettyDay }
     models ++> components.dashboard.needsRows { StepView, TaskRow }
@@ -1040,7 +1083,12 @@ graph import {
     components.common.StepBadge ++> components.landing.HandOffCards { StepIcon }
     components.landing.PrimaryCta ++> components.landing.Hero { PrimaryCta }
     components.landing.SiteMenu ++> components.landing.Hero { REPO_URL }
+    components.common.Avatar ++> components.landing.PhoneShot { AvatarStack }
+    components.common.ProgressRing ++> components.landing.PhoneShot { ProgressRing }
+    components.common.StepBadge ++> components.landing.PhoneShot { StepIcon }
+    components.landing.shotData ++> components.landing.PhoneShot { ShotRow, ShotStep, SHOT_STEPS }
     components.ui.button ++> components.landing.PrimaryCta { Button }
+    components.landing.PhoneShot ++> components.landing.ProductShot { PhoneShot }
     components.landing.ShotBar ++> components.landing.ProductShot { ShotBar }
     components.landing.ShotGroup ++> components.landing.ProductShot { ShotGroup }
     components.landing.ShotHead ++> components.landing.ProductShot { ShotHead }
@@ -1086,9 +1134,11 @@ graph import {
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
     components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
     models ++> components.projects.ProjectTable { Project, RepoView, MemberView }
+    components.common.Avatar ++> components.roadmap.BarPeople { Avatar }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis { LabelCell, LABEL_OFFSET }
-    components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay }
+    components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay, ticksOf, pct }
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
+    components.roadmap.BarPeople ++> components.roadmap.RoadmapBar { BarPeople }
     components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle }
     components.ui.button ++> components.roadmap.RoadmapEmpty { Button }
     components.common.StepBadge ++> components.roadmap.RoadmapGroup { StepIcon }
@@ -1104,11 +1154,12 @@ graph import {
     lib.session ++> components.roadmap.RoadmapSkeleton { ROADMAP_SHAPE_KEY }
     components.common.Busy ++> components.roadmap.RoadmapToolbar { Busy }
     components.common.Chevron ++> components.roadmap.RoadmapToolbar { Chevron }
+    components.flowlines.controls ++> components.roadmap.RoadmapToolbar { Segmented }
     components.ui.button ++> components.roadmap.RoadmapToolbar { Button }
     components.roadmap.RoadmapAxis ++> components.roadmap.Timeline { RoadmapAxis, WeekLines }
     components.roadmap.RoadmapGroup ++> components.roadmap.Timeline { RoadmapGroup }
     components.roadmap.RoadmapSkeleton ++> components.roadmap.Timeline { RoadmapSkeleton }
-    components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay }
+    components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay, ticksOf }
     lib.session ++> components.roadmap.Timeline { ROADMAP_SHAPE_KEY }
     components.ui.dropdown_menu ++> components.roster.AssignMenu {
         DropdownMenu,
@@ -1160,7 +1211,15 @@ graph import {
     components.common.Avatar ++> components.setup.PersonRow { Avatar }
     lib.run ++> components.setup.PersonRow { launch }
     models ++> components.setup.PersonRow { MemberView }
+    components.common.Avatar ++> components.setup.PreviewBoard { Avatar }
+    components.common.ProjectDot ++> components.setup.PreviewBoard { ProjectDot }
+    components.common.StepBadge ++> components.setup.PreviewBoard { StepIcon }
+    components.chrome.Mark ++> components.setup.PreviewSide { Mark }
+    components.common.ProjectDot ++> components.setup.PreviewSide { ProjectDot }
     components.common.glyphs ++> components.setup.SetupParts { WarnIcon }
+    components.setup.PreviewBoard ++> components.setup.SetupPreview { PreviewBoard }
+    components.setup.PreviewSide ++> components.setup.SetupPreview { PreviewSide }
+    constants ++> components.setup.SetupPreview { FLOW_LINE_TEMPLATES }
     components.common.KindGlyph ++> components.setup.SetupProgress { KindGlyph }
     components.common.glyphs ++> components.setup.TeamStep { Spinner }
     components.setup.SetupParts ++> components.setup.TeamStep { StepTitle, FieldError, SaveError }
@@ -1187,6 +1246,7 @@ graph import {
     lib.utils ++> components.ui.table { cn }
     lib.utils ++> components.ui.tabs { cn }
     lib.utils ++> components.ui.textarea { cn }
+    components.workspace.icons ++> components.workspace.AddRow { IconPlus }
     components.common.glyphs ++> components.workspace.ConfirmDialog { Spinner }
     components.ui.button ++> components.workspace.ConfirmDialog { Button }
     components.ui.dialog ++> components.workspace.ConfirmDialog {
@@ -1239,6 +1299,7 @@ graph import {
     components.workspace.GithubHead ++> components.workspace.GithubSection {
         GithubConnNote,
         GithubConnActions,
+        GithubConnBar,
     }
     components.workspace.GithubListBar ++> components.workspace.GithubSection { GithubListBar }
     components.workspace.GithubNoRepo ++> components.workspace.GithubSection { GithubNoRepo }
@@ -1275,15 +1336,14 @@ graph import {
         SyncGithub,
     }
     services.roster.roster ++> components.workspace.GithubSection { ListRepos, AddRepo }
-    components.ui.button ++> components.workspace.McpSection { Button }
     components.ui.skeleton ++> components.workspace.McpSection { Skeleton }
+    components.workspace.AddRow ++> components.workspace.McpSection { AddRow }
     components.workspace.ConfirmDialog ++> components.workspace.McpSection { ConfirmDialog }
     components.workspace.CopyLine ++> components.workspace.McpSection { CopyLine }
     components.workspace.McpTokenDialog ++> components.workspace.McpSection { McpTokenDialog }
     components.workspace.McpTokenRow ++> components.workspace.McpSection { McpTokenRow }
     components.workspace.SectionPanel ++> components.workspace.McpSection { SectionPanel }
     components.workspace.SettingRow ++> components.workspace.McpSection { SettingRow }
-    components.workspace.icons ++> components.workspace.McpSection { IconPlus }
     models ++> components.workspace.McpSection { AccessTokenView }
     services.mcp.tokens ++> components.workspace.McpSection {
         ListAccessTokens,
@@ -1325,10 +1385,10 @@ graph import {
     }
     components.common.Reveal ++> components.workspace.PeopleSection { Reveal }
     components.roster.MemberTable ++> components.workspace.PeopleSection { MemberTable }
-    components.ui.button ++> components.workspace.PeopleSection { Button }
     components.ui.input ++> components.workspace.PeopleSection { Input }
+    components.workspace.AddRow ++> components.workspace.PeopleSection { AddRow }
     components.workspace.SectionPanel ++> components.workspace.PeopleSection { SectionPanel }
-    components.workspace.icons ++> components.workspace.PeopleSection { IconPlus, IconSearch }
+    components.workspace.icons ++> components.workspace.PeopleSection { IconSearch }
     models ++> components.workspace.PeopleSection { Project, MemberView }
     components.workspace.SectionPanel ++> components.workspace.PreferencesSection { SectionPanel }
     components.workspace.SettingRow ++> components.workspace.PreferencesSection { SettingRow }
@@ -1336,10 +1396,9 @@ graph import {
     components.common.Reveal ++> components.workspace.ProjectsSection { Reveal }
     components.projects.ProjectDialog ++> components.workspace.ProjectsSection { ProjectDialog }
     components.projects.ProjectTable ++> components.workspace.ProjectsSection { ProjectTable }
-    components.ui.button ++> components.workspace.ProjectsSection { Button }
+    components.workspace.AddRow ++> components.workspace.ProjectsSection { AddRow }
     components.workspace.ConfirmDialog ++> components.workspace.ProjectsSection { ConfirmDialog }
     components.workspace.SectionPanel ++> components.workspace.ProjectsSection { SectionPanel }
-    components.workspace.icons ++> components.workspace.ProjectsSection { IconPlus }
     lib.workspace ++> components.workspace.ProjectsSection { forgetWorkspace }
     models ++> components.workspace.ProjectsSection { Project, RepoView, MemberView }
     services.projects.projects ++> components.workspace.ProjectsSection {
@@ -1361,13 +1420,12 @@ graph import {
     components.ui.skeleton ++> components.workspace.RolesFrame { Skeleton }
     components.workspace.RoleRow ++> components.workspace.RolesFrame { ROLE_GRID }
     components.common.Reveal ++> components.workspace.RolesSection { Reveal }
-    components.ui.button ++> components.workspace.RolesSection { Button }
+    components.workspace.AddRow ++> components.workspace.RolesSection { AddRow }
     components.workspace.ConfirmDialog ++> components.workspace.RolesSection { ConfirmDialog }
     components.workspace.RoleForm ++> components.workspace.RolesSection { RoleForm }
     components.workspace.RoleRow ++> components.workspace.RolesSection { RoleRow }
     components.workspace.RolesFrame ++> components.workspace.RolesSection { RolesFrame, RolesHeads }
     components.workspace.SectionPanel ++> components.workspace.RolesSection { SectionPanel }
-    components.workspace.icons ++> components.workspace.RolesSection { IconPlus }
     lib.workspace ++> components.workspace.RolesSection { forgetWorkspace }
     models ++> components.workspace.RolesSection {
         MemberView,
@@ -1391,23 +1449,6 @@ graph import {
     components.workspace.icons ++> components.workspace.RowActions { IconMore }
     components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
     lib.run ++> components.workspace.WorkspaceRail { launch }
-    components.ui.button ++> components.workspace.roles.AddResponsibility { Button }
-    components.workspace.icons ++> components.workspace.roles.AddResponsibility { IconPlus }
-    components.workspace.roles.AddResponsibility ++> components.workspace.roles.Responsibilities {
-        AddResponsibility,
-    }
-    components.workspace.roles.ResponsibilityEditor ++> components.workspace.roles.Responsibilities {
-        ResponsibilityEditor,
-    }
-    components.workspace.roles.ResponsibilityLine ++> components.workspace.roles.Responsibilities {
-        ResponsibilityLine,
-    }
-    constants ++> components.workspace.roles.Responsibilities { AI_RESPONSIBILITIES }
-    models ++> components.workspace.roles.Responsibilities { ResponsibilityView, StepView }
-    services.agents.agents ++> components.workspace.roles.Responsibilities {
-        SaveResponsibility,
-        DeleteResponsibility,
-    }
     components.common.AiMark ++> components.workspace.roles.ResponsibilityEditor { AiMark }
     components.common.glyphs ++> components.workspace.roles.ResponsibilityEditor { Spinner }
     components.ui.button ++> components.workspace.roles.ResponsibilityEditor { Button }
@@ -1433,7 +1474,6 @@ graph import {
     }
     constants ++> components.workspace.roles.ResponsibilityFields { AGENT_LIMITS }
     models ++> components.workspace.roles.ResponsibilityFields { StepView }
-    components.ui.switch ++> components.workspace.roles.ResponsibilityLine { Switch }
     components.ui.label ++> components.workspace.roles.ResponsibilityScope { Label }
     components.workspace.icons ++> components.workspace.roles.ResponsibilityScope { IconCheck }
     components.workspace.roles.SendBackNote ++> components.workspace.roles.ResponsibilityScope {
@@ -1483,14 +1523,15 @@ graph import {
     components.agents.AgentsPanel ++> pages.ai { AgentsPanel }
     components.agents.AiTabs ++> pages.ai { AiTabs, AI_TABS }
     components.agents.KeysPanel ++> pages.ai { KeysPanel }
+    components.ai.AiState ++> pages.ai { AiState }
     components.ai.AiStatus ++> pages.ai { AiStatus }
-    components.ai.AiSwitch ++> pages.ai { AiSwitch }
     components.ai.RolePanel ++> pages.ai { RolePanel }
     components.ai.RunList ++> pages.ai { RunList }
     components.ai.WhatIsSent ++> pages.ai { WhatIsSent }
     components.common.LoadFailed ++> pages.ai { LoadFailed }
     lib.failure ++> pages.ai { failureOf }
     lib.run ++> pages.ai { together }
+    lib.session ++> pages.ai { AI_SHAPE_KEY }
     lib.workspace ++> pages.ai { loadWorkspace, forgetWorkspace }
     models ++> pages.ai {
         AgentRunLine,
@@ -1536,6 +1577,7 @@ graph import {
         readBoardFilters,
         keepBoardFilters,
     }
+    lib.motion ++> pages.board { travel }
     lib.project ++> pages.board { currentProject, pickProject }
     lib.proposal ++> pages.board { currentProposal }
     lib.run ++> pages.board { launch, together }
@@ -1707,6 +1749,7 @@ graph import {
     components.dashboard.StandupButton ++> pages.overview { StandupButton }
     components.dashboard.ThisWeek ++> pages.overview { ThisWeek }
     components.dashboard.ThroughputChart ++> pages.overview { ThroughputChart }
+    components.dashboard.figureRows ++> pages.overview { figureRows, lateFigure, daysLate }
     components.dashboard.needsRows ++> pages.overview {
         DAY_LABELS,
         relDay,
@@ -1753,9 +1796,9 @@ graph import {
     components.flowlines.kinds ++> pages.roadmap { colorKey, moveRefusal }
     components.roadmap.RoadmapEmpty ++> pages.roadmap { RoadmapEmpty }
     components.roadmap.RoadmapNotes ++> pages.roadmap { RoadmapNotes }
-    components.roadmap.RoadmapToolbar ++> pages.roadmap { RoadmapToolbar }
+    components.roadmap.RoadmapToolbar ++> pages.roadmap { RoadmapToolbar, WEEK_CHOICES }
     components.roadmap.Timeline ++> pages.roadmap { RoadmapTimeline }
-    components.roadmap.span ++> pages.roadmap { shiftIso, mondayOf }
+    components.roadmap.span ++> pages.roadmap { shiftIso, mondayOf, weeksIn }
     constants ++> pages.roadmap { STATUSES, STATUS_KIND, KIND_STATUS, KIND_COLORS }
     lib.dates ++> pages.roadmap { todayIso, prettyDay, dueTone }
     lib.failure ++> pages.roadmap { failureOf }
@@ -1775,6 +1818,7 @@ graph import {
     services.tasks.tasks ++> pages.roadmap { UpdateTask, DeleteTask }
     components.setup.FlowStep ++> pages.setup { FlowStep }
     components.setup.PeopleStep ++> pages.setup { PeopleStep }
+    components.setup.SetupPreview ++> pages.setup { SetupPreview }
     components.setup.SetupProgress ++> pages.setup { SetupProgress }
     components.setup.TeamStep ++> pages.setup { TeamStep }
     components.ui.skeleton ++> pages.setup { Skeleton }
@@ -2365,6 +2409,7 @@ graph import {
         project_done_since,
         done_in_window,
         steps_of,
+        week_start,
     }
     services.flowlines.flowlines ++> services.roadmap.roadmap { landing_step }
     services.util ++> services.roadmap.roadmap {

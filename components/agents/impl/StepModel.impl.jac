@@ -14,19 +14,13 @@ impl StepModel(
     }
     return <div className="grid max-w-sm gap-2">
         <Label htmlFor="agent-model">Model</Label>
-        <select
+        <PickMenu
             id="agent-model"
-            className="h-8 rounded-sm border bg-card px-2 text-[13px]"
             value={draft["model"]}
-            onChange={lambda (e: any) { onField("model", e.target.value) }}
-        >
-            <option value="">Choose a model</option>
-            {
-                for m in offered {
-                    <option key={m[0]} value={m[0]}>{m[1]}</option>
-                }
-            }
-        </select>
+            options={offered}
+            placeholder="Choose a model"
+            onPick={lambda (picked: str) { onField("model", picked) }}
+        />
         <p className="meta">
             {(codingAgent(draft["runner"]) + " takes a model of " + keyName + " only.")
                 if keyName

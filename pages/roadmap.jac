@@ -1,10 +1,9 @@
-"""The Roadmap page, at /roadmap: twelve weeks of one project's work, each task a bar from its start to its due date."""
+"""The Roadmap page, at /roadmap: the weeks that hold one project's work, each task a bar from start to due date."""
 
 import from "sonner" { toast }
 import from "react" { useEffect }
 
-glob WEEKS: int = 12,
-     LEAD_WEEKS: int = 2,
+glob LEAD_WEEKS: int = 2,
      STEP_WEEKS: int = 4,
      BLANK_TASK: dict[str, str] = {
          "title": "",
@@ -23,5 +22,7 @@ glob WEEKS: int = 12,
          "review_due": "",
      },
      HANDOFF_KINDS: list[str] = ["handoff", "blocked"];
+
+def aroundToday(weeks: int) -> str;
 
 def:pub page -> JsxPage;
