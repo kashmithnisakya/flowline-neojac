@@ -138,7 +138,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        side, turn on
        AI from its state card, find an agent for each role that owns a step,
        off, edit one in its sheet (the app's own dropdown for its model) and
-       see its canvas draw, save and read back, see each role name its agent
+       see its canvas draw its six nodes, edit the brief there and save it
+       without losing an edit another page saved in between, and read it back
+       in the sheet, see each role name its agent
        on the Workspace page and the Overview count the week's runs by agent,
        see a role drawn dashed while its agent codes a task, open the chat from
        its launcher, docked beside the page and as a phone's full-height

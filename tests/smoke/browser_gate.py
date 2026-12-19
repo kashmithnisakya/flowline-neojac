@@ -18,7 +18,8 @@ sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page,
 find an agent for each role, off, edit one in its sheet and see its canvas
-draw, save and read back, see each role name its agent and the Overview count
+draw its six nodes, edit the brief, save without losing another's edit and
+read back, see each role name its agent and the Overview count
 the week's runs by agent, see a role drawn dashed while its agent codes a task,
 follow a coding run on the task sheet (stood in: the gated server has no
 sandbox host),
@@ -1175,61 +1176,111 @@ def agent_menus_once(page) -> None:
 
 
 def ai_agent_canvas_once(page) -> None:
-    # A role's agent opens on its canvas. Every kind of node is opened there,
-    # since each reads settings the others do not have. Its steps are its
-    # role's, so the When node's switch is refused until #198 redraws it.
-    step("ai: Open canvas draws the agent from its setup")
+    # #198: the canvas is the agent's own setup, six fixed nodes in the order a
+    # run takes them, joined by dashed teal arrows. Brief, ACP agent and Allowed
+    # edit; When, Ask and Result say what holds. A save keeps another's edit.
+    step("ai: Open canvas draws the agent's six nodes, joined by AI's dashed arrows")
     agent = builder_agent(page)
     page.goto(f"{BASE}/ai")
     page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
     page.locator(f"[data-agent-card='{agent['id']}']").get_by_role("link", name="Open canvas", exact=True).click()
     page.wait_for_url("**/agent?id=*")
     expect(page.get_by_role("heading", name=agent["name"], exact=True)).to_be_visible()
-    nodes = page.locator("[data-node]")
+    nodes = page.locator("[data-canvas=agent] [data-node]")
     panel = page.get_by_label("Selected node")
-    # When, the two reading tools, the brief, the approval, then the three that act.
-    expect(nodes).to_have_count(8)
-    expect(panel.get_by_text("Select a node to edit it.", exact=False)).to_be_visible()
+    expect(nodes).to_have_count(6)
+    order = [n.get_attribute("data-node") for n in nodes.all()]
+    assert order == ["when", "brief", "agent", "allowed", "ask", "result"], f"the canvas draws {order}"
+    expect(panel.get_by_text("Pick a node to see its setting.", exact=False)).to_be_visible()
+    for gone in ("Check flow", "Save flow", "Condition", "Approval"):
+        expect(page.get_by_role("button", name=re.compile("^" + gone))).to_have_count(0)
+    arrows = page.evaluate("""() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--ai)';
+        document.body.append(probe);
+        const ai = getComputedStyle(probe).color;
+        probe.remove();
+        return [...document.querySelectorAll('[data-canvas=agent] [data-edge]')].map(p => [
+            p.dataset.edge, getComputedStyle(p).stroke == ai, getComputedStyle(p).strokeDasharray != 'none']);
+    }""")
+    assert [a[0] for a in arrows] == ["when-brief", "brief-agent", "agent-allowed", "allowed-ask", "ask-result"] \
+        and all(a[1] and a[2] for a in arrows), f"the arrows are not AI's dashed teal in a run's order: {arrows}"
+    found = page.evaluate(DASHED, "main")
+    assert found == [], f"the canvas page draws a dashed edge on what is not AI's: {found}"
 
-    def node(title: str):
-        return nodes.filter(has=page.get_by_text(title, exact=True))
+    def node(key: str):
+        return page.locator(f"[data-canvas=agent] [data-node={key}]")
 
-    def pick(title: str) -> None:
-        node(title).first.locator("> div").last.click()
+    def pick(key: str, title: str) -> None:
+        node(key).locator("> div").last.click()
         expect(panel.get_by_role("heading", name=title, exact=True)).to_be_visible()
 
-    step("ai: the canvas edits every kind of node, and a step of the role's is not the canvas's to drop")
-    pick("When")
-    held = panel.get_by_role("button", name=WORK, exact=True)
-    expect(held).to_have_attribute("aria-pressed", "true")
-    held.click()
-    expect(page.get_by_text("An agent's role, steps and duty come from its role.", exact=True)).to_be_visible()
-    expect(held).to_have_attribute("aria-pressed", "true")
-    pick("Tool")
-    pick("Approval")
-    approver = panel.get_by_label("Who approves", exact=True)
-    approver.click()
-    page.get_by_role("option", name="Architect", exact=True).click()
-    expect(approver).to_have_text("Architect")
-    pick("Prompt")
-    panel.get_by_label("Prompt").fill("Look for missing tests.")
-    page.get_by_role("button", name=re.compile("^Condition")).click()
-    panel.get_by_label("Expression").fill("findings.blocking > 2")
-    expect(node("If").get_by_text("findings.blocking > 2", exact=True)).to_be_visible()
+    def sits(key: str, x: int, y: int) -> None:
+        # Within a pixel: the mouse moves in subpixels and a save keeps whole ones.
+        page.wait_for_function(
+            """([k, x, y]) => {
+                const e = document.querySelector(`[data-canvas=agent] [data-node=${k}]`);
+                return e && Math.abs(parseFloat(e.style.left) - x) <= 1 && Math.abs(parseFloat(e.style.top) - y) <= 1;
+            }""", arg=[key, x, y], timeout=5000)
 
-    step("ai: the canvas saves, says so and reads back after a reload")
-    page.get_by_role("button", name="Save flow", exact=True).click()
-    expect(page.get_by_text("Flow saved", exact=True)).to_be_visible()
+    step("ai: When, Ask and Result are read only, and the brief is edited in the inspector")
+    for key, title in (("when", "When"), ("ask", "Ask"), ("result", "Result")):
+        expect(node(key)).to_have_attribute("data-fixed", "true")
+        expect(node(key).get_by_text("Read only", exact=True)).to_be_visible()
+        pick(key, title)
+        expect(panel.locator("[data-inspect-fixed]")).to_be_visible()
+        expect(panel.locator("textarea, input, button")).to_have_count(0)
+    expect(panel.locator("[data-inspect-fixed]")).to_contain_text("A pull request comes later")
+    pick("when", "When")
+    expect(panel).to_contain_text(WORK)
+    pick("agent", "ACP agent")
+    expect(panel.get_by_label("Model", exact=True)).to_have_text("haiku")
+    pick("brief", "Brief")
+    brief = panel.get_by_label("Brief", exact=True)
+    expect(brief).to_have_value(agent["prompt"])
+    brief.fill("Look for missing tests.")
+    expect(node("brief")).to_contain_text("Look for missing tests.")
+    expect(page.get_by_text("Unsaved changes", exact=True)).to_be_visible()
+
+    step("ai: a node dragged by its header moves, and the arrows follow")
+    head = node("result").locator("> div").first
+    box = head.bounding_box()
+    page.mouse.move(box["x"] + 40, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(box["x"] + 100, box["y"] + box["height"] / 2 + 20, steps=6)
+    page.mouse.up()
+    sits("result", 92, 250)
+    expect(panel.get_by_role("heading", name="Result", exact=True)).to_be_visible()
+
+    step("ai: the canvas saves, keeping what another page saved in between")
+    api(page, "SaveAgent", {"agent_id": agent["id"], "role_id": agent["role_id"], "steps": agent["steps"],
+                            "duties": agent["duties"], "prompt": agent["prompt"], "rules": agent["rules"],
+                            "model": agent["model"], "commands": ["make check"], "repo_id": agent["repo_id"]})
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_text(f"Saved the {agent['name']} agent", exact=True)).to_be_visible()
     expect(page.get_by_text("Unsaved changes", exact=True)).to_have_count(0)
+    saved = builder_agent(page)
+    assert (saved["prompt"], saved["commands"]) == ("Look for missing tests.", ["make check"]), \
+        f"the canvas's save lost an edit: brief {saved['prompt']!r}, commands {saved['commands']}"
+    expect(node("allowed")).to_contain_text("make check")
+
+    step("ai: the brief and the layout read back after a reload, and the brief in the edit sheet")
     page.reload()
-    expect(nodes).to_have_count(9)
-    expect(node("Prompt").get_by_text("Look for missing tests.", exact=True)).to_be_visible()
-    pick("If")
-    expect(panel.get_by_label("Expression")).to_have_value("findings.blocking > 2")
-    pick("Approval")
-    expect(panel.get_by_label("Who approves", exact=True)).to_have_text("Architect")
+    expect(nodes).to_have_count(6)
+    expect(node("brief")).to_contain_text("Look for missing tests.")
+    sits("result", 92, 250)
+    page.get_by_role("button", name="Reset layout", exact=True).click()
+    sits("result", 32, 230)
+    expect(page.get_by_text("Unsaved changes", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Discard", exact=True).click()
+    sits("result", 92, 250)
     page.get_by_role("link", name="Back to agents", exact=True).click()
-    expect(page.locator(f"[data-agent-row='{agent['id']}']")).to_be_visible()
+    page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
+    page.locator(f"[data-agent-card='{agent['id']}']").get_by_role("button", name="Edit", exact=True).click()
+    sheet = page.locator("[role=dialog][data-state=open]")
+    expect(sheet.get_by_label("Brief", exact=True)).to_have_value("Look for missing tests.")
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
 
 
 def agents_elsewhere_once(page) -> None:
@@ -3114,8 +3165,8 @@ def touch_targets_once(page) -> None:
     measure("new project", over)
     bot = builder_agent(page)
     opened(f"/agent?id={urllib.parse.quote(bot['id'])}")
-    for title in ("When", "Prompt"):
-        page.locator("[data-node]").filter(has=page.get_by_text(title, exact=True)).locator("> div").last.click()
+    for key, title in (("when", "When"), ("brief", "Brief"), ("agent", "ACP agent"), ("allowed", "Allowed")):
+        page.locator(f"[data-canvas=agent] [data-node={key}]").locator("> div").last.click()
         expect(page.get_by_label("Selected node").get_by_role("heading", name=title, exact=True)).to_be_visible()
         measure(f"agent canvas, {title}")
     empty = [where for where, n in counts.items() if n == 0]

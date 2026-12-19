@@ -1,6 +1,6 @@
 impl NodeHeader(
     title: str,
-    ai: bool,
+    fixed: bool,
     x: float,
     y: float,
     onSelect: Callable[[], any],
@@ -39,17 +39,17 @@ impl NodeHeader(
     }
 
     return <div
-        className="flex cursor-grab touch-none items-center gap-1.5 border-b px-2.5 py-1.5 text-meta text-muted-foreground active:cursor-grabbing"
+        className="flex cursor-grab touch-none items-center justify-between gap-2 border-b px-3 py-1.5 text-meta text-muted-foreground active:cursor-grabbing"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
     >
+        <span className="font-medium text-foreground">{title}</span>
         {
-            if ai {
-                <AiMark key="ai" />
+            if fixed {
+                <span key="fixed">Read only</span>
             }
         }
-        <span className="font-medium text-foreground">{title}</span>
     </div>;
 }

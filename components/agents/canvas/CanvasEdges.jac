@@ -1,8 +1,3 @@
-"""The lines between an agent canvas's nodes, each clickable so it can be selected and deleted."""
+"""The dashed teal arrows that join an agent canvas's nodes in the order a run goes through them."""
 
-def:pub CanvasEdges(
-    nodes: list[dict[str, any]],
-    edges: list[dict[str, str]],
-    selEdge: str,
-    onEdge: Callable[[str], any],
-) -> JsxElement;
+def:pub CanvasEdges(nodes: list[dict[str, any]]) -> JsxElement;

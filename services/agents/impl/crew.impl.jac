@@ -284,36 +284,19 @@ impl SetAgentEnabled.flip with Agent entry {
 
 impl clean_canvas(raw: Canvas) -> Canvas {
     nodes: list[CanvasNode] = [];
-    ids: list[str] = [];
+    held: list[str] = [];
     for n in raw.nodes[:AGENT_SETUP["nodes"]] {
-        nid = n.id[:40];
-        if not nid or nid in ids or n.kind not in AGENT_NODE_TYPES {
+        if n.id not in AGENT_CANVAS_NODES or n.id in held {
             continue;
         }
-        keep: dict[str, str] = {};
-        tool = n.cfg.get("tool", "");
-        if tool and tool_kind(tool) {
-            keep["tool"] = tool;
-        }
-        for field in ["text", "expr", "who"] {
-            if field in n.cfg {
-                keep[field] = n.cfg[field][:AGENT_SETUP["node_text"]];
-            }
-        }
-        ids.append(nid);
+        held.append(n.id);
         nodes.append(
             CanvasNode(
-                id=nid, kind=n.kind, x=max(0, min(4000, n.x)), y=max(0, min(4000, n.y)), cfg=keep
+                id=n.id, kind=n.id, x=max(0, min(4000, n.x)), y=max(0, min(4000, n.y)), cfg={}
             ),
         );
     }
-    edges: list[CanvasEdge] = [];
-    for e in raw.edges[:AGENT_SETUP["edges"]] {
-        if e.src in ids and e.dst in ids and e.src != e.dst {
-            edges.append(CanvasEdge(id=(e.id or e.src + ">" + e.dst)[:60], src=e.src, dst=e.dst));
-        }
-    }
-    return Canvas(nodes=nodes, edges=edges);
+    return Canvas(nodes=nodes, edges=[]);
 }
 
 impl SaveAgentCanvas.start with Root entry {

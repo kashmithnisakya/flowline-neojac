@@ -1,76 +1,38 @@
 impl NodeInspector(
     agent: AgentView,
+    draft: dict[str, any],
     item: dict[str, any],
-    edgeOn: bool,
     steps: list[StepView],
     roles: list[RoleView],
-    handlers: dict[str, any],
+    repos: list[RepoView],
+    onField: Callable[[str, any], any],
 ) -> JsxElement {
-    if edgeOn {
-        return <div className="flex flex-col gap-3">
-            <h3 className="text-section font-semibold">Connection</h3>
-            <Button
-                variant="outline"
-                className="text-destructive"
-                onClick={lambda { handlers["onDeleteEdge"]() }}
-            >
-                    Delete connection
-                </Button>
-        </div>;
-    }
     if "id" not in item {
         return <p className="text-ui text-muted-foreground">
-                Select a node to edit it. Drag a node by its header to move it.
+                Pick a node to see its setting. Drag a node by its header to move it.
             </p>;
     }
-    kind = item["type"];
+    key = item["id"];
     return <div className="flex flex-col gap-3">
-        <h3 className="text-section font-semibold">{nodeTitle(kind)}</h3>
+        <h3 className="text-section font-semibold">{NODE_TITLES[key]}</h3>
         {
-            if kind == "trigger" {
-                <InspectTrigger
-                    key="t"
-                    steps={steps}
-                    picked={agent.steps}
-                    event={agent.event}
-                    onToggleStep={handlers["onToggleStep"]}
-                    onEvent={handlers["onEvent"]}
-                />
-            } elif kind == "prompt" {
+            if key == "brief" {
                 <InspectPrompt
-                    key="p"
-                    text={cfgText(item, "text")}
-                    model={agent.model}
-                    onText={lambda (v: str) { handlers["onCfg"]("text", v) }}
+                    key="brief"
+                    text={draft["prompt"]}
+                    onText={lambda (v: str) { onField("prompt", v) }}
                 />
-            } elif kind == "tool" {
-                <InspectTool
-                    key="o"
-                    tool={cfgText(item, "tool") or "read_task"}
-                    access={agent.access}
-                    onTool={lambda (v: str) { handlers["onCfg"]("tool", v) }}
+            } elif key == "agent" {
+                <InspectAgent
+                    key="agent"
+                    runner={agent.runner}
+                    model={draft["model"]}
+                    onModel={lambda (v: str) { onField("model", v) }}
                 />
+            } elif key == "allowed" {
+                <AllowedFields key="allowed" draft={draft} repos={repos} onField={onField} />
             } else {
-                <InspectOther
-                    key="x"
-                    kind={kind}
-                    expr={cfgText(item, "expr")}
-                    who={cfgText(item, "who") or agent.role_id}
-                    roles={roles}
-                    onCfg={handlers["onCfg"]}
-                />
-            }
-        }
-        {
-            if kind != "trigger" {
-                <Button
-                    key="del"
-                    variant="outline"
-                    className="self-start text-destructive"
-                    onClick={lambda { handlers["onDeleteNode"]() }}
-                >
-                    Delete node
-                </Button>
+                <InspectFixed key={key} lines={fixedLines(key, agent, steps, roles)} />
             }
         }
     </div>;

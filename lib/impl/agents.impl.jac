@@ -19,10 +19,6 @@ impl draftOf(a: AgentView) -> dict[str, any] {
     };
 }
 
-impl offeredTools(held: list[str], sandbox: bool) -> list[dict[str, str]] {
-    return [t for t in AGENT_TOOLS if sandbox or "needs" not in t or t["key"] in held];
-}
-
 impl toolKind(key: str) -> str {
     for t in AGENT_TOOLS {
         if t["key"] == key {
@@ -30,13 +26,6 @@ impl toolKind(key: str) -> str {
         }
     }
     return "";
-}
-
-impl covers(access: dict[str, bool], kind: str) -> bool {
-    if kind == "read" {
-        return True;
-    }
-    return kind in access and bool(access[kind]);
 }
 
 impl eventWord(key: str) -> str {
@@ -80,18 +69,6 @@ impl modelReady(model: str, models: list[list[str]]) -> bool {
     return False;
 }
 
-impl modelLabel(model: str, models: list[list[str]]) -> str {
-    if not model {
-        return "No model chosen";
-    }
-    for m in models {
-        if m[0] == model {
-            return m[1];
-        }
-    }
-    return model.replace(":", " / ");
-}
-
 impl statusOf(a: AgentView, models: list[list[str]], sandbox: bool) -> list[str] {
     if not a.model {
         return ["Needs a model", "warn"];
@@ -127,43 +104,60 @@ impl stepsText(stepIds: list[str], steps: list[StepView]) -> str {
     return ", ".join(names) if len(names) > 0 else "No step";
 }
 
-impl nodeId -> str {
-    return "n" + str(Math.floor(Math.random() * 100000000));
+impl modelOptions -> list[list[str]] {
+    out: list[list[str]] = [];
+    for p in AI_PROVIDERS {
+        for m in p["models"] {
+            out.append([p["key"] + ":" + m, modelShort(m)]);
+        }
+    }
+    return out;
 }
 
-impl startCanvas(a: AgentView) -> dict[str, any] {
-    nodes: list[dict[str, any]] = [];
-    edges: list[dict[str, str]] = [];
-    last = "";
-    x = 30;
-    reads: list[str] = [];
-    acts: list[str] = [];
-    for t in a.tools {
-        if toolKind(t) == "read" {
-            reads.append(t);
-        } else {
-            acts.append(t);
+impl editsOver(fresh: AgentView, base: dict[str, any], draft: dict[str, any]) -> dict[str, any] {
+    out = draftOf(fresh);
+    for key in AGENT_EDITS {
+        was = "\n".join(base[key]) if key == "commands" else str(base[key]);
+        now = "\n".join(draft[key]) if key == "commands" else str(draft[key]);
+        if now != was {
+            out[key] = draft[key];
         }
     }
-    plan: list[dict[str, any]] = [{"type": "trigger", "cfg": {}}];
-    for t in reads {
-        plan.append({"type": "tool", "cfg": {"tool": t}});
-    }
-    plan.append({"type": "prompt", "cfg": {"text": a.prompt}});
-    if a.mode == "suggest" and len(acts) > 0 {
-        plan.append({"type": "approval", "cfg": {"who": a.role_id}});
-    }
-    for t in acts {
-        plan.append({"type": "tool", "cfg": {"tool": t}});
-    }
-    for p in plan {
-        nid = nodeId();
-        nodes.append({"id": nid, "type": p["type"], "x": x, "y": 70, "cfg": p["cfg"]});
-        if last {
-            edges.append({"id": nodeId(), "from": last, "to": nid});
+    return out;
+}
+
+impl saveAgentEdits(id: str, base: dict[str, any], draft: dict[str, any]) -> dict[str, any] {
+    read = await (root spawn ListAgents());
+    fresh: AgentView | None = None;
+    for a in (read.reports[0] if read.reports else []) {
+        if a.id == id {
+            fresh = a;
         }
-        last = nid;
-        x = x + 230;
     }
-    return {"nodes": nodes, "edges": edges};
+    if fresh is None {
+        return {"ok": False, "message": "That agent is gone.", "agent": None};
+    }
+    sent = editsOver(fresh, base, draft);
+    result = await (
+        root spawn SaveAgent(
+            agent_id=id,
+            role_id=sent["role_id"],
+            steps=sent["steps"],
+            duties=sent["duties"],
+            prompt=sent["prompt"],
+            rules=sent["rules"],
+            model=sent["model"],
+            commands=sent["commands"],
+            repo_id=sent["repo_id"],
+        )
+    );
+    answer: any = result.reports[0] if result.reports else None;
+    if answer and answer["ok"] {
+        return {"ok": True, "message": "", "agent": decode[AgentView](answer["agent"])};
+    }
+    return {
+        "ok": False,
+        "message": answer["message"] if answer else "Could not save that agent",
+        "agent": None,
+    };
 }

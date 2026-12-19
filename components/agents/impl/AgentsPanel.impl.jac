@@ -8,6 +8,7 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         picked: str = "",
         sheetOpen: bool = False,
         draft: dict[str, any] = BLANK_DRAFT,
+        base: dict[str, any] = BLANK_DRAFT,
         refused: str = "",
         saving: bool = False,
         busyId: str = "",
@@ -69,30 +70,15 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         }
         saving = True;
         try {
-            result = await (
-                root spawn SaveAgent(
-                    agent_id=draft["id"],
-                    role_id=draft["role_id"],
-                    steps=draft["steps"],
-                    duties=draft["duties"],
-                    prompt=draft["prompt"],
-                    rules=draft["rules"],
-                    model=draft["model"],
-                    commands=draft["commands"],
-                    repo_id=draft["repo_id"],
-                )
-            );
-            answer: any = result.reports[0] if result.reports else None;
-            if answer and answer["ok"] {
-                made = decode[AgentView](answer["agent"]);
+            answer = await saveAgentEdits(draft["id"], base, draft);
+            made: AgentView | None = answer["agent"];
+            if answer["ok"] and made is not None {
                 sheetOpen = False;
                 forgetWorkspace();
                 await loadAgents();
                 toast.success("Saved the " + made.name + " agent");
-            } elif answer {
-                refused = answer["message"];
             } else {
-                toast.error("Could not save that agent");
+                refused = answer["message"];
             }
         } except Exception as e {
             toast.error("Could not save that agent");
@@ -100,7 +86,9 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         saving = False;
     }
     def startEdit(a: AgentView) {
-        draft = draftOf(a);
+        opened = draftOf(a);
+        draft = opened;
+        base = opened;
         refused = "";
         sheetOpen = True;
     }
