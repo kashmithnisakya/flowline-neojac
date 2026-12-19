@@ -95,6 +95,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   up, and 104 px below it: the phone's header (48), the step strip (20) and the
   header of the step in view (36). Two pinned bars never say the same thing: the
   strip shows where, the step's header says which (#77, #99).
+- **A pinned column is pinned where it already sits.** Its sticky `top` is the
+  offset its container gives it. A larger one slides it down beside anything
+  taller than itself, and only there: the Workspace rail sat at y 14 beside a
+  short section and y 24 beside a long one (#81).
 - **On a phone the work starts above y 160** (390 x 844, the board's first task).
   A control nobody has asked for waits behind an icon, and the icon says when it
   is doing something: a closed filter row that hides tasks shows its count (#99).

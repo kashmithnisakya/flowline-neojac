@@ -9,8 +9,20 @@ impl RoleForm(
     onCancel: Callable[[], any],
     problem: str = "",
 ) -> JsxElement {
+    has formRef: Ref[any] = Ref();
+    useEffect(
+        lambda {
+            el: any = formRef.current;
+            if el {
+                el.scrollIntoView({"block": "nearest"});
+            }
+        },
+        [],
+    );
+
     return <form
-        className="flex flex-wrap items-center gap-2"
+        ref={formRef}
+        className="flex scroll-mt-28 scroll-mb-24 flex-wrap items-center gap-2 lg:scroll-mb-6"
         onSubmit={lambda (e: any) {
             e.preventDefault();
             launch(onSubmit());

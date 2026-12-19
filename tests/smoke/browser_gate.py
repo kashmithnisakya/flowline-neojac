@@ -490,6 +490,7 @@ def run(page, tag: str) -> list[str]:
 
     read_cache_once(page)
     page_scroll_once(page)
+    workspace_sections_once(page)
     ai_agents_once(page)
     one_create_agent_once(page)
     ai_switch_once(page)
@@ -1219,6 +1220,40 @@ def page_scroll_once(page) -> None:
     expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
+
+
+def workspace_sections_once(page) -> None:
+    # #81: the rail stuck 10 px lower than it sat, so beside a section taller
+    # than the rail the page's title dropped from y 14 to y 24. A section's
+    # header is above its group now, and its Add button is the group's last row.
+    step("workspace: the title sits at one height in every section, and Add is a group's last row")
+    page.goto(f"{BASE}/workspace")
+    expect(page.get_by_role("heading", name="Organization", exact=True)).to_be_visible()
+    seen = {}
+    for tab in ("organization", "people", "projects", "roles", "github", "mcp", "preferences"):
+        page.locator(f'a[href="/workspace?tab={tab}"]').first.click()
+        page.wait_for_function("t => document.getElementById('section-' + t)", arg=tab)
+        page.wait_for_timeout(300)
+        seen[tab] = page.evaluate("""t => {
+            const top = e => Math.round(e.getBoundingClientRect().top);
+            const rail = document.querySelector('nav[aria-label="Workspace sections"]');
+            const part = document.getElementById('section-' + t), group = part.lastElementChild;
+            const add = group.lastElementChild && group.lastElementChild.querySelector(':scope > button');
+            return {page: top(rail.querySelector('h1')), link: top(rail.querySelector('a')),
+                    title: top(part.querySelector('h2')), group: top(group),
+                    help: part.querySelectorAll(':scope > div:first-child p').length,
+                    last: add ? add.textContent.trim() : ''};
+        }""", tab)
+    for what, said in (("page", "the Workspace title"), ("link", "the rail's first link"), ("group", "a section's group")):
+        tops = {tab: at[what] for tab, at in seen.items()}
+        assert len(set(tops.values())) == 1, f"{said} moves between sections: y {tops}"
+    off = {tab: (at["title"], at["page"]) for tab, at in seen.items() if at["title"] != at["page"]}
+    assert not off, f"a section's title is not on the rail title's line (title y, rail y): {off}"
+    bare = [tab for tab, at in seen.items() if at["help"] != 1]
+    assert not bare, f"no single line of help above the group in {bare}"
+    adds = {tab: seen[tab]["last"] for tab in ("people", "projects", "roles", "mcp")}
+    assert adds == {"people": "Add person", "projects": "New project", "roles": "Add role", "mcp": "New token"}, \
+        f"the last row of a group is not its Add button: {adds}"
 
 
 def github_install_once(page) -> None:

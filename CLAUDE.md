@@ -887,6 +887,8 @@ File-based routing, one file a route, flat under `pages/`:
   chip per responsibility, linking there, which is why the workspace page still
   reads `ListResponsibilities`; a free-text role has no `Role` node, so it gets
   none until it is added as a role.
+  A section is a `SectionPanel`: its title and one line of help above one white
+  group of rows, and what adds a row is the group's last row, `AddRow` (#81).
   The page loads one `GetWorkspace` and hands the Projects and Roles
   sections their lists as props (open counts are the projects' own
   tallies), so a jump between sections is a scroll, not a request; a section's write
