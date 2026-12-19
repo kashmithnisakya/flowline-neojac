@@ -3,6 +3,10 @@
 The Agents tab: every agent and the create and edit dialog. It loads its own
 lists (agents, roles, steps, projects, model keys) and reloads them after a write.
 
+Create agent is drawn once. With no agent yet it is the empty state's, and the
+toolbar's comes with the first agent, so a view never holds two primary buttons
+(#92). The toolbar's row keeps its height either way, so the list does not move.
+
 Implementations for the Agents tab.
 
 ## AgentsPanel.save
