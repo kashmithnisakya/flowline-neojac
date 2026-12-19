@@ -265,9 +265,11 @@ def run(page, tag: str) -> list[str]:
     assert shown == {"Role": 0, "Due": 0}, f"the board's data columns are {shown}"
 
     # A wide row's spare room trails it, so Role stays beside the title; in
-    # a narrow board the title gives way before any other column does.
+    # a narrow board the title gives way before any other column does. Role
+    # holds a whole role name (176 px), so at 1280 px the title is 24 px short
+    # of its cap.
     step("board: the title column stops at its cap and the spare room trails the row")
-    for width, capped in ((1280, True), (1920, True), (1100, False)):
+    for width, capped in ((1440, True), (1920, True), (1100, False)):
         page.set_viewport_size({"width": width, "height": 900})
         page.wait_for_timeout(300)
         grid = row_tracks(page)
@@ -2768,25 +2770,20 @@ def overview_figures_once(page) -> None:
         ".map(part => getComputedStyle(part).color)")
     assert len(set(tints)) == 1, f"the Done figure's label, note and line are tinted {tints}"
 
-    step("overview: History's cards share a row height, and the update squares carry day initials")
+    step("overview: History's two cards share a row height, and This week takes the row under them")
     close = page.get_by_role("button", name="Close Ask", exact=True)
     if close.is_visible():
         close.click()
     page.set_viewport_size({"width": 1440, "height": 900})
     boxes = [page.locator("main section").filter(has=page.get_by_role("heading", name=name, exact=True))
-             .last.bounding_box() for name in ("Burn-up", "Projects", "This week", "Updates this week")]
-    for left, right in ((boxes[0], boxes[1]), (boxes[2], boxes[3])):
-        assert left["y"] == right["y"], f"History's cards are not side by side: {boxes}"
-        assert abs(left["height"] - right["height"]) < 1, f"History's cards differ in height: {boxes}"
+             .last.bounding_box() for name in ("Burn-up", "Projects", "This week")]
+    assert boxes[0]["y"] == boxes[1]["y"], f"History's cards are not side by side: {boxes}"
+    assert abs(boxes[0]["height"] - boxes[1]["height"]) < 1, f"History's cards differ in height: {boxes}"
+    span = boxes[1]["x"] + boxes[1]["width"] - boxes[0]["x"]
+    assert boxes[2]["y"] > boxes[0]["y"] + boxes[0]["height"] and abs(boxes[2]["width"] - span) < 1, \
+        f"This week does not take the row under them: {boxes}"
+    expect(page.get_by_role("heading", name="Updates this week", exact=True)).to_have_count(0)
     page.set_viewport_size({"width": 1280, "height": 900})
-    off = page.evaluate("""() => {
-        const letters = [...document.querySelectorAll('[data-day-initials] > *')];
-        const squares = [...document.querySelector('[aria-label^="Updates by day"]').children];
-        const mid = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
-        return {said: letters.map(el => el.innerText).join(''),
-                off: Math.max(...letters.map((el, i) => Math.abs(mid(el) - mid(squares[i]))))};
-    }""")
-    assert off["said"] == "MTWTFSS" and off["off"] < 1, f"the day initials are {off}"
 
     step("overview: a workspace in its first week says so, and draws no line")
     page.unroute("**/TaskHistory")

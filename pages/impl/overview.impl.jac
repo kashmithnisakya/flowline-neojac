@@ -614,12 +614,14 @@ impl page -> JsxPage {
                 placeholder={pending}
                 placeholderRows={shape["projects"]}
             />
-            <ThisWeek
-                days={[] if pending else dayRows}
-                chartState={("loading" if shape["chart"] else "none") if pending else chartState}
-                chartNote={"" if pending else chartNote}
-                placeholder={pending}
-            />
+            <div className="grid min-w-0 @min-[52rem]:col-span-2">
+                <ThisWeek
+                    days={[] if pending else dayRows}
+                    chartState={("loading" if shape["chart"] else "none") if pending else chartState}
+                    chartNote={"" if pending else chartNote}
+                    placeholder={pending}
+                />
+            </div>
         </OverTime>;
     }
 
