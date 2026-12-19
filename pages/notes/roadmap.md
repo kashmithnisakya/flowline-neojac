@@ -24,6 +24,11 @@ of what was on screen stays.
 
 The first day of a window of so many weeks that is set on today.
 
+## underSm
+
+Under 640 px the page lists the weeks (RoadmapAgenda) and draws no grid. Read
+at render, so the first frame is already the right one.
+
 ## RoadmapPage
 
 The workspace read has landed, so the line bar names the real steps.
@@ -31,6 +36,9 @@ The workspace read has landed, so the line bar names the real steps.
 Only the newest fetch may paint: window and project changes race.
 
 The sidebar (or the title's menu) moved every page to another project.
+
+The list under 640 px counts what is late in its own Past due header, so the
+toolbar's summary leaves that count out there.
 
 The empty state names why these weeks are blank and the one fix.
 
@@ -56,6 +64,11 @@ A size is set on today while today is on screen, else on the first week shown.
 ## RoadmapPage.stepGroups
 
 The rows in one group per column, in column order, empty ones left out.
+
+## RoadmapPage.weeksView
+
+The weeks as a list under 640 px and as the grid from there up. One of the two
+is mounted, so a task's row is in the page once.
 
 ## RoadmapPage.closeTask
 

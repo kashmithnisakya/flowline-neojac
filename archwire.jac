@@ -1140,7 +1140,21 @@ graph import {
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
     components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
     models ++> components.projects.ProjectTable { Project, RepoView, MemberView }
+    components.common.Avatar ++> components.roadmap.AgendaRow { AvatarStack, EmptyAvatar }
+    components.common.StepBadge ++> components.roadmap.AgendaRow { StepIcon }
+    components.roadmap.WeekBar ++> components.roadmap.AgendaRow { WeekBar }
+    components.roadmap.agenda ++> components.roadmap.AgendaRow { whenOf }
+    lib.dates ++> components.roadmap.AgendaRow { prettyDay, dueTone, dueLabel }
+    models ++> components.roadmap.AgendaRow { TaskRow }
+    components.ui.skeleton ++> components.roadmap.AgendaSkeleton { Skeleton }
+    lib.session ++> components.roadmap.AgendaSkeleton { ROADMAP_SHAPE_KEY }
+    components.roadmap.AgendaRow ++> components.roadmap.AgendaWeek { AgendaRow }
+    components.roadmap.agenda ++> components.roadmap.AgendaWeek { LATE_KEY }
     components.common.Avatar ++> components.roadmap.BarPeople { Avatar }
+    components.roadmap.AgendaSkeleton ++> components.roadmap.RoadmapAgenda { AgendaSkeleton }
+    components.roadmap.AgendaWeek ++> components.roadmap.RoadmapAgenda { AgendaWeek }
+    components.roadmap.agenda ++> components.roadmap.RoadmapAgenda { partsOf }
+    lib.session ++> components.roadmap.RoadmapAgenda { ROADMAP_SHAPE_KEY }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis { LabelCell, LABEL_OFFSET }
     components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay, ticksOf, pct }
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
@@ -1167,6 +1181,10 @@ graph import {
     components.roadmap.RoadmapSkeleton ++> components.roadmap.Timeline { RoadmapSkeleton }
     components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay, ticksOf }
     lib.session ++> components.roadmap.Timeline { ROADMAP_SHAPE_KEY }
+    components.roadmap.span ++> components.roadmap.WeekBar { dayNumber }
+    components.roadmap.span ++> components.roadmap.agenda { dayNumber, shiftIso, mondayOf }
+    lib.dates ++> components.roadmap.agenda { prettyDay, dueTone }
+    models ++> components.roadmap.agenda { TaskRow }
     components.ui.dropdown_menu ++> components.roster.AssignMenu {
         DropdownMenu,
         DropdownMenuTrigger,
@@ -1797,6 +1815,7 @@ graph import {
     components.common.ProjectHead ++> pages.roadmap { ProjectHead }
     components.common.Reveal ++> pages.roadmap { Reveal }
     components.flowlines.kinds ++> pages.roadmap { colorKey, moveRefusal }
+    components.roadmap.RoadmapAgenda ++> pages.roadmap { RoadmapAgenda }
     components.roadmap.RoadmapEmpty ++> pages.roadmap { RoadmapEmpty }
     components.roadmap.RoadmapNotes ++> pages.roadmap { RoadmapNotes }
     components.roadmap.RoadmapToolbar ++> pages.roadmap { RoadmapToolbar, WEEK_CHOICES }
