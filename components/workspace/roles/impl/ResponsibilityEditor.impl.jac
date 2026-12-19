@@ -11,9 +11,10 @@ impl ResponsibilityEditor(
     onOpenChange: Callable[[bool], any],
     onSave: Callable[[], any],
     onDelete: Callable[[], any],
+    onClosed: Callable[[Event], any],
 ) -> JsxElement {
     return <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="bg-popover sm:max-w-lg">
+        <DialogContent className="bg-popover sm:max-w-lg" onCloseAutoFocus={onClosed}>
             <DialogHeader>
                 <DialogTitle className="flex items-center gap-2"><AiMark />{title}</DialogTitle>
                 <DialogDescription>

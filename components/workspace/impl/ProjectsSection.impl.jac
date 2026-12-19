@@ -168,11 +168,9 @@ impl ProjectsSection(
     return <SectionPanel
         section="projects"
         title="Projects"
+        help="Every task belongs to one project. The board and the roadmap show one at a time."
         count={"" if loading else str(len(active))}
         flush={True}
-        actions={<Button size="sm" variant="outline" onClick={openCreate}><IconPlus />
-                New project
-            </Button>}
     >
         <Reveal ready={not loading} frame={loadFrame()}>
             <div key="rows">
@@ -188,6 +186,7 @@ impl ProjectsSection(
                 />
             </div>
         </Reveal>
+        <AddRow label="New project" onAdd={openCreate} />
         <ProjectDialog
             open={dialogOpen}
             editing={bool(editingId)}

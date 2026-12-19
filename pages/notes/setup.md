@@ -5,6 +5,12 @@ workspace and first project, add people, choose how work moves. A step saves onl
 what it owns when it completes; the last one applies the template and opens the
 board with the create dialog. Resumes at the first open step.
 
+From lg up the page is two columns: the form in a 400 px track (its fields are
+360 px, about what a name needs) and `SetupPreview` in the rest, which stays in
+view while a long form scrolls. Below lg the preview goes under the form, so
+the fields and the step's button keep the top of a phone. The preview is given
+the template only on step 3: before that the choice is not an answer.
+
 Implementations for the setup wizard.
 
 ## rememberPeopleStep

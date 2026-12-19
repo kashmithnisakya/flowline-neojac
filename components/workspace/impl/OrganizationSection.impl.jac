@@ -48,7 +48,11 @@ impl OrganizationSection -> JsxElement {
 
     changed = draft.strip() != saved;
     blank = changed and not draft.strip();
-    return <SectionPanel section="organization" title="Organization">
+    return <SectionPanel
+        section="organization"
+        title="Organization"
+        help="The name this workspace goes by, and the way to its AI settings."
+    >
         <div>
             <SettingRow
                 label="Name"

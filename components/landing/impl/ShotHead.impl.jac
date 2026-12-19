@@ -1,12 +1,12 @@
 impl ShotHead -> JsxElement {
-    return <div className="border-b px-6 pt-3 max-sm:px-4">
+    return <div className="border-b px-6 pt-3">
         <div className="flex items-center gap-5">
             <span
                 className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] whitespace-nowrap"
             ><span className="size-2.5 shrink-0 rounded-[3px] bg-project-1" />
                     Checkout rewrite
                 </span>
-            <span className="flex gap-0.5 max-sm:hidden">
+            <span className="flex gap-0.5">
                 <span
                     className="inline-flex h-[30px] items-center rounded-md bg-bg-selected px-2.5 font-medium"
                 >
@@ -16,7 +16,7 @@ impl ShotHead -> JsxElement {
                 <span className={TAB}>Roadmap</span>
             </span>
             <span className="ml-auto flex items-center gap-3">
-                <span className="meta whitespace-nowrap max-sm:hidden">
+                <span className="meta whitespace-nowrap">
                         GitHub synced 4 min ago
                     </span>
                 <span

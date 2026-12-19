@@ -14,18 +14,13 @@ impl InspectOther(
     }
     return <div className="grid gap-2">
         <Label htmlFor="insp-who">Who approves</Label>
-        <select
+        <PickMenu
             id="insp-who"
-            className="h-8 rounded-sm border bg-card px-2 text-[13px]"
             value={who}
-            onChange={lambda (e: any) { onCfg("who", e.target.value) }}
-        >
-            {
-                for r in roles {
-                    <option key={r.id} value={r.id}>{r.name}</option>
-                }
-            }
-        </select>
+            options={[[r.id, r.name] for r in roles]}
+            placeholder="Pick a role"
+            onPick={lambda (picked: str) { onCfg("who", picked) }}
+        />
         <p className="meta">
                 Nothing after this node runs until a person with this role applies it.
             </p>

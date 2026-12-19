@@ -831,8 +831,7 @@ impl GithubSection(
     return <SectionPanel
         section="github"
         title="GitHub"
-        note={<GithubConnNote avatar={avatar} login={login} liveNow={liveNow} lastEventAgo={lastEventAgo} syncLine={syncLine} stamps={exactStamps} /> if connected and not loading else None}
-        actions={<GithubConnActions syncing={syncing} onSync={syncNow} onResync={resyncAll} onDisconnect={lambda { confirmDisconnect = True; }} /> if connected and not loading else None}
+        help="The repositories whose issues and pull requests the board follows."
     >
         {
             if invalid {
@@ -842,6 +841,15 @@ impl GithubSection(
             }
         }
         <Reveal ready={not loading} frame={<GithubFrame />}>
+            {
+                if connected {
+                    <GithubConnBar
+                        key="conn"
+                        note={<GithubConnNote avatar={avatar} login={login} liveNow={liveNow} lastEventAgo={lastEventAgo} syncLine={syncLine} stamps={exactStamps} />}
+                        actions={<GithubConnActions syncing={syncing} onSync={syncNow} onResync={resyncAll} onDisconnect={lambda { confirmDisconnect = True; }} />}
+                    />
+                }
+            }
             {
                 if not connected {
                     <div key="connect" className={FLUSH}>

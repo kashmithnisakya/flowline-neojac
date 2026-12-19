@@ -9,6 +9,11 @@ impl wasConnected -> bool {
 impl GithubFrame -> JsxElement {
     if wasConnected() {
         return <div aria-busy="true">
+            <div className="flex min-h-11 items-center gap-3 border-b px-4 py-2">
+                <Skeleton className="size-5 shrink-0 rounded-full" />
+                <Skeleton className="h-3.5 w-28" />
+                <Skeleton className="ml-auto h-8 w-24 rounded-md" />
+            </div>
             {
                 for i in [0, 1] {
                     <div

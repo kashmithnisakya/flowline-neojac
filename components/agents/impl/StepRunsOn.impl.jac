@@ -37,21 +37,12 @@ impl StepRunsOn(
         </div>
         <div className="grid grid-cols-1 gap-2">
             <Label htmlFor="agent-repo">Repository</Label>
-            <select
+            <PickMenu
                 id="agent-repo"
-                className="h-11 w-full min-w-0 rounded-sm border bg-card px-2 text-[13px] lg:h-8"
                 value={draft["repo_id"]}
-                onChange={lambda (e: any) { onField("repo_id", e.target.value) }}
-            >
-                <option value="">The task's or its project's own</option>
-                {
-                    for r in repos {
-                        <option key={r.id} value={r.id}>
-                            {r.full_name + " (" + r.project_name + ")"}
-                        </option>
-                    }
-                }
-            </select>
+                options={[["", "The task's or its project's own"]] + [[r.id, r.full_name + " (" + r.project_name + ")"] for r in repos]}
+                onPick={lambda (picked: str) { onField("repo_id", picked) }}
+            />
             <p className="meta">
                 {"No repository is connected yet, and a run needs one. Connect it under Workspace, "
                     "GitHub."

@@ -28,7 +28,7 @@ impl OverTime(
             <Busy active={loading and bool(history)} />
             {filters}
         </div>
-        <div className="grid gap-4 @min-[52rem]:grid-cols-2 @min-[52rem]:items-start">
+        <div className="grid gap-4 @min-[52rem]:grid-cols-2">
             {
                 if failed and not history {
                     <LoadFailed
@@ -49,7 +49,7 @@ impl OverTime(
                 } else {
                     <div
                         key="burn"
-                        className={"min-w-0 transition-opacity " + ("opacity-60" if loading else "")}
+                        className={"grid min-w-0 transition-opacity " + ("opacity-60" if loading else "")}
                         aria-busy={loading}
                     ><BurnUpChart labels={labels} scope={history.scope} done={history.done} /></div>
                 }

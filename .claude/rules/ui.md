@@ -31,6 +31,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A number carries its noun, and two numbers for one thing agree**: "16
   open", "4 of 8 roles own a step", a checklist count beside its ring
   (`ChecklistCount`) (#72, #78).
+- **A trend is drawn from history the server keeps**: its direction in words
+  beside a neutral line. A figure with no history (Overdue) says a fact it
+  does have, never a line made up for it, and a workspace in its first week
+  says so (#84).
 - **Steps have one order, the board's**: the canvas left to right, a tie by
   `sort_order` (`columnKeys`). Groups and every "step 3 of 8" follow it; only
   the lanes view and the phone's step list follow the arrows (#19, #41).
@@ -47,6 +51,11 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   a filter never makes it come and go (#74).
 - **An empty group costs one line** that says why it is empty and what to do
   (`EmptyStep`). An empty page leads with one invitation (`FirstTask`) (#76).
+- **A short form does not sit alone on a wide page.** Size its fields to what
+  goes in them (about 360 px for a name) and give the room beside it to what
+  the answers make, drawn from the form's own state: the names typed, the real
+  steps and fills, a quiet bar for what is not answered yet, never sample text
+  (`SetupPreview`) (#83).
 - **A detail view does not cover the list it came from.** Dock it where there
   is room; where there is not, cover the whole list behind a scrim (#75).
 - **Text from outside never widens what holds it.** A `grid` with no columns
@@ -56,6 +65,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Answer the room the component has, not the window.** Ask and the task pane
   both take width from `<main>`, so use a container query or measure `<main>`
   (#74, #75).
+- **Draw a picture of the product for the width it is shown at.** Scaled down
+  to fit, a desktop board's text is under 12 px: below md the landing page
+  draws a phone's board at the board's own sizes (`PhoneShot`, #85).
 - **Fit a view to its content** before drawing a fixed grid of mostly empty
   cells, and offer fixed sizes beside the fit. One stray value must not stretch
   it: leave the outlier out and say how many there are (#79).
@@ -92,10 +104,19 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A jump lands flush under what is pinned.** The target's
   `scroll-margin-top` is the height of the pinned bars, so a new pinned bar is
   added to it (`StepDrop`, `RoadmapGroup`) (#77).
+- **What changes place is seen going there.** A moved row travels from where
+  it was to where it lands; where it cannot be seen landing, a copy leaves
+  toward its step and the step flashes in the line bar (`lib/motion`). Take the
+  time and the curve from the motion tokens (`--motion-*`, `--ease-*`), never a
+  new number, and retime nothing else in passing (#94).
 - **Pinned bars are a budget.** Above the board's rows 106 px is pinned from lg
   up, and 104 px below it: the phone's header (48), the step strip (20) and the
   header of the step in view (36). Two pinned bars never say the same thing: the
   strip shows where, the step's header says which (#77, #99).
+- **A pinned column is pinned where it already sits.** Its sticky `top` is the
+  offset its container gives it. A larger one slides it down beside anything
+  taller than itself, and only there: the Workspace rail sat at y 14 beside a
+  short section and y 24 beside a long one (#81).
 - **On a phone the work starts above y 160** (390 x 844, the board's first task).
   A control nobody has asked for waits behind an icon, and the icon says when it
   is doing something: a closed filter row that hides tasks shows its count (#99).
@@ -108,6 +129,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Add no new size.** Use a type size, spacing step, control height and
   radius already on the scale (`scale.md` in the `ui-change` skill); #86, #87
   and #88 are collapsing the extras.
+- **A dropdown is the registry `Select`, never the browser's `<select>`** (#91):
+  the browser's own is drawn unlike every other menu and differs by engine. A
+  Radix item cannot hold the value "", so a real blank choice rides on a
+  stand-in value inside one wrapper (`components/agents/PickMenu`).
 - **Nothing renders under 12 px, labels are sentence case, and only floating
   layers cast a shadow.**
 - **One surface per role**: canvas for the page, one card surface, the well
@@ -129,16 +154,25 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   - A control that clips itself (`truncate`, `line-clamp`) clips its target.
     Put the clipping on a span inside it.
   - A pinned bar or the edge of a scrolling box covers the target.
+- **An unseen target never covers another control's words.** A small control
+  under a title takes its 44 px downwards, over padding, not up over the title
+  (`[data-row-facts] button`) (#101).
 - **Every control has a name of its own** (#98), and no control sits inside
   another control. A clickable row is a list item: its title is the button,
   its other actions are siblings named for the row, and the rest of it only
   takes the mouse (`RowShell`) (#97).
 - **A button that Tab must reach in a list carries `tabIndex={0}`**: Safari's
   Tab skips a native button without one (#97).
+- **A control that saves stays enabled while it saves**: a disabled control
+  drops the keyboard's focus to the page. It shows what was asked for and
+  ignores a second press. A dialog opened from state has no trigger, so what
+  opened it takes focus back in `onCloseAutoFocus` (#82).
 - **Text is 4.5:1 and a meaningful shape 3:1 on every surface it can sit on**,
   hovered and selected rows included, in both themes. Measure it; do not
   assume (#78).
-- **Motion stops under reduced motion.**
+- **Motion stops under reduced motion.** The stylesheet's rule stops CSS
+  transitions and animations only: one started from script (`Element.animate`)
+  asks `prefers-reduced-motion` itself (#94).
 
 A rule that a fix teaches is added here with its issue number, not to
 `CLAUDE.md`.

@@ -26,14 +26,14 @@ impl Row(row: ShotRow, step: ShotStep) -> JsxElement {
             }
             {
                 if row.note {
-                    <span key="note" className="meta shrink-0 max-sm:hidden">{row.note}</span>
+                    <span key="note" className="meta shrink-0">{row.note}</span>
                 }
             }
         </span>
-        <span className="flex max-sm:hidden"><AvatarStack names={row.who} /></span>
+        <span className="flex"><AvatarStack names={row.who} /></span>
         <span className={"num text-[12px]" + (" text-danger" if row.late else "")}>{row.due}</span>
-        <span className="num text-[12px] text-text-secondary max-sm:hidden">{row.gh}</span>
-        <span className="flex max-sm:hidden">
+        <span className="num text-[12px] text-text-secondary">{row.gh}</span>
+        <span className="flex">
             {
                 if row.ai {
                     <span
@@ -49,7 +49,7 @@ impl Row(row: ShotRow, step: ShotStep) -> JsxElement {
 impl ShotGroup(step: ShotStep) -> JsxElement {
     return <div>
         <div
-            className="flex h-9 items-center gap-2 border-b border-border-subtle bg-bg-surface px-6 font-semibold whitespace-nowrap max-sm:px-4"
+            className="flex h-9 items-center gap-2 border-b border-border-subtle bg-bg-surface px-6 font-semibold whitespace-nowrap"
         >
             <StepIcon color={step.color} kind={step.kind} />
             {step.name}

@@ -60,3 +60,12 @@ impl GithubConnActions(
             </Button>
     </>;
 }
+
+impl GithubConnBar(note: any = None, actions: any = None) -> JsxElement {
+    return <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2">
+        {note}
+        <div
+            className="flex w-full flex-wrap items-center gap-2 max-lg:gap-y-4 sm:ml-auto sm:w-auto"
+        >{actions}</div>
+    </div>;
+}

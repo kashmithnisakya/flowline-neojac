@@ -146,12 +146,74 @@ def act(page, fn, tries: int = 3):
             page.wait_for_timeout(1500)
 
 
+SETUP_ROOM = """() => {
+    const box = e => { const b = e.getBoundingClientRect(); return {x: b.left, y: b.top, right: b.right, bottom: b.bottom, width: b.width}; };
+    const go = [...document.querySelectorAll('main button')].filter(b => b.innerText.trim() === 'Continue')[0];
+    return {field: box(document.getElementById('setup-org')), go: box(go), shown: box(document.querySelector('[data-setup-preview]')),
+            sideways: document.documentElement.scrollWidth - innerWidth, height: innerHeight};
+}"""
+
+
+def setup_split_once(page) -> None:
+    # Issue #83: setup was a 680 px form pinned to the top of a blank page.
+    # The form is 400 px beside a picture of what the answers make, which
+    # takes each name as it is typed and goes under the form below lg.
+    step("setup wizard: the form sits beside a preview that takes the names typed")
+    shown = page.locator("[data-setup-preview]")
+    expect(shown, "setup draws no preview of what it makes").to_be_visible()
+    expect(shown.locator("[data-preview=org]")).to_have_text("CI Org")
+    expect(shown.locator("[data-preview=project]")).to_have_text("CI Project")
+    expect(shown.locator("[data-preview=people]")).to_have_text("No people yet")
+    expect(shown.locator("[data-preview=steps]")).to_have_count(0)
+    room = page.evaluate(SETUP_ROOM)
+    assert room["field"]["width"] <= 400, f"a setup field is {room['field']['width']:.0f} px wide"
+    assert room["shown"]["x"] >= room["field"]["right"] and room["shown"]["bottom"] <= room["height"], (
+        f"at 1280 px the preview is not beside the form and in view: {room}")
+
+    step("setup wizard: on a phone the preview is under the form, with Continue above the fold")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(300)
+    room = page.evaluate(SETUP_ROOM)
+    assert room["sideways"] <= 0 and room["go"]["bottom"] <= room["height"] and room["shown"]["y"] >= room["go"]["bottom"], (
+        f"at 390 px the form, its button and the preview are {room}")
+    short = page.evaluate(SHORT_TARGETS, None)
+    assert short["seen"] >= 4 and not short["short"], f"setup's controls on a phone: {short}"
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def setup_people_once(page) -> None:
+    step("setup wizard: the preview draws who was added, and nobody who was removed")
+    faces = page.locator("[data-setup-preview] [data-preview=people]")
+    expect(faces.locator("[role=img]")).to_have_attribute("aria-label", "Priya Ramanathan")
+    expect(faces).to_contain_text("1 person")
+
+
+def setup_steps_once(page) -> None:
+    # The two templates differed by a count of dots (#83): each names its
+    # steps now, and the preview lists the steps of the one chosen.
+    step("setup wizard: each template names its steps, and the preview follows the choice")
+    simple = ["To do", "Doing", "Review", "Done"]
+    team = ["Incoming", "Ready", "Building", "Design", "In review", "Final check", "Done"]
+    expect(page.locator("#tpl-simple [data-template-steps]"), "a template names no step").to_have_text(", ".join(simple))
+    expect(page.locator("#tpl-jaseci [data-template-steps]")).to_have_text(", ".join(team))
+    rows = page.locator("[data-setup-preview] [data-preview=steps] > *")
+    expect(rows).to_have_text(simple)
+    page.get_by_role("radio", name="Simple").press("ArrowDown")
+    expect(page.get_by_role("radio", name="Software team")).to_have_attribute("aria-checked", "true")
+    expect(rows).to_have_text(team)
+    page.get_by_role("radio", name="Software team").press("ArrowUp")
+    expect(rows).to_have_text(simple)
+    expect(page.get_by_role("radio", name="Simple")).to_have_attribute("aria-checked", "true")
+
+
 def run(page, tag: str) -> list[str]:
     email = f"ui-{tag}@flowline-ci.invalid"
     password = f"Pw-{tag}-Xy7!"
     title = f"UI task {tag}"
 
     landing_footer_once(page)
+    landing_primary_once(page)
+    landing_picture_once(page)
     step("signed out: an app page goes to sign-in")
     page.goto(f"{BASE}/board")
     page.wait_for_url("**/login")
@@ -169,6 +231,7 @@ def run(page, tag: str) -> list[str]:
     act(page, lambda: page.get_by_placeholder("Acme Robotics").fill("CI Org"))
     expect(page.get_by_text("Your name", exact=True)).to_have_count(0)
     page.get_by_placeholder("Website redesign").fill("CI Project")
+    setup_split_once(page)
     page.get_by_placeholder("Website redesign").press("Enter")
 
     step("setup wizard: add a person by first and last name")
@@ -188,11 +251,13 @@ def run(page, tag: str) -> list[str]:
     page.get_by_placeholder("Last name").fill("Ramanathan")
     page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_role("button", name="Edit Priya Ramanathan", exact=True)).to_be_visible()
+    setup_people_once(page)
     page.get_by_role("button", name="Continue", exact=True).click()
 
     step("setup wizard: how work moves, Simple preselected")
     expect(page.get_by_role("heading", name="How does work move?")).to_be_visible()
     expect(page.get_by_role("radio", name="Simple")).to_have_attribute("aria-checked", "true")
+    setup_steps_once(page)
     page.get_by_role("button", name="Open the board", exact=True).click()
 
     step("board: opens with the create dialog on the template's steps")
@@ -276,6 +341,7 @@ def run(page, tag: str) -> list[str]:
     drop_on(page, title, "To do")
     expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title, exact=True)).to_be_visible()
     expect(doing).to_have_attribute("data-fold", "true")
+    move_motion_once(page, title)
 
     # The step line stays on screen while the board scrolls, marks the step
     # in view and scrolls to a step on a click. A short window makes this
@@ -386,6 +452,7 @@ def run(page, tag: str) -> list[str]:
     expect(opener).to_be_focused()
 
     phone_board_once(page, title)
+    phone_row_shape_once(page, title)
 
     # Docked, the sheet covers nothing of the board and the board keeps its
     # room; in a window too small to dock it covers the board whole, scrimmed.
@@ -488,17 +555,21 @@ def run(page, tag: str) -> list[str]:
 
     read_cache_once(page)
     page_scroll_once(page)
+    workspace_sections_once(page)
     ai_agents_once(page)
+    one_create_agent_once(page)
     ai_switch_once(page)
     ai_responsibility_once(page)
     ai_agent_dialog_once(page)
     ai_agent_coding_once(page)
+    agent_menus_once(page)
     ai_agent_canvas_once(page)
     ask_proposal_once(page)
     mcp_token_once(page)
     github_install_once(page)
     filter_sets_once(page)
     ai_run_once(page)
+    ai_roles_table_once(page)
     flow_roles_once(page)
     role_names_once(page)
     new_step_once(page)
@@ -506,6 +577,7 @@ def run(page, tag: str) -> list[str]:
     roadmap_fit_once(page)
     roadmap_agenda_once(page)
     overview_worklist_once(page)
+    overview_figures_once(page)
     ask_wait_once(page)
     no_speech_once(page)
     load_failure_once(page)
@@ -529,6 +601,68 @@ def landing_footer_once(page) -> None:
         expect(page.locator(href)).to_have_count(1)
     stand_ins = re.findall(r"\[[A-Za-z][^\]\n]*\]", page.locator("body").inner_text())
     assert not stand_ins, f"the landing page shows stand-in text: {stand_ins}"
+
+
+# The links and buttons in view that are filled with the primary colour.
+FILLED_IN_VIEW = """() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.background = 'var(--primary)';
+    const primary = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return [...document.querySelectorAll('a, button')].filter((el) => {
+        const box = el.getBoundingClientRect();
+        return el.checkVisibility() && box.bottom > 0 && box.top < innerHeight
+            && getComputedStyle(el).backgroundColor === primary;
+    }).map((el) => ({name: el.innerText.trim(), header: !!el.closest('header')}));
+}"""
+
+
+def landing_primary_once(page) -> None:
+    # Issue #92: a phone's first screen held two filled buttons with the same
+    # words, the header's and the hero's. The header's is a plain link there.
+    step("signed out: a phone's landing page has one filled button on its first screen, the hero's")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/")
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    plain = page.locator("header").get_by_role("link", name="Create workspace", exact=True)
+    expect(plain).to_be_visible()
+    filled = page.evaluate(FILLED_IN_VIEW)
+    assert [f["header"] for f in filled] == [False], f"the first screen's filled buttons: {filled}"
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+# The product picture in view: how many runs of text it draws and the smallest,
+# in the pixels it is drawn at (a `zoom` on the way up scales the font size).
+PICTURE_TEXT = """() => {
+    const picture = [...document.querySelectorAll('[role=img].lp-shot')].find((el) => el.checkVisibility());
+    const sizes = [];
+    const walk = document.createTreeWalker(picture, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+        const el = walk.currentNode.parentElement;
+        if (!walk.currentNode.textContent.trim() || !el.checkVisibility()) continue;
+        let zoom = 1;
+        for (let up = el; up; up = up.parentElement) zoom *= parseFloat(getComputedStyle(up).zoom) || 1;
+        sizes.push(Math.round(parseFloat(getComputedStyle(el).fontSize) * zoom * 10) / 10);
+    }
+    return {texts: sizes.length, smallest: Math.min(...sizes), page: document.documentElement.scrollWidth};
+}"""
+
+
+def landing_picture_once(page) -> None:
+    # Issue #85: on a phone the picture was the desktop board at 62%, so its
+    # 13.5 px text drew at about 8 px. Below md the page draws a phone's board.
+    step("signed out: a phone's product picture is a phone's board, with no text under 12 px")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/")
+    picture = page.get_by_role("img", name=re.compile("^The Flowline board"))
+    expect(picture).to_have_count(1)
+    drawn = page.evaluate(PICTURE_TEXT)
+    assert drawn["texts"] > 10 and drawn["smallest"] >= 12 and drawn["page"] <= 390, \
+        f"the phone's picture draws small or wide: {drawn}"
+    expect(picture).to_have_attribute("aria-label", re.compile("on a phone"))
+    page.set_viewport_size({"width": 1280, "height": 900})
+    expect(picture).to_have_count(1)
+    expect(picture).to_have_attribute("aria-label", re.compile("a line of five steps"))
 
 
 def delete_task_once(page, tag: str, kept: str) -> None:
@@ -654,30 +788,58 @@ def ai_switch_once(page) -> None:
     # The AI page's switch: off in a new workspace, beside what it sends (the
     # Runs tab, where the page's older content lives), and turning it on asks
     # first and survives a reload.
-    step("ai: the switch starts off beside what it sends")
+    # Issue #82: the switch was a 32 px toggle labelled "Off" in the page's top
+    # corner. A state card leads the page now, on every tab, and while AI is off
+    # with nothing run "What is sent" has the room the empty Activity had.
+    step("ai: a state card leads the page: off, what that means, and the switch")
     page.goto(f"{BASE}/ai?tab=runs")
-    switch = page.get_by_role("switch", name="AI responsibilities")
+    card = page.locator("[data-ai-state]")
+    expect(card).to_have_attribute("data-ai-state", "off")
+    expect(card.get_by_role("heading", name="AI is off", exact=True)).to_be_visible()
+    switch = card.get_by_role("switch", name="AI responsibilities")
     expect(switch).to_have_attribute("aria-checked", "false")
+    said = page.evaluate("() => document.getElementById(document.querySelector('[data-ai-state] [role=switch]')"
+                         ".getAttribute('aria-describedby')).innerText")
+    assert "Ask is separate" in said, f"the switch is described by: {said!r}"
+    tabs = page.get_by_role("tablist", name="AI", exact=True)
+    assert card.bounding_box()["y"] + card.bounding_box()["height"] <= tabs.bounding_box()["y"], "the card is under the tabs"
+    for tab in ("Agents", "Models and keys", "Runs and responsibilities"):
+        page.get_by_role("tab", name=tab, exact=True).click()
+        expect(card.get_by_role("heading", name="AI is off", exact=True)).to_be_visible()
+
+    step("ai: the switch starts off beside what it sends, which has Activity's room")
     expect(page.get_by_text("The task's title and the first line of its notes.", exact=True)).to_be_visible()
+    sent = page.get_by_role("region", name="What is sent", exact=True).bounding_box()
+    runs = page.get_by_role("region", name="AI activity", exact=True).bounding_box()
+    assert sent["width"] > runs["width"] and sent["x"] < runs["x"], f"what is sent {sent} against activity {runs}"
+    expect(page.get_by_text("AI work belongs to a role.", exact=False)).to_be_visible()
 
     step("ai: turning it on asks first, and an answer of no keeps it off")
-    switch.click()
+    switch.focus()
+    page.keyboard.press("Space")
     dialog = page.locator("[role=dialog][data-state=open]")
     expect(dialog.get_by_text("Turn on AI responsibilities?", exact=True)).to_be_visible()
     dialog.get_by_role("button", name="Keep it off", exact=True).click()
     expect(dialog).to_be_hidden()
     expect(switch).to_have_attribute("aria-checked", "false")
+    # The dialog is opened from state, so the switch takes focus back itself.
+    expect(switch).to_be_focused()
 
     step("ai: turning it on is kept across a reload")
+    at = switch.bounding_box()
     switch.click()
     dialog = page.locator("[role=dialog][data-state=open]")
     dialog.get_by_role("button", name="Turn on", exact=True).click()
     expect(page.get_by_text("AI responsibilities turned on", exact=True)).to_be_visible()
     expect(switch).to_have_attribute("aria-checked", "true")
+    expect(card.get_by_role("heading", name="AI is on", exact=True)).to_be_visible()
+    assert switch.bounding_box() == at, f"the switch moved as its words changed: {at} to {switch.bounding_box()}"
     page.reload()
     switch = page.get_by_role("switch", name="AI responsibilities")
     expect(switch).to_have_attribute("aria-checked", "true")
-    expect(page.get_by_text(re.compile(r"^On since "))).to_be_visible()
+    expect(page.locator("[data-ai-state=on]").get_by_text(re.compile(r"^since "))).to_be_visible()
+    # On, Activity is the page's main column again.
+    expect(page.locator("[data-ai-layout=busy]")).to_be_visible()
 
 
 def ai_agents_once(page) -> None:
@@ -690,9 +852,22 @@ def ai_agents_once(page) -> None:
     expect(page.get_by_text("Agents use your own provider account", exact=False)).to_be_visible()
 
 
+def one_create_agent_once(page) -> None:
+    # Issue #92: an empty list drew Create agent twice, in the toolbar and in the
+    # empty state. The empty state owns it, and the toolbar's comes with an agent.
+    step("ai: with no agent yet, Create agent is drawn once, in the empty state")
+    page.goto(f"{BASE}/ai")
+    expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Create agent", exact=True)).to_have_count(1)
+    assert page.evaluate(FILLED_IN_VIEW) == [{"name": "Create agent", "header": False}], "more than one filled button"
+
+
 def ai_responsibility_once(page) -> None:
     # A role made in Workspace gets code review on the AI page, with its own
     # instructions and mode, and both read back after a reload.
+    # Issue #82: a role has one switch for a responsibility, which switches. It
+    # makes the responsibility with the safest setting, and the line under the
+    # role's name opens the rest.
     step("ai: add a role, then give it AI code review")
     page.goto(f"{BASE}/workspace?tab=roles")
     page.get_by_role("button", name="Add role", exact=True).first.click()
@@ -701,7 +876,20 @@ def ai_responsibility_once(page) -> None:
     expect(page.get_by_role("link", name="Add AI to Reviewer", exact=True)).to_be_visible()
     page.get_by_role("link", name="Add AI to Reviewer", exact=True).click()
     expect(page.get_by_role("heading", name="AI", exact=True)).to_be_visible()
-    page.get_by_role("button", name="AI code review", exact=True).click()
+    # Reviewer owns no step, so it sits behind the line: the link's address
+    # names it, and the table opens with it shown.
+    switch = page.get_by_role("switch", name="Code review for Reviewer", exact=True)
+    expect(switch).to_have_attribute("aria-checked", "false")
+    expect(switch).to_be_in_viewport()
+    top = "el => Math.round(el.getBoundingClientRect().top + scrollY)"
+    at = switch.evaluate(top)
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "true")
+    line = page.get_by_role("button", name=re.compile(r"^Comments only, on every step it owns: edit code review for Reviewer$"))
+    expect(line).to_be_visible()
+    expect(page.locator("[role=dialog][data-state=open]")).to_have_count(0)
+    assert switch.evaluate(top) == at, "the switch moved when its line was drawn under the role's name"
+    line.click()
     dialog = page.locator("[role=dialog][data-state=open]")
     expect(dialog.get_by_text("Code review for Reviewer", exact=True)).to_be_visible()
     dialog.get_by_role("button", name="Request changes", exact=True).click()
@@ -711,14 +899,60 @@ def ai_responsibility_once(page) -> None:
 
     step("ai: the responsibility reads back after a reload")
     page.reload()
-    line = page.get_by_role("button", name=re.compile(r"^AI code review · .*may request changes"))
+    line = page.get_by_role("button", name=re.compile(r"^May request changes, on every step it owns: edit code review for Reviewer$"))
     expect(line).to_be_visible()
-    line.click()
+    line.focus()
+    page.keyboard.press("Enter")
     dialog = page.locator("[role=dialog][data-state=open]")
     expect(dialog.get_by_label("Instructions")).to_have_value("Check error handling.")
     expect(dialog.get_by_role("button", name="Request changes", exact=True)).to_have_attribute("aria-pressed", "true")
     dialog.get_by_role("button", name="Cancel", exact=True).click()
     expect(dialog).to_be_hidden()
+    expect(line).to_be_focused()
+
+
+def ai_roles_table_once(page) -> None:
+    # Issue #82: the page drew one block a role, each with the same add button,
+    # 640 px for one action in a workspace of eight roles. Issue #98: so eight
+    # buttons were all named "AI code review". One table now: a role, the steps
+    # it owns and a switch named for the role, with the roles that own no step
+    # behind a line.
+    step("ai: one table of roles, each control named for its role, step-less roles behind a line")
+    # The two roles flow_roles_once makes next, made here first: one owns the
+    # first step, one owns nothing, and neither has AI of its own.
+    for name in ("Gate owner", "Gate idler"):
+        api(page, "SaveRole", {"name": name, "color": "sky"})
+    first = api(page, "GetFlowLine", {"with_counts": False})[0]
+    api(page, "SaveStep", {"step_id": first["id"], "owner": "Gate owner"})
+    page.goto(f"{BASE}/ai?tab=runs")
+    panel = page.get_by_role("region", name="Responsibilities", exact=True)
+    expect(panel.get_by_role("table")).to_have_count(1)
+    rows = panel.locator("[data-role]")
+    expect(rows).to_have_count(2)
+    expect(panel.locator("[data-role='Gate owner']")).to_contain_text(first["name"])
+    expect(panel.locator("[data-role='Reviewer']")).to_contain_text("Review")
+    expect(panel.get_by_role("switch", name="Code review for Reviewer", exact=True)).to_have_attribute("aria-checked", "true")
+    expect(panel.get_by_role("switch", name="Code review for Gate owner", exact=True)).to_have_attribute("aria-checked", "false")
+    names = panel.evaluate("""el => [...el.querySelectorAll('button, a[href], [role=switch]')].filter(e => e.checkVisibility())
+        .map(e => (e.getAttribute('aria-label') || e.innerText).trim())""")
+    twice = sorted({n for n in names if names.count(n) > 1})
+    assert not twice, f"controls in the table that share a name: {twice}"
+
+    more = panel.locator("[data-more-roles]")
+    expect(more).to_contain_text("1 more role owns no step yet, so a responsibility would never run.")
+    show = more.get_by_role("button", name="Show it: the role with no step", exact=True)
+    expect(show).to_have_attribute("aria-expanded", "false")
+    top = "el => Math.round(el.getBoundingClientRect().top + scrollY)"
+    at = show.evaluate(top)
+    show.click()
+    idler = panel.locator("[data-role='Gate idler']")
+    expect(idler).to_contain_text("No step yet")
+    hide = more.get_by_role("button", name="Hide it: the role with no step", exact=True)
+    expect(hide).to_have_attribute("aria-expanded", "true")
+    assert hide.evaluate(top) == at, "the button moved when it showed the roles behind it"
+    assert idler.evaluate(top) > at, "the roles with no step are drawn above the line they sit behind"
+    hide.click()
+    expect(idler).to_have_count(0)
 
 
 def ai_agent_dialog_once(page) -> None:
@@ -770,12 +1004,16 @@ def ai_agent_coding_once(page) -> None:
     picked = dialog.get_by_role("button", name="Claude Agent SDK", exact=True)
     expect(picked).to_have_attribute("aria-pressed", "true")
     expect(dialog.get_by_text("For now a run only reads the repository", exact=False)).to_be_visible()
-    expect(dialog.get_by_label("Repository", exact=True)).to_have_value("")
+    expect(dialog.get_by_label("Repository", exact=True)).to_have_text("The task's or its project's own")
     dialog.get_by_label("Allowed commands", exact=True).fill("npm test\n\nnpm run lint")
     ahead.click()
     ahead.click()
-    offered = dialog.get_by_label("Model", exact=True).locator("option")
-    expect(offered).to_have_text(["Choose a model", "Anthropic / opus"])
+    model = dialog.get_by_label("Model", exact=True)
+    expect(model).to_have_text("Choose a model")
+    model.click()
+    expect(page.get_by_role("option")).to_have_text(["Anthropic / opus"])
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("listbox")).to_have_count(0)
 
     step("ai: the server's refusal shows on the step it is about, until the draft changes")
     with page.expect_request("**/SaveAgent") as sent:
@@ -791,6 +1029,85 @@ def ai_agent_coding_once(page) -> None:
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     expect(opener).to_be_focused()
+    page.unroute("**/ListAiKeys")
+    page.goto(f"{BASE}/ai")
+
+
+def agent_menus_once(page) -> None:
+    # Issue #91: seven dropdowns of the agent forms were the browser's own, drawn
+    # unlike every other menu, and the two labels of Defaults and limits sat 6.5 px
+    # apart. Each is the registry's menu now, so the keyboard is checked here.
+    step("ai: Defaults and limits has its labels level, and its dropdown is the app's own menu")
+
+    def with_models(route) -> None:
+        real = route.fetch()
+        answer = real.json()
+        data = answer["data"]
+        keys = (data["fields"].get("reports") or data["reports"])[0]
+        keys["models"] = [["openai:gpt-4o", "OpenAI / gpt-4o"], ["anthropic:claude-opus-5-5", "Anthropic / opus"]]
+        route.fulfill(response=real, json=answer)
+
+    page.route("**/ListAiKeys", with_models)
+    page.goto(f"{BASE}/ai?tab=models")
+    card = page.get_by_role("region", name="Defaults and limits", exact=True)
+    menu = card.get_by_label("Default model for new agents", exact=True)
+    expect(menu).to_be_visible()
+    tops = page.evaluate("""() => ['lim-model', 'lim-budget'].map((id) => {
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector(`label[for="${id}"]`));
+        return [text.getBoundingClientRect().top, document.getElementById(id).getBoundingClientRect().top];
+    })""")
+    assert abs(tops[0][0] - tops[1][0]) < 1 and abs(tops[0][1] - tops[1][1]) < 1, \
+        f"the two fields of Defaults and limits are not level (label, control): {tops}"
+    assert card.locator("select").count() == 0, "the default model is the browser's own dropdown"
+    expect(menu).to_have_text("None")
+    menu.focus()
+    page.keyboard.press("Enter")
+    rows = page.get_by_role("option")
+    expect(rows).to_have_text(["None", "OpenAI / gpt-4o", "Anthropic / opus"])
+    expect(rows.first).to_be_focused()
+    page.keyboard.press("ArrowDown")
+    expect(rows.nth(1)).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(menu).to_have_text("OpenAI / gpt-4o")
+    expect(menu).to_be_focused()
+
+    step("ai: the dialog's dropdown closes on Escape and leaves the dialog open")
+    page.goto(f"{BASE}/ai")
+    dialog = page.locator("[role=dialog][data-state=open]")
+    page.get_by_role("button", name="Create agent", exact=True).first.click()
+    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    dialog.get_by_role("button", name="Next", exact=True).click()
+    event = dialog.get_by_label("Or when", exact=True)
+    assert dialog.locator("select").count() == 0, "the event is the browser's own dropdown"
+    expect(event).to_have_text("Task lands on the steps picked")
+    event.click()
+    page.get_by_role("option", name="A pull request merges", exact=True).click()
+    expect(event).to_have_text("A pull request merges")
+    event.click()
+    expect(page.get_by_role("listbox")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("listbox")).to_have_count(0)
+    expect(dialog.get_by_text("Step 2 of 5", exact=False)).to_be_visible()
+
+    step("phone: a dropdown's rows answer for 44 px and its list stays on the screen")
+    page.set_viewport_size({"width": 390, "height": 844})
+    event.click()
+    rows = page.get_by_role("option")
+    expect(rows).to_have_count(4)
+    page.wait_for_timeout(300)
+    box = page.get_by_role("listbox").bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= 390 and box["y"] >= 0 and box["y"] + box["height"] <= 844, \
+        f"the open list runs off a 390 px screen: {box}"
+    found = page.evaluate(SHORT_TARGETS, "[role=listbox]")
+    assert found["seen"] == 4 and not found["short"], f"a dropdown's rows answer for less than 44 px: {found}"
+    rows.first.click()
+    found = page.evaluate(SHORT_TARGETS, "[role=dialog]")
+    assert found["seen"] and not found["short"], f"the dialog's controls answer for less than 44 px: {found}"
+    expect(event).to_have_text("Task lands on the steps picked")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
     page.unroute("**/ListAiKeys")
     page.goto(f"{BASE}/ai")
 
@@ -830,6 +1147,10 @@ def ai_agent_canvas_once(page) -> None:
         expect(panel.get_by_role("button", name="Doing", exact=True)).to_have_attribute("aria-pressed", pressed)
     pick("Tool")
     pick("Approval")
+    approver = panel.get_by_label("Who approves", exact=True)
+    approver.click()
+    page.get_by_role("option", name="Reviewer", exact=True).click()
+    expect(approver).to_have_text("Reviewer")
     pick("Prompt")
     panel.get_by_label("Prompt").fill("Look for missing tests.")
     page.get_by_role("button", name=re.compile("^Condition")).click()
@@ -845,6 +1166,8 @@ def ai_agent_canvas_once(page) -> None:
     expect(node("Prompt").get_by_text("Look for missing tests.", exact=True)).to_be_visible()
     pick("If")
     expect(panel.get_by_label("Expression")).to_have_value("findings.blocking > 2")
+    pick("Approval")
+    expect(panel.get_by_label("Who approves", exact=True)).to_have_text("Reviewer")
 
     step("ai: Edit on the agents list saves and says so, and Delete takes the agent away")
     page.get_by_role("link", name="Back to agents", exact=True).click()
@@ -855,6 +1178,7 @@ def ai_agent_canvas_once(page) -> None:
     dialog.get_by_role("button", name="Save agent", exact=True).click()
     expect(page.get_by_text("Saved Careful reviewer", exact=True)).to_be_visible()
     expect(dialog).to_be_hidden()
+    expect(page.get_by_role("button", name="Create agent", exact=True)).to_have_count(1)
     page.get_by_role("button", name="Delete", exact=True).click()
     page.get_by_role("button", name="Delete agent", exact=True).click()
     expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()
@@ -1089,6 +1413,40 @@ def page_scroll_once(page) -> None:
     expect(dialog).to_have_count(0)
 
 
+def workspace_sections_once(page) -> None:
+    # #81: the rail stuck 10 px lower than it sat, so beside a section taller
+    # than the rail the page's title dropped from y 14 to y 24. A section's
+    # header is above its group now, and its Add button is the group's last row.
+    step("workspace: the title sits at one height in every section, and Add is a group's last row")
+    page.goto(f"{BASE}/workspace")
+    expect(page.get_by_role("heading", name="Organization", exact=True)).to_be_visible()
+    seen = {}
+    for tab in ("organization", "people", "projects", "roles", "github", "mcp", "preferences"):
+        page.locator(f'a[href="/workspace?tab={tab}"]').first.click()
+        page.wait_for_function("t => document.getElementById('section-' + t)", arg=tab)
+        page.wait_for_timeout(300)
+        seen[tab] = page.evaluate("""t => {
+            const top = e => Math.round(e.getBoundingClientRect().top);
+            const rail = document.querySelector('nav[aria-label="Workspace sections"]');
+            const part = document.getElementById('section-' + t), group = part.lastElementChild;
+            const add = group.lastElementChild && group.lastElementChild.querySelector(':scope > button');
+            return {page: top(rail.querySelector('h1')), link: top(rail.querySelector('a')),
+                    title: top(part.querySelector('h2')), group: top(group),
+                    help: part.querySelectorAll(':scope > div:first-child p').length,
+                    last: add ? add.textContent.trim() : ''};
+        }""", tab)
+    for what, said in (("page", "the Workspace title"), ("link", "the rail's first link"), ("group", "a section's group")):
+        tops = {tab: at[what] for tab, at in seen.items()}
+        assert len(set(tops.values())) == 1, f"{said} moves between sections: y {tops}"
+    off = {tab: (at["title"], at["page"]) for tab, at in seen.items() if at["title"] != at["page"]}
+    assert not off, f"a section's title is not on the rail title's line (title y, rail y): {off}"
+    bare = [tab for tab, at in seen.items() if at["help"] != 1]
+    assert not bare, f"no single line of help above the group in {bare}"
+    adds = {tab: seen[tab]["last"] for tab in ("people", "projects", "roles", "mcp")}
+    assert adds == {"people": "Add person", "projects": "New project", "roles": "Add role", "mcp": "New token"}, \
+        f"the last row of a group is not its Add button: {adds}"
+
+
 def github_install_once(page) -> None:
     # GitHub redirects back once, with a single-use code. The page mounts
     # twice on that load (see CLAUDE.md), and issue #187 was the second mount
@@ -1221,6 +1579,69 @@ def drop_on(page, title: str, label: str) -> None:
         fire(target, 'drop');
         fire(row, 'dragend');
     }""", [title, label])
+
+
+# Keeps what a move animates: each row or row's copy that is sent on its way
+# and each step that is flashed in the line bar, whenever they happen.
+WATCH_MOVES = """() => {
+    window.__flown = [];
+    window.__flashed = [];
+    const real = Element.prototype.animate;
+    Element.prototype.animate = function (frames, timing) {
+        const what = this.hasAttribute('data-task-row') ? 'row' : this.hasAttribute('data-row-ghost') ? 'copy' : '';
+        if (what) window.__flown.push({what, from: frames[0].transform, to: frames[1].transform,
+                                       fades: frames[1].opacity === 0, ms: timing.duration, easing: timing.easing});
+        return real.call(this, frames, timing);
+    };
+    new MutationObserver(seen => seen.forEach(one => one.target.hasAttribute('data-flash')
+        && window.__flashed.push(one.target.innerText.trim().split(/\\s/)[0])))
+        .observe(document.querySelector('[data-step-line]'), {attributes: true, subtree: true, attributeFilter: ['data-flash']});
+}"""
+
+
+def move_motion_once(page, title: str) -> None:
+    # Issue #94: a moved row was simply somewhere else. It travels from where
+    # it was (first, last, invert, play); where its step draws no rows, a copy
+    # slides out toward it and the step flashes in the line bar. The task
+    # starts and ends in To do, under a "Moved to To do" toast.
+    step("board: a moved row travels to its new place, or toward a step that is closed, and not under reduced motion")
+    page.evaluate(WATCH_MOVES)
+    moves = "() => ({flown: window.__flown.splice(0), flashed: window.__flashed.splice(0)})"
+    row = page.locator("[data-task-row]").filter(has_text=title).first
+    top = "el => el.getBoundingClientRect().top"
+    was = row.evaluate(top)
+    drop_on(page, title, "Doing")
+    expect(page.locator("[data-step][aria-label='Doing']").get_by_role("button", name=title, exact=True)).to_be_visible()
+    page.wait_for_timeout(500)
+    seen = page.evaluate(moves)
+    assert len(seen["flown"]) == 1 and seen["flown"][0]["what"] == "row", f"a row dropped on Doing did not travel: {seen}"
+    flight = seen["flown"][0]
+    assert flight["ms"] == 260 and flight["easing"].startswith("cubic-bezier") and flight["to"] == "none", (
+        f"the row's flight is {flight}")
+    came = float(re.search(r",\s*(-?[\d.]+)px\)", flight["from"]).group(1))
+    now = row.evaluate(top)
+    assert abs(came - (was - now)) < 1.5, f"the row flew from {came} px away, and it was {was - now} px away: {flight}"
+    expect(page.locator("[data-travel]")).to_have_count(0)
+
+    page.emulate_media(reduced_motion="reduce")
+    drop_on(page, title, "To do")
+    expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title, exact=True)).to_be_visible()
+    page.wait_for_timeout(400)
+    seen = page.evaluate(moves)
+    assert seen == {"flown": [], "flashed": []}, f"under reduced motion a move animated: {seen}"
+    page.emulate_media(reduced_motion="no-preference")
+
+    drop_on(page, title, "Done")
+    expect(page.locator("[data-task-row]")).to_have_count(0)
+    page.wait_for_timeout(500)
+    seen = page.evaluate(moves)
+    assert [f["what"] for f in seen["flown"]] == ["copy"] and seen["flown"][0]["fades"] and seen["flashed"] == ["Done"], (
+        f"a row dropped on Done, which is closed, did not slide out toward it and flash it: {seen}")
+    expect(page.locator("[data-row-ghost]")).to_have_count(0)
+    expect(page.locator("[data-flash]")).to_have_count(0)
+    page.locator("[data-sonner-toast]").filter(has_text="Moved to Done").get_by_role("button", name="Undo").click()
+    expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title, exact=True)).to_be_visible()
+    expect(page.locator("[data-step][aria-label='Doing']")).to_have_attribute("data-fold", "true")
 
 
 def sheet_place(page) -> dict:
@@ -1780,6 +2201,93 @@ def overview_worklist_once(page) -> None:
     expect(page.get_by_text("Could not load the overview")).to_have_count(0)
 
 
+def overview_figures_once(page) -> None:
+    # A figure once stood alone: "6", with nothing to set it against. Each now
+    # says how it moved on last week and draws its last eight weeks from the
+    # weekly history the page already reads. Overdue has no history on the
+    # server, so it draws no line and says how late the oldest task is. The
+    # history is stood in: a gate's workspace is a few minutes old.
+    past = {"added": [0, 0, 0, 0, 7, 3, 5, 0, 7, 4, 6, 5], "finished": [0, 0, 0, 0, 3, 4, 3, 0, 5, 6, 4, 2],
+            "scope": [0, 0, 0, 0, 7, 10, 15, 15, 22, 26, 32, 37], "done": [0, 0, 0, 0, 3, 7, 10, 10, 15, 21, 25, 27]}
+    new = {key: [0] * 11 + values[-1:] for key, values in past.items()}
+
+    def history(weeks: dict):
+        def answer(route) -> None:
+            real = route.fetch()
+            data = real.json()
+            data["data"]["fields"]["reports"][0].update(weeks)
+            route.fulfill(response=real, json=data)
+        return answer
+
+    def moved(now: int, before: int) -> str:
+        if now == before:
+            return "same as last week"
+        return f"{'up' if now > before else 'down'} {abs(now - before)} on last week"
+
+    def tile(name: str):
+        return page.locator(f"main [data-figure='{name}']")
+
+    def note(name: str):
+        return tile(name).locator("[data-figure-note]")
+
+    def value(name: str) -> int:
+        return int(tile(name).locator(".page-title").inner_text())
+
+    step("overview: each figure says how it moved on last week and draws its last eight weeks")
+    first = (api(page, "ListProjects", {}) or [{}])[0]
+    late = page.evaluate("() => { const d = new Date(Date.now() - 3 * 86400000);"
+                         " return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }")
+    api(page, "CreateTask", {"title": "Three days late", "project_id": first.get("__jid", ""), "due_date": late})
+    page.route("**/TaskHistory", history(past))
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    expect(note("Added this week")).to_have_text("down 1 on last week")
+    expect(tile("Added this week").get_by_role(
+        "img", name="Added per week, last 8 weeks, oldest first: 7, 3, 5, 0, 7, 4, 6, 5", exact=True)).to_be_visible()
+    expect(note("Done this week")).to_have_text(moved(value("Done this week"), 4))
+    expect(note("Open")).to_have_text(moved(value("Open"), 7))
+    for name in ("Done this week", "Open"):
+        expect(tile(name).locator("svg[role=img]")).to_have_count(1)
+    expect(tile("Overdue").locator("svg")).to_have_count(0)
+    expect(note("Overdue")).to_have_text(re.compile(r"^oldest is \d+ days late$"))
+    assert int(note("Overdue").inner_text().split()[2]) >= 3, note("Overdue").inner_text()
+    # A direction is not good or bad here: its line reads in the label's grey.
+    tints = tile("Done this week").evaluate(
+        "cell => [cell.querySelector('dt'), cell.querySelector('[data-figure-note]'), cell.querySelector('svg')]"
+        ".map(part => getComputedStyle(part).color)")
+    assert len(set(tints)) == 1, f"the Done figure's label, note and line are tinted {tints}"
+
+    step("overview: History's cards share a row height, and the update squares carry day initials")
+    close = page.get_by_role("button", name="Close Ask", exact=True)
+    if close.is_visible():
+        close.click()
+    page.set_viewport_size({"width": 1440, "height": 900})
+    boxes = [page.locator("main section").filter(has=page.get_by_role("heading", name=name, exact=True))
+             .last.bounding_box() for name in ("Burn-up", "Projects", "This week", "Updates this week")]
+    for left, right in ((boxes[0], boxes[1]), (boxes[2], boxes[3])):
+        assert left["y"] == right["y"], f"History's cards are not side by side: {boxes}"
+        assert abs(left["height"] - right["height"]) < 1, f"History's cards differ in height: {boxes}"
+    page.set_viewport_size({"width": 1280, "height": 900})
+    off = page.evaluate("""() => {
+        const letters = [...document.querySelectorAll('[data-day-initials] > *')];
+        const squares = [...document.querySelector('[aria-label^="Updates by day"]').children];
+        const mid = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+        return {said: letters.map(el => el.innerText).join(''),
+                off: Math.max(...letters.map((el, i) => Math.abs(mid(el) - mid(squares[i]))))};
+    }""")
+    assert off["said"] == "MTWTFSS" and off["off"] < 1, f"the day initials are {off}"
+
+    step("overview: a workspace in its first week says so, and draws no line")
+    page.unroute("**/TaskHistory")
+    page.route("**/TaskHistory", history(new))
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    for name in ("Done this week", "Added this week", "Open"):
+        expect(note(name)).to_have_text("first week of history")
+    expect(page.locator("main [data-figure] svg")).to_have_count(0)
+    page.unroute("**/TaskHistory")
+
+
 def ask_wait_once(page) -> None:
     # The Overview's standup button, with the server's answer held back: CI has
     # no model, and what is under test is the wait. The line says what is being
@@ -1953,6 +2461,84 @@ def phone_board_once(page, title: str) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
     page.evaluate("() => scrollTo({top: 0, behavior: 'instant'})")
     expect(strip).to_be_hidden()
+
+
+# One task in each shape that used to change a phone row's height: what the
+# board is answered with while the row's shape is measured.
+ROW_SHAPES = [
+    {"title": "A title long enough that no phone holds it on one line, however small the type is set",
+     "due_date": "", "assignee_names": []},
+    {"category": "Payments and billing", "priority": "High", "due_date": "2020-01-06",
+     "note_lead": "**2020-01-06:** Waiting on the vendor's key before this can be finished"},
+    {"assignee_names": ["Priya Ramanathan", "Ana Diaz", "Sam Okafor"], "checklist_done": 0, "checklist_total": 12},
+    {"assignee_names": ["Priya Ramanathan", "Ana Diaz", "Sam Okafor", "Mei Chen"], "ai_state": "running",
+     "category": "Checkout", "gh_issue_number": 128},
+    {"status": "Blocked", "note_lead": "The design is not signed off", "checklist_done": 0, "checklist_total": 0},
+    {"status": "In Progress", "pr_state": "merged", "pr_number": 44, "category": "Payments", "due_date": "2020-01-06"},
+]
+
+ROW_BOXES = """() => [...document.querySelectorAll('[data-task-row]')].map(row => {
+    const box = el => el && el.checkVisibility() ? el.getBoundingClientRect() : null;
+    const open = row.querySelector('[data-task-open]'), facts = row.querySelector('[data-row-facts]');
+    const title = box(open), line = box(facts), who = box(row.querySelector('[data-row-who]'));
+    const arrow = box(row.querySelector('.row-move'));
+    return {
+        height: Math.round(row.getBoundingClientRect().height * 10) / 10,
+        title_lines: Math.round(title.height / parseFloat(getComputedStyle(open).lineHeight)),
+        facts: line ? facts.innerText.trim() : '',
+        in_a_row: Boolean(line && who && title.right <= who.left + .5 && line.right <= who.left + .5
+                          && who.right <= arrow.left + .5 && line.top >= title.bottom - .5),
+    };
+})"""
+
+
+def phone_row_shape_once(page, title: str) -> None:
+    # Issue #101: a phone's rows ran from 52 to 161 px, since a long title
+    # wrapped and each fact a task held took a line of its own. A row is the
+    # title, one line of facts and the people beside both, whatever it holds.
+    step("phone: a row is 64 px and two lines whatever its task holds")
+    task_id = page.locator("[data-task-row]").filter(has_text=title).first.get_attribute("data-task-row")
+
+    def shaped(node) -> None:
+        if isinstance(node, dict):
+            for value in node.values():
+                shaped(value)
+        elif isinstance(node, list):
+            mine = [row for row in node if isinstance(row, dict) and row.get("id") == task_id and "assignee_names" in row]
+            for row in mine:
+                node.extend({**row, "id": f"shape-{n}", **shape} for n, shape in enumerate(ROW_SHAPES))
+            for value in node if not mine else []:
+                shaped(value)
+
+    def in_shapes(route) -> None:
+        answer = route.fetch()
+        data = answer.json()
+        shaped(data)
+        route.fulfill(response=answer, json=data)
+
+    page.route("**/BoardSnapshot", in_shapes)
+    rows = page.locator("[data-task-row]")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload()
+    expect(rows).to_have_count(len(ROW_SHAPES) + 1)
+    for width in (390, 320, 820):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.wait_for_timeout(300)
+        boxes = page.evaluate(ROW_BOXES)
+        heights = sorted({box["height"] for box in boxes})
+        assert heights == [64], f"at {width} px the board's rows are {heights} px tall"
+        assert all(box["title_lines"] == 1 and box["facts"] and box["in_a_row"] for box in boxes), (
+            f"at {width} px a row is not a title over one line of facts with its people beside them: {boxes}")
+        sideways = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
+        assert sideways <= 0, f"at {width} px the board scrolls {sideways} px sideways"
+    said = " | ".join(box["facts"] for box in boxes)
+    for words in ("No date", "days late", "Payments and billing", "High", "#128", "The design is not signed off",
+                  "Reviewing", "PR merged", "Mark done"):
+        assert words in said, f"no row's line of facts says {words!r}: {said}"
+    page.unroute("**/BoardSnapshot")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.reload()
+    expect(rows).to_have_count(1)
 
 
 # Every control under a root whose hit area is less than 44 by 44 px, as a
