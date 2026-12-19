@@ -568,6 +568,7 @@ def run(page, tag: str) -> list[str]:
     ai_agent_canvas_once(page)
     ask_proposal_once(page)
     mcp_token_once(page)
+    dashed_edges_once(page)
     github_install_once(page)
     filter_sets_once(page)
     filter_panel_once(page)
@@ -1433,6 +1434,66 @@ def mcp_token_once(page) -> None:
     dialog.get_by_role("button", name="Revoke token", exact=True).click()
     expect(page.get_by_text("No tokens yet.", exact=False)).to_be_visible()
     assert mcp_ping(page, token) == 401, "a revoked token still answers at /mcp"
+
+
+DASHED = """sel => [...(document.querySelector(sel) || document.body).querySelectorAll('*')]
+    .filter(e => e.checkVisibility() && !e.matches('.ai-mark') && ['Top', 'Right', 'Bottom', 'Left'].some(side => {
+        const c = getComputedStyle(e);
+        return c['border' + side + 'Style'] == 'dashed' && parseFloat(c['border' + side + 'Width']) > 0;
+    }))
+    .map(e => (e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\\s+/g, ' ').slice(0, 40))"""
+
+
+def dashed_edges_once(page) -> None:
+    # #90: a dashed edge is AI's own. A server that cannot store keys, a
+    # missing key, a task's empty field and a role with no AI drew one too.
+    # Only the reply that says whether keys can be stored is stood in.
+    step("ai: a server that cannot store keys says so in a solid note, and a missing key is a solid chip")
+
+    def no_store(route) -> None:
+        real = route.fetch()
+        answer = real.json()
+        data = answer["data"]
+        (data["fields"].get("reports") or data["reports"])[0]["secrets_ready"] = False
+        route.fulfill(response=real, json=answer)
+
+    page.route("**/ListAiKeys", no_store)
+    page.goto(f"{BASE}/ai?tab=models")
+    expect(page.get_by_text("This server cannot store keys yet", exact=False)).to_be_visible()
+    expect(page.get_by_text("No key", exact=True).first).to_be_visible()
+    found = page.evaluate(DASHED, "main")
+    assert found == [], f"Models and keys draws a dashed edge on what is not AI's: {found}"
+    page.unroute("**/ListAiKeys")
+
+    step("board: a new task's fields are solid chips, and only Ask's is dashed")
+    page.goto(f"{BASE}/board?new=1")
+    dialog = page.locator("[role=dialog][data-state=open]")
+    expect(dialog.get_by_role("button", name="More", exact=True)).to_be_visible()
+    found = page.evaluate(DASHED, "[role=dialog][data-state=open]")
+    assert found == ["Describe it to Ask"], f"the new task dialog's dashed edges are {found}"
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+
+    step("board: a task's empty fields are quiet buttons with no edge")
+    held = (api(page, "ListTasks", {"scope": "all"}).get("rows") or [{}])[0]
+    page.goto(f"{BASE}/board?task={held['id']}")
+    sheet = page.locator("[data-task-sheet]")
+    expect(sheet.get_by_role("button", name="Tags", exact=True)).to_be_visible()
+    found = page.evaluate(DASHED, "[data-task-sheet]")
+    assert found == [], f"the task sheet draws a dashed edge on what is not AI's: {found}"
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
+
+    step("workspace: a role with no AI offers a plain Add AI")
+    api(page, "SaveRole", {"name": "Dash probe"})
+    page.goto(f"{BASE}/workspace?tab=roles")
+    offer = page.get_by_role("link", name="Add AI to Dash probe", exact=True)
+    expect(offer).to_be_visible()
+    edge = offer.evaluate("e => getComputedStyle(e).borderTopStyle")
+    # The probe goes again, so the later steps count the roles they make.
+    page.evaluate(CALL, [spawn_url("SaveRole").rsplit("/", 1)[0] + "/DeleteRole", {"name": "Dash probe"}])
+    assert "Dash probe" not in [r["name"] for r in api(page, "ListRoles", {})], "the probe role is still there"
+    assert edge != "dashed", "Add AI on a role with no AI is drawn with AI's dashed edge"
 
 
 def read_cache_once(page) -> None:

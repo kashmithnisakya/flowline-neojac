@@ -297,9 +297,9 @@ impl page -> JsxPage {
             <span className="text-[12px] text-muted-foreground">
                 {modelLabel(agent.model, models)}
             </span>
-            <span className={"ai-chip " + ("" if status[1] == "warn" else "ai-chip-settled")}>
-                {status[0]}
-            </span>
+            <span
+                className={"ai-chip ai-chip-settled" + (" border-warning/60! text-text-primary!" if status[1] == "warn" else "")}
+            >{status[0]}</span>
             {
                 if dirty {
                     <span key="dirty" className="text-[12px] text-muted-foreground">
