@@ -57,7 +57,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   both take width from `<main>`, so use a container query or measure `<main>`
   (#74, #75).
 - **Fit a view to its content** before drawing a fixed grid of mostly empty
-  cells (#79).
+  cells, and offer fixed sizes beside the fit. One stray value must not stretch
+  it: leave the outlier out and say how many there are (#79).
+- **A shape too small for its words shows none.** A few letters of a name say
+  less than a face; the words go in the tooltip and the spoken label (#79).
 
 ## Say it once, quietly
 
