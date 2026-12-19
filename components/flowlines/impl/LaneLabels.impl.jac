@@ -30,7 +30,7 @@ impl LaneLabels(
                                 key="name-link"
                                 href="/workspace?tab=roles"
                                 title="Manage roles in Workspace"
-                                className="flex min-w-0 items-center gap-1.5 text-sm leading-5 font-semibold text-foreground no-underline underline-offset-2 hover:underline"
+                                className="flex min-w-0 items-center gap-1.5 text-ui leading-5 font-semibold text-foreground no-underline underline-offset-2 hover:underline"
                             >
                                 <span className={"step-swatch " + lr["dot"]} />
                                 <span className="truncate">{lr["label"]}</span>
@@ -38,7 +38,7 @@ impl LaneLabels(
                         } else {
                             <div
                                 key="name"
-                                className="flex min-w-0 items-center gap-1.5 text-sm leading-5 font-semibold"
+                                className="flex min-w-0 items-center gap-1.5 text-ui leading-5 font-semibold"
                             >
                                 <span className={"step-swatch " + lr["dot"]} />
                                 <span className="truncate">{lr["label"]}</span>
@@ -49,7 +49,7 @@ impl LaneLabels(
                         if lr["rows"] >= 2 and lr["short"] {
                             <div
                                 key="sub"
-                                className={"truncate pl-4 text-xs leading-[18px] " + ("text-warning" if lr["warn"] else "text-muted-foreground")}
+                                className={"truncate pl-4 text-meta leading-[18px] " + ("text-warning" if lr["warn"] else "text-muted-foreground")}
                                 title={lr["sub"]}
                             >{lr["short"]}</div>
                         }
@@ -58,7 +58,7 @@ impl LaneLabels(
                         if lr["rows"] >= 3 and width >= LANE_LABEL_W {
                             <div
                                 key="totals"
-                                className={"num truncate pl-4 text-xs leading-[18px] " + ("text-muted-foreground" if lr["hover"] else "text-subtle")}
+                                className={"num truncate pl-4 text-meta leading-[18px] " + ("text-muted-foreground" if lr["hover"] else "text-subtle")}
                             >{lr["totals"]}</div>
                         }
                     }

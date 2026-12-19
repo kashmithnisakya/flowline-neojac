@@ -109,7 +109,7 @@ impl AgentRuns(
                 <button
                     key="more"
                     type="button"
-                    className="justify-self-start text-[12.5px] text-text-secondary underline underline-offset-2 hover:text-text-primary"
+                    className="justify-self-start text-meta text-text-secondary underline underline-offset-2 hover:text-text-primary"
                     onClick={lambda { showAll = not showAll; }}
                 >
                     {"Show only the latest"

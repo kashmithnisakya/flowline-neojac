@@ -56,7 +56,7 @@ impl StepRunsOn(
             <Textarea
                 id="agent-commands"
                 rows={3}
-                className="max-h-40 font-mono text-[12.5px]"
+                className="max-h-40 font-mono text-ui"
                 placeholder="For example npm test"
                 value={"\n".join(draft["commands"])}
                 onChange={lambda (e: any) { onField("commands", e.target.value.split("\n")) }}

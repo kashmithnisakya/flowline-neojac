@@ -7,7 +7,7 @@ impl StepConnect -> JsxElement {
             >
                     GitHub moves the work when you let it.
                 </StepCopy>
-            <div className="lp-panel text-[13.5px]">
+            <div className="lp-panel text-ui">
                 {
                     for r in RULES {
                         <div key={r[0]} className="lp-row">

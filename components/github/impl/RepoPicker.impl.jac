@@ -47,7 +47,7 @@ impl RepoPicker(
                     </Select>
                     {
                         if not projectId {
-                            <p key="need" className="text-xs text-muted-foreground">
+                            <p key="need" className="text-meta text-muted-foreground">
                                 Pick the project first, then add a repository.
                             </p>
                         }
@@ -78,11 +78,11 @@ impl RepoPicker(
                                         key="empty"
                                         className="flex flex-col items-center gap-1.5 px-6 py-10 text-center"
                                     >
-                                        <p className="text-sm font-semibold">
+                                        <p className="text-reading font-semibold">
                                         Nothing here to add
                                     </p>
                                         <p
-                                            className="max-w-sm text-[13px] text-muted-foreground"
+                                            className="max-w-sm text-ui text-muted-foreground"
                                         >{"Only repositories you granted the App show up. Grant "
                                                 "more from your "}<a
                                                 href="https://github.com/settings/installations"
@@ -101,7 +101,7 @@ impl RepoPicker(
                                 if len(rows) > 0 and len(shown) == 0 {
                                     <p
                                         key="nomatch"
-                                        className="px-6 py-8 text-center text-[13px] text-muted-foreground"
+                                        className="px-6 py-8 text-center text-ui text-muted-foreground"
                                     >
                                         {"No repository in this list matches “"
                                             + query.strip()
@@ -119,13 +119,13 @@ impl RepoPicker(
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-2">
                                                     <span
-                                                        className="num truncate text-[13px] font-medium"
+                                                        className="num truncate text-ui font-medium"
                                                     >{r.full_name}</span>
                                                     {
                                                         if r.private {
                                                             <span
                                                                 key="priv"
-                                                                className="shrink-0 text-xs text-subtle"
+                                                                className="shrink-0 text-meta text-subtle"
                                                             >
                                                         Private
                                                     </span>
@@ -136,7 +136,7 @@ impl RepoPicker(
                                                     if r.description {
                                                         <p
                                                             key="desc"
-                                                            className="truncate text-xs text-muted-foreground"
+                                                            className="truncate text-meta text-muted-foreground"
                                                         >{r.description}</p>
                                                     }
                                                 }
@@ -145,7 +145,7 @@ impl RepoPicker(
                                                 if r.attached {
                                                     <span
                                                         key="on"
-                                                        className="flex shrink-0 items-center gap-1.5 text-[12.5px] text-muted-foreground"
+                                                        className="flex shrink-0 items-center gap-1.5 text-meta text-muted-foreground"
                                                     ><IconCheck className="text-success" />
                                                 Added
                                             </span>
@@ -180,7 +180,7 @@ impl RepoPicker(
                                         key="more"
                                         type="button"
                                         disabled={loadingMore}
-                                        className="border-t py-2 text-xs text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground disabled:opacity-60"
+                                        className="border-t py-2 text-meta text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground disabled:opacity-60"
                                         onClick={lambda {
                                             if onMore {
                                                 launch(onMore());

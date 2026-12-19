@@ -52,16 +52,16 @@ impl TravelLog(taskId: str, since: str = "", refreshKey: str = "") -> JsxElement
 
     today = todayIso();
     return <section className="grid gap-2" hidden={len(rows) == 0} aria-label="Travel so far">
-        <h3 className="text-[13px] font-semibold">Travel so far</h3>
+        <h3 className="text-ui font-semibold">Travel so far</h3>
         <ol className="border-t">
             {
                 for row in rows {
                     <li
                         key={jid(row)}
-                        className="grid grid-cols-[6.25rem_minmax(0,1fr)] gap-2.5 border-b py-2 text-[13px] leading-snug"
+                        className="grid grid-cols-[6.25rem_minmax(0,1fr)] gap-2.5 border-b py-2 text-ui leading-snug"
                     >
                         <time
-                            className="num pt-px text-xs text-subtle"
+                            className="num pt-px text-meta text-subtle"
                             dateTime={row.at or row.date}
                         >{stampOf(row, today)}</time>
                         <span className="min-w-0 break-words">

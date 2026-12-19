@@ -458,7 +458,7 @@ impl FlowCanvas(
                                     key="lab"
                                     data-chip="label"
                                     data-for={l["key"]}
-                                    className={"absolute whitespace-nowrap rounded-sm bg-background text-xs leading-5" + (" cursor-pointer hover:text-foreground" if editing else " pointer-events-none") + (" text-foreground" if l["lit"] else " text-muted-foreground") + (" opacity-30" if dimStep(l["from"]) and dimStep(l["to"]) else "")}
+                                    className={"absolute whitespace-nowrap rounded-sm bg-background text-meta leading-5" + (" cursor-pointer hover:text-foreground" if editing else " pointer-events-none") + (" text-foreground" if l["lit"] else " text-muted-foreground") + (" opacity-30" if dimStep(l["from"]) and dimStep(l["to"]) else "")}
                                     style={{"left": str(float(l["cx"]) - float(l["cw"]) / 2.0) + "px", "top": str(float(l["cy"]) - CHIP_H / 2.0) + "px", "width": str(l["cw"]) + "px", "height": str(CHIP_H) + "px", "paddingLeft": str(CHIP_PAD_X) + "px"}}
                                     onClick={lambda (e: MouseEvent) {
                                         if editing and onSelectEdge {
@@ -540,8 +540,8 @@ impl FlowCanvas(
                     <div
                         className="flex max-w-sm flex-col items-center gap-1 rounded-2xl border bg-card px-8 py-10 text-center"
                     >
-                        <p className="text-sm font-semibold">A blank canvas</p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-reading font-semibold">A blank canvas</p>
+                        <p className="text-reading text-muted-foreground">
                             Add a step, then drag from its edge to another step to draw how work moves.
                         </p>
                         {

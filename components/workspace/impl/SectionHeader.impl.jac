@@ -7,9 +7,7 @@ impl SectionHeader(
                 <h2 id={id} className="page-title">{title}</h2>
                 {
                     if count {
-                        <span key="count" className="num text-[13px] text-text-tertiary">
-                            {count}
-                        </span>
+                        <span key="count" className="num text-ui text-text-tertiary">{count}</span>
                     }
                 }
             </div>

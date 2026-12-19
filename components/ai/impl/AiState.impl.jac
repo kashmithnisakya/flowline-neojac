@@ -14,7 +14,7 @@ impl AiState(
                     <h2
                         key="title"
                         id="ai-state-title"
-                        className="text-[17px] leading-[22px] font-semibold"
+                        className="text-section leading-[22px] font-semibold"
                     >{"AI is on" if enabled else "AI is off"}</h2>
                 } else {
                     <h2 key="wait" id="ai-state-title" className="flex h-[22px] items-center">
@@ -41,11 +41,11 @@ impl AiState(
                     <p
                         key="note"
                         id="ai-state-note"
-                        className="max-w-[66ch] text-[15px] leading-[22px] text-text-secondary"
+                        className="max-w-[66ch] text-reading leading-[22px] text-text-secondary"
                     >{NOTE_ON if enabled else NOTE_OFF}</p>
                 } else {
                     <div key="wait" className="relative max-w-[66ch]" aria-busy="true">
-                        <p className="invisible text-[15px] leading-[22px]" aria-hidden="true">
+                        <p className="invisible text-reading leading-[22px]" aria-hidden="true">
                             {NOTE_OFF}
                         </p>
                         <div className="absolute inset-0 grid content-start gap-1.5 py-[3px]">

@@ -11,7 +11,7 @@ impl SetupProgress(step: int) -> JsxElement {
                     className="line-step"
                 >
                     <span
-                        className={"flex h-[30px] items-center gap-1.5 px-2 text-[13px] font-medium whitespace-nowrap " + ("text-text-tertiary" if i + 1 > step else "")}
+                        className={"flex h-[30px] items-center gap-1.5 px-2 text-ui font-medium whitespace-nowrap " + ("text-text-tertiary" if i + 1 > step else "")}
                     >
                         <KindGlyph
                             kind={"done" if i + 1 < step else ("active" if i + 1 == step else "start")}

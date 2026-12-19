@@ -31,7 +31,7 @@ impl WeekBars(labels: list[str], finished: list[int], added: list[int]) -> JsxEl
                             if i == peakAt or i == n - 1 {
                                 <span
                                     key="val"
-                                    className="num mb-1 shrink-0 text-xs text-text-secondary"
+                                    className="num mb-1 shrink-0 text-meta text-text-secondary"
                                 >{str(v)}</span>
                             }
                         }
@@ -54,7 +54,10 @@ impl WeekBars(labels: list[str], finished: list[int], added: list[int]) -> JsxEl
                 }
             }
         </div>
-        <div className="mt-1.5 flex justify-between text-xs text-text-tertiary" aria-hidden="true">
+        <div
+            className="mt-1.5 flex justify-between text-meta text-text-tertiary"
+            aria-hidden="true"
+        >
             <span className="num">{labels[0] if n > 0 else ""}</span>
             <span>This week so far</span>
         </div>

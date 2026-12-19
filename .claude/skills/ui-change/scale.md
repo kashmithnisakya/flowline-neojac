@@ -1,23 +1,32 @@
 # The sizes to build with
 
 `styles/global.css` is the source of truth for colour, radius and the layout
-tokens. The type and spacing tables below are the audit's target (#68): the
-code still holds more values than these, and #86 (type), #87 (space) and #88
-(control heights) move it over. Until then use a value from these tables, or
-match the neighbours of what you are changing. Never add a value that is on
-neither.
+tokens. The type table is what the code holds (#86). The spacing table below
+is the audit's target (#68): the code still holds more values than it, and
+#87 (space) and #88 (control heights) move it over. Until then use a value
+from these tables, or match the neighbours of what you are changing. Never
+add a value that is on neither.
 
 ## Type
 
-| Role | Size / line | Weight | Used for |
-| --- | --- | --- | --- |
-| Meta | 12 / 16 | 400 | Captions, column heads, chips |
-| Interface | 13 / 18 | 400, 500 | Rows, nav, buttons, inputs |
-| Reading | 15 / 22 | 400 | Notes, descriptions, empty states |
-| Section | 17 / 22 | 600 | Card and panel titles |
-| Page | 22 / 26 | 600 | Page titles (`.page-title` is 20 today) |
-| Display | 34 and up | 700 | Setup, sign-in, landing |
+| Role | Class | Size / line | Weight | Used for |
+| --- | --- | --- | --- | --- |
+| Meta | `text-meta` | 12 / 16 | 400 | Captions, column heads, chips, a row's second line |
+| Interface | `text-ui` | 13 / 18 | 400, 500 | Rows, nav, buttons, inputs |
+| Reading | `text-reading` | 15 / 22 | 400 | Notes, descriptions on a page, empty states, a large button's label |
+| Section | `text-section` | 17 / 22 | 600 | Card and panel titles (`.section-title`), a sheet's title |
+| Page | `text-page` | 22 / 26 | 600 | Page titles (`.page-title`), the Overview's figures |
+| Display | `text-display` | 34 / 38 | 700 | Setup and sign-in. The landing page's headings are fluid, from 34 up |
 
+- These six are the only sizes (#86). The tokens are in `@theme inline` in
+  `styles/global.css`; `tests/smoke/scale_check.py` refuses a bracket size
+  (`text-[13px]`) or a Tailwind size name (`text-sm`) in our own sources, and
+  the browser gate reads the sizes every page draws.
+- `components/ui/` writes Tailwind's names, which the theme puts on the same
+  scale: `text-xs` 12, `text-sm` 13, `text-base` and `text-lg` 17. `text-base`
+  is 17 because the registry's fields wear it below md, and Safari on a phone
+  zooms into a field under 16 px.
+- A role sets its line height. A `leading-*` beside it still wins.
 - Nothing renders under 12 px. Labels are sentence case.
 - Geist for the interface; Geist Mono only for data. `.num` gives counts and
   dates tabular figures.

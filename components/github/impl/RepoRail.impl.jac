@@ -9,7 +9,7 @@ impl RepoRail(
         <div
             className="flex items-center justify-between gap-2 border-b py-1.5 pr-1.5 pl-3 max-lg:min-h-12"
         >
-            <h2 className="text-[13px] font-semibold">Repositories</h2>
+            <h2 className="text-ui font-semibold">Repositories</h2>
             <Button
                 variant="ghost"
                 size="sm"
@@ -21,7 +21,7 @@ impl RepoRail(
         </div>
         {
             if len(repos) == 0 and placeholder == 0 {
-                <p key="none" className="px-3 py-4 text-[13px] text-muted-foreground">
+                <p key="none" className="px-3 py-4 text-ui text-muted-foreground">
                     None yet. Add one to read its issues.
                 </p>
             }
@@ -48,10 +48,8 @@ impl RepoRail(
                             className={"flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors duration-150 " + ("bg-accent shadow-[inset_2px_0_0_var(--primary)]" if r.id == selected else "hover:bg-accent")}
                             onClick={lambda { onSelect(r.id) }}
                         >
-                            <span className="num truncate text-[12.5px] font-medium">
-                                {r.full_name}
-                            </span>
-                            <span className="truncate text-xs text-muted-foreground">
+                            <span className="num truncate text-ui font-medium">{r.full_name}</span>
+                            <span className="truncate text-meta text-muted-foreground">
                                 {r.project_name or "No project"}
                             </span>
                         </button>

@@ -12,7 +12,7 @@ impl CodingRun(
     return <li
         data-run={run.status}
         data-run-kind={run.kind}
-        className={"ai-card text-[13px]" if live else "flex flex-col gap-2 rounded-xl border bg-card p-3 text-[13px]"}
+        className={"ai-card text-ui" if live else "flex flex-col gap-2 rounded-xl border bg-card p-3 text-ui"}
     >
         <button
             type="button"
@@ -28,7 +28,7 @@ impl CodingRun(
                 <Chevron facing={"down" if open else "right"} />
             </span>
             <span
-                className={"ml-auto text-[12.5px] font-normal " + ("text-danger" if run.status == "failed" else "text-text-secondary")}
+                className={"ml-auto text-meta font-normal " + ("text-danger" if run.status == "failed" else "text-text-secondary")}
             >{codingStatus(run)}</span>
         </button>
         <p className="break-words text-text-secondary">{codingLine(run)}</p>

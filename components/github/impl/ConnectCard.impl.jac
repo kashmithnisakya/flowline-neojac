@@ -5,10 +5,10 @@ impl ConnectCard(starting: bool, missing: list[str], onInstall: Callable[[], any
     >
         <div className="flex flex-col items-start gap-4 md:p-7">
             <IconGithub size={28} className="text-foreground" />
-            <h2 className="font-display text-[22px] leading-snug font-bold">
+            <h2 className="font-display text-page leading-snug font-bold">
                     Keep the board in step with GitHub
                 </h2>
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-reading">
                 <li>Import a repository's issues as tasks in a project.</li>
                 <li>Link a card to its issue or pull request.</li>
                 <li>
@@ -17,7 +17,7 @@ impl ConnectCard(starting: bool, missing: list[str], onInstall: Callable[[], any
             </ul>
             {
                 if blocked {
-                    <p key="gap" className="text-[13px] text-muted-foreground">
+                    <p key="gap" className="text-ui text-muted-foreground">
                         GitHub is not set up on this server yet. Ask whoever runs your Flowline instance to finish the GitHub App setup.
                     </p>
                 }
@@ -33,13 +33,13 @@ impl ConnectCard(starting: bool, missing: list[str], onInstall: Callable[[], any
                     }
                     {"Opening GitHub…" if starting else "Connect GitHub"}
                 </Button>
-                <span className="text-xs text-subtle">
+                <span className="text-meta text-subtle">
                         You choose which repositories on GitHub.
                     </span>
             </div>
         </div>
         <div className="border-t pt-6 md:border-t-0 md:border-l md:p-7">
-            <h3 className="text-[13px] font-semibold">
+            <h3 className="text-ui font-semibold">
                     What Flowline will be able to do
                 </h3>
             <ul className="mt-2 flex flex-col">
@@ -47,7 +47,7 @@ impl ConnectCard(starting: bool, missing: list[str], onInstall: Callable[[], any
                     for row in PERMISSIONS {
                         <li
                             key={row[1]}
-                            className="flex items-start gap-2.5 border-b py-2.5 text-[13px] last:border-b-0"
+                            className="flex items-start gap-2.5 border-b py-2.5 text-ui last:border-b-0"
                         >
                             {
                                 if row[0] == "write" {
@@ -64,10 +64,10 @@ impl ConnectCard(starting: bool, missing: list[str], onInstall: Callable[[], any
                     }
                 }
             </ul>
-            <p className="num mt-3 text-xs text-subtle">
+            <p className="num mt-3 text-meta text-subtle">
                     Issues: read and write · Pull requests: read and write · Metadata: read
                 </p>
-            <p className="mt-1.5 text-xs text-muted-foreground">
+            <p className="mt-1.5 text-meta text-muted-foreground">
                     Flowline stores the installation id, never a token.
                 </p>
         </div>

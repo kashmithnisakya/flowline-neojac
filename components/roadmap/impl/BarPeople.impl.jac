@@ -18,7 +18,7 @@ impl BarPeople(names: list[str]) -> JsxElement {
                         if len(names) > room + 1 {
                             <span
                                 key="more"
-                                className={"inline-flex size-6 shrink-0 items-center justify-center rounded-full num text-xs font-medium text-text-secondary " + ("" if room > 0 else "border border-text-tertiary")}
+                                className={"inline-flex size-6 shrink-0 items-center justify-center rounded-full num text-meta font-medium text-text-secondary " + ("" if room > 0 else "border border-text-tertiary")}
                             >{("+" if room > 0 else "") + str(len(names) - room)}</span>
                         }
                     }

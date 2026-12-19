@@ -15,13 +15,13 @@ impl RowActions(
             ><IconMore /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44 p-1.5">
-            <DropdownMenuItem className="px-2 py-1.5 text-[13px]" onSelect={lambda { onEdit() }}>
+            <DropdownMenuItem className="px-2 py-1.5 text-ui" onSelect={lambda { onEdit() }}>
                 {editLabel}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
                 variant="destructive"
-                className="px-2 py-1.5 text-[13px]"
+                className="px-2 py-1.5 text-ui"
                 onSelect={lambda { onDanger() }}
             >{dangerLabel + "…"}</DropdownMenuItem>
         </DropdownMenuContent>

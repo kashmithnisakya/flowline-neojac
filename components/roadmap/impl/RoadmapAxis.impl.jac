@@ -4,7 +4,7 @@ impl RoadmapAxis(fromDate: str, weeks: int, today: str) -> JsxElement {
     ticks = ticksOf(origin, weeks);
     full = ticks[0]["weeks"] if len(ticks) > 0 else 1;
     return <div className="flex border-b" aria-hidden="true">
-        <LabelCell className="flex h-7 items-center text-xs text-text-tertiary">
+        <LabelCell className="flex h-7 items-center text-meta text-text-tertiary">
                 Task
             </LabelCell>
         <div className="flex flex-1">
@@ -12,7 +12,7 @@ impl RoadmapAxis(fromDate: str, weeks: int, today: str) -> JsxElement {
                 for tick in ticks {
                     <div
                         key={isoOfDay(tick["day"])}
-                        className="relative flex shrink-0 items-center overflow-hidden border-l border-border-subtle px-1.5 num text-xs whitespace-nowrap text-text-tertiary"
+                        className="relative flex shrink-0 items-center overflow-hidden border-l border-border-subtle px-1.5 num text-meta whitespace-nowrap text-text-tertiary"
                         style={{"width": pct(tick["weeks"], weeks)}}
                     >
                         {

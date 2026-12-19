@@ -13,9 +13,9 @@ impl StepSettings(
         ownerChoices.append(currentOwner);
     }
     return <section aria-label="Step settings" className="flex flex-col gap-3">
-        <h3 className="text-[13px] font-semibold">Settings</h3>
+        <h3 className="text-ui font-semibold">Settings</h3>
         <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium" htmlFor="step-name">
+            <label className="text-ui font-medium" htmlFor="step-name">
                     Name
                 </label>
             <Input
@@ -41,7 +41,7 @@ impl StepSettings(
             />
         </div>
         <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium">Owner</span>
+            <span className="text-ui font-medium">Owner</span>
             <Select
                 value={form["owner"] or "__none"}
                 onValueChange={lambda (v: str) {
@@ -66,7 +66,7 @@ impl StepSettings(
             <p className="meta">A role, not a person. Roles live in Workspace.</p>
         </div>
         <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium" htmlFor="step-blurb">
+            <label className="text-ui font-medium" htmlFor="step-blurb">
                     What happens here
                 </label>
             <Input

@@ -20,9 +20,9 @@ glob HUES: list[str] = [
      },
      DOTS: list[str] = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"],
      SIZES: dict[str, str] = {
-         "xs": "h-6 w-6 text-xs",
-         "sm": "h-6 w-6 text-xs",
-         "md": "h-8 w-8 text-xs",
+         "xs": "h-6 w-6 text-meta",
+         "sm": "h-6 w-6 text-meta",
+         "md": "h-8 w-8 text-meta",
      };
 
 def hashOf(name: str, buckets: int) -> int;

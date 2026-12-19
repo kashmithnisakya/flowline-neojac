@@ -83,7 +83,7 @@ impl RoleLine(
                             type="button"
                             tabIndex={0}
                             aria-label={respWords(r, owned) + ": edit " + respName(r.key).lower() + " for " + role.name}
-                            className="text-left text-[12.5px] text-text-secondary underline-offset-2 hover:underline"
+                            className="text-left text-meta text-text-secondary underline-offset-2 hover:underline"
                             onClick={lambda { onEdit(r.id) }}
                         >{respWords(r, owned)}</button>
                     }

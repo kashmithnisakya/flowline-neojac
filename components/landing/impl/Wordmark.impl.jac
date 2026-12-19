@@ -21,7 +21,9 @@ impl RouteMark(size: int = 20, className: str = "") -> JsxElement {
 impl Wordmark(className: str = "") -> JsxElement {
     return <span className={"inline-flex items-center gap-2 " + className}>
         <RouteMark />
-        <span className="text-base leading-none font-extrabold tracking-[-0.01em] text-foreground">
+        <span
+            className="text-section leading-none font-extrabold tracking-[-0.01em] text-foreground"
+        >
                 flowline
             </span>
     </span>;

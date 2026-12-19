@@ -986,7 +986,12 @@ File-based routing, one file a route, flat under `pages/`:
   `.toolbar-filter`, `.data-table`, `.step-swatch` ...) are defined there;
   the two that dress registry primitives sit outside `@layer` so they beat
   the primitives' utilities. Nothing renders below 12px, labels are
-  sentence case, and only floating layers cast a shadow.
+  sentence case, and only floating layers cast a shadow. Type is six sizes
+  named by role (`text-meta` 12, `text-ui` 13, `text-reading` 15, `text-section`
+  17, `text-page` 22, `text-display` 34), each with its line height:
+  `tests/smoke/scale_check.py`, a step of CI's `check` job, refuses a bracket
+  size or a Tailwind size name in our own sources, and `cn` in `lib/utils` is
+  told the six, since unnamed it reads `text-ui` as a colour.
 - **Dashed teal means AI, and nothing else does.** `--ai` shows only on the AI
   mark (`components/common/AiMark`, a dashed ring that turns while a run works),
   `.ai-chip` and `.ai-card`. Dashed means AI drew it or is working on it and a

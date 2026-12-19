@@ -83,14 +83,14 @@ impl KeysPanel -> JsxElement {
         return <Skeleton className="h-64 w-full" />;
     }
     return <div className="flex max-w-[860px] flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-ui text-muted-foreground">
                 Agents use your own provider account. Flowline never runs them on its key, and your provider bills you directly. A key is sealed before it is stored and is never shown again.
             </p>
         {
             if not view.secrets_ready {
                 <p
                     key="nosecrets"
-                    className="rounded-md border border-dashed border-ai bg-ai-wash p-3 text-sm"
+                    className="rounded-md border border-dashed border-ai bg-ai-wash p-3 text-ui"
                 >
                     This server cannot store keys yet. Ask whoever runs it to set FLOWLINE_SECRETS_KEY.
                 </p>

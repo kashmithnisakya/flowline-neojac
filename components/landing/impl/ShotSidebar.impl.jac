@@ -14,7 +14,7 @@ impl ShotSidebar -> JsxElement {
     return <div
         className="flex w-[216px] shrink-0 flex-col gap-3 border-r bg-bg-sidebar px-2.5 py-3"
     >
-        <div className="flex h-8 items-center gap-2 px-1.5 text-[14px] font-semibold"><RouteMark
+        <div className="flex h-8 items-center gap-2 px-1.5 text-reading font-semibold"><RouteMark
                 size={22}
             />
                 Harbor Labs
@@ -30,12 +30,12 @@ impl ShotSidebar -> JsxElement {
                 </div>
             <div className={NAV}><AiMark running={True} />
                     AI
-                    <span className="num ml-auto text-[12px] text-text-tertiary">
+                    <span className="num ml-auto text-meta text-text-tertiary">
                         1 running
                     </span></div>
         </div>
         <div className="flex flex-col gap-px">
-            <div className="px-2 py-1 text-[12px] text-text-tertiary">Projects</div>
+            <div className="px-2 py-1 text-meta text-text-tertiary">Projects</div>
             {
                 for (i, p) in enumerate(PROJECTS) {
                     <div
@@ -44,7 +44,7 @@ impl ShotSidebar -> JsxElement {
                     >
                         <span className={"size-2.5 shrink-0 rounded-[3px] " + p[1]} />
                         {p[0]}
-                        <span className="num ml-auto text-[12px] text-text-tertiary">{p[2]}</span>
+                        <span className="num ml-auto text-meta text-text-tertiary">{p[2]}</span>
                     </div>
                 }
             }

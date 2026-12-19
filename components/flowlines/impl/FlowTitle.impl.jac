@@ -37,13 +37,13 @@ impl FlowTitle(
     if pending {
         return <Skeleton className="h-3 w-52" />;
     }
-    return <span className="flex min-w-0 items-center gap-1.5 text-xs">
+    return <span className="flex min-w-0 items-center gap-1.5 text-meta">
         {
             if renaming {
                 <Input
                     key="rename"
                     aria-label="Flow line name"
-                    className="h-7 w-56 max-w-full text-[13px]"
+                    className="h-7 w-56 max-w-full text-ui"
                     value={nameDraft}
                     autoFocus={True}
                     onChange={lambda (e: any) {

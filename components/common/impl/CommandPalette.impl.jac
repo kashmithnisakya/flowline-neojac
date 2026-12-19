@@ -382,11 +382,11 @@ impl CommandPalette(
 
     def rowClass(index: int) -> str {
         base = "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left "
-            "text-[13.5px] ";
+            "text-ui ";
         return base + ("bg-accent text-foreground" if index == cursor else "text-foreground");
     }
 
-    groupClass = "px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground";
+    groupClass = "px-2.5 pt-2.5 pb-1 text-meta font-medium text-muted-foreground";
 
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
@@ -407,7 +407,7 @@ impl CommandPalette(
                     onKeyDown={onKey}
                     placeholder="Jump to a page, run an action, or find a task"
                     aria-label="Search pages, actions and tasks"
-                    className="h-12 w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-subtle"
+                    className="h-12 w-full min-w-0 bg-transparent text-reading outline-none placeholder:text-subtle"
                 />
                 <span className="kbd hidden sm:inline-flex">Esc</span>
             </div>
@@ -416,7 +416,7 @@ impl CommandPalette(
                     if total == 0 {
                         <div
                             key="none"
-                            className="px-3 py-8 text-center text-sm text-muted-foreground"
+                            className="px-3 py-8 text-center text-reading text-muted-foreground"
                         >
                             {"Nothing matches “" + query.strip() + "”"
                                 if searched == q or len(q) < 2
@@ -577,7 +577,7 @@ impl CommandPalette(
                                         <StepName
                                             name={stepOf(t)["name"]}
                                             color={stepOf(t)["color"]}
-                                            className="w-28 shrink-0 text-xs text-muted-foreground"
+                                            className="w-28 shrink-0 text-meta text-muted-foreground"
                                         />
                                     </button>
                                 }
@@ -589,7 +589,7 @@ impl CommandPalette(
                     if len(q) >= 2 and total > 0 and nTasks == 0 {
                         <div
                             key="task-state"
-                            className="px-2.5 pt-2.5 pb-1 text-xs text-muted-foreground"
+                            className="px-2.5 pt-2.5 pb-1 text-meta text-muted-foreground"
                         >{"Searching tasks…" if searched != q else "No tasks match"}</div>
                     }
                 }
@@ -620,7 +620,7 @@ impl CommandPalette(
                 }
             </div>
             <div
-                className="hidden items-center gap-3 border-t px-3.5 py-2 text-xs text-muted-foreground sm:flex"
+                className="hidden items-center gap-3 border-t px-3.5 py-2 text-meta text-muted-foreground sm:flex"
             >
                 <span className="flex items-center gap-1.5"><span className="kbd">↑↓</span>
                         move

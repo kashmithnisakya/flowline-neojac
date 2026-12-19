@@ -25,7 +25,7 @@ impl StepTasksPanel(
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pt-4 pb-6">
             {
                 if step.blurb {
-                    <p key="blurb" className="text-[13px] text-text-secondary">{step.blurb}</p>
+                    <p key="blurb" className="text-ui text-text-secondary">{step.blurb}</p>
                 }
             }
             <StepTaskList
@@ -49,7 +49,7 @@ impl StepTasksPanel(
         <div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
             <Link
                 to="/board"
-                className="text-[13px] font-medium underline decoration-border-strong underline-offset-[3px] hover:decoration-current"
+                className="text-ui font-medium underline decoration-border-strong underline-offset-[3px] hover:decoration-current"
             >
                     Open on Board
                 </Link>

@@ -28,7 +28,7 @@ impl WipeDialog(
                         + summary}
                 </DialogDescription>
             </DialogHeader>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-ui text-muted-foreground">
                     Tasks keep their status and land by kind on whatever you design next. Roles and the flow line name stay. You start again from the template picker.
                 </p>
             <DialogFooter>

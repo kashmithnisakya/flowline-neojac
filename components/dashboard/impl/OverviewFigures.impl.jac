@@ -3,7 +3,7 @@ impl FigureNote(c: dict[str, any]) -> JsxElement {
         return <Skeleton className="my-[3px] h-3 w-28" />;
     }
     return <p
-        className={"min-h-[18px] text-[12px] leading-[18px] " + ("text-danger" if c["noteAlarm"] else "text-text-tertiary")}
+        className={"min-h-[18px] text-meta leading-[18px] " + ("text-danger" if c["noteAlarm"] else "text-text-tertiary")}
         title={c["hint"] or None}
         data-figure-note=""
     >{c["note"]}</p>;
@@ -26,7 +26,7 @@ impl OverviewFigures(figures: list[dict[str, any]], placeholder: bool = False) -
                     <dd>
                         <div className="flex items-end justify-between gap-3">
                             <span
-                                className={"page-title num text-[26px] " + ("text-danger" if c["alarm"] else "")}
+                                className={"page-title num " + ("text-danger" if c["alarm"] else "")}
                             >{c["value"] or <Skeleton className="my-1.5 h-5 w-10" />}</span>
                             {
                                 if c["pending"] {

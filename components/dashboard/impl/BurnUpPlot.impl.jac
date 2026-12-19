@@ -72,7 +72,7 @@ impl BurnUpPlot(series: list[dict[str, any]], top: int, hover: int) -> JsxElemen
                         if apart {
                             <span
                                 key="end"
-                                className="absolute left-full ml-2.5 -translate-y-1/2 num text-xs font-medium"
+                                className="absolute left-full ml-2.5 -translate-y-1/2 num text-meta font-medium"
                                 style={{"top": str(valY(s["values"][n - 1], top)) + "%"}}
                             >{str(s["values"][n - 1])}</span>
                         }

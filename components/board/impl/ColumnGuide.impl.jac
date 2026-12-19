@@ -15,7 +15,7 @@ impl ColumnGuide(hover: bool, dragging: bool, height: float) -> JsxElement {
                 <span
                     key="tip"
                     role="tooltip"
-                    className="pointer-events-none absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded-md border bg-popover px-2 py-1 text-xs font-normal whitespace-nowrap text-popover-foreground shadow-md"
+                    className="pointer-events-none absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded-md border bg-popover px-2 py-1 text-meta font-normal whitespace-nowrap text-popover-foreground shadow-md"
                 >
                     Drag to resize, double-click to fit
                 </span>

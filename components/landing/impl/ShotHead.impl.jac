@@ -2,7 +2,7 @@ impl ShotHead -> JsxElement {
     return <div className="border-b px-6 pt-3">
         <div className="flex items-center gap-5">
             <span
-                className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] whitespace-nowrap"
+                className="flex items-center gap-2 text-page font-semibold tracking-[-0.02em] whitespace-nowrap"
             ><span className="size-2.5 shrink-0 rounded-[3px] bg-project-1" />
                     Checkout rewrite
                 </span>
@@ -20,7 +20,7 @@ impl ShotHead -> JsxElement {
                         GitHub synced 4 min ago
                     </span>
                 <span
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium whitespace-nowrap text-primary-foreground"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-ui font-medium whitespace-nowrap text-primary-foreground"
                 >
                         New task
                         <span className="kbd kbd-on-accent">N</span></span>
@@ -35,7 +35,7 @@ impl ShotHead -> JsxElement {
                         >
                             <StepIcon color={s.color} kind={s.kind} />
                             {s.name}
-                            <span className="num text-[12px] font-normal text-text-tertiary">
+                            <span className="num text-meta font-normal text-text-tertiary">
                                 {str(s.count)}
                             </span>
                             {

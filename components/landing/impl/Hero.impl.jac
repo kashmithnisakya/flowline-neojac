@@ -9,7 +9,7 @@ impl Hero(loggedIn: bool) -> JsxElement {
             </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <PrimaryCta loggedIn={loggedIn} className="w-full sm:w-auto" />
-            <a href="#draw" className="lp-link text-[15px] font-medium">
+            <a href="#draw" className="lp-link text-reading font-medium">
                     See how it works
                 </a>
         </div>

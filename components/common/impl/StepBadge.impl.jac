@@ -12,7 +12,7 @@ impl StepIcon(color: str = "slate", kind: str = "start", size: int = 14) -> JsxE
 
 impl StepBadge(name: str, color: str = "slate", kind: str = "", size: str = "md") -> JsxElement {
     px = 14 if size == "md" else 12;
-    text = "text-[13px]" if size == "md" else "text-[12px]";
+    text = "text-ui" if size == "md" else "text-meta";
     return <span
         className={"inline-flex max-w-full min-w-0 items-center gap-1.5 font-medium whitespace-nowrap " + text}
     >

@@ -1,6 +1,6 @@
 impl Row(label: str, children: any = None) -> JsxElement {
     return <div
-        className="flex min-h-10 items-center gap-3 border-b px-4 py-1.5 text-[13px] last:border-b-0"
+        className="flex min-h-10 items-center gap-3 border-b px-4 py-1.5 text-ui last:border-b-0"
     ><span className="flex-1">{label}</span>{children}</div>;
 }
 
@@ -19,12 +19,12 @@ impl AiStatus -> JsxElement {
 
     return <section className="surface bg-bg-elevated" aria-label="Status">
         <div className="flex min-h-11 items-center border-b px-4">
-            <h2 className="text-sm font-semibold">Status</h2>
+            <h2 className="text-section font-semibold">Status</h2>
         </div>
         <Row label="Review service">
             <span
                 data-review-service={state}
-                className={"text-[12.5px] " + ("text-success" if state == "ready" else ("text-danger" if state == "down" else "text-text-tertiary"))}
+                className={"text-ui " + ("text-success" if state == "ready" else ("text-danger" if state == "down" else "text-text-tertiary"))}
             >
                 {"Ready"
                     if state == "ready"
@@ -32,12 +32,12 @@ impl AiStatus -> JsxElement {
             </span>
         </Row>
         <Row label="A review reads at most">
-            <span className="num text-[12.5px] text-text-secondary">
+            <span className="num text-ui text-text-secondary">
                 {str(AGENT_LIMITS["max_changed_lines"]) + " changed lines"}
             </span>
         </Row>
         <Row label="Comments per review">
-            <span className="num text-[12.5px] text-text-secondary">
+            <span className="num text-ui text-text-secondary">
                 {"Up to " + str(AGENT_LIMITS["max_comments"])}
             </span>
         </Row>

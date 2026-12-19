@@ -10,14 +10,14 @@ impl EdgeGithub(
         + ("Moving work across adds it on GitHub for repos that write labels." if named else "");
     return <>
         <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium" htmlFor="edge-github-label">
+            <label className="text-ui font-medium" htmlFor="edge-github-label">
                     GitHub label
                 </label>
             <Input
                 id="edge-github-label"
                 value={form["github_label"] or ""}
                 placeholder="e.g. ready-to-review"
-                className="h-8 text-[13px]"
+                className="h-8 text-ui"
                 onChange={lambda (e: any) {
                     if onField {
                         launch(onField("github_label", e.target.value));
@@ -32,7 +32,7 @@ impl EdgeGithub(
         </div>
         <label
             htmlFor="edge-keep-label"
-            className="flex items-center gap-2 text-[13px] max-lg:min-h-11"
+            className="flex items-center gap-2 text-ui max-lg:min-h-11"
         ><Switch
                 id="edge-keep-label"
                 checked={form["keep_label"] == "yes"}

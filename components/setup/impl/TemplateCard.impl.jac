@@ -17,19 +17,19 @@ impl TemplateCard(
         className={"flex w-full flex-col gap-2.5 rounded-[10px] bg-bg-elevated text-left transition-colors [--kind-knockout:var(--bg-elevated)] " + ("border-2 border-primary p-[15px]" if selected else "border border-input p-4 hover:bg-bg-hover")}
     >
         <span className="flex items-center gap-2">
-            <span className="text-[15px] font-semibold">{template["name"]}</span>
+            <span className="text-reading font-semibold">{template["name"]}</span>
             {
                 if template["key"] == "simple" {
                     <span
                         key="rec"
-                        className="inline-flex h-[22px] items-center rounded-md border px-2 text-xs"
+                        className="inline-flex h-[22px] items-center rounded-md border px-2 text-meta"
                     >
                         Recommended
                     </span>
                 }
             }
         </span>
-        <span className="text-[13px] text-text-secondary">{template["description"]}</span>
+        <span className="text-ui text-text-secondary">{template["description"]}</span>
         <span aria-hidden="true" className="flex items-center">
             {
                 for (i, s) in enumerate(steps) {
@@ -50,7 +50,7 @@ impl TemplateCard(
                 }
             }
         </span>
-        <span data-template-steps="true" className="-mt-1 text-[12px] text-text-secondary">
+        <span data-template-steps="true" className="-mt-1 text-meta text-text-secondary">
             {", ".join([str(s["name"]) for s in steps])}
         </span>
     </button>;

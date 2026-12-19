@@ -6,7 +6,7 @@ impl StepPrompt(draft: dict[str, any], onField: Callable[[str, any], any]) -> Js
                 id="agent-prompt"
                 rows={6}
                 maxLength={AGENT_SETUP["prompt"]}
-                className="font-mono text-[12.5px]"
+                className="font-mono text-ui"
                 value={draft["prompt"]}
                 onChange={lambda (e: any) { onField("prompt", e.target.value) }}
             />
@@ -17,7 +17,7 @@ impl StepPrompt(draft: dict[str, any], onField: Callable[[str, any], any]) -> Js
                             key={v}
                             type="button"
                             tabIndex={0}
-                            className="num h-6 max-lg:h-7 rounded-sm border px-1.5 font-mono text-[12px] hover:bg-accent"
+                            className="num h-6 max-lg:h-7 rounded-sm border px-1.5 font-mono text-meta hover:bg-accent"
                             onClick={lambda { onField("prompt", draft["prompt"] + (" " if draft["prompt"] else "") + v) }}
                         >{v}</button>
                     }

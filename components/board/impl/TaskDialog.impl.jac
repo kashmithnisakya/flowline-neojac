@@ -498,7 +498,7 @@ impl TaskDialog(
                             data-task-title="true"
                             aria-label="Title"
                             placeholder="What needs doing?"
-                            className="-mx-2 h-auto w-[calc(100%+1rem)] border-transparent bg-transparent px-2 py-1 text-[18px] leading-snug font-semibold hover:bg-bg-hover md:text-[18px]"
+                            className="-mx-2 h-auto w-[calc(100%+1rem)] border-transparent bg-transparent px-2 py-1 text-section leading-snug font-semibold hover:bg-bg-hover md:text-section"
                             style={{"fontWeight": 600}}
                             value={form["title"]}
                             onChange={lambda (e: any) { onField("title", e.target.value) }}
@@ -537,7 +537,7 @@ impl TaskDialog(
                                     if whereLine {
                                         <p
                                             key="where"
-                                            className="px-2 pb-1 text-xs text-muted-foreground"
+                                            className="px-2 pb-1 text-meta text-muted-foreground"
                                             title={whereLine}
                                         >{whereLine}</p>
                                     }
@@ -549,7 +549,7 @@ impl TaskDialog(
                                     project={selectedProject if hasProject else ""}
                                     assignees={assignees}
                                     onToggle={onToggleAssignee}
-                                    triggerClass="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] data-[state=open]:bg-bg-selected"
+                                    triggerClass="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-ui outline-none hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] data-[state=open]:bg-bg-selected"
                                 >
                                     {
                                         if len(pickedNames) > 0 {
@@ -568,7 +568,7 @@ impl TaskDialog(
                                     if outsideSelected {
                                         <p
                                             key="hint"
-                                            className="px-2 pb-1 text-xs text-muted-foreground"
+                                            className="px-2 pb-1 text-meta text-muted-foreground"
                                         >
                                             Some picks are not on this project yet. Saving adds them to it.
                                         </p>
@@ -627,7 +627,7 @@ impl TaskDialog(
                                     if datesCrossed {
                                         <p
                                             key="order"
-                                            className="px-2 pb-1 text-xs text-destructive"
+                                            className="px-2 pb-1 text-meta text-destructive"
                                         >
                                             Due before it starts.
                                         </p>
@@ -854,7 +854,7 @@ impl TaskDialog(
                             <button
                                 key="parentlink"
                                 type="button"
-                                className="-mt-2 flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                                className="-mt-2 flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-ui text-muted-foreground hover:bg-accent hover:text-foreground"
                                 title={"Open the parent issue " + parentLabel}
                                 onClick={lambda {
                                     if onOpenTask {

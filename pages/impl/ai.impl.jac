@@ -222,7 +222,7 @@ impl page -> JsxPage {
     quiet = (not enabled and not hasRuns) if ready else shape["quiet"];
     sent = <section key="sent" className="surface bg-bg-elevated" aria-label="What is sent">
         <div className="flex min-h-11 items-center border-b px-4">
-            <h2 className="text-sm font-semibold">What is sent</h2>
+            <h2 className="text-section font-semibold">What is sent</h2>
         </div>
         <div className="px-4 py-3"><WhatIsSent roomy={quiet} /></div>
     </section>;
@@ -245,7 +245,7 @@ impl page -> JsxPage {
             <h1 className="page-title">AI</h1>
             {
                 if dailyLimit > 0 {
-                    <span key="used" className="num text-[12.5px] text-text-tertiary">
+                    <span key="used" className="num text-meta text-text-tertiary">
                         {str(runsToday) + " of " + str(dailyLimit) + " runs used today"}
                     </span>
                 }

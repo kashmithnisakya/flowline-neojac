@@ -7,7 +7,7 @@ impl RepoAutomation(
 ) -> JsxElement {
     where = repo.project_name or "its project";
     return <div className="surface">
-        <h3 className="px-4 pt-3 text-[12.5px] font-semibold text-muted-foreground">
+        <h3 className="px-4 pt-3 text-meta font-semibold text-muted-foreground">
                 Automation for this repository
             </h3>
         <AutomationRow

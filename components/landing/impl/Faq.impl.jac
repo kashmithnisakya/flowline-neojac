@@ -7,7 +7,7 @@ impl Faq -> JsxElement {
                     for (i, f) in enumerate(FAQS) {
                         <details key={f.q} open={i == 0} className="group border-b py-4">
                             <summary
-                                className="flex cursor-pointer list-none items-start justify-between gap-6 text-base font-medium [&::-webkit-details-marker]:hidden"
+                                className="flex cursor-pointer list-none items-start justify-between gap-6 text-section font-medium [&::-webkit-details-marker]:hidden"
                             >
                                 {f.q}
                                 <svg
@@ -28,7 +28,7 @@ impl Faq -> JsxElement {
                                 </svg>
                             </summary>
                             <p
-                                className="mt-2 max-w-[62ch] text-[15px] leading-[1.55] text-text-secondary"
+                                className="mt-2 max-w-[62ch] text-reading leading-[1.55] text-text-secondary"
                             >{f.a}</p>
                         </details>
                     }

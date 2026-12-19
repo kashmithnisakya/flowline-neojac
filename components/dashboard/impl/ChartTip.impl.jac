@@ -14,7 +14,7 @@ impl ChartTip(
     week: str, i: int, n: int, rows: list[dict[str, any]], prefix: str = "Week of "
 ) -> JsxElement {
     return <div
-        className="pointer-events-none absolute top-1 z-10 min-w-32 rounded-lg border bg-popover px-2.5 py-2 text-xs whitespace-nowrap shadow-md"
+        className="pointer-events-none absolute top-1 z-10 min-w-32 rounded-lg border bg-popover px-2.5 py-2 text-meta whitespace-nowrap shadow-md"
         style={{"left": str(colX(i, n)) + "%", "transform": "translateX(14px)" if i * 2 < n else "translateX(calc(-100% - 14px))"}}
     >
         <div className="mb-1 text-muted-foreground">{prefix + week}</div>

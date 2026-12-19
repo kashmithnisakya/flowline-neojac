@@ -12,9 +12,9 @@ impl MoreRoles(
         );
     press = ("Hide " if shown else "Show ") + ("them" if many else "it");
     return <tr data-more-roles={"shown" if shown else "hidden"}>
-        <td colSpan={span} className="text-[12.5px] text-text-tertiary">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="min-w-0">
+        <td colSpan={span} className="text-meta text-text-tertiary">
+            <div className="flex items-start gap-x-3">
+                <p className="min-w-0 flex-1">
                     {lead + ", so a responsibility would never run."}
                     {
                         if others == 0 {
@@ -31,7 +31,7 @@ impl MoreRoles(
                     tabIndex={0}
                     aria-expanded={shown}
                     aria-label={press + ": " + ("roles" if many else "the role") + " with no step"}
-                    className="text-text-primary underline underline-offset-2"
+                    className="shrink-0 text-text-primary underline underline-offset-2"
                     onClick={lambda { onShow(not shown) }}
                 >{press}</button>
             </div>

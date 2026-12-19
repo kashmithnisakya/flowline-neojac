@@ -285,16 +285,16 @@ impl page -> JsxPage {
         <div className="flex flex-wrap items-center gap-2">
             <Link
                 to="/ai?tab=agents"
-                className="inline-flex h-7 items-center rounded-sm px-2 text-[13px] text-muted-foreground hover:bg-accent"
+                className="inline-flex h-7 items-center rounded-sm px-2 text-ui text-muted-foreground hover:bg-accent"
             >
                     Back to agents
                 </Link>
             <AiMark />
             <h1 className="page-title">{agent.name}</h1>
-            <span className="chip text-[12px] text-muted-foreground">
+            <span className="chip text-meta text-muted-foreground">
                 {roleName(roles, agent.role_id)}
             </span>
-            <span className="text-[12px] text-muted-foreground">
+            <span className="text-meta text-muted-foreground">
                 {modelLabel(agent.model, models)}
             </span>
             <span className={"ai-chip " + ("" if status[1] == "warn" else "ai-chip-settled")}>
@@ -302,7 +302,7 @@ impl page -> JsxPage {
             </span>
             {
                 if dirty {
-                    <span key="dirty" className="text-[12px] text-muted-foreground">
+                    <span key="dirty" className="text-meta text-muted-foreground">
                         Unsaved changes
                     </span>
                 }
@@ -357,11 +357,11 @@ impl page -> JsxPage {
                 <section key="checks" className="surface p-3" aria-label="Flow check">
                     {
                         if len(problems) == 0 {
-                            <p key="fine" className="text-sm">
+                            <p key="fine" className="text-ui">
                             Nothing stops this flow from running.
                         </p>
                         } else {
-                            <ul key="list" className="flex list-disc flex-col gap-1 pl-5 text-sm">
+                            <ul key="list" className="flex list-disc flex-col gap-1 pl-5 text-ui">
                                 {
                                     for p in problems {
                                         <li key={p}>{p}</li>

@@ -11,8 +11,8 @@ impl ProjectTable(
 ) -> JsxElement {
     if len(projects) == 0 and placeholder == 0 {
         return <div className="surface flex flex-col items-center gap-2 px-6 py-12 text-center">
-            <p className="text-sm font-semibold">No projects yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
+            <p className="text-reading font-semibold">No projects yet</p>
+            <p className="max-w-sm text-reading text-muted-foreground">
                     Tasks, log entries and repositories all belong to a project.
                 </p>
         </div>;
@@ -20,7 +20,7 @@ impl ProjectTable(
 
     return <div className="surface" aria-busy={placeholder > 0}>
         <div
-            className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] items-center gap-x-4 border-b px-3 py-2 text-[12.5px] text-muted-foreground md:grid"
+            className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground md:grid"
         >
             <span>Project</span>
             <span>Repository</span>
@@ -73,14 +73,12 @@ impl ProjectTable(
                         className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 transition-colors duration-150 hover:bg-accent md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] md:py-2"
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
-                            <div className="truncate text-sm font-medium md:text-[13.5px]">
-                                {p.name}
-                            </div>
+                            <div className="truncate text-ui font-medium">{p.name}</div>
                             {
                                 if p.description {
                                     <div
                                         key="desc"
-                                        className="truncate text-xs text-muted-foreground"
+                                        className="truncate text-meta text-muted-foreground"
                                     >{p.description}</div>
                                 }
                             }
@@ -96,7 +94,7 @@ impl ProjectTable(
                                             href={"https://github.com/" + r.full_name}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="num block max-lg:leading-11 text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                            className="num block max-lg:leading-11 text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                                         ><span className="block truncate">{r.full_name}</span></a>
                                     }
                                 }
@@ -105,7 +103,7 @@ impl ProjectTable(
                                         <button
                                             key="link"
                                             type="button"
-                                            className="text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                            className="text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                                             onClick={lambda { onEdit(p) }}
                                         >
                                         Link a repository
@@ -120,7 +118,7 @@ impl ProjectTable(
                                 />
                             </div>
                             <div
-                                className="text-[12.5px] text-muted-foreground md:col-start-4 md:text-right md:text-[13px]"
+                                className="text-meta text-muted-foreground md:col-start-4 md:text-right md:text-ui"
                             >
                                 {
                                     if countsReady {

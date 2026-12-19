@@ -22,10 +22,10 @@ impl MemberTable(
 
     if len(members) == 0 and placeholder == 0 {
         return <div className="surface flex flex-col items-center gap-2 px-6 py-12 text-center">
-            <p className="text-sm font-semibold">
+            <p className="text-reading font-semibold">
                 {"No one matches that search" if query else "No people yet"}
             </p>
-            <p className="max-w-sm text-sm text-muted-foreground">
+            <p className="max-w-sm text-reading text-muted-foreground">
                 {"Try another name, role or project."
                     if query
                     else "People do not need an account. Add them to assign work and sign log "
@@ -100,7 +100,7 @@ impl MemberTable(
                                                 if m.email or m.github_username {
                                                     <div
                                                         key="contact"
-                                                        className="truncate text-xs text-muted-foreground"
+                                                        className="truncate text-meta text-muted-foreground"
                                                         title={m.email}
                                                     >
                                                         {m.email}
@@ -189,7 +189,7 @@ impl MemberTable(
                     <li key={m.id} className="flex items-start gap-3 px-3 py-2.5">
                         <Avatar name={m.name} size="md" color={m.color} />
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <div className="truncate text-sm font-medium">{m.name}</div>
+                            <div className="truncate text-ui font-medium">{m.name}</div>
                             <div className="flex min-w-0 flex-wrap items-center gap-x-3">
                                 <AssignMenu
                                     label={"Roles for " + m.name}

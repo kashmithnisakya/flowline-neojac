@@ -26,7 +26,7 @@ impl StepListRow(
             </span>
             {
                 if owner {
-                    <span key="owner" className="text-xs text-muted-foreground">
+                    <span key="owner" className="text-meta text-muted-foreground">
                         {"Anyone" if owner == "anyone" else owner}
                     </span>
                 }
@@ -35,7 +35,7 @@ impl StepListRow(
                 if blurb {
                     <span
                         key="blurb"
-                        className="line-clamp-2 text-[13px] leading-5 text-muted-foreground"
+                        className="line-clamp-2 text-ui leading-5 text-muted-foreground"
                     >{blurb}</span>
                 }
             }
@@ -44,7 +44,7 @@ impl StepListRow(
             if len(outs) > 0 {
                 <ul
                     key="outs"
-                    className="flex flex-col gap-0.5 px-3 pb-2.5 pl-6 text-[13px] leading-5 text-muted-foreground"
+                    className="flex flex-col gap-0.5 px-3 pb-2.5 pl-6 text-ui leading-5 text-muted-foreground"
                 >
                     {
                         for o in outs {

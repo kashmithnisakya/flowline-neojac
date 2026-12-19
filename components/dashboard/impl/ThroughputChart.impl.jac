@@ -20,7 +20,7 @@ impl ThroughputChart(
     >
         {
             if failed {
-                <p key="fail" className="text-[13px] text-text-secondary" role="status">
+                <p key="fail" className="text-ui text-text-secondary" role="status">
                     {"Could not load the weeks. "}
                     <button
                         type="button"
@@ -39,7 +39,7 @@ impl ThroughputChart(
             } elif anyDone {
                 <WeekBars key="bars" labels={labels} finished={finished} added={added} />
             } else {
-                <p key="none" className="text-[13px] text-text-secondary">
+                <p key="none" className="text-ui text-text-secondary">
                     Nothing moved to Done in these weeks, so there are no bars to draw.
                 </p>
             }

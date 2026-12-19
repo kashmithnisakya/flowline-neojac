@@ -48,7 +48,7 @@ impl NeedsYou(
         }
         {
             if failNote {
-                <p key="fail" className="px-4 py-3 text-[13px] text-text-secondary" role="status">
+                <p key="fail" className="px-4 py-3 text-ui text-text-secondary" role="status">
                     {failNote + " "}
                     {
                         if onRetry {
@@ -67,7 +67,7 @@ impl NeedsYou(
         }
         {
             if len(groups) == 0 and not failNote and not placeholder {
-                <p key="clear" className="px-4 py-3 text-[13px] text-text-secondary">
+                <p key="clear" className="px-4 py-3 text-ui text-text-secondary">
                     {"Checking what is due this week."
                         if pending
                         else "Nothing is overdue, blocked, waiting on review or due this week."}

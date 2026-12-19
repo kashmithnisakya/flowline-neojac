@@ -40,7 +40,7 @@ impl SetupPreview(
             role="img"
             aria-busy={loading}
             aria-label={"Loading your answers so far." if loading else previewLabel(org, project, people, chosen)}
-            className="flex min-w-0 flex-col overflow-hidden rounded-md border bg-bg-elevated text-[13px] [--kind-knockout:var(--bg-elevated)] @min-[29rem]:min-h-[21rem] @min-[29rem]:flex-row"
+            className="flex min-w-0 flex-col overflow-hidden rounded-md border bg-bg-elevated text-ui [--kind-knockout:var(--bg-elevated)] @min-[29rem]:min-h-[21rem] @min-[29rem]:flex-row"
         >
             <PreviewSide org={org} project={project} />
             <PreviewBoard project={project} people={people} steps={chosen} waiting={loading} />

@@ -122,8 +122,16 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 ## Stay on one scale
 
 - **Add no new size.** Use a type size, spacing step, control height and
-  radius already on the scale (`scale.md` in the `ui-change` skill); #86, #87
-  and #88 are collapsing the extras.
+  radius already on the scale (`scale.md` in the `ui-change` skill); #87 and
+  #88 are collapsing the extras.
+- **Type is six sizes, named by role** (#86): `text-meta`, `text-ui`,
+  `text-reading`, `text-section`, `text-page`, `text-display`. Pick by what the
+  text is, not by the nearest number: a caption, a column head or a row's
+  second line is meta; a row, a control's label and a field are ui; an empty
+  state and a description on a page are reading; a card or panel title is
+  section. A bracket size or a Tailwind size name fails
+  `tests/smoke/scale_check.py`. A role brings its line height, so write a
+  `leading-*` only where the text must differ.
 - **A dropdown is the registry `Select`, never the browser's `<select>`** (#91):
   the browser's own is drawn unlike every other menu and differs by engine. A
   Radix item cannot hold the value "", so a real blank choice rides on a

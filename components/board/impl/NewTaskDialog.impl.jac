@@ -71,7 +71,7 @@ impl NewTaskDialog(
                     data-task-title="true"
                     aria-label="Title"
                     placeholder="What needs doing?"
-                    className="w-full bg-transparent text-[20px] leading-snug font-semibold outline-none placeholder:text-subtle focus-visible:outline-none"
+                    className="w-full bg-transparent text-section leading-snug font-semibold outline-none placeholder:text-subtle focus-visible:outline-none"
                     value={form["title"]}
                     onChange={lambda (e: any) { onField("title", e.target.value) }}
                     onKeyDown={lambda (e: KeyboardEvent) {
@@ -85,7 +85,7 @@ impl NewTaskDialog(
                     rows={3}
                     aria-label="Notes"
                     placeholder="Add notes, acceptance criteria or links. Markdown works."
-                    className="w-full resize-none bg-transparent text-[13.5px] outline-none placeholder:text-subtle focus-visible:outline-none"
+                    className="w-full resize-none bg-transparent text-ui outline-none placeholder:text-subtle focus-visible:outline-none"
                     value={form["notes"]}
                     onChange={lambda (e: any) { onField("notes", e.target.value) }}
                 />
@@ -123,7 +123,7 @@ impl NewTaskDialog(
                     </button>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                     <label
-                        className="mr-2 flex max-lg:min-h-11 items-center gap-2 text-[12.5px] text-text-tertiary"
+                        className="mr-2 flex max-lg:min-h-11 items-center gap-2 text-meta text-text-tertiary"
                     ><Switch
                             size="sm"
                             checked={another}

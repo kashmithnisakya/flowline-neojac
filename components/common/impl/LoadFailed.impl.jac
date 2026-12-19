@@ -41,7 +41,7 @@ impl FailureActions(
     kind: str, onRetry: any, retrying: bool, outHref: str, outLabel: str
 ) -> JsxElement {
     if kind == "offline" and onRetry {
-        return <p className="flex items-center gap-2 text-xs text-muted-foreground"><Spinner />
+        return <p className="flex items-center gap-2 text-meta text-muted-foreground"><Spinner />
             Waiting for your connection
         </p>;
     }
@@ -97,8 +97,8 @@ impl LoadFailed(
             }
         }
         <div>
-            <p className="text-sm font-semibold">{title}</p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+            <p className="text-reading font-semibold">{title}</p>
+            <p className="mx-auto mt-1 max-w-md text-reading text-muted-foreground">
                 {detail or failureText(kind)}
             </p>
         </div>
@@ -121,7 +121,7 @@ impl StaleDataStrip(
 ) -> JsxElement {
     offline = useRecovery(kind, onRetry);
     return <div
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs animate-in fade-in slide-in-from-top-1"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-meta animate-in fade-in slide-in-from-top-1"
         role="status"
     >
         {

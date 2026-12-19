@@ -12,7 +12,7 @@ impl AuthBand -> JsxElement {
             <span className={NODE + "border-primary bg-primary"} />
         </div>
         <p
-            className="text-[clamp(30px,3.2vw,46px)] leading-[1.04] font-bold tracking-[-0.03em] text-balance"
+            className="text-[clamp(34px,3.2vw,46px)] leading-[1.04] font-bold tracking-[-0.03em] text-balance"
         >
                 Draw how your team works.
                 <br /><span className="text-text-tertiary">The board follows.</span></p>

@@ -451,7 +451,7 @@ impl AssistantDock(
     if docked and not open {
         return <span hidden={True} />;
     }
-    titleClass = "truncate text-[13.5px] font-semibold";
+    titleClass = "truncate text-ui font-semibold";
     title: any = <h2 id="ask-title" className={titleClass}>
         Ask about this workspace
     </h2>;
@@ -501,7 +501,7 @@ impl AssistantDock(
 
     log = <div
         ref={logRef}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 py-3.5 text-[13.5px] leading-relaxed"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 py-3.5 text-ui leading-relaxed"
         aria-live="polite"
         aria-busy={busy}
     >
@@ -520,7 +520,7 @@ impl AssistantDock(
                                     type="button"
                                     disabled={busy}
                                     onClick={lambda { runQuick(q["kind"], q["value"]) }}
-                                    className="flex h-9 max-lg:h-11 w-full items-center justify-between px-1 text-left text-[13.5px] text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                                    className="flex h-9 max-lg:h-11 w-full items-center justify-between px-1 text-left text-ui text-foreground transition-colors hover:bg-accent disabled:opacity-50"
                                 >
                                     {q["label"]}
                                     <svg
@@ -629,7 +629,7 @@ impl AssistantDock(
             if len(rows) > 0 {
                 <div
                     key="again"
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 max-lg:gap-y-7 max-lg:py-1.5 text-xs text-muted-foreground"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 max-lg:gap-y-7 max-lg:py-1.5 text-meta text-muted-foreground"
                 >
                     {
                         for q in QUICK_ASKS {
@@ -658,7 +658,7 @@ impl AssistantDock(
                         launch(send());
                     }
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-2.5 text-[13.5px] placeholder:text-subtle focus-visible:outline-offset-[-1px] read-only:opacity-60"
+                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-2.5 text-ui placeholder:text-subtle focus-visible:outline-offset-[-1px] read-only:opacity-60"
             />
             {
                 if canListen {
@@ -705,7 +705,7 @@ impl AssistantDock(
                 </svg>
             </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-meta text-muted-foreground">
             Answers come from your workspace only. Nothing changes until you press Apply.
         </p>
     </div>;
@@ -748,7 +748,7 @@ impl Citations(cites: list[dict[str, str]], onOpen: Callable[[any, str], any]) -
     if len(cites) == 0 {
         return <span hidden={True} />;
     }
-    return <div className="mt-2.5 grid gap-1 border-t pt-2 text-[12.5px]">
+    return <div className="mt-2.5 grid gap-1 border-t pt-2 text-meta">
         <span className="text-muted-foreground">Tasks in this answer</span>
         {
             for c in cites {
@@ -768,7 +768,7 @@ impl NoteList(title: str, items: list[str]) -> JsxElement {
         return <span hidden={True} />;
     }
     return <div>
-        <div className="text-xs font-medium text-muted-foreground">{title}</div>
+        <div className="text-meta font-medium text-muted-foreground">{title}</div>
         <ul className="mt-1 space-y-1">
             {
                 for it in items {
@@ -812,7 +812,7 @@ impl ProposalCard(
         data-proposal-card={state or "pending"}
         className={"rounded-xl border bg-card p-3" if state == "applied" or not usable else ("ai-card" if not state else "rounded-xl border p-3 opacity-70")}
     >
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-meta text-muted-foreground">
             <AiMark />
             <span className="font-semibold text-foreground">
                 {("Task added" if not moving else "Task moved")
@@ -836,8 +836,8 @@ impl ProposalCard(
                     {
                         for f in facts {
                             <div key={f["k"]} className="contents">
-                                <dt className="text-xs text-muted-foreground">{f["k"]}</dt>
-                                <dd className="text-xs font-medium">{f["v"]}</dd>
+                                <dt className="text-meta text-muted-foreground">{f["k"]}</dt>
+                                <dd className="text-meta font-medium">{f["v"]}</dd>
                             </div>
                         }
                     }
@@ -846,7 +846,7 @@ impl ProposalCard(
         }
         {
             if proposal.note {
-                <p key="note" className="mt-2 text-xs leading-snug text-muted-foreground">
+                <p key="note" className="mt-2 text-meta leading-snug text-muted-foreground">
                     {proposal.note}
                 </p>
             }
@@ -859,7 +859,7 @@ impl ProposalCard(
             } elif state == "applied" {
                 <p
                     key="done"
-                    className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-success"
+                    className="mt-3 flex items-center gap-1.5 text-meta font-semibold text-success"
                 ><svg
                         width={14}
                         height={14}
@@ -874,7 +874,7 @@ impl ProposalCard(
                     Applied to the board.
                 </p>
             } elif state == "dismissed" {
-                <p key="gone" className="mt-3 text-xs text-muted-foreground">
+                <p key="gone" className="mt-3 text-meta text-muted-foreground">
                     Dismissed.
                 </p>
             } else {

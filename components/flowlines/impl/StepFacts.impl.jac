@@ -1,8 +1,8 @@
 impl StepFacts(step: StepView) -> JsxElement {
     rules = ruleWords(step);
     return <section aria-label="Step settings" className="flex flex-col gap-2">
-        <h3 className="text-[13px] font-semibold">Settings</h3>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
+        <h3 className="text-ui font-semibold">Settings</h3>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-ui">
             <dt className="text-text-tertiary">Owner</dt>
             <dd>{ownerWord(step.owner)}</dd>
             <dt className="text-text-tertiary">Kind</dt>

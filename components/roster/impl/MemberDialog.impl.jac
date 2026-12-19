@@ -6,7 +6,7 @@ impl Chip(
         aria-pressed={None if removable else on}
         aria-label={("Remove " + label) if removable else None}
         title={hint}
-        className={"inline-flex h-7 items-center gap-1.5 rounded-sm border px-2 text-[13px] transition-colors duration-150 " + ("border-foreground bg-card font-semibold text-foreground" if on else "border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
+        className={"inline-flex h-7 items-center gap-1.5 rounded-sm border px-2 text-ui transition-colors duration-150 " + ("border-foreground bg-card font-semibold text-foreground" if on else "border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
         onClick={lambda { onClick() }}
     >
         {
@@ -92,7 +92,7 @@ impl MemberDialog(
                             key="auto"
                             type="button"
                             title="Auto (from the name)"
-                            className={"h-6 rounded-sm border px-2 text-xs " + ("border-foreground font-semibold text-foreground" if not form["color"] else "border-border text-muted-foreground hover:text-foreground")}
+                            className={"h-6 rounded-sm border px-2 text-meta " + ("border-foreground font-semibold text-foreground" if not form["color"] else "border-border text-muted-foreground hover:text-foreground")}
                             onClick={lambda { onField("color", "") }}
                         >
                                 Auto
@@ -224,7 +224,7 @@ impl MemberDialog(
                                 }
                             </div>
                         } else {
-                            <p key="noproj" className="text-xs text-muted-foreground">
+                            <p key="noproj" className="text-meta text-muted-foreground">
                                 No projects yet.
                             </p>
                         }

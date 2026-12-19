@@ -2016,7 +2016,7 @@ impl page -> JsxPage {
                                                         <div
                                                             className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border bg-popover px-4 py-2 shadow-md"
                                                         >
-                                                            <p className="text-[13px] text-pretty">
+                                                            <p className="text-ui text-pretty">
                                                                 <span className="font-semibold">
                                                                     {"Connecting from "
                                                                         + connectTitle

@@ -12,12 +12,12 @@ impl GithubConnNote(
                 />
             }
         }
-        <span className="num text-[13px] font-medium">{"@" + login}</span>
+        <span className="num text-ui font-medium">{"@" + login}</span>
         {
             if liveNow {
                 <span
                     key="live"
-                    className="flex items-center gap-1.5 text-[12.5px] text-success"
+                    className="flex items-center gap-1.5 text-meta text-success"
                     title={stamps}
                 >
                     <span
@@ -27,7 +27,7 @@ impl GithubConnNote(
                     {"Live · last event " + lastEventAgo}
                 </span>
             } else {
-                <span key="quiet" className="text-[12.5px] text-muted-foreground" title={stamps}>
+                <span key="quiet" className="text-meta text-muted-foreground" title={stamps}>
                     {syncLine}
                 </span>
             }

@@ -1,6 +1,6 @@
 impl TransitionRow(label: str, back: bool, onRemove: Callable[[], any] = None) -> JsxElement {
     return <div
-        className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1 text-[13px] max-lg:min-h-11"
+        className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1 text-ui max-lg:min-h-11"
     >
         <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate">{label}</span>
@@ -55,7 +55,7 @@ impl StepLinks(
 
     return <section aria-label="Arrows" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
-            <h3 className="text-[13px] font-semibold">Goes to</h3>
+            <h3 className="text-ui font-semibold">Goes to</h3>
             {
                 if len(step.next_ids) == 0 {
                     <p key="none" className="meta">
@@ -79,7 +79,7 @@ impl StepLinks(
             }
         </div>
         <div className="flex flex-col gap-1.5">
-            <h3 className="text-[13px] font-semibold">Comes from</h3>
+            <h3 className="text-ui font-semibold">Comes from</h3>
             {
                 if len(step.prev_ids) == 0 {
                     <p key="none" className="meta">Nothing points here.</p>

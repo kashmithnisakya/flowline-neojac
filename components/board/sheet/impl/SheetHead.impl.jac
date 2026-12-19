@@ -40,7 +40,7 @@ impl SheetHead(
         className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 max-lg:pr-1 pl-5"
     >
         <div
-            className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-[12.5px] whitespace-nowrap text-muted-foreground"
+            className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-meta whitespace-nowrap text-muted-foreground"
         >
             {
                 if prevLabel {
@@ -88,7 +88,7 @@ impl SheetHead(
                         onPick={onPick}
                         showLabel={True}
                         align="end"
-                        triggerClass="inline-flex h-7 items-center gap-1.5 rounded-md border bg-card px-2 text-[12.5px] font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                        triggerClass="inline-flex h-7 items-center gap-1.5 rounded-md border bg-card px-2 text-ui font-semibold text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
                     />
                 }
             }

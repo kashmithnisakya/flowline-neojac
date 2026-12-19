@@ -8,7 +8,7 @@ impl StepTaskRow(task: TaskRow, today: str, onOpen: Callable[[str], any] = None)
             }
         }}
     >
-        <span className="min-w-0 flex-1 text-[13px] leading-5">{task.title}</span>
+        <span className="min-w-0 flex-1 text-ui leading-5">{task.title}</span>
         {
             if task.priority {
                 <PriorityIcon key="prio" priority={task.priority} />
@@ -23,7 +23,7 @@ impl StepTaskRow(task: TaskRow, today: str, onOpen: Callable[[str], any] = None)
             if task.due_date {
                 <span
                     key="due"
-                    className={"num shrink-0 text-xs whitespace-nowrap " + DUE_TINT[dueTone(task.due_date, task.status, today)]}
+                    className={"num shrink-0 text-meta whitespace-nowrap " + DUE_TINT[dueTone(task.due_date, task.status, today)]}
                     title={"Due " + prettyDay(task.due_date)}
                 >{dueLabel(task.due_date, task.status, today)}</span>
             }

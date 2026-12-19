@@ -8,7 +8,7 @@ impl NodeInspector(
 ) -> JsxElement {
     if edgeOn {
         return <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold">Connection</h3>
+            <h3 className="text-section font-semibold">Connection</h3>
             <Button
                 variant="outline"
                 className="text-destructive"
@@ -19,13 +19,13 @@ impl NodeInspector(
         </div>;
     }
     if "id" not in item {
-        return <p className="text-sm text-muted-foreground">
+        return <p className="text-ui text-muted-foreground">
                 Select a node to edit it. Drag a node by its header to move it.
             </p>;
     }
     kind = item["type"];
     return <div className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold">{nodeTitle(kind)}</h3>
+        <h3 className="text-section font-semibold">{nodeTitle(kind)}</h3>
         {
             if kind == "trigger" {
                 <InspectTrigger

@@ -1,6 +1,6 @@
 impl WhatIsSent(roomy: bool = False) -> JsxElement {
     return <div
-        className={"flex flex-col gap-2 " + ("max-w-[66ch] text-[15px] leading-[22px]" if roomy else "text-[13px]")}
+        className={"flex flex-col gap-2 " + ("max-w-[66ch] text-reading leading-[22px]" if roomy else "text-ui")}
     >
         <p className="font-medium">
                 For a responsibility, only while it runs on a task:
@@ -16,7 +16,7 @@ impl WhatIsSent(roomy: bool = False) -> JsxElement {
         <p>
                 A summary of the workspace: its counts, blocked, overdue, aging and in-review tasks, people, projects and recent log lines.
             </p>
-        <p className="max-w-[66ch] text-[12.5px] text-text-tertiary">
+        <p className="max-w-[66ch] text-meta text-text-tertiary">
                 Both go to the AI model provider this Flowline server is set up with. Ask does not depend on the AI responsibilities switch.
             </p>
     </div>;

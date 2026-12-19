@@ -7,7 +7,7 @@ impl NewStepForm(
     onCancel: Callable[[], any] = None,
 ) -> JsxElement {
     return <div className="flex flex-col gap-3 overflow-y-auto p-5">
-        <h2 className="section-title text-sm">New step</h2>
+        <h2 className="section-title">New step</h2>
         <Input
             aria-label="Step name"
             className="h-8"
@@ -28,7 +28,7 @@ impl NewStepForm(
         />
         {
             if problem {
-                <p key="problem" role="alert" className="text-xs text-destructive">{problem}</p>
+                <p key="problem" role="alert" className="text-meta text-destructive">{problem}</p>
             }
         }
         <div className="flex gap-2">

@@ -10,7 +10,7 @@ impl SheetNotes(
 ) -> JsxElement {
     return <section className="grid gap-1.5" aria-label="Notes">
         <div className="flex items-center justify-between">
-            <h3 className="text-[13px] font-semibold">Notes</h3>
+            <h3 className="text-ui font-semibold">Notes</h3>
             {
                 if hasNotes and shown {
                     <Button
@@ -27,7 +27,7 @@ impl SheetNotes(
                 if failed {
                     <div
                         key="failed"
-                        className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 px-2.5 py-2 text-[13px] text-destructive"
+                        className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 px-2.5 py-2 text-ui text-destructive"
                     >
                         <span>Notes and checklist could not be loaded.</span>
                         <Button variant="ghost" size="xs" onClick={lambda { onRetry() }}>
@@ -44,7 +44,7 @@ impl SheetNotes(
             } elif editing or not hasNotes {
                 <Textarea
                     key="write"
-                    className="min-h-20 rounded-md text-[13px] md:text-[13px]"
+                    className="min-h-20 rounded-md text-ui md:text-ui"
                     placeholder="Add notes, acceptance criteria or links. Markdown works."
                     value={notes}
                     onChange={lambda (e: any) {
@@ -55,7 +55,7 @@ impl SheetNotes(
             } else {
                 <div
                     key="preview"
-                    className="min-h-12 cursor-text rounded-md px-0.5 text-[13px] text-text-secondary"
+                    className="min-h-12 cursor-text rounded-md px-0.5 text-ui text-text-secondary"
                     onClick={lambda { onEdit(True) }}
                 ><Markdown text={notes} /></div>
             }

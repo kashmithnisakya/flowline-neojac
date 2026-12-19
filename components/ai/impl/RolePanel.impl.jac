@@ -48,7 +48,7 @@ impl RolePanel(
 
     return <section className="surface bg-bg-elevated" aria-label="Responsibilities">
         <div className="flex min-h-11 items-center gap-3 border-b px-4">
-            <h2 className="text-sm font-semibold">Responsibilities</h2>
+            <h2 className="text-section font-semibold">Responsibilities</h2>
             {
                 if paused {
                     <span key="paused" data-ai-paused="true" className="meta ml-auto text-right">
@@ -59,7 +59,7 @@ impl RolePanel(
         </div>
         {
             if not waiting and len(roles) == 0 {
-                <p key="none" className="px-4 py-4 text-[13px] text-text-tertiary">
+                <p key="none" className="px-4 py-4 text-ui text-text-tertiary">
                     AI work belongs to a role.{" "}<Link
                         to="/workspace?tab=roles"
                         className="text-text-primary underline underline-offset-2"

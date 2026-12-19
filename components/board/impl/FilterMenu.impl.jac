@@ -37,7 +37,7 @@ impl FilterMenu(
                         <DropdownMenuSubTrigger>
                             <span>{f["label"]}</span>
                             <span
-                                className="ml-auto max-w-28 truncate pl-3 text-[12px] text-text-tertiary"
+                                className="ml-auto max-w-28 truncate pl-3 text-meta text-text-tertiary"
                             >{optionLabel(f["options"], f["value"])}</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className="max-h-80 w-56 overflow-y-auto">

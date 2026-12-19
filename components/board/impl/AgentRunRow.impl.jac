@@ -62,13 +62,13 @@ impl AgentRunRow(
     live = run.status == "queued" or run.status == "running";
     return <li
         data-run={run.status}
-        className={"ai-card text-[13px]" if live else "flex flex-col gap-2 rounded-xl border bg-card p-3 text-[13px]"}
+        className={"ai-card text-ui" if live else "flex flex-col gap-2 rounded-xl border bg-card p-3 text-ui"}
     >
         <div className="flex min-w-0 items-center gap-2 font-semibold">
             <AiMark running={run.status == "running"} />
             {name}
             <span
-                className={"ml-auto text-[12.5px] font-normal " + ("text-danger" if run.status == "failed" else "text-text-secondary")}
+                className={"ml-auto text-meta font-normal " + ("text-danger" if run.status == "failed" else "text-text-secondary")}
             >{runStatus(run)}</span>
         </div>
         <p className={"font-medium" if run.status == "done" else "text-text-secondary"}>

@@ -7,7 +7,7 @@ impl SendBackNote(picked: list[str], steps: list[StepView]) -> JsxElement {
     if len(stuck) == 0 {
         return <></>;
     }
-    return <p className="text-[12.5px] text-muted-foreground">
+    return <p className="text-meta text-muted-foreground">
         {"No arrow out of "
             + ", ".join(stuck)
             + " sends work back on changes requested, so a blocking problem leaves the task there. "

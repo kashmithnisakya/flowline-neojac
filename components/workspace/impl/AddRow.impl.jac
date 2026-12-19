@@ -16,7 +16,7 @@ impl AddRow(
         <button
             ref={rowRef}
             type="button"
-            className={"flex min-h-11 w-full items-center gap-2 text-[13px] font-medium text-text-secondary -outline-offset-2 transition-colors hover:bg-bg-hover hover:text-text-primary " + pad}
+            className={"flex min-h-11 w-full items-center gap-2 text-ui font-medium text-text-secondary -outline-offset-2 transition-colors hover:bg-bg-hover hover:text-text-primary " + pad}
             onClick={lambda { onAdd() }}
         ><IconPlus />{label}</button>
     </div>;

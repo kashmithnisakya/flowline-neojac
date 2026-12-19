@@ -57,7 +57,7 @@ impl BoardActions(
                         if filtersOn > 0 {
                             <span
                                 key="n"
-                                className="num absolute top-1 right-1 min-w-4 rounded-sm bg-text-primary px-1 text-center text-[12px] leading-4 font-medium text-bg-canvas"
+                                className="num absolute top-1 right-1 min-w-4 rounded-sm bg-text-primary px-1 text-center text-meta leading-4 font-medium text-bg-canvas"
                             >{str(filtersOn)}</span>
                         }
                     }

@@ -34,7 +34,7 @@ impl ZoomControls(
             type="button"
             title="Zoom to 100%"
             data-zoom={None if pending else pct}
-            className="num h-[30px] min-w-11 rounded-md px-1 text-xs text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
+            className="num h-[30px] min-w-11 rounded-md px-1 text-meta text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
             onClick={lambda {
                 if onActual {
                     launch(onActual());
@@ -74,7 +74,7 @@ impl ZoomControls(
         <button
             type="button"
             title="Fit the whole flow line (F)"
-            className="h-[30px] max-lg:min-w-11 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-bg-hover"
+            className="h-[30px] max-lg:min-w-11 rounded-md px-2 text-ui font-medium transition-colors hover:bg-bg-hover"
             onClick={lambda {
                 if onFit {
                     launch(onFit());

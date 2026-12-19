@@ -7,7 +7,10 @@ impl SiteNav(loggedIn: bool) -> JsxElement {
     return <header>
         <div className="lp-wrap flex items-center gap-6 py-4">
             <a href="/" aria-label="Flowline home" className="shrink-0 rounded-sm"><Wordmark /></a>
-            <nav aria-label="Page sections" className="hidden items-center gap-5 text-sm md:flex">
+            <nav
+                aria-label="Page sections"
+                className="hidden items-center gap-5 text-reading md:flex"
+            >
                 {
                     for s in SECTIONS {
                         <a key={s[1]} href={s[1]} className={NAV_LINK}>{s[0]}</a>
@@ -24,17 +27,17 @@ impl SiteNav(loggedIn: bool) -> JsxElement {
                             key="signin"
                             asChild={True}
                             variant="ghost"
-                            className="hidden text-[13px] md:inline-flex"
+                            className="hidden text-ui md:inline-flex"
                         ><a href="/login">Sign in</a></Button>
                     }
                 }
-                <Button asChild={True} variant="ghost" className="text-[13px] md:hidden">
+                <Button asChild={True} variant="ghost" className="text-ui md:hidden">
                     <a href={href}>
                         <span className="sm:hidden">{short}</span>
                         <span className="hidden sm:inline">{full}</span>
                     </a>
                 </Button>
-                <Button asChild={True} className="hidden text-[13px] md:inline-flex">
+                <Button asChild={True} className="hidden text-ui md:inline-flex">
                     <a href={href}>{full}</a>
                 </Button>
                 <Button

@@ -17,17 +17,17 @@ impl AgentRow(
         <div className="flex min-w-0 items-center gap-2">
             <AiMark />
             <div className="min-w-0">
-                <div className="truncate text-[13.5px] font-medium">{agent.name}</div>
+                <div className="truncate text-ui font-medium">{agent.name}</div>
                 <div className="meta truncate md:hidden">
                     {roleName + " · " + whenText(agent.event, agent.steps, steps)}
                 </div>
             </div>
         </div>
-        <span className="hidden truncate text-[13px] md:block">{roleName}</span>
-        <span className="hidden truncate text-[13px] text-muted-foreground md:block">
+        <span className="hidden truncate text-ui md:block">{roleName}</span>
+        <span className="hidden truncate text-ui text-muted-foreground md:block">
             {whenText(agent.event, agent.steps, steps)}
         </span>
-        <span className="hidden truncate text-[13px] text-muted-foreground md:block">
+        <span className="hidden truncate text-ui text-muted-foreground md:block">
             {modelLabel(agent.model, models)}
         </span>
         <div className="flex items-center gap-2 md:col-start-5 md:row-start-1 md:justify-self-end">
@@ -40,7 +40,7 @@ impl AgentRow(
             />
             <Link
                 to={"/agent?id=" + agent.id}
-                className="inline-flex h-7 items-center rounded-sm border px-2 text-[13px] hover:bg-accent"
+                className="inline-flex h-7 items-center rounded-sm border px-2 text-ui hover:bg-accent"
             >
                     Canvas
                 </Link>

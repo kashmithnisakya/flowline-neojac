@@ -1,10 +1,10 @@
 impl NoFlowLine -> JsxElement {
     return <div className="flex min-w-0 flex-col gap-8 pt-2">
         <div className="flex max-w-lg flex-col items-start gap-3">
-            <h2 className="section-title text-lg">
+            <h2 className="section-title">
                     Your board follows your flow line
                 </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-reading text-muted-foreground">
                     Each group here is a step your team moves work through, in the order you draw them. Start from a template, or draw the steps yourself.
                 </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">

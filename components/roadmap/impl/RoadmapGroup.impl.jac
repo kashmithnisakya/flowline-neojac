@@ -12,9 +12,7 @@ impl RoadmapGroup(
         className="scroll-mt-[calc(var(--phone-bar)+var(--line-h))] lg:scroll-mt-(--line-h)"
     >
         <div className="relative flex h-9 items-center border-b border-border-subtle bg-bg-surface">
-            <span
-                className="sticky left-0 z-20 flex items-center gap-2 px-3 text-[13px] font-semibold"
-            >
+            <span className="sticky left-0 z-20 flex items-center gap-2 px-3 text-ui font-semibold">
                 <StepIcon color={color} kind={kind} />
                 {group["name"]}
                 <span className="num font-normal text-text-tertiary">{str(len(items))}</span>

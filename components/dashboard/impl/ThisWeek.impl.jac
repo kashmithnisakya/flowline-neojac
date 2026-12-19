@@ -8,7 +8,7 @@ impl ThisWeek(
     return <Panel id="this-week" title="This week" busy={placeholder}>
         {
             if note {
-                <p key="note" className="text-[13px] text-text-secondary">{note}</p>
+                <p key="note" className="text-ui text-text-secondary">{note}</p>
             } else {
                 <div key="body">
                     {

@@ -24,7 +24,7 @@ impl ResponsibilityFields(
                 value={form["instructions"]}
                 onChange={lambda (e: any) { onField("instructions", e.target.value) }}
             />
-            <p className="num text-right text-[12px] text-subtle">
+            <p className="num text-right text-meta text-subtle">
                 {str(len(form["instructions"])) + " / " + str(cap)}
             </p>
         </div>

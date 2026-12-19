@@ -12,7 +12,7 @@ impl ProviderCard(
     saved = provider.key_last != "";
     return <section className="surface flex flex-col gap-3 p-4" aria-label={provider.name}>
         <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold">{provider.name}</h3>
+            <h3 className="text-section font-semibold">{provider.name}</h3>
             <span className={"ai-chip " + ("ai-chip-settled" if provider.connected else "")}>
                 {"Connected" if provider.connected else ("Needs setup" if saved else "No key")}
             </span>
@@ -64,7 +64,7 @@ impl ProviderCard(
         }
         {
             if saved {
-                <p key="last" className="num text-[13px] text-muted-foreground">
+                <p key="last" className="num text-ui text-muted-foreground">
                     {"Key ending in "
                         + provider.key_last
                         + ". Paste a new one below to replace it."}

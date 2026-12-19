@@ -15,13 +15,13 @@ impl FilterSheet(
             className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-xl p-0"
         >
             <SheetHeader className="border-b px-4 py-3">
-                <SheetTitle className="text-base font-semibold">Filters</SheetTitle>
+                <SheetTitle className="text-section font-semibold">Filters</SheetTitle>
             </SheetHeader>
             <div className="grid gap-3 px-4 py-4">
                 {
                     for f in facets {
                         <label key={f["label"]} className="grid gap-1.5">
-                            <span className="text-[13px] font-semibold">{f["label"]}</span>
+                            <span className="text-ui font-semibold">{f["label"]}</span>
                             <Select value={f["value"]} onValueChange={f["onChange"]}>
                                 <SelectTrigger className="h-11 w-full" aria-label={f["label"]}>
                                     <SelectValue />
@@ -37,7 +37,7 @@ impl FilterSheet(
                         </label>
                     }
                 }
-                <label className="flex min-h-11 items-center gap-2 text-[13px]">
+                <label className="flex min-h-11 items-center gap-2 text-ui">
                     <Checkbox checked={not hideDone} onCheckedChange={lambda { onHideDone() }} />
                     {doneLabel}
                 </label>
@@ -45,7 +45,7 @@ impl FilterSheet(
             <div
                 className="flex items-center gap-2 border-t px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
             >
-                <span className="num text-xs text-muted-foreground">{countLabel}</span>
+                <span className="num text-meta text-muted-foreground">{countLabel}</span>
                 {
                     if anything {
                         <Button

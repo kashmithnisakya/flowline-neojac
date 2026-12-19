@@ -18,11 +18,11 @@ impl RunStep(moment: RunMoment, live: bool) -> JsxElement {
     if moment.kind == "attempt" {
         return <li
             data-moment="attempt"
-            className="border-t pt-2 text-xs font-medium text-text-secondary"
+            className="border-t pt-2 text-meta font-medium text-text-secondary"
         >{"Attempt " + str(row.attempt)}</li>;
     }
     if moment.kind != "step" {
-        return <li data-moment={moment.kind} className="break-words text-xs text-text-tertiary">
+        return <li data-moment={moment.kind} className="break-words text-meta text-text-tertiary">
             {row.title or row.body}
         </li>;
     }
@@ -36,9 +36,9 @@ impl RunStep(moment: RunMoment, live: bool) -> JsxElement {
         <ToolGlyph tool={row.tool} />
         <span
             title={title}
-            className={"truncate text-text-secondary" + (" font-mono text-xs" if row.tool == "execute" else "")}
+            className={"truncate text-text-secondary" + (" font-mono text-meta" if row.tool == "execute" else "")}
         >{title}</span>
-        <span className="text-xs text-text-tertiary">
+        <span className="text-meta text-text-tertiary">
             {
                 if word {
                     <span key="word">{word}</span>
@@ -51,7 +51,7 @@ impl RunStep(moment: RunMoment, live: bool) -> JsxElement {
             if row.body {
                 <span
                     key="why"
-                    className="col-span-2 col-start-2 break-words text-xs text-text-tertiary"
+                    className="col-span-2 col-start-2 break-words text-meta text-text-tertiary"
                 >{row.body}</span>
             }
         }

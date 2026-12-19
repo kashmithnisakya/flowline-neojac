@@ -86,7 +86,7 @@ impl SsoButtons(operation: str, onFailure: Callable[[str], any]) -> JsxElement {
     }
 
     btn = "flex h-10 w-full items-center justify-center gap-2 rounded-md border border-input "
-        "bg-card px-3 text-sm font-semibold transition-colors duration-150 hover:bg-accent "
+        "bg-card px-3 text-reading font-semibold transition-colors duration-150 hover:bg-accent "
         "disabled:pointer-events-none disabled:opacity-60";
 
     return <div className={"grid gap-2" if len(found) > 0 else "hidden"}>
@@ -150,7 +150,7 @@ impl SsoButtons(operation: str, onFailure: Callable[[str], any]) -> JsxElement {
         }
         <div className="my-3 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-border"></span>
-            <span className="text-[13px] text-muted-foreground">or</span>
+            <span className="text-ui text-muted-foreground">or</span>
             <span className="h-px flex-1 bg-border"></span>
         </div>
     </div>;
