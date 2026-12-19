@@ -858,9 +858,10 @@
         border: 1.5px dashed var(--ai);
         background: transparent;
     }
-    /* The product picture. Its text scale steps with the viewport while its
-       layout stays fluid: `zoom` scales lengths but a percentage still fills
-       the frame, so the board never clips sideways or leaves a gap. */
+    /* The product picture, from md up (below it PhoneShot draws its own). Its
+       text scale steps with the viewport while its layout stays fluid: `zoom`
+       scales lengths but a percentage still fills the frame, so the board
+       never clips sideways or leaves a gap. */
     .lp-shot {
         position: relative;
         aspect-ratio: 1136 / 640;
@@ -898,11 +899,6 @@
             zoom: 0.7;
         }
     }
-    @media (max-width: 759.98px) {
-        .lp-shot-in {
-            zoom: 0.58;
-        }
-    }
     @media (max-width: 639.98px) {
         .lp-step {
             --node-top: 60px;
@@ -919,16 +915,6 @@
             gap: 2px;
             height: 56px;
             font-size: 12px;
-        }
-        .lp-shot {
-            aspect-ratio: 1 / 1;
-        }
-        .lp-shot-in {
-            zoom: 0.62;
-        }
-        .lp-shot-row {
-            grid-template-columns: 20px minmax(0, 1fr) auto;
-            padding-inline: 16px;
         }
     }
 }

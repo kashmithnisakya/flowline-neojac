@@ -149,6 +149,7 @@ def run(page, tag: str) -> list[str]:
 
     landing_footer_once(page)
     landing_primary_once(page)
+    landing_picture_once(page)
     step("signed out: an app page goes to sign-in")
     page.goto(f"{BASE}/board")
     page.wait_for_url("**/login")
@@ -553,6 +554,40 @@ def landing_primary_once(page) -> None:
     filled = page.evaluate(FILLED_IN_VIEW)
     assert [f["header"] for f in filled] == [False], f"the first screen's filled buttons: {filled}"
     page.set_viewport_size({"width": 1280, "height": 900})
+
+
+# The product picture in view: how many runs of text it draws and the smallest,
+# in the pixels it is drawn at (a `zoom` on the way up scales the font size).
+PICTURE_TEXT = """() => {
+    const picture = [...document.querySelectorAll('[role=img].lp-shot')].find((el) => el.checkVisibility());
+    const sizes = [];
+    const walk = document.createTreeWalker(picture, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+        const el = walk.currentNode.parentElement;
+        if (!walk.currentNode.textContent.trim() || !el.checkVisibility()) continue;
+        let zoom = 1;
+        for (let up = el; up; up = up.parentElement) zoom *= parseFloat(getComputedStyle(up).zoom) || 1;
+        sizes.push(Math.round(parseFloat(getComputedStyle(el).fontSize) * zoom * 10) / 10);
+    }
+    return {texts: sizes.length, smallest: Math.min(...sizes), page: document.documentElement.scrollWidth};
+}"""
+
+
+def landing_picture_once(page) -> None:
+    # Issue #85: on a phone the picture was the desktop board at 62%, so its
+    # 13.5 px text drew at about 8 px. Below md the page draws a phone's board.
+    step("signed out: a phone's product picture is a phone's board, with no text under 12 px")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/")
+    picture = page.get_by_role("img", name=re.compile("^The Flowline board"))
+    expect(picture).to_have_count(1)
+    drawn = page.evaluate(PICTURE_TEXT)
+    assert drawn["texts"] > 10 and drawn["smallest"] >= 12 and drawn["page"] <= 390, \
+        f"the phone's picture draws small or wide: {drawn}"
+    expect(picture).to_have_attribute("aria-label", re.compile("on a phone"))
+    page.set_viewport_size({"width": 1280, "height": 900})
+    expect(picture).to_have_count(1)
+    expect(picture).to_have_attribute("aria-label", re.compile("a line of five steps"))
 
 
 def delete_task_once(page, tag: str, kept: str) -> None:
