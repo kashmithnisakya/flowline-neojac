@@ -240,14 +240,13 @@ setup writes. The app asks for no personal name and tracks no people
   `GithubConnection` hang off the root directly.
   The one typed edge in use is `HasRepo`. A name finds its role through
   `role_named` in `services/util.jac`, in any case; only `SeedWorkspace`
-  makes a role (#193). **The people and review archetypes are on their way
-  out** (#199): `Members` / `Member`, `Responsibility` and the edges
-  `AssignedTo`, `OnProject`, `HasRole` and `By` are still declared, read by
-  nothing, because a type the program drops stops the server from starting
-  while rows of it are kept. `services/retire` removes those rows from every
-  workspace as the server starts; the release after drops the declarations
-  and the sweep. Their fields went at once: a removed field is ignored on a
-  row that still holds it, and dropped when the row is next written.
+  makes a role (#193). **A node or edge type leaves in two releases** (#199):
+  the server does not start while rows of a type it no longer declares are
+  kept, so one release removes the rows as it starts and the next drops the
+  type. A field goes in one: a row that still holds it loads, and loses it
+  when next written. The people (`Members`, `Member`, `AssignedTo`, `By`,
+  `OnProject`, `HasRole`) and `Responsibility` left this way
+  (`services/retire`, in the history).
   There is no edge between steps: a step keeps its outgoing transitions in
   its own `transitions` field (`{to, label, carries, trigger, github_label,
   keep_label}`; arrows saved before Sep 27 2026 said `trigger_label`, and
@@ -700,7 +699,7 @@ identity), **but resolution is still not authorization.** Every jid-addressed
 mutation must call `owned(holder, target)` (or go through the `find_task`
 lookup base) before touching anything. `owned` climbs
 container edges (at most three hops: task, project, box; log entry, day,
-box; responsibility, role, box; or event, run, box) and compares each
+box; or event, run, box) and compares each
 parent's jid with the caller's root. `home_of(target)` in `models.jac` makes
 the same climb and answers the root it reaches. That gate is also why
 the webhook receiver cannot apply a delivery itself: it queues, the tenant

@@ -8,9 +8,7 @@ Layout: root ++> Projects ++> Project ++> Task, root ++> Roles ++> Role,
 root ++> WorkflowSteps ++> WorkflowStep and
 root ++> Logs ++> LogDay ++> LogEntry and root ++> FilterSets ++> FilterSet;
 AI runs hang under root ++> AgentRuns ++> AgentRun; repos and the GitHub
-connection hang off the root directly. The people (Members / Member) and a
-role's Responsibility rows are removed by services/retire (#199), and their
-declarations go in the release after. `owned()` climbs those container edges.
+connection hang off the root directly. `owned()` climbs those container edges.
 
 ---------------------------------------------------------------- archetypes
 
@@ -56,8 +54,8 @@ task's project, a log entry's day, a responsibility's role and an event's run.
 ## owned
 
 Does this node belong to the caller's root? Climbs container edges, at
-most three hops (task, project, Projects box; responsibility, role, Roles
-box; event, run, AgentRuns box); typed in-edges never lead
+most three hops (task, project, Projects box; entry, day, Logs box; event,
+run, AgentRuns box); typed in-edges never lead
 to a container, so they drop out. jobj/jid resolution is NOT authorization:
 every jid-addressed mutation calls this first. "My root" is the tenant line.
 
@@ -93,21 +91,6 @@ An empty `history_at` means not counted yet; ensure_history fills it.
 
 When its tasks' sort keys (Task.keep_keys) were last filled; empty
 means never, and ensure_keys fills them from one full load.
-
-## Member
-
-A person on the roster the app dropped in #194. services/retire removes
-every one; the declaration goes in the release after.
-
-## Member.color
-
-A manager-picked avatar colour (a step colour key). Empty falls
-back to the hue hashed from the name, so existing members keep
-the colour they already show.
-
-## Member.full_name
-
-The display name; the log and every view show this.
 
 ## Repo.auto_sync
 
@@ -286,12 +269,6 @@ without it a forged callback could bind someone else's installation here.
 
 An org-level role, seeded by SeedWorkspace and read only since #193. A
 step's `owner` holds its NAME.
-
-## Responsibility
-
-An AI responsibility a role carried. Nothing runs or reads one since #195;
-services/retire removes the stored ones and the declaration goes in the
-release after (#199).
 
 ## Agents
 

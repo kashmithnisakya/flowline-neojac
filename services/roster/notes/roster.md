@@ -1,8 +1,8 @@
 # roster
 
 Roster walkers: roles and GitHub repos. The member walkers left with the
-people (#194); `services/retire` removes the stored members (#199). The role walkers visit the Roles box: the traversal from the caller's root
-is the isolation. Repos hang off the root and stay there.
+people (#194), and the stored members with #199. The role walkers visit the
+Roles box: the traversal from the caller's root is the isolation. Repos hang off the root and stay there.
 
 ------------------------------------------------------------------- roster
 
