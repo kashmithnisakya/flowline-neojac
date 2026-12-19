@@ -31,6 +31,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A number carries its noun, and two numbers for one thing agree**: "16
   open", "4 of 8 roles own a step", a checklist count beside its ring
   (`ChecklistCount`) (#72, #78).
+- **A count beside a choice is what choosing it leaves.** Count a facet's
+  values among the rows every other filter passes, from the rows on screen
+  (`tally`, `rowHas`), so the number and the list after the pick agree (#93).
 - **A trend is drawn from history the server keeps**: its direction in words
   beside a neutral line. A figure with no history (Overdue) says a fact it
   does have, never a line made up for it, and a workspace in its first week
@@ -71,14 +74,24 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Fit a view to its content** before drawing a fixed grid of mostly empty
   cells, and offer fixed sizes beside the fit. One stray value must not stretch
   it: leave the outlier out and say how many there are (#79).
+- **Under 640 px a timeline is a list.** A grid of weeks leaves a phone a dozen
+  letters of a title beside a bar too short to read. Run the weeks down the
+  page, list each task once, in the week it ends, under its whole title, and
+  keep the grid's controls meaning what they mean there (`RoadmapAgenda`)
+  (#100).
 - **A shape too small for its words shows none.** A few letters of a name say
   less than a face; the words go in the tooltip and the spoken label (#79).
+- **A view that fits itself fits again when its frame changes.** Ask and a
+  docked panel resize a frame with no window resize, so watch the frame, not
+  the window (#80).
 
 ## Say it once, quietly
 
 - **One fact, one place on a screen.** When two elements show the same name
   and count, one gets another job or goes. The step line navigates and shows
   load; the step headers went quiet (#76, #77).
+- **A label on a diagram is one fact, on the thing it names.** What else there
+  is to say waits in a card that opens on hover, on focus and on a tap (#80).
 - **A per-row action waits.** It shows on hover, on keyboard focus and while
   its menu is open, and always where the pointer cannot hover (`.row-move`).
   Hide it by opacity, so its room stays and nothing moves (#78).
@@ -96,6 +109,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 
 - **What a person steers by stays on screen**, marks where they are
   (`aria-current`) and takes them there on a click (#77).
+- **Choices made together stay open together.** A filter's facets sit side
+  by side in one panel that stays open between picks; a menu that closes on
+  each pick makes every facet a trip (#93).
 - **A jump lands flush under what is pinned.** The target's
   `scroll-margin-top` is the height of the pinned bars, so a new pinned bar is
   added to it (`StepDrop`, `RoadmapGroup`) (#77).
@@ -116,6 +132,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   A control nobody has asked for waits behind an icon, and the icon says when it
   is doing something: a closed filter row that hides tasks shows its count (#99).
 - **A strip that overflows scrolls itself sideways**, never the page (#77).
+- **A strip that scrolls sideways says so.** It is a `.scroll-strip` watched by
+  `lib/strip`: the side with more fades over 24 px, it rests on an item, and
+  the marked item and the keyboard's focus stay clear of the fade. A cut item
+  with no fade reads as the end of the list (#102).
 - **Nothing moves under the pointer.** A hover, a chip that changes width or a
   section switch must not shift the layout (#10, #78, #81).
 
@@ -142,6 +162,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   shows, and the control it stands for names it in its tooltip through
   `keyHint`, so a key is named one way and for this machine (#95, #34). A key
   on its own waits while a field has focus (`typingIn`).
+- **A control that goes dead while it holds the focus stays focusable**
+  (`aria-disabled`, and its handler checks). `disabled` drops the focus to the
+  page in every engine, so the next Tab leaves the panel (#93).
 - **Below lg, design for a thumb**: no hover-only affordance, a row shape that
   does not change with its text (#101), and a 44 px target for every control
   (#96). `styles/global.css` gives a button, a link and a summary that target

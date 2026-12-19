@@ -1,4 +1,7 @@
-"""The board's toolbar: the Filter menu with its active chips, saved sets, the title filter, Display and the count."""
+"""The board's toolbar: the Filter popover with its active chips, saved sets, the title filter, Display and the count."""
+
+glob PRIORITY_ROWS: list[list[str]] = [["High", "High"], ["Medium", "Medium"], ["Low", "Low"]],
+     ESTIMATE_ROWS: list[list[str]] = [["yes", "Estimated"], ["no", "Unestimated"]];
 
 def countText(openCount: int, doneCount: int, hiddenCount: int) -> str;
 
@@ -12,6 +15,7 @@ def:pub FilterBar(
     onCategory: Callable[[str], any],
     onHideDone: Callable[[], any],
     categories: list[str] = [],
+    spareCategories: list[str] = [],
     tags: list[str] = [],
     tag: str = "All",
     estimate: str = "All",
@@ -19,6 +23,9 @@ def:pub FilterBar(
     onEstimate: Callable[[str], any] = None,
     priority: str = "All",
     onPriority: Callable[[str], any] = None,
+    due: str = "All",
+    onDue: Callable[[str], any] = None,
+    tally: Callable[[str, list[str]], list[int]] = None,
     query: str = "",
     onQuery: Callable[[str], any] = None,
     onClear: Callable[[], any] = None,

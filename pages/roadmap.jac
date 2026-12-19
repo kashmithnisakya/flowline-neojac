@@ -24,5 +24,6 @@ glob LEAD_WEEKS: int = 2,
      HANDOFF_KINDS: list[str] = ["handoff", "blocked"];
 
 def aroundToday(weeks: int) -> str;
+def underSm -> bool;
 
 def:pub page -> JsxPage;

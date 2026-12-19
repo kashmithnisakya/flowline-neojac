@@ -71,6 +71,7 @@ MODULES = {
     "ListProjects": "services.projects.projects",
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
+    "MoveStep": "services.flowlines.flowlines",
     "MoveTask": "services.tasks.tasks",
     "SaveAgent": "services.agents.crew",
     "SaveProject": "services.projects.projects",
@@ -557,6 +558,7 @@ def run(page, tag: str) -> list[str]:
     read_cache_once(page)
     page_scroll_once(page)
     workspace_sections_once(page)
+    scroll_strips_once(page)
     ai_agents_once(page)
     one_create_agent_once(page)
     ai_switch_once(page)
@@ -569,13 +571,16 @@ def run(page, tag: str) -> list[str]:
     mcp_token_once(page)
     github_install_once(page)
     filter_sets_once(page)
+    filter_panel_once(page)
     ai_run_once(page)
     ai_roles_table_once(page)
     flow_roles_once(page)
+    flow_fit_once(page)
     role_names_once(page)
     new_step_once(page)
     step_number_once(page)
     roadmap_fit_once(page)
+    roadmap_agenda_once(page)
     overview_worklist_once(page)
     overview_figures_once(page)
     ask_wait_once(page)
@@ -806,10 +811,12 @@ def filter_sets_once(page) -> None:
 
     def priority(value: str) -> None:
         page.get_by_role("button", name=re.compile(r"^Filter( \d+)?$")).filter(visible=True).first.click()
-        page.get_by_role("menuitem", name="Priority").click()
-        page.get_by_role("menuitemradio", name=value, exact=True).click()
-        # A menu opened while this one is still closing is dismissed with it.
-        expect(page.get_by_role("menu")).to_have_count(0)
+        panel = page.locator("[data-filter-panel]")
+        panel.get_by_role("listbox", name="Priority", exact=True).get_by_role(
+            "option", name=re.compile(f"^{value} ")).click()
+        # The popover stays open for the next pick; a menu opened over it would be dismissed with it.
+        page.keyboard.press("Escape")
+        expect(panel).to_have_count(0)
 
     def name_it(item: str, name: str) -> None:
         trigger.click()
@@ -841,6 +848,124 @@ def filter_sets_once(page) -> None:
     with page.expect_response(lambda r: called(r.url, "SetBoardFilters")):
         page.get_by_role("menuitemradio", name="All tasks").click()
     expect(trigger).to_have_attribute("aria-label", "Saved filters: All tasks")
+
+
+def filter_panel_once(page) -> None:
+    # Issue #93: a filter was a menu trip a facet (six clicks for a person and a
+    # priority), no value said how many tasks it had, Due was no facet and
+    # "person:priya" typed into search matched nothing. One popover holds every
+    # facet now, and a value's count is what picking it leaves on the board.
+    step("board: the Filter popover lists every facet with counts, and a pick leaves that many")
+    project_id = ((api(page, "ListProjects", {}) or [{}])[0]).get("__jid", "")
+    priya = [m for m in api(page, "GetWorkspace", {})["members"] if m["name"].startswith("Priya")][0]
+    late = time.strftime("%Y-%m-%d", time.localtime(time.time() - 3 * 86400))
+    made = [api(page, "CreateTask", {"title": title, "project_id": project_id, "assignee_ids": [priya["id"]], **more})
+            for title, more in (("Facet late and high", {"due_date": late, "priority": "High"}),
+                                ("Facet undated", {}))]
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    opener = page.get_by_role("button", name=re.compile(r"^Filter( \d+)?$")).filter(visible=True).first
+    panel = page.locator("[data-filter-panel]")
+    count = page.locator("[data-board-count]").filter(visible=True)
+    chips = page.locator("button.toolbar-filter[aria-label^='Clear the']").filter(visible=True)
+    row = lambda title: page.locator("[data-task-open]").filter(has_text=title).filter(visible=True)
+
+    def value(facet: str, name: str):
+        return panel.get_by_role("listbox", name=facet, exact=True).get_by_role("option", name=re.compile(f"^{name} "))
+
+    def said(option) -> int:
+        return int(option.locator("[data-facet-count]").inner_text())
+
+    def leaves(wanted: int) -> None:
+        # "3 open, 1 done, 9 hidden": the tasks on the board are the first two.
+        deadline = time.time() + 15
+        while True:
+            shown = sum(int(n) for n in re.findall(r"(\d+) (?:open|done)", count.inner_text()))
+            if shown == wanted:
+                return
+            assert time.time() < deadline, f"the value said {wanted} tasks, the board shows {count.inner_text()!r}"
+            page.wait_for_timeout(100)
+
+    opener.click()
+    for facet in ("People", "Priority", "Due", "Estimate"):
+        expect(panel.get_by_role("listbox", name=facet, exact=True)).to_be_visible()
+    expect(panel.get_by_role("listbox", name="Due", exact=True).get_by_role("option")).to_have_text(
+        [re.compile("^Overdue"), re.compile("^This week"), re.compile("^No date")])
+    options = panel.get_by_role("option")
+    assert options.count() == panel.locator("[role=option] [data-facet-count]").count() >= 9, \
+        f"{options.count()} values, {panel.locator('[role=option] [data-facet-count]').count()} of them counted"
+    # Three clicks for a person and a priority: the popover stays open between picks.
+    for facet, name in (("People", "Priya"), ("Priority", "High")):
+        option = value(facet, name)
+        wanted = said(option)
+        assert wanted >= 1, f"{facet} {name} counts {wanted} tasks, and one was made for it"
+        option.click()
+        expect(option).to_have_attribute("aria-selected", "true")
+        expect(panel).to_be_visible()
+        leaves(wanted)
+    expect(row("Facet late and high")).to_be_visible()
+    expect(row("Facet undated")).to_have_count(0)
+    expect(chips).to_have_count(2)
+    page.keyboard.press("Escape")
+    expect(panel).to_have_count(0)
+    expect(opener).to_be_focused()
+
+    step("board: the popover works from the keyboard, and picking the held value lets it go")
+    opener.focus()
+    page.keyboard.press("Enter")
+    expect(panel).to_be_visible()
+    focused = lambda: page.evaluate("""() => { const a = document.activeElement, box = a.closest('[role=listbox]');
+        return [a.getAttribute('role'), box && box.getAttribute('aria-label'), a.getAttribute('aria-selected')]; }""")
+    assert focused() == ["option", "People", "true"], f"the popover opened with the focus on {focused()}"
+    page.keyboard.press("Space")
+    expect(value("People", "Priya")).to_have_attribute("aria-selected", "false")
+    page.keyboard.press("Tab")
+    assert focused() == ["option", "Priority", "true"], f"Tab went to {focused()}"
+    page.keyboard.press("End")
+    assert focused() == ["option", "Priority", "false"], f"End went to {focused()}"
+    page.keyboard.press("Home")
+    page.keyboard.press("Enter")
+    expect(value("Priority", "High")).to_have_attribute("aria-selected", "false")
+    expect(chips).to_have_count(0)
+
+    step("board: Due is a filter the account keeps")
+    overdue = value("Due", "Overdue")
+    wanted = said(overdue)
+    kept = lambda r: called(r.url, "SetBoardFilters") and "overdue" in (r.request.post_data or "")
+    with page.expect_response(kept):
+        overdue.click()
+        leaves(wanted)
+    page.reload()
+    settle(page, "/board", "Board")
+    expect(page.get_by_role("button", name="Clear the due filter", exact=True)).to_be_visible()
+    expect(row("Facet late and high")).to_be_visible()
+    expect(row("Facet undated")).to_have_count(0)
+    let_go = lambda r: called(r.url, "SetBoardFilters") and "overdue" not in (r.request.post_data or "")
+    with page.expect_response(let_go):
+        page.get_by_role("button", name="Clear the due filter", exact=True).click()
+    expect(row("Facet undated")).to_be_visible()
+
+    step("board: a facet typed into search filters, and is not saved")
+    saves: list[str] = []
+    listen = lambda r: saves.append(r.url) if called(r.url, "SetBoardFilters") else None
+    page.on("request", listen)
+    search = page.locator("[data-board-search]").filter(visible=True).first
+    for typed, shown, hidden in (("person:priya priority:high", "Facet late and high", "Facet undated"),
+                                 ("due:none person:\"priya r\"", "Facet undated", "Facet late and high"),
+                                 ("due:overdue facet", "Facet late and high", "Facet undated")):
+        search.fill(typed)
+        expect(row(shown)).to_be_visible()
+        expect(row(hidden)).to_have_count(0)
+    search.fill("person:")
+    expect(row("Facet undated")).to_be_visible()
+    expect(row("Facet late and high")).to_be_visible()
+    expect(chips).to_have_count(0)
+    page.wait_for_timeout(1500)
+    page.remove_listener("request", listen)
+    assert not saves, f"typing a facet saved the board's filters {len(saves)} times"
+    search.fill("")
+    for task in made:
+        api(page, "DeleteTask", {"task_id": task["id"]})
 
 
 def roadmap_open(page) -> None:
@@ -1629,6 +1754,68 @@ def step_line(page) -> dict:
     }""")
 
 
+STRIP = """el => {
+    const box = el.getBoundingClientRect(), css = getComputedStyle(el), mark = el.querySelector('[aria-current=location]');
+    const at = mark ? mark.getBoundingClientRect() : null;
+    return {hidden: el.scrollWidth - el.clientWidth, left: Math.round(el.scrollLeft), more: el.getAttribute('data-more'),
+            fade: css.maskImage && css.maskImage !== 'none' ? css.maskImage.slice(0, 26) : 'none', snap: css.scrollSnapType,
+            starts: [...el.children].map(e => Math.round(e.getBoundingClientRect().left - box.left)),
+            marked: at ? [Math.round(at.left - box.left), Math.round(box.right - at.right)] : null};
+}"""
+
+
+def scroll_strips_once(page) -> None:
+    # #102: a strip that scrolls sideways showed nothing where it was cut. The
+    # step line has room for this flow line's four steps, so it is squeezed.
+    step("strips: a step line that is cut fades that side, rests on a step and keeps the marked one clear")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    expect(page.locator("[data-task-row]").first).to_be_visible()
+    line = page.locator("[data-step-line]")
+    line.evaluate("el => { el.style.maxWidth = '230px'; }")
+    page.wait_for_timeout(400)
+    cut = line.evaluate(STRIP)
+    assert cut["hidden"] > 40, f"the squeezed step line hides too little to judge: {cut}"
+    assert cut["more"] == "end" and cut["fade"] != "none", \
+        f"the step line hides {cut['hidden']} px on its right and shows no fade: {cut}"
+    line.evaluate("el => el.scrollTo({left: 30, behavior: 'instant'})")
+    page.wait_for_timeout(500)
+    rest = line.evaluate(STRIP)
+    assert rest["left"] in (0, rest["hidden"]) or 24 in rest["starts"] or 23 in rest["starts"] or 25 in rest["starts"], \
+        f"the step line came to rest between two steps: {rest}"
+    line.get_by_role("button", name=re.compile("^Done")).click()
+    page.wait_for_function("() => document.querySelector('[data-step-line]').getAttribute('data-more') === 'start'")
+    page.wait_for_timeout(400)
+    done = line.evaluate(STRIP)
+    assert done["fade"] != "none" and done["marked"][0] >= 24 and done["marked"][1] >= -1, \
+        f"the marked step is not clear of the side that fades (px from the left, from the right): {done}"
+    line.evaluate("el => { el.style.maxWidth = ''; }")
+    page.wait_for_timeout(400)
+    whole = line.evaluate(STRIP)
+    assert whole["hidden"] <= 0 and whole["more"] == "" and whole["fade"] == "none", f"a step line that fits still fades: {whole}"
+
+    step("strips: on a phone the Workspace tabs fade where they are cut, and the open section's tab is whole")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/workspace")
+    expect(page.get_by_role("heading", name="Organization", exact=True)).to_be_visible()
+    tabs = page.locator('nav[aria-label="Workspace sections"] a').first.locator("xpath=..")
+    page.wait_for_timeout(400)
+    cut = tabs.evaluate(STRIP)
+    assert cut["hidden"] > 40 and cut["more"] == "end" and cut["fade"] != "none", \
+        f"the Workspace tabs hide {cut['hidden']} px on their right and show no fade: {cut}"
+    page.goto(f"{BASE}/workspace?tab=preferences")
+    expect(page.get_by_role("heading", name="Preferences", exact=True)).to_be_visible()
+    page.wait_for_timeout(400)
+    last = tabs.evaluate(STRIP)
+    assert last["more"] == "start" and last["marked"][0] >= 24 and last["marked"][1] >= 0, \
+        f"the open section's tab is cut or under the fade (px from the left, from the right): {last}"
+    tabs.locator("a").first.focus()
+    page.wait_for_timeout(400)
+    first = tabs.evaluate(STRIP)
+    assert first["left"] == 0 and first["more"] == "end", f"the keyboard's focus on the first tab left it out of view: {first}"
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def drop_on(page, title: str, label: str) -> None:
     """Drag the row with this title onto the step with this name, through the
     drag events the board listens to."""
@@ -1949,6 +2136,118 @@ def flow_roles_once(page) -> None:
     expect(page.get_by_role("button", name=re.compile(r"^Roles"))).to_have_text(re.compile(rf"^Roles\s*{len(names)}$"))
 
 
+FLOW_SHAPE = """() => {
+  const view = document.querySelector('[data-canvas=flow]');
+  const box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  const nodes = [...view.querySelectorAll('[data-step]')].map((el) => {
+    const name = el.querySelector('.truncate');
+    return { name: name.textContent, box: box(el), cut: name.scrollWidth > name.clientWidth + 0.5 };
+  });
+  const chips = [...view.querySelectorAll('[data-chip=label]')].map((el) => {
+    const path = view.querySelector(`[data-wire="${el.dataset.for}"] path`);
+    const m = path.getScreenCTM(), length = path.getTotalLength(), b = box(el);
+    let on = false;
+    for (let i = 0; i <= 80; i++) {
+      const q = path.getPointAtLength(length * i / 80);
+      const x = q.x * m.a + q.y * m.c + m.e, y = q.x * m.b + q.y * m.d + m.f;
+      on = on || (x > b[0] && x < b[2] && y > b[1] && y < b[3]);
+    }
+    return { text: el.textContent, on, more: el.dataset.more === 'yes' };
+  });
+  const panel = document.querySelector('[data-panel=step-tasks]');
+  return { frame: box(view), nodes, chips, panel: panel ? box(panel) : null };
+}"""
+
+
+def flow_fit_once(page) -> None:
+    # The line once fitted 24 px from its frame and kept its zoom when the
+    # frame changed, a label sat beside its arrow with three facts on it, and
+    # an open step covered the steps under it (#80).
+    step("flow line: fitted with room, each label on its arrow, a step opened beside the line, and Tidy")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(f"{BASE}/flowlines")
+    settle(page, "/flowlines", "Flow line")
+    canvas = page.locator("[data-canvas=flow]")
+    expect(canvas.locator("[data-chip=label]").first).to_be_visible()
+    page.wait_for_timeout(600)
+
+    def inside(shape: dict, room: float) -> list[str]:
+        left, top, right, bottom = shape["frame"]
+        return [n["name"] for n in shape["nodes"]
+                if n["box"][0] < left + room or n["box"][1] < top + room
+                or n["box"][2] > right - room or n["box"][3] > bottom - room]
+
+    shape = page.evaluate(FLOW_SHAPE)
+    assert shape["frame"][2] - shape["frame"][0] >= 1000, f"the canvas is {shape['frame']}: is Ask open?"
+    assert not inside(shape, 44), f"{inside(shape, 44)} sit under 44 px from the frame"
+    assert shape["chips"], "the line shows no label"
+    for chip in shape["chips"]:
+        assert chip["on"], f"the label {chip['text']!r} is off its own arrow"
+        assert " · " not in chip["text"], f"the label {chip['text']!r} carries more than the arrow's name"
+
+    # What the label used to carry is in its card, by mouse and by keyboard.
+    chip = canvas.locator("[data-chip=label][data-more=yes]").first
+    card = page.locator("[data-card=arrow]")
+    chip.hover()
+    expect(card).to_contain_text("moves when a review requests changes.")
+    page.mouse.move(8, 8)
+    expect(card).to_have_count(0)
+    page.get_by_role("button", name="Fit", exact=True).focus()
+    for _ in range(40):
+        page.keyboard.press("Tab")
+        if page.evaluate("() => document.activeElement.dataset.chip === 'label'"):
+            break
+    expect(card).to_contain_text("moves when a review requests changes.")
+    page.keyboard.press("Escape")
+    expect(card).to_have_count(0)
+
+    # An open step takes its room beside the line, and the line fits again.
+    canvas.locator("[data-step] button").first.click()
+    expect(page.locator("[data-dock=step] [data-panel=step-tasks]")).to_be_visible()
+    page.wait_for_timeout(600)
+    shape = page.evaluate(FLOW_SHAPE)
+    assert shape["panel"][0] >= shape["frame"][2] - 1, f"the step panel {shape['panel']} covers the canvas {shape['frame']}"
+    assert not inside(shape, 12), f"{inside(shape, 12)} are out of the canvas beside the panel"
+    canvas.locator("[data-step] button").first.click()
+    expect(page.locator("[data-panel=step-tasks]")).to_have_count(0)
+
+    # In Edit at a small zoom every name is whole (#21).
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.get_by_role("button", name="Edit", exact=True).click()
+    expect(page.get_by_role("button", name="Add step", exact=True)).to_be_visible()
+    page.wait_for_timeout(600)
+    cut = [n["name"] for n in page.evaluate(FLOW_SHAPE)["nodes"] if n["cut"]]
+    assert not cut, f"Edit cuts the names {cut}"
+
+    # Tidy puts a step that was dragged off back in line, keeps the board's
+    # order, and Undo gives the dragged place back.
+    def places() -> list[dict]:
+        steps = api(page, "GetFlowLine", {"with_counts": False})
+        return sorted(sorted(steps, key=lambda s: s["sort_order"]), key=lambda s: s["x"])
+
+    before = places()
+    moved = before[1]
+    api(page, "MoveStep", {"step_id": moved["id"], "x": moved["x"], "y": moved["y"] + 180.0})
+    page.goto(f"{BASE}/flowlines")
+    settle(page, "/flowlines", "Flow line")
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.get_by_role("button", name="Tidy", exact=True).click()
+    toast = page.locator("[data-sonner-toast]").filter(has_text="Line tidied")
+    expect(toast).to_be_visible()
+    after = places()
+    assert [s["name"] for s in after] == [s["name"] for s in before], "Tidy changed the board's order"
+    assert [(s["x"], s["y"]) for s in after] == [(s["x"], s["y"]) for s in before], \
+        f"Tidy left {[(s['name'], s['x'], s['y']) for s in after]}"
+    toast.get_by_role("button", name="Undo", exact=True).click()
+    for _ in range(40):
+        if [s["y"] for s in places() if s["id"] == moved["id"]] == [moved["y"] + 180.0]:
+            break
+        page.wait_for_timeout(250)
+    else:
+        raise AssertionError("Undo did not put the step back where it was dragged")
+    api(page, "MoveStep", {"step_id": moved["id"], "x": moved["x"], "y": moved["y"]})
+
+
 def role_names_once(page) -> None:
     # #36: adding a role that exists closed the form and said nothing, and a
     # description typed with it replaced the one the role had. #18: another
@@ -2152,6 +2451,94 @@ def roadmap_fit_once(page) -> None:
     expect(fit).to_have_attribute("aria-pressed", "true")
     assert len(opened()["labels"]) == weeks, "Fit does not come back to the work"
     for task_id in made:
+        api(page, "DeleteTask", {"task_id": task_id})
+
+
+# What a phone's roadmap draws: each part with its tasks, the titles that are
+# cut, each bar against its week, and anything that scrolls sideways.
+AGENDA = """titles => {
+    const seen = e => e.getClientRects().length > 0;
+    const label = row => [...row.querySelectorAll('span')].filter(s => titles.includes(s.textContent)).pop();
+    const mine = [...document.querySelectorAll('[data-task-card]')].filter(row => seen(row) && label(row));
+    const cut = mine.map(label).filter(t => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1);
+    const wide = [...document.querySelectorAll('main .surface')].filter(e => seen(e) && e.scrollWidth > e.clientWidth + 1);
+    const parts = [...document.querySelectorAll('[data-agenda-week]')].filter(seen).map(part => ({
+        name: part.getAttribute('aria-label'),
+        rows: [...part.querySelectorAll('[data-task-card]')].filter(label).map(row => {
+            const bar = row.querySelector('[data-roadmap-bar]'), week = row.querySelector('[data-week-bar]').getBoundingClientRect();
+            const b = bar.getBoundingClientRect();
+            return {title: label(row).textContent, facts: label(row).nextElementSibling.innerText, tone: bar.dataset.roadmapBar,
+                    days: Math.round(b.width / week.width * 7), inside: b.left >= week.left - 1 && b.right <= week.right + 1};
+        }),
+    }));
+    return {rows: mine.length, cut: cut.length, wide: wide.length, page: document.documentElement.scrollWidth - innerWidth, parts};
+}"""
+
+
+def roadmap_agenda_once(page) -> None:
+    # Issue #100: a phone drew the week grid, which left a title about twelve
+    # letters beside a bar a few letters wide. Under 640 px the weeks run down
+    # the page, and a task is one row in the week it ends.
+    step("roadmap, phone: the weeks run down the page, with whole titles, each task once and Past due first")
+    project = (api(page, "ListProjects", {}) or [{}])[0].get("__jid", "")
+    today = date.fromisoformat(page.evaluate("() => new Date().toLocaleDateString('en-CA')"))
+    late, now, long = ("Late on the phone's roadmap, under a title twelve letters cannot say",
+                       "Ends today on the phone's roadmap", "Runs five weeks and is listed in one of them")
+    work = {late: (-12, -3), now: (-1, 0), long: (-9, 24)}
+    made = {title: api(page, "CreateTask", {"title": title, "project_id": project, "status": "In Progress",
+                                            "start_date": (today + timedelta(days=a)).isoformat(),
+                                            "due_date": (today + timedelta(days=b)).isoformat()})["id"]
+            for title, (a, b) in work.items()}
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/roadmap")
+    expect(page.get_by_text(now, exact=True).filter(visible=True).first).to_be_visible()
+    expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+    drawn = page.evaluate(AGENDA, list(work))
+    assert drawn["cut"] == 0, f"{drawn['cut']} of {drawn['rows']} titles are cut on a phone"
+    assert drawn["wide"] == 0 and drawn["page"] == 0, f"the phone's roadmap scrolls sideways: {drawn}"
+    listed = {row["title"]: (part["name"], row) for part in drawn["parts"] for row in part["rows"]}
+    assert drawn["rows"] == len(listed) == len(work), f"a task is not listed once: {drawn['parts']}"
+    assert drawn["parts"][0]["name"].startswith("Past due"), f"the list opens with {drawn['parts'][0]['name']}"
+    assert listed[late][0].startswith("Past due") and listed[late][1]["tone"] == "late", f"{listed[late]}"
+    assert "3d overdue" in listed[late][1]["facts"], f"the late task says {listed[late][1]['facts']!r}"
+    assert listed[now][0].startswith("This week") and listed[now][1]["days"] == 2, f"{listed[now]}"
+    assert "to today" in listed[now][1]["facts"], f"the task that ends today says {listed[now][1]['facts']!r}"
+    end = today + timedelta(days=24)
+    monday = end - timedelta(days=end.weekday())
+    assert listed[long][0].startswith(f"{monday.strftime('%b')} {monday.day} to "), f"five weeks are listed under {listed[long][0]}"
+    assert f"Until {end.strftime('%a')}, {end.strftime('%b')} {end.day}" in listed[long][1]["facts"], f"{listed[long][1]}"
+    assert listed[long][1]["days"] == end.weekday() + 1, f"the bar in its last week is {listed[long][1]['days']} days long"
+    assert all(row["inside"] for _, row in listed.values()), f"a bar leaves its week: {listed}"
+    short = page.evaluate(SHORT_TARGETS, None)["short"]
+    assert not short, f"controls on the phone's roadmap answer for less than 44 px: {short}"
+
+    step("roadmap, phone: a row opens the task sheet, and a save keeps the start date")
+    page.locator("[data-task-card]").filter(has_text=now).click()
+    sheet = page.locator("[role=dialog][data-state=open]")
+    expect(sheet.get_by_label("Title", exact=True)).to_have_value(now)
+    sheet.get_by_label("Title", exact=True).fill(f"{now} still")
+    sheet.get_by_role("button", name="Save", exact=True).click()
+    expect(sheet).to_be_hidden()
+    expect(page.get_by_text(f"{now} still", exact=True).filter(visible=True).first).to_be_visible()
+    kept = api(page, "GetTask", {"task_id": made[now]})
+    assert (kept["start_date"], kept["due_date"]) == ((today - timedelta(days=1)).isoformat(), today.isoformat()), \
+        f"the save left the dates as {kept['start_date']} to {kept['due_date']}"
+
+    step("roadmap, phone: the sizes choose the weeks listed, and from 640 px the grid is back")
+    sizes = page.get_by_role("group", name="How many weeks")
+    sizes.get_by_role("button", name="4w, 4 weeks", exact=True).click()
+    later = page.locator("[data-agenda-week=later]")
+    expect(later.locator("[data-task-card]")).to_have_text(re.compile(re.escape(long)))
+    weeks = page.locator("[data-agenda-week]:not([data-agenda-week=late], [data-agenda-week=later])")
+    assert 1 <= weeks.count() <= 4, f"four weeks list {weeks.count()} weeks"
+    sizes.get_by_role("button", name="Fit to the scheduled work").click()
+    expect(later).to_have_count(0)
+    page.set_viewport_size({"width": 700, "height": 844})
+    expect(page.locator("[data-roadmap-label]").filter(visible=True).first).to_be_visible()
+    expect(page.locator("[data-roadmap-agenda]")).to_have_count(0)
+    expect(page.locator("[data-task-card]").filter(has_text=long)).to_have_count(1)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    for task_id in made.values():
         api(page, "DeleteTask", {"task_id": task_id})
 
 
@@ -2594,6 +2981,10 @@ def touch_targets_once(page) -> None:
     measure("board")
     press("Search and filters")
     measure("board, search open")
+    press("Filters")
+    measure("filters", "[data-filter-panel]")
+    press("Show tasks", "[data-filter-panel]")
+    expect(page.locator("[data-filter-panel]")).to_have_count(0)
     press("Search and filters")
     page.locator("[data-step-strip]").click()
     measure("step menu", menu)

@@ -965,6 +965,10 @@ File-based routing, one file a route, flat under `pages/`:
   `stepWash` / `stepInk` / `stepSolid` class helpers), `ProjectLine.jac`
   (the project picker above a scoped page's title), `CommandPalette.jac`
   (⌘K), `ErrorNote`, `LoadFailed`, `glyphs`, `Markdown`.
+- **A strip that scrolls sideways is a `.scroll-strip`** (`styles/global.css`)
+  watched by `lib/strip`: `watchStrip` writes `data-more` for the sides that
+  hold more, which the CSS fades, and `showItem` brings an item clear of the
+  fade. The step line and the Workspace tabs on a phone are the two (#102).
 - **A failed load says which kind of failure it was.** A page's load
   handler keeps `failureOf(e)` (`lib/failure.jac`: `offline`, `unreachable`,
   `server`, `refused`, `page`, read off the runtime's `RemoteError` class)
@@ -1013,7 +1017,7 @@ File-based routing, one file a route, flat under `pages/`:
   scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
   rows reflow, down to title and People under 620 px of board (`--row-cols-lean`); in
   less room it covers the board at full height behind a scrim. Clicking a step in the flow line
-  page's view mode floats `StepTasksPanel` over the diagram (a bottom sheet on
+  page's view mode docks `StepTasksPanel` beside the diagram, or floats it over the diagram where the canvas would keep under 600 px (a bottom sheet on
   phones), and a row opens the sheet on the same form dict and the same
   `UpdateTask` / `DeleteTask` walkers the board drives it with. `/roadmap`
   opens it from a bar. **`UpdateTask` overwrites every field**, so each page
@@ -1059,14 +1063,18 @@ File-based routing, one file a route, flat under `pages/`:
   there plus a line in `boardFilters`, `adoptFilters` and `filterSummary`
   (`lib/filters.jac`), or it neither saves nor restores. `lib/filters` also
   keeps this browser's copy for the first frame. The board's title search
-  is never saved.
+  is never saved, and neither is a facet typed into it (`person:tomas`,
+  `readQuery` in `lib/facets`). What a row counts as under a facet is
+  `rowHas` there: the row filter and the Filter popover's counts both ask
+  it, so a new filter needs a case in it, its listed words in
+  `FILTER_CHOICES` (`services/filters`) and a facet in `FilterBar`.
 - **Named filter sets are the board's.** `components/common/FilterSets.jac`
   is the menu beside the board's filters; `FILTER_SET_PAGES` is
   `["board"]`, a set's keys come from `FILTER_TABLES` in `constants.jac`,
   and the server drops any other key.
 - **The board is the flow line's steps, stacked.** `components/board/`:
-  `FilterBar` (one Filter menu, active filters as chips, then search and
-  Display), `StepGroup` (a `StepHeader`, then its rows; a drop
+  `FilterBar` (one Filter popover, every facet a list with counts, active
+  filters as chips, then search and Display), `StepGroup` (a `StepHeader`, then its rows; a drop
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
   and sticks under the step line and the column heads (below lg under the step strip,

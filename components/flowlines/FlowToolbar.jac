@@ -20,6 +20,7 @@ def:pub FlowToolbar(
     onFit: Callable[[], any] = None,
     onTemplates: Callable[[], any] = None,
     onAdd: Callable[[], any] = None,
+    onTidy: Callable[[], any] = None,
     onRename: Callable[[], any] = None,
     onWipe: Callable[[], any] = None,
 ) -> JsxElement;

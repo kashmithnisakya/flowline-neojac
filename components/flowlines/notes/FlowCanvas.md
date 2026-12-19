@@ -71,7 +71,13 @@ one. A one-way chip prefers that side; a two-way pair takes
 the side its own curve was parted to, so the two labels
 land on opposite sides.
 
-Chip text and width, then one placement pass over every chip.
+Chip text and width, then one placement pass over every chip. The text is
+the arrow's name alone (#80): what it carries and what moves it are in the
+chip's card (`EdgeChip`). An arrow with no name still gets a chip when it
+has either, saying "Issue", "PR" or "auto", or its card would be out of
+reach. With one fact on a chip instead of three, chips stay down to
+`CHIP_MIN_ZOOM` 0.36 (it was 0.45), so a line fitted beside the step panel
+keeps its labels.
 
 A transition that moves work on its own says so after its words.
 

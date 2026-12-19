@@ -31,6 +31,7 @@ strings ("" is no filter at all).
 ## filterSummary
 
 What a set filters on, in words: "Platform · High priority · Done hidden".
+`DUE_SAID` is the Due value in those words.
 
 ## readBoardFilters
 
