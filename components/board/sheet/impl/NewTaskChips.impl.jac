@@ -54,7 +54,7 @@ impl NewTaskChips(
             value={form["due_date"]}
             placeholder="Due date"
             clearable={True}
-            className={ADD + " w-auto! font-normal!"}
+            className={ADD + " w-auto! bg-transparent! font-normal!"}
             onChange={lambda (d: str) { onField("due_date", d) }}
         />
         <Select value={form["priority"]} onValueChange={lambda (v: str) { onField("priority", v) }}>
@@ -70,7 +70,7 @@ impl NewTaskChips(
         <button
             type="button"
             aria-expanded={moreOpen}
-            className={ADD}
+            className={MORE}
             onClick={lambda { onMore() }}
         >{"Less" if moreOpen else "More"}</button>
     </div>;

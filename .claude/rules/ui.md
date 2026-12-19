@@ -76,6 +76,11 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   only, and dashed teal means AI only (#90). One primary button in a view
   (#92). A new bar, ring or track is neutral, even where a mockup colours it
   (#77, #78).
+- **A dashed edge is AI's alone**: the AI mark, `.ai-chip`, `.ai-card` and a
+  surface AI drew or is working on. What a person must set up is a solid note
+  with the warning hairline (`surface border-warning/60`), a status that needs
+  setup a solid chip with the same hairline, an empty field a quiet "+ Field"
+  with no edge, and a picked card a solid dark edge (#90).
 
 ## Keep people placed
 

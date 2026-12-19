@@ -90,8 +90,9 @@ impl KeysPanel -> JsxElement {
             if not view.secrets_ready {
                 <p
                     key="nosecrets"
-                    className="rounded-md border border-dashed border-ai bg-ai-wash p-3 text-sm"
-                >
+                    data-setup-note="true"
+                    className="surface flex items-start gap-2 border-warning/60 p-3 text-sm"
+                ><WarnIcon size={16} className="mt-0.5 shrink-0 text-warning" />
                     This server cannot store keys yet. Ask whoever runs it to set FLOWLINE_SECRETS_KEY.
                 </p>
             }
