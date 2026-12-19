@@ -52,8 +52,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A column or control that cannot have a value stays away**, and its grid
   track goes with it. Decide from every loaded row, not the filtered ones, so
   a filter never makes it come and go (#74).
-- **An empty group costs one line** that says why it is empty and what to do
-  (`EmptyStep`). An empty page leads with one invitation (`FirstTask`) (#76).
+- **An empty group is its header alone**: the header a group with rows has,
+  with a count of 0, no chevron and nothing under it, so a board reads as
+  steps and not as sentences (#211; #76 had folded it to a sentence). An
+  empty page leads with one invitation (`FirstTask`) (#76).
 - **A short one-job form is one card in the middle of the page.** Centre it
   both ways from sm up (at the top of a phone, where the keyboard takes the
   bottom half), size it to what goes in it (440 px for two names), and say in

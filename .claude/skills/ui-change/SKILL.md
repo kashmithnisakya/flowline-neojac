@@ -41,7 +41,7 @@ A change is a number that moves, so get the number on unchanged `dev`.
 
 - Where the mockup breaks a rule, follow the rule: the audit's mockups colour
   bars and rings that the colour rule keeps neutral.
-- Prefer what exists (`RoleChip`, `ChecklistCount`, `EmptyStep`,
+- Prefer what exists (`RoleChip`, `ChecklistCount`, `StepHeader`,
   `LoadFailed`, `Reveal`, `StepIcon`) to a new shape for the same meaning.
 - A value from `scale.md` only. A new token goes in `styles/global.css` for
   both themes.

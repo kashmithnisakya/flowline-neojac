@@ -108,8 +108,9 @@ that is saved, compared as filterKey + "|" + set on savedRef.
 a group that shows nothing: an empty Done group stays only while it
 leads to older Done history.
 
-groupFold holds, per group, the sentence a group that shows nothing folds
-to (foldNote), or "" for a group with something to show. firstTask is a
+groupFold holds, per group, "empty" for a group that shows nothing (its
+header alone, #211), "hidden" for Done hidden by Display, or "" for a
+group with something to show. firstTask is a
 board with no task at all and no filter on: it shows one invitation in
 place of the column heads.
 

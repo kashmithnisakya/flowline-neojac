@@ -9,6 +9,7 @@ group passes its history footer.
 The rows are a list. `role="list"` is explicit because Safari stops calling a
 list one when it is drawn without bullets.
 
-`fold` is the sentence an empty step shows in place of its header and
-rows (EmptyStep), and "" for a step with something to show. The page
-decides, since only it knows whether the Done footer shows.
+`fold` marks a step with nothing to show: "empty", or "hidden" for Done
+hidden by Display, and "" for a step with something to show. Such a step
+is its header alone (#211). The page decides, since only it knows whether
+the Done footer shows.

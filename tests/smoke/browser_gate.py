@@ -6,8 +6,8 @@ centred card, which gives every workspace the Software team flow line, land
 on the board with the create dialog open, create a task from the board's New task button and see its card survive
 a reload, see the GitHub and AI columns stay away until each can fill
 and the title column stop at its cap, see step headers carry no fill and an
-empty step fold to one line that takes a dropped task (the drag is sent as
-drag events, the one step that is not a real click or keystroke), see the
+empty step stand as its header alone, which takes a dropped task (the drag is
+sent as drag events, the one step that is not a real click or keystroke), see the
 step line stay pinned while the board scrolls, mark the step in view and jump
 to a step on a click, see a row keep its move arrow for hover and keyboard
 focus, draw its checklist as a ring and name its step's role, see the
@@ -289,17 +289,22 @@ def run(page, tag: str) -> list[str]:
     page.set_viewport_size({"width": 1280, "height": 900})
 
     # A header is the page's own colour over a hairline and sticks while its
-    # rows scroll; a step with no task is one 30 px line, still a drop target.
-    step("board: step headers carry no fill, and an empty step folds to a line that takes a drop")
+    # rows scroll; a step with no task is that header alone, its count 0 and
+    # no chevron, still a drop target (#211: it was a 30 px sentence).
+    step("board: step headers carry no fill, and an empty step is its header alone and takes a drop")
     shape = step_shapes(page)
     head = shape[FIRST]
     assert (head["fold"], head["filled"], head["hairline"], head["sticky"]) == ("false", False, True, True), (
         f"the {FIRST} header is {head}")
     for name in FLOW[1:]:
-        assert (shape[name]["fold"], shape[name]["height"]) == ("true", 30), f"the empty step {name} is {shape[name]}"
+        empty = shape[name]
+        assert (empty["fold"], empty["height"], empty["filled"], empty["hairline"], empty["sticky"]) == (
+            "true", 36, False, True, True), f"the empty step {name} is {empty}"
     doing = page.locator(f"[data-step][aria-label='{WORK}']")
-    expect(doing).to_contain_text(f"{WORK} is empty. Drop a task here, or press + to add one.")
-    expect(doing.get_by_role("button", name=f"Add a task to {WORK}")).to_be_visible()
+    expect(doing).to_contain_text(re.compile(rf"^{re.escape(WORK)}0"))
+    expect(doing).not_to_contain_text("is empty")
+    expect(doing.locator("[aria-expanded]")).to_have_count(0)
+    expect(doing.get_by_role("button", name=f"Add a task to {WORK}")).to_have_count(1)
     drop_on(page, title, WORK)
     expect(doing.get_by_role("button", name=title, exact=True)).to_be_visible()
     # A row names the role that owns its step, and a step anyone holds names none (#194).
@@ -1884,9 +1889,9 @@ def board_columns(page) -> dict:
 
 
 def step_shapes(page) -> dict:
-    """Each step group on the board, by name: whether it is folded to a line,
-    its height, and whether its first line (a header, or the fold) is filled,
-    sits over a hairline and is sticky."""
+    """Each step group on the board, by name: whether it is empty (its header
+    alone), its height, and whether its header is filled, sits over a hairline
+    and is sticky."""
     return page.evaluate("""() => {
         const canvas = getComputedStyle(document.body).backgroundColor;
         const out = {};

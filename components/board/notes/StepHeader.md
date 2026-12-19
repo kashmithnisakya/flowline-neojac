@@ -5,6 +5,11 @@ the collapse chevron, the step's status icon and name, its count, an
 overdue count when there is one, and an add button on hover or focus
 (always, below lg).
 
+An empty step is this header alone, with a count of 0 (#211). It has no
+chevron, since there is nothing to open: its title is not a button, and a
+spacer keeps its icon under the others'. It replaced a one-line sentence
+("Ready is empty. Drop a task here..."), which read as text, not a step.
+
 Below lg its controls answer for 44px in a 36px bar: they reach down over the
 first row and not up, where the step strip has the room. The spacer keeps the
 name's target and the add button's apart.

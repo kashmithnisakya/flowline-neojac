@@ -13,4 +13,6 @@ def:pub StepHeader(
     onAdd: Callable[[], any] | None = None,
     owner: str = "",
     ai: list[str] = [],
+    empty: bool = False,
+    note: str = "",
 ) -> JsxElement;
