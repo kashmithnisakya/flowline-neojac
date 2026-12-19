@@ -3,9 +3,8 @@
 `styles/global.css` is the source of truth for colour, radius and the layout
 tokens. The type and control tables are what the code holds (#86, #88). The
 spacing table below is the audit's target (#68): the code still holds more
-values than it, and #87 moves it over. Until then use a value from these
-tables, or match the neighbours of what you are changing. Never add a value
-that is on neither.
+values than it, and #87 moves it over behind a ratchet. Use a value from these
+tables. Never add a value that is on none.
 
 ## Type
 
@@ -42,6 +41,20 @@ that is on neither.
 | 24 | Page gutter, between groups |
 | 32 | Between sections of a page |
 | 48 | Top of a page, around an empty state |
+
+- **The ratchet (#87).** `python3 tests/smoke/scale_check.py` counts every gap
+  and padding class off these steps in our own sources and fails when the count
+  is above `SPACE_BASELINE` in that file. A change that folds some lowers the
+  number in the same commit. `--space 6,10` lists the uses of a step.
+- **What is left**: 6 px (147 uses), 10 px (83) and 20 px (56). Fold 6 into 4
+  (an icon to its label) or 8, 10 into 8 or 12, 20 into 16 or 24, a screen at a
+  time, with pictures: a gap is only right beside its neighbours.
+- **2 px is kept, for an inset inside a control**: a segmented control's
+  padding around its segments, two lines of one label, a chip's top and bottom.
+  It is not a gap between things, and the ratchet does not count it.
+- **The other thirteen are not rhythm.** Most are another element's size: the
+  room a row keeps for its arrow (`pr-11`), a line set under a row's title
+  (`pl-10`). Four are the visitor pages' wide gutters. They are counted and stay.
 
 ## Controls and radius (in the code today)
 

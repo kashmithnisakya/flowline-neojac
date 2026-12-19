@@ -1000,7 +1000,9 @@ File-based routing, one file a route, flat under `pages/`:
   17, `text-page` 22, `text-display` 34), each with its line height:
   `tests/smoke/scale_check.py`, a step of CI's `check` job, refuses a bracket
   size or a Tailwind size name in our own sources, and `cn` in `lib/utils` is
-  told the six, since unnamed it reads `text-ui` as a colour.
+  told the six, since unnamed it reads `text-ui` as a colour. The same script
+  is the spacing ratchet (#87): gap and padding classes off 4, 8, 12, 16, 24, 32
+  and 48 px are counted against `SPACE_BASELINE` in it, which a fold lowers.
 - **Dashed teal means AI, and nothing else does.** `--ai` shows only on the AI
   mark (`components/common/AiMark`, a dashed ring that turns while a run works),
   `.ai-chip` and `.ai-card`. Dashed means AI drew it or is working on it and a
