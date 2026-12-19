@@ -489,6 +489,7 @@ def run(page, tag: str) -> list[str]:
     ai_responsibility_once(page)
     ai_agent_dialog_once(page)
     ai_agent_coding_once(page)
+    agent_menus_once(page)
     ai_agent_canvas_once(page)
     ask_proposal_once(page)
     mcp_token_once(page)
@@ -764,12 +765,16 @@ def ai_agent_coding_once(page) -> None:
     picked = dialog.get_by_role("button", name="Claude Agent SDK", exact=True)
     expect(picked).to_have_attribute("aria-pressed", "true")
     expect(dialog.get_by_text("For now a run only reads the repository", exact=False)).to_be_visible()
-    expect(dialog.get_by_label("Repository", exact=True)).to_have_value("")
+    expect(dialog.get_by_label("Repository", exact=True)).to_have_text("The task's or its project's own")
     dialog.get_by_label("Allowed commands", exact=True).fill("npm test\n\nnpm run lint")
     ahead.click()
     ahead.click()
-    offered = dialog.get_by_label("Model", exact=True).locator("option")
-    expect(offered).to_have_text(["Choose a model", "Anthropic / opus"])
+    model = dialog.get_by_label("Model", exact=True)
+    expect(model).to_have_text("Choose a model")
+    model.click()
+    expect(page.get_by_role("option")).to_have_text(["Anthropic / opus"])
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("listbox")).to_have_count(0)
 
     step("ai: the server's refusal shows on the step it is about, until the draft changes")
     with page.expect_request("**/SaveAgent") as sent:
@@ -785,6 +790,85 @@ def ai_agent_coding_once(page) -> None:
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     expect(opener).to_be_focused()
+    page.unroute("**/ListAiKeys")
+    page.goto(f"{BASE}/ai")
+
+
+def agent_menus_once(page) -> None:
+    # Issue #91: seven dropdowns of the agent forms were the browser's own, drawn
+    # unlike every other menu, and the two labels of Defaults and limits sat 6.5 px
+    # apart. Each is the registry's menu now, so the keyboard is checked here.
+    step("ai: Defaults and limits has its labels level, and its dropdown is the app's own menu")
+
+    def with_models(route) -> None:
+        real = route.fetch()
+        answer = real.json()
+        data = answer["data"]
+        keys = (data["fields"].get("reports") or data["reports"])[0]
+        keys["models"] = [["openai:gpt-4o", "OpenAI / gpt-4o"], ["anthropic:claude-opus-5-5", "Anthropic / opus"]]
+        route.fulfill(response=real, json=answer)
+
+    page.route("**/ListAiKeys", with_models)
+    page.goto(f"{BASE}/ai?tab=models")
+    card = page.get_by_role("region", name="Defaults and limits", exact=True)
+    menu = card.get_by_label("Default model for new agents", exact=True)
+    expect(menu).to_be_visible()
+    tops = page.evaluate("""() => ['lim-model', 'lim-budget'].map((id) => {
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector(`label[for="${id}"]`));
+        return [text.getBoundingClientRect().top, document.getElementById(id).getBoundingClientRect().top];
+    })""")
+    assert abs(tops[0][0] - tops[1][0]) < 1 and abs(tops[0][1] - tops[1][1]) < 1, \
+        f"the two fields of Defaults and limits are not level (label, control): {tops}"
+    assert card.locator("select").count() == 0, "the default model is the browser's own dropdown"
+    expect(menu).to_have_text("None")
+    menu.focus()
+    page.keyboard.press("Enter")
+    rows = page.get_by_role("option")
+    expect(rows).to_have_text(["None", "OpenAI / gpt-4o", "Anthropic / opus"])
+    expect(rows.first).to_be_focused()
+    page.keyboard.press("ArrowDown")
+    expect(rows.nth(1)).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(menu).to_have_text("OpenAI / gpt-4o")
+    expect(menu).to_be_focused()
+
+    step("ai: the dialog's dropdown closes on Escape and leaves the dialog open")
+    page.goto(f"{BASE}/ai")
+    dialog = page.locator("[role=dialog][data-state=open]")
+    page.get_by_role("button", name="Create agent", exact=True).first.click()
+    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    dialog.get_by_role("button", name="Next", exact=True).click()
+    event = dialog.get_by_label("Or when", exact=True)
+    assert dialog.locator("select").count() == 0, "the event is the browser's own dropdown"
+    expect(event).to_have_text("Task lands on the steps picked")
+    event.click()
+    page.get_by_role("option", name="A pull request merges", exact=True).click()
+    expect(event).to_have_text("A pull request merges")
+    event.click()
+    expect(page.get_by_role("listbox")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("listbox")).to_have_count(0)
+    expect(dialog.get_by_text("Step 2 of 5", exact=False)).to_be_visible()
+
+    step("phone: a dropdown's rows answer for 44 px and its list stays on the screen")
+    page.set_viewport_size({"width": 390, "height": 844})
+    event.click()
+    rows = page.get_by_role("option")
+    expect(rows).to_have_count(4)
+    page.wait_for_timeout(300)
+    box = page.get_by_role("listbox").bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= 390 and box["y"] >= 0 and box["y"] + box["height"] <= 844, \
+        f"the open list runs off a 390 px screen: {box}"
+    found = page.evaluate(SHORT_TARGETS, "[role=listbox]")
+    assert found["seen"] == 4 and not found["short"], f"a dropdown's rows answer for less than 44 px: {found}"
+    rows.first.click()
+    found = page.evaluate(SHORT_TARGETS, "[role=dialog]")
+    assert found["seen"] and not found["short"], f"the dialog's controls answer for less than 44 px: {found}"
+    expect(event).to_have_text("Task lands on the steps picked")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
     page.unroute("**/ListAiKeys")
     page.goto(f"{BASE}/ai")
 
@@ -824,6 +908,10 @@ def ai_agent_canvas_once(page) -> None:
         expect(panel.get_by_role("button", name="Doing", exact=True)).to_have_attribute("aria-pressed", pressed)
     pick("Tool")
     pick("Approval")
+    approver = panel.get_by_label("Who approves", exact=True)
+    approver.click()
+    page.get_by_role("option", name="Reviewer", exact=True).click()
+    expect(approver).to_have_text("Reviewer")
     pick("Prompt")
     panel.get_by_label("Prompt").fill("Look for missing tests.")
     page.get_by_role("button", name=re.compile("^Condition")).click()
@@ -839,6 +927,8 @@ def ai_agent_canvas_once(page) -> None:
     expect(node("Prompt").get_by_text("Look for missing tests.", exact=True)).to_be_visible()
     pick("If")
     expect(panel.get_by_label("Expression")).to_have_value("findings.blocking > 2")
+    pick("Approval")
+    expect(panel.get_by_label("Who approves", exact=True)).to_have_text("Reviewer")
 
     step("ai: Edit on the agents list saves and says so, and Delete takes the agent away")
     page.get_by_role("link", name="Back to agents", exact=True).click()

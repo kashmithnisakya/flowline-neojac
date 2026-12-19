@@ -116,15 +116,24 @@ graph import {
         TestProvider,
         SaveAiLimits,
     }
+    components.agents.PickMenu ++> components.agents.LimitsCard { PickMenu }
     components.ui.button ++> components.agents.LimitsCard { Button }
     components.ui.input ++> components.agents.LimitsCard { Input }
     components.ui.label ++> components.agents.LimitsCard { Label }
     components.workspace.icons ++> components.agents.PickChip { IconCheck }
+    components.ui.select ++> components.agents.PickMenu {
+        Select,
+        SelectTrigger,
+        SelectValue,
+        SelectContent,
+        SelectItem,
+    }
     components.agents.CustomFields ++> components.agents.ProviderCard { CustomFields }
     components.agents.KeyField ++> components.agents.ProviderCard { KeyField }
     components.ui.button ++> components.agents.ProviderCard { Button }
     models ++> components.agents.ProviderCard { ProviderView }
     components.agents.KeyNeeded ++> components.agents.StepModel { KeyNeeded }
+    components.agents.PickMenu ++> components.agents.StepModel { PickMenu }
     components.ui.label ++> components.agents.StepModel { Label }
     lib.coding ++> components.agents.StepModel { codes, keyFor, modelsFor }
     lib.runs ++> components.agents.StepModel { codingAgent }
@@ -137,6 +146,7 @@ graph import {
     models ++> components.agents.StepRole { RoleView }
     components.agents.KeyNeeded ++> components.agents.StepRunsOn { KeyNeeded }
     components.agents.PickChip ++> components.agents.StepRunsOn { PickChip }
+    components.agents.PickMenu ++> components.agents.StepRunsOn { PickMenu }
     components.ui.label ++> components.agents.StepRunsOn { Label }
     components.ui.textarea ++> components.agents.StepRunsOn { Textarea }
     constants ++> components.agents.StepRunsOn { ACP_AGENTS, AGENT_SETUP }
@@ -148,6 +158,7 @@ graph import {
     lib.agents ++> components.agents.StepTools { covers, offeredTools, offeredDuties }
     lib.coding ++> components.agents.StepTools { codes }
     components.agents.PickChip ++> components.agents.StepWhen { PickChip }
+    components.agents.PickMenu ++> components.agents.StepWhen { PickMenu }
     components.ui.label ++> components.agents.StepWhen { Label }
     constants ++> components.agents.StepWhen { AGENT_EVENTS }
     models ++> components.agents.StepWhen { StepView, Project }
@@ -166,16 +177,19 @@ graph import {
     components.agents.canvas.NodeHeader ++> components.agents.canvas.CanvasNode { NodeHeader }
     components.agents.canvas.NodePort ++> components.agents.canvas.CanvasNode { NodePort }
     lib.canvas ++> components.agents.canvas.CanvasPalette { NODE_TYPES }
+    components.agents.PickMenu ++> components.agents.canvas.InspectOther { PickMenu }
     components.ui.input ++> components.agents.canvas.InspectOther { Input }
     components.ui.label ++> components.agents.canvas.InspectOther { Label }
     models ++> components.agents.canvas.InspectOther { RoleView }
     components.ui.label ++> components.agents.canvas.InspectPrompt { Label }
     components.ui.textarea ++> components.agents.canvas.InspectPrompt { Textarea }
     constants ++> components.agents.canvas.InspectPrompt { AGENT_SETUP }
+    components.agents.PickMenu ++> components.agents.canvas.InspectTool { PickMenu }
     components.ui.label ++> components.agents.canvas.InspectTool { Label }
     constants ++> components.agents.canvas.InspectTool { AGENT_TOOLS }
     lib.agents ++> components.agents.canvas.InspectTool { toolKind, covers, offeredTools }
     components.agents.PickChip ++> components.agents.canvas.InspectTrigger { PickChip }
+    components.agents.PickMenu ++> components.agents.canvas.InspectTrigger { PickMenu }
     components.ui.label ++> components.agents.canvas.InspectTrigger { Label }
     constants ++> components.agents.canvas.InspectTrigger { AGENT_EVENTS }
     models ++> components.agents.canvas.InspectTrigger { StepView }

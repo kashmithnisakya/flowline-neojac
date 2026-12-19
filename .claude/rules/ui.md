@@ -100,6 +100,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Add no new size.** Use a type size, spacing step, control height and
   radius already on the scale (`scale.md` in the `ui-change` skill); #86, #87
   and #88 are collapsing the extras.
+- **A dropdown is the registry `Select`, never the browser's `<select>`** (#91):
+  the browser's own is drawn unlike every other menu and differs by engine. A
+  Radix item cannot hold the value "", so a real blank choice rides on a
+  stand-in value inside one wrapper (`components/agents/PickMenu`).
 - **Nothing renders under 12 px, labels are sentence case, and only floating
   layers cast a shadow.**
 - **One surface per role**: canvas for the page, one card surface, the well

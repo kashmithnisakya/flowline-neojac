@@ -11,23 +11,16 @@ impl LimitsCard(
     return <section className="surface flex flex-col gap-3 p-4" aria-label="Defaults and limits">
         <h3 className="text-sm font-semibold">Defaults and limits</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-2">
+            <div className="grid content-start gap-2">
                 <Label htmlFor="lim-model">Default model for new agents</Label>
-                <select
+                <PickMenu
                     id="lim-model"
-                    className="h-8 rounded-sm border bg-card px-2 text-[13px]"
                     value={model}
-                    onChange={lambda (e: any) { model = e.target.value; }}
-                >
-                    <option value="">None</option>
-                    {
-                        for m in models {
-                            <option key={m[0]} value={m[0]}>{m[1]}</option>
-                        }
-                    }
-                </select>
+                    options={[["", "None"]] + models}
+                    onPick={lambda (picked: str) { model = picked; }}
+                />
             </div>
-            <div className="grid gap-2">
+            <div className="grid content-start gap-2">
                 <Label htmlFor="lim-budget">Daily token budget</Label>
                 <Input
                     id="lim-budget"
