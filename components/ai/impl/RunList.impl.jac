@@ -3,6 +3,7 @@ impl RunList(
     attention: bool,
     hasMore: bool,
     loading: bool,
+    calm: bool,
     busy: bool,
     aiEnabled: bool,
     onFilter: Callable[[bool], any],
@@ -49,7 +50,17 @@ impl RunList(
             </div>
         </div>
         {
-            if loading and len(rows) == 0 {
+            if loading and len(rows) == 0 and calm {
+                <div key="calm" className="relative" aria-busy="true">
+                    <p className="invisible px-4 py-6 text-[13px]" aria-hidden="true">{empty}</p>
+                    <div className="absolute inset-x-4 top-6">
+                        <Skeleton className="h-4 w-3/5" />
+                    </div>
+                </div>
+            }
+        }
+        {
+            if loading and len(rows) == 0 and not calm {
                 <div key="sk" className="grid gap-3 p-4" aria-busy="true">
                     <Skeleton className="h-4 w-3/5" />
                     <Skeleton className="h-4 w-2/5" />

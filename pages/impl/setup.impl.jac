@@ -346,69 +346,80 @@ impl page -> JsxPage {
         }
     }
 
-    return <div className="mx-auto flex w-full max-w-[680px] flex-col gap-8 pt-2 pb-12 sm:pt-6">
-        <SetupProgress step={step} />
-        {
-            if step == 0 {
-                <div key="loading" className="flex flex-col gap-5" aria-busy="true">
-                    <Skeleton className="h-8 w-72 max-w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                </div>
-            } elif step == 1 {
-                <TeamStep
-                    key="team"
-                    orgName={orgName}
-                    projectName={projectName}
-                    orgError={orgError}
-                    projectError={projectError}
-                    saveError={saveError}
-                    busy={busy}
-                    onOrg={lambda (v: str) {
-                        orgName = v;
-                        orgError = "";
-                    }}
-                    onProject={lambda (v: str) {
-                        projectName = v;
-                        projectError = "";
-                    }}
-                    onSubmit={saveWorkspace}
-                />
-            } elif step == 2 {
-                <PeopleStep
-                    key="people"
-                    project={projectName.strip()}
-                    added={added}
-                    first={mFirst}
-                    last={mLast}
-                    role={mRole}
-                    firstError={firstError}
-                    saveError={saveError}
-                    busy={busy}
-                    editingId={editingId}
-                    onField={personField}
-                    onSubmit={submitPerson}
-                    onBack={goBack}
-                    onSkip={skipPeople}
-                    onContinue={continuePeople}
-                    onEdit={editPerson}
-                    onRemove={removePerson}
-                    onCancelEdit={cancelEdit}
-                />
-            } elif step == 3 {
-                <FlowStep
-                    key="flow"
-                    choice={choice}
-                    keys={[str(t["key"]) for t in FLOW_LINE_TEMPLATES]}
-                    saveError={saveError}
-                    busy={busy}
-                    onPick={pickTemplate}
-                    onKey={radioKey}
-                    onSubmit={submitFinish}
-                    onBack={goBack}
-                    onDraw={drawOwn}
-                />
+    return <div
+        className="mx-auto w-full max-w-[480px] pt-2 pb-12 sm:pt-6 lg:grid lg:max-w-[1040px] lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start"
+    >
+        <div className="flex min-w-0 flex-col gap-8 lg:pr-10">
+            <SetupProgress step={step} />
+            {
+                if step == 0 {
+                    <div key="loading" className="flex flex-col gap-5" aria-busy="true">
+                        <Skeleton className="h-8 w-72 max-w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                    </div>
+                } elif step == 1 {
+                    <TeamStep
+                        key="team"
+                        orgName={orgName}
+                        projectName={projectName}
+                        orgError={orgError}
+                        projectError={projectError}
+                        saveError={saveError}
+                        busy={busy}
+                        onOrg={lambda (v: str) {
+                            orgName = v;
+                            orgError = "";
+                        }}
+                        onProject={lambda (v: str) {
+                            projectName = v;
+                            projectError = "";
+                        }}
+                        onSubmit={saveWorkspace}
+                    />
+                } elif step == 2 {
+                    <PeopleStep
+                        key="people"
+                        project={projectName.strip()}
+                        added={added}
+                        first={mFirst}
+                        last={mLast}
+                        role={mRole}
+                        firstError={firstError}
+                        saveError={saveError}
+                        busy={busy}
+                        editingId={editingId}
+                        onField={personField}
+                        onSubmit={submitPerson}
+                        onBack={goBack}
+                        onSkip={skipPeople}
+                        onContinue={continuePeople}
+                        onEdit={editPerson}
+                        onRemove={removePerson}
+                        onCancelEdit={cancelEdit}
+                    />
+                } elif step == 3 {
+                    <FlowStep
+                        key="flow"
+                        choice={choice}
+                        keys={[str(t["key"]) for t in FLOW_LINE_TEMPLATES]}
+                        saveError={saveError}
+                        busy={busy}
+                        onPick={pickTemplate}
+                        onKey={radioKey}
+                        onSubmit={submitFinish}
+                        onBack={goBack}
+                        onDraw={drawOwn}
+                    />
+                }
             }
-        }
+        </div>
+        <SetupPreview
+            org={orgName.strip()}
+            project={projectName.strip()}
+            people={[m.name for m in added]}
+            choice={choice if step == 3 else ""}
+            loading={step == 0}
+        />
     </div>;
 }

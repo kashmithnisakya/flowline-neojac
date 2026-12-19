@@ -14,6 +14,21 @@ impl mondayOf(iso: str) -> str {
     return shiftIso(iso, -((dayNumber(iso) + 3) % 7));
 }
 
+impl weeksIn(first: str, last: str) -> int {
+    return (dayNumber(last) - dayNumber(first) + 1) // 7;
+}
+
+impl ticksOf(origin: int, weeks: int) -> list[dict[str, int]] {
+    stride = (weeks + 11) // 12;
+    out: list[dict[str, int]] = [];
+    at = 0;
+    while at < weeks {
+        out.append({"day": origin + 7 * at, "weeks": min(stride, weeks - at)});
+        at = at + stride;
+    }
+    return out;
+}
+
 impl pct(days: int, total: int) -> str {
     return str(days * 100.0 / total) + "%";
 }
@@ -24,5 +39,8 @@ impl spanStyle(first: str, last: str, origin: int, total: int) -> dict[str, str]
     a = 0 if a < 0 else a;
     b = total if b > total else b;
     width = b - a if b > a else 1;
-    return {"left": pct(a, total), "width": "max(24px, " + pct(width, total) + ")"};
+    return {
+        "left": "min(" + pct(a, total) + ", calc(100% - 28px))",
+        "width": "max(28px, " + pct(width, total) + ")",
+    };
 }

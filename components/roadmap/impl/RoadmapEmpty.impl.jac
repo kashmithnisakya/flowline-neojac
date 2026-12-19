@@ -1,5 +1,5 @@
 impl RoadmapEmpty(
-    text: str, action: str, onToday: Callable[[], any], busy: bool = False
+    text: str, action: str, onFit: Callable[[], any], busy: bool = False
 ) -> JsxElement {
     return <div
         className="flex flex-col items-center gap-4 px-6 py-16 text-center"
@@ -7,15 +7,15 @@ impl RoadmapEmpty(
     >
         <p className="max-w-md text-[13px] text-text-secondary">{text}</p>
         {
-            if action == "today" {
+            if action == "fit" {
                 <Button
-                    key="today"
+                    key="fit"
                     variant="outline"
                     size="sm"
                     className="h-8 rounded-md px-4"
-                    onClick={lambda { onToday() }}
+                    onClick={lambda { onFit() }}
                 >
-                    Back to this week
+                    Fit to the work
                 </Button>
             } elif action in LINKS {
                 <Button key="link" size="sm" className="h-8 rounded-md px-4" asChild={True}>

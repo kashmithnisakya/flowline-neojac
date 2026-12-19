@@ -451,16 +451,19 @@ impl page -> JsxPage {
         }
     }
     overdueCount = counts.overdue if counts else 0;
-    figures = [
-        {"label": "Done this week", "value": str(doneSpark[3]), "alarm": False},
-        {
-            "label": "Added this week",
-            "value": str(weekAdded) if weekAdded >= 0 else ("-" if addedFailed else "…"),
-            "alarm": False,
-        },
-        {"label": "Open", "value": str(openCount), "alarm": False},
-        {"label": "Overdue", "value": str(overdueCount), "alarm": overdueCount > 0},
-    ];
+    figures = figureRows(
+        doneSpark[3],
+        weekAdded,
+        addedFailed,
+        openCount,
+        doneWeeks,
+        historyLoading,
+        lateFigure(
+            overdueCount,
+            daysLate(dueRows, today),
+            "failed" if dueFailed else ("ok" if dueLoaded else "pending"),
+        ),
+    );
     doneLabels: list[str] = [prettyDay(w) for w in lastOf(doneWeeks.weeks if doneWeeks else [], 8)];
     doneCounts: list[int] = lastOf(doneWeeks.finished if doneWeeks else [], 8);
     addedCounts: list[int] = lastOf(doneWeeks.added if doneWeeks else [], 8);

@@ -346,11 +346,13 @@ impl page -> JsxPage {
     };
 
     return <div className="w-full">
-        <div className="flex flex-col gap-4 md:flex-row md:gap-6">
+        <div
+            className="flex flex-col gap-4 md:grid md:grid-cols-[160px_minmax(0,1fr)] md:items-start md:gap-6"
+        >
             <WorkspaceRail items={SECTIONS} current={current} onSelect={selectSection} />
             <div
                 key={current}
-                className="flex max-w-[920px] min-w-0 flex-1 animate-in flex-col gap-6 duration-150 fade-in motion-reduce:animate-none"
+                className="flex w-full max-w-[920px] min-w-0 animate-in flex-col gap-6 duration-150 fade-in motion-reduce:animate-none"
             >
                 {
                     if current == "organization" {

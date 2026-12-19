@@ -1,8 +1,8 @@
 impl StepTitle(title: str, sub: str = "") -> JsxElement {
     return <div>
-        <h1 className="text-[32px] leading-[1.04] font-bold tracking-[-0.03em] text-balance">
-            {title}
-        </h1>
+        <h1
+            className="text-[32px] leading-[1.04] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere]"
+        >{title}</h1>
         {
             if sub {
                 <p key="sub" className="mt-1.5 text-sm text-text-secondary">{sub}</p>

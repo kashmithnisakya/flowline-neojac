@@ -6,8 +6,21 @@ impl dayFill(count: int) -> str {
     return "color-mix(in oklab, var(--series-done) " + mix + ", var(--card))";
 }
 
+impl stripLabel(byDay: list[int], dayNames: list[str], todayIndex: int) -> str {
+    return "Updates by day: "
+        + ", ".join([
+            name + " " + str(byDay[di])
+            for (di, name) in enumerate(dayNames)
+            if di <= todayIndex
+        ]);
+}
+
 impl DayStrip(byDay: list[int], dayNames: list[str], todayIndex: int) -> JsxElement {
-    return <span className="inline-flex shrink-0 gap-1">
+    return <span
+        className="inline-flex shrink-0 gap-1"
+        role="img"
+        aria-label={stripLabel(byDay, dayNames, todayIndex)}
+    >
         {
             for (di, name) in enumerate(dayNames) {
                 <span
@@ -21,6 +34,19 @@ impl DayStrip(byDay: list[int], dayNames: list[str], todayIndex: int) -> JsxElem
     </span>;
 }
 
+impl DayInitials(dayNames: list[str], todayIndex: int) -> JsxElement {
+    return <div className="mt-2 flex justify-end gap-1" aria-hidden="true" data-day-initials="">
+        {
+            for (di, name) in enumerate(dayNames) {
+                <span
+                    key={name}
+                    className={"w-3.5 text-center text-[12px] leading-4 " + ("font-semibold text-text-primary" if di == todayIndex else "text-text-tertiary")}
+                >{name[:1]}</span>
+            }
+        }
+    </div>;
+}
+
 impl PeopleUpdates(
     rows: list[dict[str, any]],
     dayNames: list[str],
@@ -28,12 +54,7 @@ impl PeopleUpdates(
     placeholder: bool = False,
     placeholderRows: int = 5,
 ) -> JsxElement {
-    return <Panel
-        id="updates-h"
-        title="Updates this week"
-        aside={<span className="meta">Mon to Sun</span>}
-        busy={placeholder}
-    >
+    return <Panel id="updates-h" title="Updates this week" busy={placeholder}>
         <ul className="flex flex-col gap-2.5">
             {
                 for i in range(placeholderRows if placeholder else 0) {
@@ -50,6 +71,11 @@ impl PeopleUpdates(
                 }
             }
         </ul>
+        {
+            if placeholder or len(rows) > 0 {
+                <DayInitials key="days" dayNames={dayNames} todayIndex={todayIndex} />
+            }
+        }
         {
             if len(rows) == 0 and not placeholder {
                 <p key="none" className="text-[13px] text-text-secondary">

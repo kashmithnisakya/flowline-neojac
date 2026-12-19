@@ -9,7 +9,10 @@ Implementations for the Roles section.
 
 ## RolesSection
 
-The add row is open while this is set, with its own drafts.
+The add form is open while this is set, with its own drafts. It takes the
+place of the group's last row, "Add role"; `addClosed` says the form was
+opened from that row, so the row takes the focus back when the form closes,
+and not when a rename closed it (#81).
 
 Name of the role being renamed in place, with the drafts the inputs
 bind to. Empty means nothing is being edited.

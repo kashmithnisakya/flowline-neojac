@@ -30,7 +30,7 @@ impl RoadmapSkeleton(fallback: int) -> JsxElement {
                         for i in range(n) {
                             <div
                                 key={"ph" + str(i)}
-                                className="flex h-[34px] max-lg:h-[45px] w-full items-center border-b border-border-subtle"
+                                className="flex h-10 max-lg:h-[45px] w-full items-center border-b border-border-subtle"
                             >
                                 <LabelCell className="flex h-full items-center gap-2">
                                     <Skeleton className="size-3.5 shrink-0 rounded-full" />
@@ -38,7 +38,7 @@ impl RoadmapSkeleton(fallback: int) -> JsxElement {
                                 </LabelCell>
                                 <span className="relative h-full flex-1">
                                     <Skeleton
-                                        className="absolute top-[6px] max-lg:top-3 h-5 rounded-[5px]"
+                                        className="absolute top-1.5 max-lg:top-2 h-7 rounded-md"
                                         style={{"left": PH_LEFT[(gi * 3 + i) % 8], "width": PH_BAR[(gi * 3 + i) % 8]}}
                                     />
                                 </span>

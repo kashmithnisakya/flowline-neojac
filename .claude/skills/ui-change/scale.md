@@ -39,7 +39,7 @@ neither.
 | What | Value |
 | --- | --- |
 | A toolbar control | 28 px high, one solid border |
-| A board row | 40 px from lg up |
+| A board or roadmap row | 40 px from lg up |
 | A touch target below lg | 44 px at least, whatever is drawn (`--tap`, #96) |
 | Radius | 4 px keys, 6 px controls and rows, 8 px menus, 12 px dialogs |
 | Round | Avatars, dots and progress only |
