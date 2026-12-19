@@ -148,6 +148,7 @@ def run(page, tag: str) -> list[str]:
     title = f"UI task {tag}"
 
     landing_footer_once(page)
+    landing_primary_once(page)
     step("signed out: an app page goes to sign-in")
     page.goto(f"{BASE}/board")
     page.wait_for_url("**/login")
@@ -485,6 +486,7 @@ def run(page, tag: str) -> list[str]:
     read_cache_once(page)
     page_scroll_once(page)
     ai_agents_once(page)
+    one_create_agent_once(page)
     ai_switch_once(page)
     ai_responsibility_once(page)
     ai_agent_dialog_once(page)
@@ -523,6 +525,34 @@ def landing_footer_once(page) -> None:
         expect(page.locator(href)).to_have_count(1)
     stand_ins = re.findall(r"\[[A-Za-z][^\]\n]*\]", page.locator("body").inner_text())
     assert not stand_ins, f"the landing page shows stand-in text: {stand_ins}"
+
+
+# The links and buttons in view that are filled with the primary colour.
+FILLED_IN_VIEW = """() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.background = 'var(--primary)';
+    const primary = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return [...document.querySelectorAll('a, button')].filter((el) => {
+        const box = el.getBoundingClientRect();
+        return el.checkVisibility() && box.bottom > 0 && box.top < innerHeight
+            && getComputedStyle(el).backgroundColor === primary;
+    }).map((el) => ({name: el.innerText.trim(), header: !!el.closest('header')}));
+}"""
+
+
+def landing_primary_once(page) -> None:
+    # Issue #92: a phone's first screen held two filled buttons with the same
+    # words, the header's and the hero's. The header's is a plain link there.
+    step("signed out: a phone's landing page has one filled button on its first screen, the hero's")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/")
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    plain = page.locator("header").get_by_role("link", name="Create workspace", exact=True)
+    expect(plain).to_be_visible()
+    filled = page.evaluate(FILLED_IN_VIEW)
+    assert [f["header"] for f in filled] == [False], f"the first screen's filled buttons: {filled}"
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def delete_task_once(page, tag: str, kept: str) -> None:
@@ -682,6 +712,16 @@ def ai_agents_once(page) -> None:
     expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()
     page.get_by_role("tab", name="Models and keys", exact=True).click()
     expect(page.get_by_text("Agents use your own provider account", exact=False)).to_be_visible()
+
+
+def one_create_agent_once(page) -> None:
+    # Issue #92: an empty list drew Create agent twice, in the toolbar and in the
+    # empty state. The empty state owns it, and the toolbar's comes with an agent.
+    step("ai: with no agent yet, Create agent is drawn once, in the empty state")
+    page.goto(f"{BASE}/ai")
+    expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Create agent", exact=True)).to_have_count(1)
+    assert page.evaluate(FILLED_IN_VIEW) == [{"name": "Create agent", "header": False}], "more than one filled button"
 
 
 def ai_responsibility_once(page) -> None:
@@ -849,6 +889,7 @@ def ai_agent_canvas_once(page) -> None:
     dialog.get_by_role("button", name="Save agent", exact=True).click()
     expect(page.get_by_text("Saved Careful reviewer", exact=True)).to_be_visible()
     expect(dialog).to_be_hidden()
+    expect(page.get_by_role("button", name="Create agent", exact=True)).to_have_count(1)
     page.get_by_role("button", name="Delete", exact=True).click()
     page.get_by_role("button", name="Delete agent", exact=True).click()
     expect(page.get_by_text("No agents yet", exact=True)).to_be_visible()

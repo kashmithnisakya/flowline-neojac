@@ -306,13 +306,17 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
     handlers = makeHandlers();
 
     return <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex min-h-8 items-center gap-3">
             <p className="text-sm text-muted-foreground">
                     Each agent plays one role and works on your own API key.
                 </p>
-            <Button className="ml-auto" onClick={lambda { startCreate(); }}>
-                    Create agent
-                </Button>
+            {
+                if len(agents) > 0 {
+                    <Button key="create" className="ml-auto" onClick={lambda { startCreate(); }}>
+                            Create agent
+                        </Button>
+                }
+            }
         </div>
         <AgentTable
             agents={agents}
