@@ -121,6 +121,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   - A control that clips itself (`truncate`, `line-clamp`) clips its target.
     Put the clipping on a span inside it.
   - A pinned bar or the edge of a scrolling box covers the target.
+- **An unseen target never covers another control's words.** A small control
+  under a title takes its 44 px downwards, over padding, not up over the title
+  (`[data-row-facts] button`) (#101).
 - **Every control has a name of its own** (#98), and no control sits inside
   another control. A clickable row is a list item: its title is the button,
   its other actions are siblings named for the row, and the rest of it only

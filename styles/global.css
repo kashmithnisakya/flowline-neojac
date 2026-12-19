@@ -601,6 +601,13 @@
         .row-move::after {
             bottom: calc((100% - var(--tap)) / 2 - 4px);
         }
+        /* A control among a row's facts reaches down for its 44px, over the
+           padding of the row under it, so the title above keeps its own (#101). */
+        [data-row-facts] button::after {
+            top: -6px;
+            bottom: calc(100% - var(--tap) + 6px);
+            z-index: 1;
+        }
     }
     .step-strip > span {
         flex: 1 1 0;

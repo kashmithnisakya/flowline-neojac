@@ -382,6 +382,7 @@ def run(page, tag: str) -> list[str]:
     expect(opener).to_be_focused()
 
     phone_board_once(page, title)
+    phone_row_shape_once(page, title)
 
     # Docked, the sheet covers nothing of the board and the board keeps its
     # room; in a window too small to dock it covers the board whole, scrimmed.
@@ -1765,6 +1766,84 @@ def phone_board_once(page, title: str) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
     page.evaluate("() => scrollTo({top: 0, behavior: 'instant'})")
     expect(strip).to_be_hidden()
+
+
+# One task in each shape that used to change a phone row's height: what the
+# board is answered with while the row's shape is measured.
+ROW_SHAPES = [
+    {"title": "A title long enough that no phone holds it on one line, however small the type is set",
+     "due_date": "", "assignee_names": []},
+    {"category": "Payments and billing", "priority": "High", "due_date": "2020-01-06",
+     "note_lead": "**2020-01-06:** Waiting on the vendor's key before this can be finished"},
+    {"assignee_names": ["Priya Ramanathan", "Ana Diaz", "Sam Okafor"], "checklist_done": 0, "checklist_total": 12},
+    {"assignee_names": ["Priya Ramanathan", "Ana Diaz", "Sam Okafor", "Mei Chen"], "ai_state": "running",
+     "category": "Checkout", "gh_issue_number": 128},
+    {"status": "Blocked", "note_lead": "The design is not signed off", "checklist_done": 0, "checklist_total": 0},
+    {"status": "In Progress", "pr_state": "merged", "pr_number": 44, "category": "Payments", "due_date": "2020-01-06"},
+]
+
+ROW_BOXES = """() => [...document.querySelectorAll('[data-task-row]')].map(row => {
+    const box = el => el && el.checkVisibility() ? el.getBoundingClientRect() : null;
+    const open = row.querySelector('[data-task-open]'), facts = row.querySelector('[data-row-facts]');
+    const title = box(open), line = box(facts), who = box(row.querySelector('[data-row-who]'));
+    const arrow = box(row.querySelector('.row-move'));
+    return {
+        height: Math.round(row.getBoundingClientRect().height * 10) / 10,
+        title_lines: Math.round(title.height / parseFloat(getComputedStyle(open).lineHeight)),
+        facts: line ? facts.innerText.trim() : '',
+        in_a_row: Boolean(line && who && title.right <= who.left + .5 && line.right <= who.left + .5
+                          && who.right <= arrow.left + .5 && line.top >= title.bottom - .5),
+    };
+})"""
+
+
+def phone_row_shape_once(page, title: str) -> None:
+    # Issue #101: a phone's rows ran from 52 to 161 px, since a long title
+    # wrapped and each fact a task held took a line of its own. A row is the
+    # title, one line of facts and the people beside both, whatever it holds.
+    step("phone: a row is 64 px and two lines whatever its task holds")
+    task_id = page.locator("[data-task-row]").filter(has_text=title).first.get_attribute("data-task-row")
+
+    def shaped(node) -> None:
+        if isinstance(node, dict):
+            for value in node.values():
+                shaped(value)
+        elif isinstance(node, list):
+            mine = [row for row in node if isinstance(row, dict) and row.get("id") == task_id and "assignee_names" in row]
+            for row in mine:
+                node.extend({**row, "id": f"shape-{n}", **shape} for n, shape in enumerate(ROW_SHAPES))
+            for value in node if not mine else []:
+                shaped(value)
+
+    def in_shapes(route) -> None:
+        answer = route.fetch()
+        data = answer.json()
+        shaped(data)
+        route.fulfill(response=answer, json=data)
+
+    page.route("**/BoardSnapshot", in_shapes)
+    rows = page.locator("[data-task-row]")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload()
+    expect(rows).to_have_count(len(ROW_SHAPES) + 1)
+    for width in (390, 320, 820):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.wait_for_timeout(300)
+        boxes = page.evaluate(ROW_BOXES)
+        heights = sorted({box["height"] for box in boxes})
+        assert heights == [64], f"at {width} px the board's rows are {heights} px tall"
+        assert all(box["title_lines"] == 1 and box["facts"] and box["in_a_row"] for box in boxes), (
+            f"at {width} px a row is not a title over one line of facts with its people beside them: {boxes}")
+        sideways = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
+        assert sideways <= 0, f"at {width} px the board scrolls {sideways} px sideways"
+    said = " | ".join(box["facts"] for box in boxes)
+    for words in ("No date", "days late", "Payments and billing", "High", "#128", "The design is not signed off",
+                  "Reviewing", "PR merged", "Mark done"):
+        assert words in said, f"no row's line of facts says {words!r}: {said}"
+    page.unroute("**/BoardSnapshot")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.reload()
+    expect(rows).to_have_count(1)
 
 
 # Every control under a root whose hit area is less than 44 by 44 px, as a

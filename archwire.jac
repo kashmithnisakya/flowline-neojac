@@ -484,11 +484,11 @@ graph import {
     components.board.TaskMetaLine ++> components.board.TaskLine { TaskMetaLine }
     components.board.TaskTitle ++> components.board.TaskLine { TaskTitle }
     components.board.taskFacts ++> components.board.TaskLine { alertLine }
+    components.common.Avatar ++> components.board.TaskLine { AvatarStack, EmptyAvatar }
     models ++> components.board.TaskLine { TaskRow }
     components.board.AiChip ++> components.board.TaskMetaLine { AiChip }
-    components.board.GitHubChip ++> components.board.TaskMetaLine { ghNumber }
-    components.board.taskFacts ++> components.board.TaskMetaLine { dueWords, isLate }
-    components.common.Avatar ++> components.board.TaskMetaLine { AvatarStack }
+    components.board.GitHubChip ++> components.board.TaskMetaLine { GitHubChip, ghNumber }
+    components.board.taskFacts ++> components.board.TaskMetaLine { dateFact, isLate }
     components.common.ProgressRing ++> components.board.TaskMetaLine { ChecklistCount }
     models ++> components.board.TaskMetaLine { TaskRow }
     components.common.PriorityIcon ++> components.board.TaskTitle { PriorityIcon }
