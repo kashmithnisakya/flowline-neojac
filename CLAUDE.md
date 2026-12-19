@@ -1100,6 +1100,14 @@ File-based routing, one file a route, flat under `pages/`:
   new-task sheet (setup lands there after applying a template); an already
   mounted board listens for `flowline:open-task` / `flowline:new-task` instead
   (the palette uses both paths).
+- **A move on the board travels.** `moveTo` calls `travel` (`lib/motion`) before
+  its optimistic write, so a drag, the M menu, the sheet's Move, "Mark done" and
+  Undo all animate alike: the row springs from where it was to where it lands,
+  or a copy of it slides toward a step that is out of view or draws no rows
+  (Done, closed) and that step flashes in the line bar. Nothing runs under
+  reduced motion. The time and the curves are the motion tokens in
+  `styles/global.css` (`--motion-*`, `--ease-*`), which nothing else reads yet
+  (#94). A new way to move a task goes through `moveTo`, or it jumps.
 - **A log entry's `member_name` is every assignee comma-joined**, so split
   it before comparing to a member.
 - **`brand/logo.jac`** generates every logo variant into `assets/brand/` and

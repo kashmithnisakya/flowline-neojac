@@ -194,6 +194,23 @@
     --row-cols-bare: 28px minmax(0, var(--row-title)) 88px 84px minmax(40px, 1fr);
     --row-cols-lean: 28px minmax(0, var(--row-title)) 88px minmax(40px, 1fr);
 }
+
+/* Motion, one table for the app (#94): what moves, for how long, on which
+   curve. A moved row and the flash of its step read it (lib/motion); the rest
+   of the app keeps its own times until it is retimed onto these. What leaves
+   the screen accelerates, which the table had no curve for. */
+:root {
+    --motion-press: 100ms;
+    --motion-menu: 120ms;
+    --motion-sheet: 200ms;
+    --motion-move: 260ms;
+    --motion-reflow: 200ms;
+    --motion-count: 160ms;
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+    --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+    --ease-spring: cubic-bezier(0.3, 1.25, 0.45, 1);
+}
 /* What is pinned: the phone's header (--phone-bar) and, under it, the step
    line (--line-h), a thin strip below lg and the named steps from there. */
 @media (min-width: 1024px) {
@@ -660,6 +677,15 @@
         background: var(--text-tertiary);
         transition: width 200ms ease-out;
     }
+    /* A move whose row lands out of view flashes its step: the tab from lg
+       up, its track in the strip below (lib/motion). */
+    .line-tab[data-flash] {
+        border-radius: 6px;
+        animation: step-flash calc(var(--motion-move) * 2) var(--ease-out);
+    }
+    .step-strip > [data-flash] {
+        animation: strip-flash calc(var(--motion-move) * 2) var(--ease-out);
+    }
     /* The sign-in and callback pages' header container. */
     .landing-wrap {
         @apply mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20;
@@ -938,6 +964,16 @@
    after it would land one column early. */
 .board-rows {
     container-type: inline-size;
+}
+/* A row in flight after a move (lib/motion) is lifted off the list: over the
+   rows and the step headers it passes (z 20), under the column heads and the
+   step line (z 30). */
+[data-travel] {
+    z-index: 25;
+    box-shadow: var(--float-1);
+}
+[data-travel]:not(.bg-bg-selected) {
+    background-color: var(--bg-canvas);
 }
 /* A row's move arrow shows while its row is hovered or focused and while its
    menu is open. A touch screen has no hover, so there it always shows. */
@@ -1254,6 +1290,12 @@
 
 @keyframes ai-turn {
     to { transform: rotate(360deg); }
+}
+@keyframes step-flash {
+    20% { background-color: color-mix(in oklab, var(--text-primary) 16%, transparent); }
+}
+@keyframes strip-flash {
+    20% { background-color: var(--text-primary); transform: scaleY(2.5); }
 }
 
 /* Motion is for state changes only, and none of it survives reduced motion

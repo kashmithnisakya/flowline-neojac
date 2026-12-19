@@ -99,6 +99,11 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A jump lands flush under what is pinned.** The target's
   `scroll-margin-top` is the height of the pinned bars, so a new pinned bar is
   added to it (`StepDrop`, `RoadmapGroup`) (#77).
+- **What changes place is seen going there.** A moved row travels from where
+  it was to where it lands; where it cannot be seen landing, a copy leaves
+  toward its step and the step flashes in the line bar (`lib/motion`). Take the
+  time and the curve from the motion tokens (`--motion-*`, `--ease-*`), never a
+  new number, and retime nothing else in passing (#94).
 - **Pinned bars are a budget.** Above the board's rows 106 px is pinned from lg
   up, and 104 px below it: the phone's header (48), the step strip (20) and the
   header of the step in view (36). Two pinned bars never say the same thing: the
@@ -160,7 +165,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Text is 4.5:1 and a meaningful shape 3:1 on every surface it can sit on**,
   hovered and selected rows included, in both themes. Measure it; do not
   assume (#78).
-- **Motion stops under reduced motion.**
+- **Motion stops under reduced motion.** The stylesheet's rule stops CSS
+  transitions and animations only: one started from script (`Element.animate`)
+  asks `prefers-reduced-motion` itself (#94).
 
 A rule that a fix teaches is added here with its issue number, not to
 `CLAUDE.md`.

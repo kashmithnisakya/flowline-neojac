@@ -341,6 +341,7 @@ def run(page, tag: str) -> list[str]:
     drop_on(page, title, "To do")
     expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title, exact=True)).to_be_visible()
     expect(doing).to_have_attribute("data-fold", "true")
+    move_motion_once(page, title)
 
     # The step line stays on screen while the board scrolls, marks the step
     # in view and scrolls to a step on a click. A short window makes this
@@ -1577,6 +1578,69 @@ def drop_on(page, title: str, label: str) -> None:
         fire(target, 'drop');
         fire(row, 'dragend');
     }""", [title, label])
+
+
+# Keeps what a move animates: each row or row's copy that is sent on its way
+# and each step that is flashed in the line bar, whenever they happen.
+WATCH_MOVES = """() => {
+    window.__flown = [];
+    window.__flashed = [];
+    const real = Element.prototype.animate;
+    Element.prototype.animate = function (frames, timing) {
+        const what = this.hasAttribute('data-task-row') ? 'row' : this.hasAttribute('data-row-ghost') ? 'copy' : '';
+        if (what) window.__flown.push({what, from: frames[0].transform, to: frames[1].transform,
+                                       fades: frames[1].opacity === 0, ms: timing.duration, easing: timing.easing});
+        return real.call(this, frames, timing);
+    };
+    new MutationObserver(seen => seen.forEach(one => one.target.hasAttribute('data-flash')
+        && window.__flashed.push(one.target.innerText.trim().split(/\\s/)[0])))
+        .observe(document.querySelector('[data-step-line]'), {attributes: true, subtree: true, attributeFilter: ['data-flash']});
+}"""
+
+
+def move_motion_once(page, title: str) -> None:
+    # Issue #94: a moved row was simply somewhere else. It travels from where
+    # it was (first, last, invert, play); where its step draws no rows, a copy
+    # slides out toward it and the step flashes in the line bar. The task
+    # starts and ends in To do, under a "Moved to To do" toast.
+    step("board: a moved row travels to its new place, or toward a step that is closed, and not under reduced motion")
+    page.evaluate(WATCH_MOVES)
+    moves = "() => ({flown: window.__flown.splice(0), flashed: window.__flashed.splice(0)})"
+    row = page.locator("[data-task-row]").filter(has_text=title).first
+    top = "el => el.getBoundingClientRect().top"
+    was = row.evaluate(top)
+    drop_on(page, title, "Doing")
+    expect(page.locator("[data-step][aria-label='Doing']").get_by_role("button", name=title, exact=True)).to_be_visible()
+    page.wait_for_timeout(500)
+    seen = page.evaluate(moves)
+    assert len(seen["flown"]) == 1 and seen["flown"][0]["what"] == "row", f"a row dropped on Doing did not travel: {seen}"
+    flight = seen["flown"][0]
+    assert flight["ms"] == 260 and flight["easing"].startswith("cubic-bezier") and flight["to"] == "none", (
+        f"the row's flight is {flight}")
+    came = float(re.search(r",\s*(-?[\d.]+)px\)", flight["from"]).group(1))
+    now = row.evaluate(top)
+    assert abs(came - (was - now)) < 1.5, f"the row flew from {came} px away, and it was {was - now} px away: {flight}"
+    expect(page.locator("[data-travel]")).to_have_count(0)
+
+    page.emulate_media(reduced_motion="reduce")
+    drop_on(page, title, "To do")
+    expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title, exact=True)).to_be_visible()
+    page.wait_for_timeout(400)
+    seen = page.evaluate(moves)
+    assert seen == {"flown": [], "flashed": []}, f"under reduced motion a move animated: {seen}"
+    page.emulate_media(reduced_motion="no-preference")
+
+    drop_on(page, title, "Done")
+    expect(page.locator("[data-task-row]")).to_have_count(0)
+    page.wait_for_timeout(500)
+    seen = page.evaluate(moves)
+    assert [f["what"] for f in seen["flown"]] == ["copy"] and seen["flown"][0]["fades"] and seen["flashed"] == ["Done"], (
+        f"a row dropped on Done, which is closed, did not slide out toward it and flash it: {seen}")
+    expect(page.locator("[data-row-ghost]")).to_have_count(0)
+    expect(page.locator("[data-flash]")).to_have_count(0)
+    page.locator("[data-sonner-toast]").filter(has_text="Moved to Done").get_by_role("button", name="Undo").click()
+    expect(page.locator("[data-step][aria-label='To do']").get_by_role("button", name=title, exact=True)).to_be_visible()
+    expect(page.locator("[data-step][aria-label='Doing']")).to_have_attribute("data-fold", "true")
 
 
 def sheet_place(page) -> dict:
