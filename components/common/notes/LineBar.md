@@ -46,7 +46,8 @@ end marked it and not the last step.
 ## keepShown
 
 Scrolls the line sideways, never the page, so the marked step is on screen
-where the line overflows (a phone, a board beside Ask).
+where the line overflows (a board beside Ask), and clear of the fade that says
+the line holds more (`showItem` in `lib/strip`, #102).
 
 ## busiest
 
@@ -58,6 +59,11 @@ The largest count on the line, what a full track stands for. A loop, since
 The mark is read again on scroll and resize, when `<main>` changes size (a
 group collapsed, a page of rows landed) and when the steps or their counts
 change (`shape`).
+
+Where the steps do not fit, the line scrolls sideways with no scrollbar:
+`watchStrip` marks the sides that hold more and `.scroll-strip` fades them. It
+watches again when the steps or their counts change, since it watches each
+step's own size (#102).
 
 A change of counts does not end a click's hold: the effect's cleanup leaves
 `pickedRef` and its timer alone. A move's reply swaps its row in when it lands,

@@ -44,16 +44,7 @@ impl stepInView(keys: list[str]) -> str {
 
 impl keepShown(line: any, key: str) {
     tab: any = line.querySelector('[data-line-step="' + key + '"]') if line and key else None;
-    if tab and line.scrollWidth > line.clientWidth {
-        box: any = line.getBoundingClientRect();
-        at: any = tab.getBoundingClientRect();
-        if at.left < box.left or at.right > box.right {
-            line.scrollTo({
-                "left": line.scrollLeft + at.left - box.left - (box.width - at.width) / 2,
-                "behavior": "smooth",
-            });
-        }
-    }
+    showItem(line, tab);
 }
 
 impl busiest(counts: list[int]) -> int {
@@ -126,6 +117,9 @@ impl LineBar(
         [shape],
     );
     useEffect(
+        lambda -> any { return watchStrip(lineRef.current, "[aria-current=location]"); }, [shape]
+    );
+    useEffect(
         lambda {
             line: any = lineRef.current;
             keepShown(line, current);
@@ -149,7 +143,7 @@ impl LineBar(
             ref={lineRef}
             data-step-line="true"
             aria-label={name or "Flow line"}
-            className="line-steps list-none max-lg:hidden"
+            className="line-steps scroll-strip list-none max-lg:hidden"
         >
             {
                 for (i, key) in enumerate(keys) {

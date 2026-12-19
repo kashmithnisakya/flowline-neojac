@@ -132,6 +132,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   A control nobody has asked for waits behind an icon, and the icon says when it
   is doing something: a closed filter row that hides tasks shows its count (#99).
 - **A strip that overflows scrolls itself sideways**, never the page (#77).
+- **A strip that scrolls sideways says so.** It is a `.scroll-strip` watched by
+  `lib/strip`: the side with more fades over 24 px, it rests on an item, and
+  the marked item and the keyboard's focus stay clear of the fade. A cut item
+  with no fade reads as the end of the list (#102).
 - **Nothing moves under the pointer.** A hover, a chip that changes width or a
   section switch must not shift the layout (#10, #78, #81).
 

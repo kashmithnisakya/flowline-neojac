@@ -557,6 +557,7 @@ def run(page, tag: str) -> list[str]:
     read_cache_once(page)
     page_scroll_once(page)
     workspace_sections_once(page)
+    scroll_strips_once(page)
     ai_agents_once(page)
     one_create_agent_once(page)
     ai_switch_once(page)
@@ -1686,6 +1687,68 @@ def step_line(page) -> dict:
         return {top: Math.round(line.getBoundingClientRect().top), scrolled: Math.round(scrollY),
                 marked: marked ? name(marked) : '', loads};
     }""")
+
+
+STRIP = """el => {
+    const box = el.getBoundingClientRect(), css = getComputedStyle(el), mark = el.querySelector('[aria-current=location]');
+    const at = mark ? mark.getBoundingClientRect() : null;
+    return {hidden: el.scrollWidth - el.clientWidth, left: Math.round(el.scrollLeft), more: el.getAttribute('data-more'),
+            fade: css.maskImage && css.maskImage !== 'none' ? css.maskImage.slice(0, 26) : 'none', snap: css.scrollSnapType,
+            starts: [...el.children].map(e => Math.round(e.getBoundingClientRect().left - box.left)),
+            marked: at ? [Math.round(at.left - box.left), Math.round(box.right - at.right)] : null};
+}"""
+
+
+def scroll_strips_once(page) -> None:
+    # #102: a strip that scrolls sideways showed nothing where it was cut. The
+    # step line has room for this flow line's four steps, so it is squeezed.
+    step("strips: a step line that is cut fades that side, rests on a step and keeps the marked one clear")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    expect(page.locator("[data-task-row]").first).to_be_visible()
+    line = page.locator("[data-step-line]")
+    line.evaluate("el => { el.style.maxWidth = '230px'; }")
+    page.wait_for_timeout(400)
+    cut = line.evaluate(STRIP)
+    assert cut["hidden"] > 40, f"the squeezed step line hides too little to judge: {cut}"
+    assert cut["more"] == "end" and cut["fade"] != "none", \
+        f"the step line hides {cut['hidden']} px on its right and shows no fade: {cut}"
+    line.evaluate("el => el.scrollTo({left: 30, behavior: 'instant'})")
+    page.wait_for_timeout(500)
+    rest = line.evaluate(STRIP)
+    assert rest["left"] in (0, rest["hidden"]) or 24 in rest["starts"] or 23 in rest["starts"] or 25 in rest["starts"], \
+        f"the step line came to rest between two steps: {rest}"
+    line.get_by_role("button", name=re.compile("^Done")).click()
+    page.wait_for_function("() => document.querySelector('[data-step-line]').getAttribute('data-more') === 'start'")
+    page.wait_for_timeout(400)
+    done = line.evaluate(STRIP)
+    assert done["fade"] != "none" and done["marked"][0] >= 24 and done["marked"][1] >= -1, \
+        f"the marked step is not clear of the side that fades (px from the left, from the right): {done}"
+    line.evaluate("el => { el.style.maxWidth = ''; }")
+    page.wait_for_timeout(400)
+    whole = line.evaluate(STRIP)
+    assert whole["hidden"] <= 0 and whole["more"] == "" and whole["fade"] == "none", f"a step line that fits still fades: {whole}"
+
+    step("strips: on a phone the Workspace tabs fade where they are cut, and the open section's tab is whole")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/workspace")
+    expect(page.get_by_role("heading", name="Organization", exact=True)).to_be_visible()
+    tabs = page.locator('nav[aria-label="Workspace sections"] a').first.locator("xpath=..")
+    page.wait_for_timeout(400)
+    cut = tabs.evaluate(STRIP)
+    assert cut["hidden"] > 40 and cut["more"] == "end" and cut["fade"] != "none", \
+        f"the Workspace tabs hide {cut['hidden']} px on their right and show no fade: {cut}"
+    page.goto(f"{BASE}/workspace?tab=preferences")
+    expect(page.get_by_role("heading", name="Preferences", exact=True)).to_be_visible()
+    page.wait_for_timeout(400)
+    last = tabs.evaluate(STRIP)
+    assert last["more"] == "start" and last["marked"][0] >= 24 and last["marked"][1] >= 0, \
+        f"the open section's tab is cut or under the fade (px from the left, from the right): {last}"
+    tabs.locator("a").first.focus()
+    page.wait_for_timeout(400)
+    first = tabs.evaluate(STRIP)
+    assert first["left"] == 0 and first["more"] == "end", f"the keyboard's focus on the first tab left it out of view: {first}"
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def drop_on(page, title: str, label: str) -> None:
