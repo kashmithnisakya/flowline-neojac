@@ -1108,6 +1108,8 @@ File-based routing, one file a route, flat under `pages/`:
   filters as chips, then search and Display), `StepGroup` (a `StepHeader`, then its rows; a drop
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
+  names its step as a section title (17 px) and indents its rows 24 px, under
+  the step's icon (#214),
   and sticks under the step line and the column heads (below lg under the step strip,
   which names no step); a step that shows nothing is its header alone (#211: a
   count of 0, no chevron, still a drop target), which the page decides through

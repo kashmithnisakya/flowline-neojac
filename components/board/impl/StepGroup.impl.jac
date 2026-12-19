@@ -44,7 +44,7 @@ impl StepGroup(
         />
         {
             if open and not fold {
-                <div key="rows" className="flex flex-col divide-y divide-border/55">
+                <div key="rows" className="flex flex-col divide-y divide-border/55 pl-6">
                     {
                         if len(tasks) > 0 {
                             <ul
