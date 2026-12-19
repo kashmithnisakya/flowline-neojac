@@ -23,7 +23,7 @@ impl ConnectCard(starting: bool, missing: list[str], onInstall: Callable[[], any
                 }
             }
             <div className="flex flex-wrap items-center gap-3">
-                <Button onClick={onInstall} disabled={starting or blocked} size="lg">
+                <Button onClick={onInstall} disabled={starting or blocked}>
                     {
                         if starting {
                             <Spinner key="sp" />

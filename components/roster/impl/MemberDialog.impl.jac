@@ -83,7 +83,7 @@ impl MemberDialog(
                                     key={c}
                                     type="button"
                                     title={c}
-                                    className={"h-6 w-6 rounded-md " + DOT_FILL[c] + (" ring-2 ring-ring ring-offset-2 ring-offset-card" if form["color"] == c else "")}
+                                    className={"h-7 w-7 rounded-md " + DOT_FILL[c] + (" ring-2 ring-ring ring-offset-2 ring-offset-card" if form["color"] == c else "")}
                                     onClick={lambda { onField("color", c) }}
                                 />
                             }
@@ -92,7 +92,7 @@ impl MemberDialog(
                             key="auto"
                             type="button"
                             title="Auto (from the name)"
-                            className={"h-6 rounded-sm border px-2 text-meta " + ("border-foreground font-semibold text-foreground" if not form["color"] else "border-border text-muted-foreground hover:text-foreground")}
+                            className={"h-7 rounded-sm border px-2 text-meta " + ("border-foreground font-semibold text-foreground" if not form["color"] else "border-border text-muted-foreground hover:text-foreground")}
                             onClick={lambda { onField("color", "") }}
                         >
                                 Auto

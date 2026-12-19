@@ -53,7 +53,8 @@ def type_problems(root):
             for number, line in enumerate(handle, 1):
                 css = rel.endswith(".css")
                 for match in SIZE_CLASS.finditer(line if not css or "@apply" in line else ""):
-                    if not css_size_ok(match.group(1).strip("[]").replace("length:", "").replace(",", ", ")):
+                    value = match.group(1).strip("[]").replace("length:", "").replace(",", ", ")
+                    if not (value.startswith("clamp(") and css_size_ok(value)):
                         found.append(f"{rel}:{number}: {match.group(0)} is not a type role")
                 if css:
                     for match in FONT_SIZE.finditer(line):

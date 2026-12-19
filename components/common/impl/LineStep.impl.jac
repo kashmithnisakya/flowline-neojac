@@ -29,7 +29,7 @@ impl LineStep(
             type="button"
             aria-current={"location" if current else None}
             onClick={lambda { onPick(stepKey) }}
-            className={"flex h-[30px] items-center gap-1.5 self-start rounded-md px-2 text-ui font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset " + tone}
+            className={"flex h-7 items-center gap-1.5 self-start rounded-md px-2 text-ui font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset " + tone}
         >
             <StepIcon color={color} kind={kind} size={14} />
             {label}

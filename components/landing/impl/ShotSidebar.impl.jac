@@ -20,7 +20,7 @@ impl ShotSidebar -> JsxElement {
                 Harbor Labs
             </div>
         <div
-            className="flex h-[30px] items-center gap-2 rounded-md border bg-bg-elevated px-2 text-text-tertiary"
+            className="flex h-7 items-center gap-2 rounded-md border bg-bg-elevated px-2 text-text-tertiary"
         ><Glyph d="M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.5 10.5l3 3" />
                 Search
                 <span className="kbd ml-auto">⌘K</span></div>
@@ -40,7 +40,7 @@ impl ShotSidebar -> JsxElement {
                 for (i, p) in enumerate(PROJECTS) {
                     <div
                         key={p[0]}
-                        className={"flex h-[30px] items-center gap-2 rounded-md px-2 " + ("bg-bg-selected font-medium" if i == 0 else "text-text-secondary")}
+                        className={"flex h-7 items-center gap-2 rounded-md px-2 " + ("bg-bg-selected font-medium" if i == 0 else "text-text-secondary")}
                     >
                         <span className={"size-2.5 shrink-0 rounded-[3px] " + p[1]} />
                         {p[0]}
@@ -50,7 +50,7 @@ impl ShotSidebar -> JsxElement {
             }
         </div>
         <div className="mt-auto flex flex-col gap-px">
-            <div className="flex h-[30px] items-center gap-2 px-2 font-medium text-ai"><AiMark />
+            <div className="flex h-7 items-center gap-2 px-2 font-medium text-ai"><AiMark />
                     Ask
                     <span className="kbd ml-auto">⌘J</span></div>
             <div className={NAV}><Glyph d="M3 4.5h6M12 4.5h1M3 11.5h1M7 11.5h6" />

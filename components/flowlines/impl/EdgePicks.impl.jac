@@ -10,7 +10,7 @@ impl EdgePicks(
                         key={pick["text"]}
                         type="button"
                         aria-pressed={value == pick["key"]}
-                        className={"h-[26px] max-lg:h-7 rounded-md border bg-card px-2 text-ui whitespace-nowrap transition-colors " + ("border-foreground font-medium" if value == pick["key"] else "border-border hover:bg-bg-hover")}
+                        className={"h-7 rounded-md border bg-card px-2 text-ui whitespace-nowrap transition-colors " + ("border-foreground font-medium" if value == pick["key"] else "border-border hover:bg-bg-hover")}
                         onClick={lambda {
                             if onPick {
                                 launch(onPick(pick["key"]));

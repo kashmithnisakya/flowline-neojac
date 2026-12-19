@@ -182,7 +182,7 @@ impl page -> JsxPage {
                     }
                     <Button
                         type="submit"
-                        className="h-11 w-full text-reading font-semibold"
+                        className="h-10 w-full text-reading font-semibold"
                         disabled={busy}
                         aria-busy={busy}
                     >

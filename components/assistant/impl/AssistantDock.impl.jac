@@ -658,7 +658,7 @@ impl AssistantDock(
                         launch(send());
                     }
                 }}
-                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-2.5 text-ui placeholder:text-subtle focus-visible:outline-offset-[-1px] read-only:opacity-60"
+                className="h-8 min-w-0 flex-1 rounded-md border border-input bg-card px-2.5 text-ui placeholder:text-subtle focus-visible:outline-offset-[-1px] read-only:opacity-60"
             />
             {
                 if canListen {
@@ -666,7 +666,7 @@ impl AssistantDock(
                         key="mic"
                         variant={"secondary" if listening else "outline"}
                         size="icon"
-                        className="size-9 max-lg:size-11"
+                        className="size-8 max-lg:size-11"
                         aria-label={"Stop dictating" if listening else "Dictate"}
                         title={"Stop dictating" if listening else "Dictate"}
                         aria-pressed={listening}
@@ -687,7 +687,7 @@ impl AssistantDock(
             <Button
                 variant="outline"
                 size="icon"
-                className="size-9 max-lg:size-11"
+                className="size-8 max-lg:size-11"
                 aria-label="Send"
                 title="Send"
                 disabled={busy or not draft.strip()}

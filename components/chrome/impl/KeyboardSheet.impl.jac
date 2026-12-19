@@ -23,7 +23,7 @@ impl KeyGroup(group: str, title: str) -> JsxElement {
                                 }
                             }
                         </dt>
-                        <dd className="min-w-0 text-[13px] text-text-primary">{row[2]}</dd>
+                        <dd className="min-w-0 text-ui text-text-primary">{row[2]}</dd>
                     </div>
                 }
             }

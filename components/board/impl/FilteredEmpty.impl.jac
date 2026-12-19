@@ -10,7 +10,7 @@ impl FilteredEmpty(hidden: int, onClear: Callable[[], any]) -> JsxElement {
                 </p>
             }
         }
-        <Button variant="secondary" size="lg" className="mt-1" onClick={onClear}>
+        <Button variant="secondary" className="mt-1" onClick={onClear}>
                 Clear filters
             </Button>
     </div>;

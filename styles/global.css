@@ -191,6 +191,7 @@
     --tap: 44px;
     --phone-bar: 3rem;
     --line-h: 1.25rem;
+    --heads-h: 1.75rem;
     --row-cols: 28px minmax(0, var(--row-title)) 88px 84px 84px 132px minmax(40px, 1fr);
     --row-cols-tight: 28px minmax(0, var(--row-title)) 88px 84px 132px minmax(40px, 1fr);
     --row-cols-plain: 28px minmax(0, var(--row-title)) 88px 84px 84px minmax(40px, 1fr);
@@ -215,7 +216,9 @@
     --ease-spring: cubic-bezier(0.3, 1.25, 0.45, 1);
 }
 /* What is pinned: the phone's header (--phone-bar) and, under it, the step
-   line (--line-h), a thin strip below lg and the named steps from there. */
+   line (--line-h), a thin strip below lg and the named steps from there. From
+   lg up the board's column heads (--heads-h) pin under the line, and a step's
+   header under them. */
 @media (min-width: 1024px) {
     :root {
         --line-h: 2.5rem;

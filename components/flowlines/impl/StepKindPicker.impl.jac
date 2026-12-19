@@ -17,7 +17,7 @@ impl StepKindPicker(
                             type="button"
                             role="radio"
                             aria-checked={kind == k}
-                            className={"flex h-[26px] max-lg:h-7 items-center gap-1.5 rounded-md border bg-card px-2 text-ui transition-colors " + ("border-foreground font-medium" if kind == k else "border-border hover:bg-bg-hover")}
+                            className={"flex h-7 items-center gap-1.5 rounded-md border bg-card px-2 text-ui transition-colors " + ("border-foreground font-medium" if kind == k else "border-border hover:bg-bg-hover")}
                             onClick={lambda {
                                 if onField {
                                     launch(onField("kind", k));

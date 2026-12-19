@@ -25,7 +25,7 @@ impl RepoPicker(
             </DialogHeader>
             <div className="flex flex-col gap-3">
                 <Input
-                    className="h-9"
+                    className="h-8"
                     aria-label="Filter by name"
                     placeholder="Filter by name"
                     value={query}
@@ -34,7 +34,7 @@ impl RepoPicker(
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="repo-project">Issues land in</Label>
                     <Select value={projectId} onValueChange={onProject}>
-                        <SelectTrigger id="repo-project" className="h-9 max-lg:min-h-11">
+                        <SelectTrigger id="repo-project" className="h-8 max-lg:min-h-11">
                             <SelectValue placeholder="Pick a project" />
                         </SelectTrigger>
                         <SelectContent>
