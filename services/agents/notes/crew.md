@@ -76,7 +76,13 @@ The workspace's own Repo by jid, or "" for one it does not own.
 Switch an agent on or off. On needs a role agent, the key and a model, and a
 sandbox host, asked in that order so the page can ask for the key first.
 
+## clean_canvas
+
+The canvas keeps where its six nodes sit and nothing else (#198): the nodes
+are the agent's own settings, which `SaveAgent` writes. A free graph saved
+before then has none of the six keys, so it opens in the default layout.
+
 ## SaveAgentCanvas.agent_id
 
-Save the flow drawn for an agent. The canvas is its design; the runner
-follows the agent's setup, not this graph, so nothing here widens access.
+Save where an agent's canvas nodes sit. Only positions are kept, so nothing
+here changes what the agent does or may do.

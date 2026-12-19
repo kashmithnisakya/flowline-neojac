@@ -1,11 +1,11 @@
-impl InspectPrompt(text: str, model: str, onText: Callable[[str], any]) -> JsxElement {
+impl InspectPrompt(text: str, onText: Callable[[str], any]) -> JsxElement {
     return <div className="grid gap-2">
-        <Label htmlFor="insp-prompt">Prompt</Label>
+        <Label htmlFor="insp-brief">Brief</Label>
         <Textarea
-            id="insp-prompt"
+            id="insp-brief"
             rows={7}
-            maxLength={AGENT_SETUP["node_text"]}
-            className="font-mono text-ui"
+            maxLength={AGENT_SETUP["prompt"]}
+            className="text-ui"
             value={text}
             onChange={lambda (e: any) { onText(e.target.value) }}
         />
@@ -21,6 +21,8 @@ impl InspectPrompt(text: str, model: str, onText: Callable[[str], any]) -> JsxEl
                 }
             }
         </div>
-        <p className="meta">{"Model: " + (model or "none chosen")}</p>
+        <p className="meta">
+            A run is given the task's title, notes and checklist, then this. Each word above is filled in from the task.
+        </p>
     </div>;
 }

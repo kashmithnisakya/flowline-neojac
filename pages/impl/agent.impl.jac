@@ -1,17 +1,16 @@
 impl page -> JsxPage {
     has agent: AgentView | None = None,
+        draft: dict[str, any] = {},
+        base: dict[str, any] = {},
         nodes: list[dict[str, any]] = [],
-        edges: list[dict[str, str]] = [],
         steps: list[StepView] = [],
         roles: list[RoleView] = [],
+        repos: list[RepoView] = [],
         models: list[list[str]] = [],
         sandbox: bool = False,
         sel: str = "",
-        selEdge: str = "",
-        link: str = "",
-        problems: list[str] = [],
-        checked: bool = False,
-        dirty: bool = False,
+        moved: bool = False,
+        edited: bool = False,
         saving: bool = False,
         loading: bool = True,
         missing: bool = False,
@@ -40,23 +39,14 @@ impl page -> JsxPage {
             }
             roles = shared["roles"];
             steps = shared["steps"];
+            repos = shared["repos"];
             keys: any = keyed.reports[0] if keyed.reports else None;
             models = keys.models if keys else [];
             sandbox = keys.sandbox_ready if keys else False;
             if found is None {
                 missing = True;
             } else {
-                agent = found;
-                drawn = drawnOf(found.canvas);
-                if len(drawn["nodes"]) > 0 {
-                    nodes = drawn["nodes"];
-                    edges = drawn["edges"];
-                } else {
-                    start = startCanvas(found);
-                    nodes = start["nodes"];
-                    edges = start["edges"];
-                    dirty = True;
-                }
+                adopt(found);
             }
         } except Exception as e {
             failed = True;
@@ -64,205 +54,82 @@ impl page -> JsxPage {
         }
         loading = False;
     }
-    async def saveSetup(wanted: list[str], event: str) {
-        if agent is None {
-            return;
-        }
-        keep = agent;
-        stepsNow = wanted if (len(wanted) > 0 or event == "") else [];
-        try {
-            result = await (
-                root spawn SaveAgent(
-                    agent_id=keep.id,
-                    name=keep.name,
-                    role_id=keep.role_id,
-                    projects=keep.projects,
-                    steps=stepsNow if event == "" else [],
-                    event=event,
-                    tools=keep.tools,
-                    access=keep.access,
-                    mode=keep.mode,
-                    duties=keep.duties,
-                    prompt=keep.prompt,
-                    rules=keep.rules,
-                    model=keep.model,
-                    runner=keep.runner,
-                    commands=keep.commands,
-                    repo_id=keep.repo_id,
-                )
-            );
-            answer: any = result.reports[0] if result.reports else None;
-            if answer and answer["ok"] {
-                agent = decode[AgentView](answer["agent"]);
-                forgetWorkspace();
-            } else {
-                toast.error(answer["message"] if answer else "Could not save that");
-            }
-        } except Exception as e {
-            toast.error("Could not save that");
-        }
+    def adopt(a: AgentView) {
+        agent = a;
+        loaded = draftOf(a);
+        base = loaded;
+        draft = loaded;
+        nodes = layoutOf(a.canvas);
+        moved = False;
+        edited = False;
     }
-    async def saveCanvas {
+    async def save {
         if agent is None or saving {
             return;
         }
         saving = True;
+        keep: AgentView = agent;
         try {
-            result = await (
-                root spawn SaveAgentCanvas(agent_id=agent.id, canvas=canvasOf(nodes, edges))
-            );
-            answer: any = result.reports[0] if result.reports else None;
-            if answer and answer["ok"] {
-                agent = decode[AgentView](answer["agent"]);
-                dirty = False;
-                toast.success("Flow saved");
-            } else {
-                toast.error(answer["message"] if answer else "Could not save the flow");
+            if edited {
+                answer = await saveAgentEdits(keep.id, base, draft);
+                made: AgentView | None = answer["agent"];
+                if not answer["ok"] or made is None {
+                    toast.error(answer["message"]);
+                    saving = False;
+                    return;
+                }
+                keep = made;
+                forgetWorkspace();
             }
+            if moved {
+                result = await (
+                    root spawn SaveAgentCanvas(agent_id=keep.id, canvas=positionsOf(nodes))
+                );
+                said: any = result.reports[0] if result.reports else None;
+                if said and said["ok"] {
+                    keep = decode[AgentView](said["agent"]);
+                } else {
+                    toast.error(said["message"] if said else "Could not save where the nodes sit");
+                }
+            }
+            adopt(keep);
+            toast.success("Saved the " + keep.name + " agent");
         } except Exception as e {
-            toast.error("Could not save the flow");
+            toast.error("Could not save that agent");
         }
         saving = False;
     }
     def moveNode(id: str, x: float, y: float) {
-        moved: list[dict[str, any]] = [];
+        shifted: list[dict[str, any]] = [];
         for n in nodes {
             if n["id"] == id {
-                moved.append({**n, "x": x, "y": y});
+                shifted.append({**n, "x": x, "y": y});
             } else {
-                moved.append(n);
+                shifted.append(n);
             }
         }
-        nodes = moved;
+        nodes = shifted;
     }
-    def addNode(kind: str) {
-        if agent is None {
-            return;
-        }
-        made = newNode(kind, agent, len(nodes));
-        nodes = nodes + [made];
-        sel = made["id"];
-        selEdge = "";
-        dirty = True;
+    def setField(key: str, value: any) {
+        updated = {**draft};
+        updated[key] = value;
+        draft = updated;
+        edited = True;
     }
-    def setCfg(key: str, value: str) {
-        changed: list[dict[str, any]] = [];
-        for n in nodes {
-            if n["id"] == sel {
-                cfg = {**n["cfg"]};
-                cfg[key] = value;
-                changed.append({**n, "cfg": cfg});
-            } else {
-                changed.append(n);
-            }
-        }
-        nodes = changed;
-        dirty = True;
+    def resetLayout {
+        nodes = layoutOf(Canvas(nodes=[], edges=[]));
+        moved = True;
     }
-    def connectFrom(id: str) {
-        picked = "" if link == id else id;
-        link = picked;
-        if picked != "" {
-            toast("Now click the round port on the left of the next node");
+    def discard {
+        if agent is not None {
+            adopt(agent);
         }
     }
-    def connectTo(id: str) {
-        if link == "" or link == id {
-            return;
-        }
-        for e in edges {
-            if e["from"] == link and e["to"] == id {
-                link = "";
-                return;
-            }
-        }
-        edges = edges + [{"id": nodeId(), "from": link, "to": id}];
-        link = "";
-        dirty = True;
-    }
-    def removeNode {
-        keptNodes: list[dict[str, any]] = [];
-        keptEdges: list[dict[str, str]] = [];
-        for n in nodes {
-            if n["id"] != sel {
-                keptNodes.append(n);
-            }
-        }
-        for e in edges {
-            if e["from"] != sel and e["to"] != sel {
-                keptEdges.append(e);
-            }
-        }
-        nodes = keptNodes;
-        edges = keptEdges;
-        sel = "";
-        dirty = True;
-    }
-    def removeEdge {
-        kept: list[dict[str, str]] = [];
-        for e in edges {
-            if e["id"] != selEdge {
-                kept.append(e);
-            }
-        }
-        edges = kept;
-        selEdge = "";
-        dirty = True;
-    }
-    def pickNode(id: str) {
-        sel = id;
-        selEdge = "";
-    }
-    async def toggleStep(id: str) {
-        if agent is None {
-            return;
-        }
-        kept: list[str] = [];
-        present = False;
-        for s in agent.steps {
-            if s == id {
-                present = True;
-            } else {
-                kept.append(s);
-            }
-        }
-        if not present {
-            kept.append(id);
-        }
-        await saveSetup(kept, "");
-    }
-    def resetToSetup {
-        if agent is None {
-            return;
-        }
-        start = startCanvas(agent);
-        nodes = start["nodes"];
-        edges = start["edges"];
-        sel = "";
-        selEdge = "";
-        dirty = True;
-        toast("The canvas is rebuilt from the agent's setup. Save it to keep it.");
-    }
-    def check {
-        if agent is None {
-            return;
-        }
-        problems = flowProblems(agent, nodes, edges, models);
-        checked = True;
-    }
-
-    handlers: dict[str, any] = {
-        "onToggleStep": toggleStep,
-        "onEvent": lambda (v: str) { saveSetup([], v) },
-        "onCfg": setCfg,
-        "onDeleteNode": removeNode,
-        "onDeleteEdge": removeEdge,
-    };
 
     if missing {
         return <LoadFailed
             title="That agent is gone"
-            detail="It was deleted, or this link is wrong. Your other agents are on the AI page."
+            detail="It was deleted, or this link is wrong. Your other agents are on the Agents page."
             outHref="/ai"
             outLabel="See all agents"
         />;
@@ -281,6 +148,7 @@ impl page -> JsxPage {
         return <Skeleton className="h-[520px] w-full" />;
     }
     status = statusOf(agent, models, sandbox);
+    dirty = moved or edited;
     return <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
             <Link
@@ -294,9 +162,6 @@ impl page -> JsxPage {
             <span className="chip text-meta text-muted-foreground">
                 {roleName(roles, agent.role_id)}
             </span>
-            <span className="text-meta text-muted-foreground">
-                {modelLabel(agent.model, models)}
-            </span>
             <span
                 className={"ai-chip ai-chip-settled" + (" border-warning/60! text-text-primary!" if status[1] == "warn" else "")}
             >{status[0]}</span>
@@ -308,70 +173,40 @@ impl page -> JsxPage {
                 }
             }
             <div className="ml-auto flex gap-2">
-                <Button variant="outline" onClick={lambda { resetToSetup(); }}>
-                        Reset to setup
+                <Button variant="outline" onClick={lambda { resetLayout(); }}>
+                        Reset layout
                     </Button>
-                <Button variant="outline" onClick={lambda { check(); }}>
-                        Check flow
+                <Button variant="outline" disabled={not dirty} onClick={lambda { discard(); }}>
+                        Discard
                     </Button>
-                <Button disabled={saving} onClick={lambda { saveCanvas() }}>
-                        Save flow
-                    </Button>
+                <Button disabled={saving or not dirty} onClick={lambda { launch(save()); }}>
+                    {"Saving…" if saving else "Save"}
+                </Button>
             </div>
         </div>
-        <div className="grid gap-3 lg:grid-cols-[150px_minmax(0,1fr)_290px]">
-            <CanvasPalette onAdd={addNode} />
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_290px]">
             <AgentCanvas
                 agent={agent}
+                draft={draft}
                 nodes={nodes}
-                edges={edges}
                 steps={steps}
-                roles={roles}
+                repos={repos}
                 sel={sel}
-                selEdge={selEdge}
-                link={link}
-                states={{}}
-                onSelect={pickNode}
+                onSelect={lambda (id: str) { sel = id; }}
                 onMove={moveNode}
-                onDropped={lambda { dirty = True; }}
-                onOut={connectFrom}
-                onIn={connectTo}
-                onEdge={lambda (id: str) {
-                    selEdge = id;
-                    sel = "";
-                }}
+                onDropped={lambda { moved = True; }}
             />
             <aside className="surface p-3" aria-label="Selected node">
                 <NodeInspector
                     agent={agent}
+                    draft={draft}
                     item={findNode(nodes, sel)}
-                    edgeOn={selEdge != ""}
                     steps={steps}
                     roles={roles}
-                    handlers={handlers}
+                    repos={repos}
+                    onField={setField}
                 />
             </aside>
         </div>
-        {
-            if checked {
-                <section key="checks" className="surface p-3" aria-label="Flow check">
-                    {
-                        if len(problems) == 0 {
-                            <p key="fine" className="text-ui">
-                            Nothing stops this flow from running.
-                        </p>
-                        } else {
-                            <ul key="list" className="flex list-disc flex-col gap-1 pl-5 text-ui">
-                                {
-                                    for p in problems {
-                                        <li key={p}>{p}</li>
-                                    }
-                                }
-                            </ul>
-                        }
-                    }
-                </section>
-            }
-        }
     </div>;
 }

@@ -1,19 +1,13 @@
-"""An agent's canvas: a scrolling dot grid with the agent's nodes drawn over the lines that join them."""
+"""An agent's canvas: a scrolling dot grid with its six setting nodes over the dashed arrows that join them."""
 
 def:pub AgentCanvas(
     agent: AgentView,
+    draft: dict[str, any],
     nodes: list[dict[str, any]],
-    edges: list[dict[str, str]],
     steps: list[StepView],
-    roles: list[RoleView],
+    repos: list[RepoView],
     sel: str,
-    selEdge: str,
-    link: str,
-    states: dict[str, str],
     onSelect: Callable[[str], any],
     onMove: Callable[[str, float, float], any],
     onDropped: Callable[[], any],
-    onOut: Callable[[str], any],
-    onIn: Callable[[str], any],
-    onEdge: Callable[[str], any],
 ) -> JsxElement;

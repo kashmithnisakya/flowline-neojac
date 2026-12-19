@@ -16,8 +16,15 @@ workspace's **own** Anthropic key. Sources: `services/agents/crew.jac`
     On a server with a [sandbox host](../get-started/sandbox-host.md), an agent
     that is on queues a [coding run](../concepts/coding-runs.md) when a task
     lands on one of its steps. For now a run cannot change the repository: it
-    plans, reads the code and says what it would change. An agent's canvas is
-    its design: the run follows the agent's setup, not the drawn graph.
+    plans, reads the code and says what it would change.
+
+    An agent's canvas (`/agent?id=`) draws that setup as six fixed nodes in
+    the order a run takes them: **When** (its role's steps), **Brief** (the
+    prompt), **ACP agent** (the coding agent and model), **Allowed** (the
+    repository and commands), **Ask** (every ask refused, for now) and
+    **Result**. Brief, ACP agent and Allowed save through `SaveAgent`; the
+    canvas itself keeps only where each node sits
+    ([#198](https://github.com/kashmithnisakya/flowline-neojac/issues/198)).
 
     An agent made by hand before each role had its own (an **older agent**) is
     still listed, never queues, and cannot be changed or switched on. Review
@@ -49,7 +56,10 @@ and, from `monday` on, `week_runs`, `week_done`, `week_cancelled` and
 Edits a role agent. It writes `prompt` (the brief), `rules`, `model`, `repo_id`
 and `commands`; the rest of the setup is the role's, and any other field sent is
 ignored. `role_id`, `steps` and `duties` must be sent as they are. A save
-switches the agent off if no key is saved for its model.
+switches the agent off if no key is saved for its model. Each field is written
+as sent, so the edit sheet and the canvas read the agent again just before they
+save and send their own changes over it: the page that saves second keeps an
+edit the other made (`saveAgentEdits` in `lib/agents`).
 
 **Reports** `{"ok": true, "agent": `[`AgentView`](types.md#agentview)`}`.
 **Refuses** `not_found` (no `agent_id`, or an unknown or foreign agent: an agent
@@ -73,11 +83,14 @@ no model), `no_sandbox` or `not_found`.
 
 ::: walker SaveAgentCanvas h3
 
-Saves the flow drawn for the agent: nodes (`trigger`, `prompt`, `tool`,
-`condition`, `approval`) and the connections between them. The server rebuilds
-the canvas from what it understands: unknown node types, tools and keys are
-dropped, positions are clamped, and a connection to a node that is gone is
-dropped. It never widens what the agent may do.
+Saves where the canvas's nodes sit, and nothing else. The server keeps a node
+only for one of the six keys (`when`, `brief`, `agent`, `allowed`, `ask`,
+`result`), once each, clamps its position to 0 to 4000, and drops every other
+node, every node's settings and every connection: the arrows are drawn from the
+order, never stored. A canvas saved before
+[#198](https://github.com/kashmithnisakya/flowline-neojac/issues/198) loses its
+graph on the next save, and the page draws the six nodes where they start until
+then. Nothing here changes what the agent does.
 
 **Reports** `{"ok": true, "agent": `[`AgentView`](types.md#agentview)`}`.
 **Refuses** `not_found`.

@@ -1,11 +1,28 @@
-impl nodeTitle(kind: str) -> str {
-    return {
-        "trigger": "When",
-        "prompt": "Prompt",
-        "tool": "Tool",
-        "condition": "If",
-        "approval": "Approval",
-    }[kind];
+impl layoutOf(c: Canvas) -> list[dict[str, any]] {
+    out: list[dict[str, any]] = [];
+    for key in AGENT_CANVAS_NODES {
+        spot = NODE_SPOTS[key];
+        x = float(spot[0]);
+        y = float(spot[1]);
+        for n in c.nodes {
+            if n.id == key {
+                x = float(n.x);
+                y = float(n.y);
+            }
+        }
+        out.append({"id": key, "x": x, "y": y});
+    }
+    return out;
+}
+
+impl positionsOf(nodes: list[dict[str, any]]) -> Canvas {
+    return Canvas(
+        nodes=[
+            CanvasNode(id=str(n["id"]), kind=str(n["id"]), x=int(n["x"]), y=int(n["y"]), cfg={})
+            for n in nodes
+        ],
+        edges=[],
+    );
 }
 
 impl findNode(nodes: list[dict[str, any]], id: str) -> dict[str, any] {
@@ -17,150 +34,117 @@ impl findNode(nodes: list[dict[str, any]], id: str) -> dict[str, any] {
     return {};
 }
 
-impl cfgText(n: dict[str, any], key: str) -> str {
-    cfg: dict[str, str] = n["cfg"];
-    return cfg.get(key, "");
-}
-
 impl roleName(roles: list[RoleView], id: str) -> str {
     for r in roles {
         if r.id == id {
             return r.name;
         }
     }
-    return "a role";
+    return "its role";
 }
 
 impl nodeText(
-    a: AgentView, n: dict[str, any], steps: list[StepView], roles: list[RoleView]
+    key: str, a: AgentView, draft: dict[str, any], steps: list[StepView], repos: list[RepoView]
 ) -> str {
-    kind = n["type"];
-    if kind == "trigger" {
+    if key == "when" {
         return whenText(a.event, a.steps, steps);
     }
-    if kind == "prompt" {
-        said = cfgText(n, "text");
-        return (said[:70] + "…") if len(said) > 70 else (said or "Empty prompt");
+    if key == "brief" {
+        line = str(draft["prompt"]).strip().split("\n")[0];
+        return (line[:60] + "…") if len(line) > 60 else (line or "No brief yet");
     }
-    if kind == "tool" {
-        return cfgText(n, "tool") or "No tool picked";
+    if key == "agent" {
+        return codingAgent(a.runner or "claude") + " · " + modelShort(str(draft["model"]));
     }
-    if kind == "condition" {
-        return cfgText(n, "expr") or "No condition yet";
+    if key == "allowed" {
+        where = "The task's repository";
+        for r in repos {
+            if r.id == draft["repo_id"] {
+                where = r.full_name;
+            }
+        }
+        cmds: list[str] = [c for c in draft["commands"] if c.strip()];
+        more = (" +" + str(len(cmds) - 1)) if len(cmds) > 1 else "";
+        return where + ((" · " + cmds[0] + more) if len(cmds) > 0 else "");
     }
-    return "Waiting for " + roleName(roles, cfgText(n, "who") or a.role_id);
+    if key == "ask" {
+        return "Refused for now";
+    }
+    return "A summary of the run";
+}
+
+impl fixedLines(key: str, a: AgentView, steps: list[StepView], roles: list[RoleView]) -> list[str] {
+    if key == "when" {
+        return [
+            whenText(a.event, a.steps, steps),
+            "The steps "
+                + roleName(roles, a.role_id)
+                + " owns on the flow line. Flowline sets them, so the canvas shows them and does "
+                    "not change them.",
+        ];
+    }
+    if key == "ask" {
+        return [
+            "Refused for now.",
+            "The agent may not ask to edit a file or run a command: every ask is refused, so a run "
+            "reads the repository and reports. Asks that come to you to allow or deny come later.",
+        ];
+    }
+    return [
+        "A summary on the task's sheet.",
+        "What the run read and what it would change. A pull request comes later.",
+    ];
 }
 
 impl edgePath(f: dict[str, any], t: dict[str, any]) -> str {
-    x1 = f["x"] + NODE_W;
-    y1 = f["y"] + NODE_H / 2;
-    x2 = t["x"];
-    y2 = t["y"] + NODE_H / 2;
-    k = max(50.0, abs(x2 - x1) / 2);
+    fx = float(f["x"]);
+    fy = float(f["y"]);
+    tx = float(t["x"]);
+    ty = float(t["y"]);
+    if abs(tx - fx) >= abs(ty - fy) {
+        ahead = tx >= fx;
+        x1 = fx + NODE_W if ahead else fx;
+        x2 = tx if ahead else tx + NODE_W;
+        y1 = fy + NODE_H / 2;
+        y2 = ty + NODE_H / 2;
+        k = max(30.0, abs(x2 - x1) / 2) * (1.0 if ahead else -1.0);
+        return "M"
+            + str(x1)
+            + " "
+            + str(y1)
+            + " C"
+            + str(x1 + k)
+            + " "
+            + str(y1)
+            + ","
+            + str(x2 - k)
+            + " "
+            + str(y2)
+            + ","
+            + str(x2)
+            + " "
+            + str(y2);
+    }
+    down = ty >= fy;
+    x1 = fx + NODE_W / 2;
+    x2 = tx + NODE_W / 2;
+    y1 = fy + NODE_H if down else fy;
+    y2 = ty if down else ty + NODE_H;
+    k = max(30.0, abs(y2 - y1) / 2) * (1.0 if down else -1.0);
     return "M"
         + str(x1)
         + " "
         + str(y1)
         + " C"
-        + str(x1 + k)
+        + str(x1)
         + " "
-        + str(y1)
+        + str(y1 + k)
         + ","
-        + str(x2 - k)
+        + str(x2)
         + " "
-        + str(y2)
+        + str(y2 - k)
         + ","
         + str(x2)
         + " "
         + str(y2);
-}
-
-impl newNode(kind: str, agent: AgentView, count: int) -> dict[str, any] {
-    cfg: dict[str, str] = {};
-    if kind == "tool" {
-        cfg = {"tool": "read_task"};
-    } elif kind == "prompt" {
-        cfg = {"text": ""};
-    } elif kind == "condition" {
-        cfg = {"expr": "findings.blocking > 0"};
-    } else {
-        cfg = {"who": agent.role_id};
-    }
-    return {
-        "id": nodeId(),
-        "type": kind,
-        "x": 40 + (count % 7) * 40,
-        "y": 300 + (count % 3) * 70,
-        "cfg": cfg,
-    };
-}
-
-impl flowProblems(
-    a: AgentView, nodes: list[dict[str, any]], edges: list[dict[str, str]], models: list[list[str]]
-) -> list[str] {
-    out: list[str] = [];
-    hasTrigger = False;
-    hasPrompt = False;
-    for n in nodes {
-        if n["type"] == "trigger" {
-            hasTrigger = True;
-        }
-        if n["type"] == "prompt" {
-            hasPrompt = True;
-        }
-        tool = cfgText(n, "tool");
-        if n["type"] == "tool" and not covers(a.access, toolKind(tool)) {
-            out.append(
-                (tool or "A tool")
-                    + " needs "
-                    + toolKind(tool)
-                    + " access, which this agent does not have.",
-            );
-        }
-    }
-    if not hasTrigger {
-        out.append("Add a When node: nothing wakes this agent.");
-    }
-    if not hasPrompt {
-        out.append("Add a Prompt node: nothing asks the model.");
-    }
-    if len(a.steps) == 0 and a.event == "" {
-        out.append("Pick a step or an event in the When node.");
-    }
-    if not modelReady(a.model, models) {
-        out.append("Save your Anthropic key under Key, and pick a model.");
-    }
-    if len(nodes) > 1 and len(edges) == 0 {
-        out.append("Connect the nodes: click a round port, then another node's port.");
-    }
-    if not a.runs {
-        out.append(
-            "Only a coding agent (read_repo and edit_repo) runs. This flow is saved, but this "
-            "agent does not run.",
-        );
-    }
-    return out;
-}
-
-impl drawnOf(c: Canvas) -> dict[str, any] {
-    return {
-        "nodes": [{"id": n.id, "type": n.kind, "x": n.x, "y": n.y, "cfg": n.cfg} for n in c.nodes],
-        "edges": [{"id": e.id, "from": e.src, "to": e.dst} for e in c.edges],
-    };
-}
-
-impl canvasOf(nodes: list[dict[str, any]], edges: list[dict[str, str]]) -> Canvas {
-    return Canvas(
-        nodes=[
-            CanvasNode(
-                id=str(n["id"]),
-                kind=str(n["type"]),
-                x=int(n["x"]),
-                y=int(n["y"]),
-                cfg=n["cfg"] or {},
-            )
-            for n in nodes
-        ],
-        edges=[CanvasEdge(id=str(e["id"]), src=str(e["from"]), dst=str(e["to"])) for e in edges],
-    );
 }

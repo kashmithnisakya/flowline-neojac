@@ -51,6 +51,8 @@ graph import {
     models ++> components.agents.AgentCard { AgentView, RepoView }
     models ++> components.agents.OlderAgents { AgentView }
     components.common.AiMark ++> components.agents.AgentSheet { AiMark }
+    components.agents.AllowedFields ++> components.agents.AgentSheet { AllowedFields }
+    lib.agents ++> components.agents.AgentSheet { modelOptions }
     components.common.ErrorNote ++> components.agents.AgentSheet { ErrorNote }
     components.agents.PickMenu ++> components.agents.AgentSheet { PickMenu }
     components.ui.button ++> components.agents.AgentSheet { Button }
@@ -64,24 +66,19 @@ graph import {
         SheetDescription,
         SheetFooter,
     }
-    constants ++> components.agents.AgentSheet { AGENT_SETUP, AI_PROVIDERS }
-    lib.agents ++> components.agents.AgentSheet { modelShort }
+    constants ++> components.agents.AgentSheet { AGENT_SETUP }
     models ++> components.agents.AgentSheet { RepoView }
     components.agents.AgentTable ++> components.agents.AgentsPanel { AgentTable }
     components.agents.AgentCard ++> components.agents.AgentsPanel { AgentCard }
     components.agents.AgentSheet ++> components.agents.AgentsPanel { AgentSheet }
     components.agents.OlderAgents ++> components.agents.AgentsPanel { OlderAgents }
     components.agents.KeyNeeded ++> components.agents.AgentsPanel { KeyNeeded }
-    lib.agents ++> components.agents.AgentsPanel { draftOf }
+    lib.agents ++> components.agents.AgentsPanel { draftOf, saveAgentEdits }
     lib.dates ++> components.agents.AgentsPanel { todayIso }
     lib.run ++> components.agents.AgentsPanel { launch, together }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
     models ++> components.agents.AgentsPanel { AgentView, StepView, RepoView }
-    services.agents.crew ++> components.agents.AgentsPanel {
-        ListAgents,
-        SaveAgent,
-        SetAgentEnabled,
-    }
+    services.agents.crew ++> components.agents.AgentsPanel { ListAgents, SetAgentEnabled }
     services.agents.keys ++> components.agents.AgentsPanel { ListAiKeys }
     components.dashboard.Panel ++> components.dashboard.AgentsWeek { Panel }
     lib.dates ++> components.dashboard.AgentsWeek { todayIso }
@@ -124,52 +121,34 @@ graph import {
     models ++> components.agents.ProviderCard { ProviderView }
     components.agents.canvas.CanvasEdges ++> components.agents.canvas.AgentCanvas { CanvasEdges }
     components.agents.canvas.CanvasNode ++> components.agents.canvas.AgentCanvas { CanvasNode }
-    lib.agents ++> components.agents.canvas.AgentCanvas { toolKind }
     lib.canvas ++> components.agents.canvas.AgentCanvas {
         CANVAS_W,
         CANVAS_H,
-        nodeTitle,
         nodeText,
-        cfgText,
+        NODE_TITLES,
+        FIXED_NODES,
     }
-    models ++> components.agents.canvas.AgentCanvas { AgentView, StepView, RoleView }
+    models ++> components.agents.canvas.AgentCanvas { AgentView, StepView, RepoView }
     lib.canvas ++> components.agents.canvas.CanvasEdges { findNode, edgePath }
+    constants ++> components.agents.canvas.CanvasEdges { AGENT_CANVAS_NODES }
     components.agents.canvas.NodeHeader ++> components.agents.canvas.CanvasNode { NodeHeader }
-    components.agents.canvas.NodePort ++> components.agents.canvas.CanvasNode { NodePort }
-    lib.canvas ++> components.agents.canvas.CanvasPalette { NODE_TYPES }
-    components.agents.PickMenu ++> components.agents.canvas.InspectOther { PickMenu }
-    components.ui.input ++> components.agents.canvas.InspectOther { Input }
-    components.ui.label ++> components.agents.canvas.InspectOther { Label }
-    models ++> components.agents.canvas.InspectOther { RoleView }
     components.ui.label ++> components.agents.canvas.InspectPrompt { Label }
     components.ui.textarea ++> components.agents.canvas.InspectPrompt { Textarea }
     constants ++> components.agents.canvas.InspectPrompt { AGENT_SETUP }
-    components.agents.PickMenu ++> components.agents.canvas.InspectTool { PickMenu }
-    components.ui.label ++> components.agents.canvas.InspectTool { Label }
-    constants ++> components.agents.canvas.InspectTool { AGENT_TOOLS }
-    lib.agents ++> components.agents.canvas.InspectTool { toolKind, covers, offeredTools }
-    components.agents.PickChip ++> components.agents.canvas.InspectTrigger { PickChip }
-    components.agents.PickMenu ++> components.agents.canvas.InspectTrigger { PickMenu }
-    components.ui.label ++> components.agents.canvas.InspectTrigger { Label }
-    constants ++> components.agents.canvas.InspectTrigger { AGENT_EVENTS }
-    models ++> components.agents.canvas.InspectTrigger { StepView }
-    components.common.AiMark ++> components.agents.canvas.NodeHeader { AiMark }
     lib.canvas ++> components.agents.canvas.NodeHeader { NODE_W, NODE_H, CANVAS_W, CANVAS_H }
     lib.run ++> components.agents.canvas.NodeHeader { launch }
-    components.agents.canvas.InspectOther ++> components.agents.canvas.NodeInspector {
-        InspectOther,
-    }
     components.agents.canvas.InspectPrompt ++> components.agents.canvas.NodeInspector {
         InspectPrompt,
     }
-    components.agents.canvas.InspectTool ++> components.agents.canvas.NodeInspector { InspectTool }
-    components.agents.canvas.InspectTrigger ++> components.agents.canvas.NodeInspector {
-        InspectTrigger,
+    components.agents.canvas.InspectFixed ++> components.agents.canvas.NodeInspector {
+        InspectFixed,
     }
-    components.ui.button ++> components.agents.canvas.NodeInspector { Button }
-    lib.canvas ++> components.agents.canvas.NodeInspector { nodeTitle, cfgText }
-    models ++> components.agents.canvas.NodeInspector { AgentView, StepView, RoleView }
-    lib.run ++> components.agents.canvas.NodePort { launch }
+    components.agents.AllowedFields ++> components.agents.canvas.NodeInspector { AllowedFields }
+    components.agents.canvas.InspectAgent ++> components.agents.canvas.NodeInspector {
+        InspectAgent,
+    }
+    lib.canvas ++> components.agents.canvas.NodeInspector { NODE_TITLES, fixedLines }
+    models ++> components.agents.canvas.NodeInspector { AgentView, StepView, RoleView, RepoView }
     components.ai.AiSwitch ++> components.ai.AiState { AiSwitch }
     components.common.AiMark ++> components.ai.AiState { AiMark }
     components.ui.skeleton ++> components.ai.AiState { Skeleton }
@@ -1225,10 +1204,13 @@ graph import {
     components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
     lib.run ++> components.workspace.WorkspaceRail { launch }
     lib.strip ++> components.workspace.WorkspaceRail { watchStrip, showItem }
-    constants ++> lib.agents { AGENT_TOOLS, AGENT_EVENTS }
+    constants ++> lib.agents { AGENT_TOOLS, AGENT_EVENTS, AI_PROVIDERS }
+    services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
     models ++> lib.agents { AgentView, StepView }
-    lib.agents ++> lib.canvas { toolKind, covers, whenText, modelReady, nodeId }
-    models ++> lib.canvas { AgentView, StepView, RoleView, Canvas, CanvasNode, CanvasEdge }
+    lib.agents ++> lib.canvas { whenText, modelShort }
+    lib.runs ++> lib.canvas { codingAgent }
+    constants ++> lib.canvas { AGENT_CANVAS_NODES }
+    models ++> lib.canvas { AgentView, StepView, RoleView, Canvas, CanvasNode, RepoView }
     lib.dates ++> lib.facets { daysUntil, dueTone }
     models ++> lib.facets { TaskRow }
     constants ++> lib.filters { BOARD_FILTERS }
@@ -1253,18 +1235,18 @@ graph import {
     services.workspace.workspace ++> lib.workspace { GetWorkspace }
     constants ++> models { is_pr_link }
     components.agents.canvas.AgentCanvas ++> pages.agent { AgentCanvas }
-    components.agents.canvas.CanvasPalette ++> pages.agent { CanvasPalette }
+    lib.run ++> pages.agent { launch }
     components.agents.canvas.NodeInspector ++> pages.agent { NodeInspector }
     components.common.AiMark ++> pages.agent { AiMark }
     components.common.LoadFailed ++> pages.agent { LoadFailed }
     components.ui.button ++> pages.agent { Button }
     components.ui.skeleton ++> pages.agent { Skeleton }
-    lib.agents ++> pages.agent { startCanvas, statusOf, modelLabel, nodeId }
-    lib.canvas ++> pages.agent { newNode, findNode, flowProblems, roleName, drawnOf, canvasOf }
+    lib.agents ++> pages.agent { statusOf, draftOf, saveAgentEdits }
+    lib.canvas ++> pages.agent { findNode, roleName, layoutOf, positionsOf }
     lib.failure ++> pages.agent { failureOf }
     lib.workspace ++> pages.agent { loadWorkspace, forgetWorkspace }
-    models ++> pages.agent { AgentView, RoleView, StepView }
-    services.agents.crew ++> pages.agent { ListAgents, SaveAgent, SaveAgentCanvas }
+    models ++> pages.agent { AgentView, RoleView, StepView, RepoView, Canvas }
+    services.agents.crew ++> pages.agent { ListAgents, SaveAgentCanvas }
     services.agents.keys ++> pages.agent { ListAiKeys }
     components.agents.AgentsPanel ++> pages.ai { AgentsPanel }
     components.agents.AiTabs ++> pages.ai { AiTabs, AI_TABS }
@@ -1554,10 +1536,10 @@ graph import {
     constants ++> services.agents.crew {
         AGENT_TOOLS,
         AGENT_DUTIES,
-        AGENT_NODE_TYPES,
         AGENT_SETUP,
         ACP_AGENTS,
         ROLE_AGENT_MODEL,
+        AGENT_CANVAS_NODES,
     }
     models ++> services.agents.crew {
         Repo,
@@ -1578,7 +1560,6 @@ graph import {
         on_attached,
         Canvas,
         CanvasNode,
-        CanvasEdge,
     }
     services.agents.keys ++> services.agents.crew {
         refusal,
@@ -2180,4 +2161,13 @@ graph import {
         LIVE_WINDOW_MINUTES,
     }
     services.util ++> services.workspace.workspace { minutes_since, ensure_tallies, ensure_arrows }
+    models ++> components.agents.AllowedFields { RepoView }
+    constants ++> components.agents.AllowedFields { AGENT_SETUP }
+    components.ui.textarea ++> components.agents.AllowedFields { Textarea }
+    components.agents.PickMenu ++> components.agents.AllowedFields { PickMenu }
+    components.ui.label ++> components.agents.AllowedFields { Label }
+    lib.runs ++> components.agents.canvas.InspectAgent { codingAgent }
+    lib.agents ++> components.agents.canvas.InspectAgent { modelOptions }
+    components.agents.PickMenu ++> components.agents.canvas.InspectAgent { PickMenu }
+    components.ui.label ++> components.agents.canvas.InspectAgent { Label }
 }

@@ -59,8 +59,8 @@ Caps on what one workspace's AI may do: runs per day, and tries at one run.
 What an agent may be given. A tool's kind is the access it needs: read
 always, suggest and write only when the agent's access allows them. A row
 (a tool or a duty) whose `needs` is "sandbox" works in a checkout
-of a repository: it is refused while the server has no sandbox host, and the
-pages leave it out (`offeredTools` and `offeredDuties` in lib/agents).
+of a repository: it is refused while the server has no sandbox host. A role's
+agent takes its tools from its duty, so no page offers them.
 
 Duty templates an agent starts from. `kind` names the flow line step kind it
 usually wakes on; the page resolves it to this workspace's steps. Only an agent

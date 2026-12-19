@@ -2,7 +2,7 @@
 
 def:pub NodeHeader(
     title: str,
-    ai: bool,
+    fixed: bool,
     x: float,
     y: float,
     onSelect: Callable[[], any],

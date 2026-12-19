@@ -1,30 +1,30 @@
 # canvas
 
-Canvas helpers: what a node shows, how a connection is drawn and what a flow
-needs before an agent can run it. Pure data, nothing from the browser.
+An agent's canvas is its own settings drawn as six nodes (#198): When, Brief,
+ACP agent, Allowed, Ask and Result, joined in that order. Only where each sits
+is the canvas's; what each says comes from the agent. Pure data, nothing from
+the browser.
 
-## cfgText
+## layoutOf
 
-One of a node's own settings, or "" when it has none by that name. Each kind
-carries its own keys only (a condition has no `who`) and the server drops an
-unknown tool, so a setting is read here and never as `cfg["tool"]`, which
-raises for a missing key.
+The six nodes in the chain's order, each where it was saved or at its spot in
+the default layout (`NODE_SPOTS`: three across, then back along a second row).
+
+## positionsOf
+
+Where the nodes sit, as the server keeps a canvas. A node carries no setting.
 
 ## nodeText
 
-The one line a node carries.
+The one line a node carries, from the agent and the page's unsaved draft.
+
+## fixedLines
+
+What the inspector says for a node the canvas shows but does not change: its
+line, then why.
 
 ## edgePath
 
-A smooth line from one node's right edge to another's left.
-
-## flowProblems
-
-What stops this flow from running, in words. Empty means it is ready.
-
-## drawnOf
-
-The server keeps a canvas as typed nodes and edges (`kind`, `src`, `dst`);
-the designer draws with dicts keyed `type`, `from` and `to`. These two
-convert at the page's edge, so nothing else in the designer changes.
-
+A curve between two nodes, along whichever axis they are further apart on: a
+row's arrows run sideways (right to left on the second row), the turn between
+rows runs down.

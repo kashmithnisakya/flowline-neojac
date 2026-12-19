@@ -587,9 +587,10 @@ setup writes. The app asks for no personal name and tracks no people
   (`concepts/coding-runs`, `api/run-api`, `get-started/sandbox-host`, whose
   test-workspaces-only warning stays until the security review), so a change here
   changes them. Never write that a run "runs no command": the Claude Agent SDK runs
-  read-only ones (`ls`, `cat`) without asking. **The canvas is a design:**
-  `Agent.canvas` is cleaned by
-  `clean_canvas` and a run follows the agent's setup, never the graph.
+  read-only ones (`ls`, `cat`) without asking. **The canvas is the setup, drawn**
+  (#198): `Agent.canvas` keeps only where its six nodes sit (`clean_canvas` drops
+  any other node, every `cfg` and every edge), and a run reads the agent's fields,
+  never the canvas.
   **Agents never use the platform's key.** A key is sealed with
   `FLOWLINE_SECRETS_KEY` (`seal` / `unseal`, Fernet), never reported (only
   `key_last`), opened in the coding lane's tenant context by `provider_credentials`
@@ -918,14 +919,18 @@ File-based routing, one file a route, flat under `pages/`:
   `agent_on`), the Overview an "Agents this week" panel (`components/dashboard/
   AgentsWeek`, drawn only while an agent ran this week) and a board row's role chip
   is dashed teal (`.role-chip-ai`) while its task's `ai_state` is `coding`.
-  **`/agent?id=`** (`pages/(auth)/agent.jac`, `components/agents/canvas/`) is one
-  agent's canvas: nodes dragged by their header with pointer capture, connected by
-  clicking a right port then a left port, edited in `NodeInspector`, saved with
-  `SaveAgentCanvas`. The When node is the agent's own setup, so it saves through
-  `SaveAgent`, which refuses a change of a role agent's steps until #198 redraws the
-  canvas. Its "Check flow" is client-side (`lib/canvas.flowProblems`); there is no
-  run on the canvas. `node` and `test` are Jac keywords: neither can name a parameter or an
-  ability.
+  **`/agent?id=`** (`pages/agent.jac`, `components/agents/canvas/`) is one
+  agent's setup as six fixed nodes in a run's order (`AGENT_CANVAS_NODES`: When,
+  Brief, ACP agent, Allowed, Ask, Result), joined by dashed teal arrows drawn from
+  that order (`CanvasEdges`), dragged by their header with pointer capture. When,
+  Ask and Result are read only (`InspectFixed`); Brief, ACP agent and Allowed edit
+  the agent's draft in `NodeInspector` (`AllowedFields` is the sheet's own). One
+  Save sends the fields through `saveAgentEdits` and the positions through
+  `SaveAgentCanvas`. **`SaveAgent` writes every field it is sent**, so both pages
+  save through `saveAgentEdits` (`lib/agents`): it reads the agent again and sends
+  only the fields this page changed (`editsOver`), so the page that saves second
+  keeps the other's edit. There is no run on the canvas. `node` and `test` are Jac
+  keywords: neither can name a parameter or an ability.
 - Pages are **thin stateful shells**: they own `has` state and handlers (bodies
   in `.impl.jac` annexes under `pages/(auth)/impl/`) and compose presentational
   components from `components/<area>/` (`chrome`, `board`, `roadmap`,
@@ -1449,7 +1454,8 @@ one of the six sizes and every control that draws a box at 28, 32 or 40 px, the 
 title at one height in every section, a cut strip fading on its cut side (the step
 line, a phone's Workspace tabs), the AI page's state card and switch, an agent for each
 role that owns a step, off, one edited in its sheet (the app's own dropdown for its
-model), its switch with no key, its canvas edited, saved and read back, each role
+model), its switch with no key, its canvas's six nodes, its brief edited there and saved
+without losing another page's edit, and read back in the sheet, each role
 naming its agent on the Workspace page, the Overview's agents this week, a role drawn
 dashed while its agent codes, the chat (its launcher, the docked panel, an answer
 and its steps, ⌘/, New, the standup button filling the composer, the phone's sheet;

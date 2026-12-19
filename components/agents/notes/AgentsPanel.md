@@ -9,6 +9,8 @@ tab; any other refusal is a toast.
 
 ## AgentsPanel.save
 
-The reply carries the agent as a dict. `decode` makes the view of it before
-its name is read: read off the dict, it raises, which showed as a failed save
-of an agent the server had kept.
+Through `saveAgentEdits`, which sends only what this sheet changed since it
+opened (`base`) over the agent as the server holds it now, so a save here does
+not undo one made on the canvas meanwhile (#198). It decodes the reply's agent:
+read off the dict, its name raised, which showed as a failed save of an agent
+the server had kept.

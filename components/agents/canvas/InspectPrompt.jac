@@ -1,5 +1,5 @@
-"""The settings of a canvas's Prompt node: its text and the variables that can go in it."""
+"""The Brief node's setting: what the agent is asked to do, and the words a run fills in from the task."""
 
-glob VARS: list[str] = ["{task.title}", "{task.notes}", "{pr.diff}", "{step.name}"];
+glob VARS: list[str] = ["{task.title}", "{task.notes}", "{step.name}"];
 
-def:pub InspectPrompt(text: str, model: str, onText: Callable[[str], any]) -> JsxElement;
+def:pub InspectPrompt(text: str, onText: Callable[[str], any]) -> JsxElement;

@@ -1,4 +1,4 @@
-"""The page for one agent's canvas, at /agent: its nodes to move, connect and edit, and a check of the flow."""
+"""The page for one agent's canvas, at /agent: its settings as six nodes to move, read and edit, then save."""
 
 import from "@jac/runtime" { Link }
 import from "sonner" { toast }
