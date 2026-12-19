@@ -50,9 +50,6 @@ impl ShotSidebar -> JsxElement {
             }
         </div>
         <div className="mt-auto flex flex-col gap-px">
-            <div className="flex h-7 items-center gap-2 px-2 font-medium text-ai"><AiMark />
-                    Ask
-                    <span className="kbd ml-auto">⌘J</span></div>
             <div className={NAV}><Glyph d="M3 4.5h6M12 4.5h1M3 11.5h1M7 11.5h6" />
                     Workspace
                 </div>

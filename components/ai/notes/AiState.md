@@ -6,7 +6,7 @@ title's line so it does not move when the words under it change length.
 
 The words are only what the server does. The switch gates what queues (the
 agents on a step, `queue_agents`) and a retry; a run queued
-before it was turned off still runs, and Ask never reads it. So the card never says
+before it was turned off still runs, and the chat never reads it. So the card never says
 that nothing leaves the server.
 
 While the first load is out the page hands in the state this browser last saw

@@ -22,8 +22,9 @@ draw, save and read back, see each role name its agent and the Overview count
 the week's runs by agent, see a role drawn dashed while its agent codes a task,
 follow a coding run on the task sheet (stood in: the gated server has no
 sandbox host),
-check a proposal from Ask is drawn dashed on its step until it is applied
-and a proposed move moves its task, make an MCP
+open the chat from its launcher, docked beside the page and as a phone's
+full-height sheet, and see "Starting the agent" give way to the answer (stood
+in: the gated server has no sandbox host), make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
 callback, save two filter sets on the board, rename one and read both back,
@@ -33,8 +34,7 @@ task sheet, find the Workspace page's roles set by Flowline, each beside the
 steps it owns and none to edit, and People's old address on Organization, see the roadmap
 open on the weeks that hold its work with no people on its bars and today's line
 behind them, change its size and fit it again from an empty window, open the
-Overview with a task waiting on review and a blocked one, press its standup
-button and see the wait count and Stop drop the answer that comes late,
+Overview with a task waiting on review and a blocked one,
 then fail its load three ways and read what the panel says, press around
 every control of every page on a phone and find 44 by 44 px, and last add a
 second project and see a page opened before one is picked draw and New task
@@ -60,7 +60,6 @@ STEP_TIMEOUT_MS = 45_000
 SPACE = "api"
 MODULES = {
     "AddChecklistItem": "services.tasks.tasks",
-    "AskOrPropose": "services.assistant.assistant",
     "BoardSnapshot": "services.board.board",
     "CompleteGithubInstall": "services.github.github",
     "CreateTask": "services.tasks.tasks",
@@ -242,7 +241,7 @@ def run(page, tag: str) -> list[str]:
     page.get_by_role("link", name="Board", exact=True).click()
     settle(page, "/board", "Board")
 
-    step("board: create a task")
+    step("board: create a task, Enter in its title")
     act(page, lambda: page.get_by_role("button", name="New task", exact=True).click())
     dialog = page.locator("[data-new-task]")
     expect(dialog).to_be_visible()
@@ -250,7 +249,9 @@ def run(page, tag: str) -> list[str]:
     title_input.click()
     title_input.press_sequentially(title)
     expect(dialog.get_by_role("button", name="Create task", exact=True)).to_be_enabled()
-    dialog.get_by_role("button", name="Create task", exact=True).click()
+    # Enter in the title creates it: React's event keeps isComposing on its
+    # nativeEvent, and reading it off the event raised until #197.
+    title_input.press("Enter")
     expect(dialog).to_be_hidden()
 
     step("board: the task row renders and survives a reload")
@@ -537,7 +538,7 @@ def run(page, tag: str) -> list[str]:
     agent_menus_once(page)
     ai_agent_canvas_once(page)
     agents_elsewhere_once(page)
-    ask_proposal_once(page)
+    chat_once(page)
     mcp_token_once(page)
     dashed_edges_once(page)
     github_install_once(page)
@@ -552,8 +553,6 @@ def run(page, tag: str) -> list[str]:
     roadmap_agenda_once(page)
     overview_worklist_once(page)
     overview_figures_once(page)
-    ask_wait_once(page)
-    no_speech_once(page)
     load_failure_once(page)
     touch_targets_once(page)
     second_project_once(page)
@@ -961,7 +960,7 @@ def ai_switch_once(page) -> None:
     expect(switch).to_have_attribute("aria-checked", "false")
     said = page.evaluate("() => document.getElementById(document.querySelector('[data-ai-state] [role=switch]')"
                          ".getAttribute('aria-describedby')).innerText")
-    assert "Ask is separate" in said, f"the switch is described by: {said!r}"
+    assert "The chat is separate" in said, f"the switch is described by: {said!r}"
     tabs = page.get_by_role("tablist", name="AI", exact=True)
     assert card.bounding_box()["y"] + card.bounding_box()["height"] <= tabs.bounding_box()["y"], "the card is under the tabs"
     for tab in ("Agents", "Key", "Runs"):
@@ -1270,88 +1269,6 @@ def agents_elsewhere_once(page) -> None:
     page.unroute_all(behavior="wait")
 
 
-def ask_proposal_once(page) -> None:
-    # Ask's one input, with the server's reply stood in (ask_gate.py drives
-    # the server's side): what is under test is what the client does with a
-    # proposal. It is drawn dashed on the step it names, nothing is saved, and
-    # Apply creates or moves by the ids the proposal carries.
-    title = "Proposed by the gate"
-    steps = api(page, "GetFlowLine", {}) or []
-    first = next(s for s in steps if s["kind"] == "start")
-    active = next(s for s in steps if s["kind"] == "active")
-    said = {"reply": {"kind": "change", "text": "", "proposal": {
-        "kind": "create_task", "title": title, "project": "", "status": "In Progress",
-        "priority": "", "category": "", "due_date": "", "note": "", "confidence": "high",
-        "step": active["name"], "step_id": active["id"], "task_id": ""}}}
-
-    def move_to(step: dict, task_id: str) -> dict:
-        return {"kind": "change", "text": "", "proposal": {
-            "kind": "move_task", "title": title, "project": "", "status": "Backlog",
-            "priority": "", "category": "", "due_date": "", "note": "", "confidence": "high",
-            "step": step["name"], "step_id": step["id"], "task_id": task_id}}
-
-    def answer(route) -> None:
-        route.fulfill(status=200, content_type="application/json",
-                      body=json.dumps({"ok": True, "data": {"fields": {
-                          "message": "", "from_date": "", "to_date": "", "project_id": "", "reports": [said["reply"]]}}}))
-
-    def tell(text: str) -> None:
-        composer = page.get_by_label("Ask, or describe a change", exact=True)
-        composer.fill(text)
-        composer.press("Enter")
-
-    step("ask: one input, and a change comes back as a dashed row on the step it names")
-    page.route("**/AskOrPropose", answer)
-    page.goto(f"{BASE}/board")
-    settle(page, "/board", "Board")
-    page.get_by_role("button", name=re.compile(r"^Ask")).first.click()
-    tell("Add a task for the gate")
-    card = page.locator("[data-proposal-card=pending]")
-    expect(card.get_by_text(title, exact=True)).to_be_visible()
-    expect(card.get_by_text(active["name"], exact=True)).to_be_visible()
-    row = page.locator("[data-proposal]")
-    expect(row.get_by_text(title, exact=True)).to_be_visible()
-    expect(page.locator(f"[data-step='{active['id']}'] [data-proposal]")).to_have_count(1)
-    # The gate's window is 1280 wide, where docked Ask leaves the board the least
-    # room: the columns give way so the title still reads in full.
-    assert row.get_by_text(title, exact=True).evaluate("e => e.scrollWidth <= e.clientWidth"), "docked Ask squeezed the title"
-    heads = page.locator("[data-board-heads]")
-    expect(heads.get_by_text("Due", exact=True)).to_be_visible()
-    expect(heads.get_by_text("GitHub", exact=True)).to_be_hidden()
-    assert api(page, "ListTasks", {"scope": "all", "q": title}).get("total") == 0, "a proposal saved a task"
-
-    step("ask: Apply makes it a real task on that step and the dashed row goes")
-    card.get_by_role("button", name="Apply", exact=True).click()
-    expect(page.locator("[data-proposal-card=applied]")).to_have_count(1)
-    expect(row).to_have_count(0)
-    expect(page.get_by_role("button", name=title, exact=True)).to_be_visible()
-    made = (api(page, "ListTasks", {"scope": "all", "q": title}).get("rows") or [{}])[0]
-    assert made.get("step_id") == active["id"], f"the task was made on {made.get('step_id')}, not the proposal's step"
-
-    step("ask: a proposed move is drawn on the step it lands on and Apply moves that task")
-    said["reply"] = move_to(first, made.get("id", ""))
-    tell("Move it back to the start")
-    expect(card.get_by_text("Proposed move", exact=True)).to_be_visible()
-    expect(page.locator(f"[data-step='{first['id']}'] [data-proposal]")).to_have_count(1)
-    assert api(page, "GetTask", {"task_id": made.get("id", "")}).get("step_id") == active["id"], "a proposal moved a task"
-    card.get_by_role("button", name="Apply", exact=True).click()
-    expect(page.locator("[data-proposal-card=applied]")).to_have_count(2)
-    expect(row).to_have_count(0)
-    assert api(page, "GetTask", {"task_id": made.get("id", "")}).get("step_id") == first["id"], "Apply did not move the task"
-
-    step("ask: a move the server does not make is said so and stays unapplied")
-    said["reply"] = move_to(active, "not-a-task")
-    tell("Move it again")
-    expect(card.get_by_text("Proposed move", exact=True)).to_be_visible()
-    card.get_by_role("button", name="Apply", exact=True).click()
-    expect(page.get_by_text(re.compile(r"^Could not ")).first).to_be_visible()
-    expect(card).to_have_count(1)
-    expect(page.locator("[data-proposal-card=applied]")).to_have_count(2)
-    assert api(page, "GetTask", {"task_id": made.get("id", "")}).get("step_id") == first["id"], "a failed Apply moved the task"
-    card.get_by_role("button", name="Dismiss", exact=True).click()
-    expect(row).to_have_count(0)
-    page.unroute("**/AskOrPropose")
-    page.get_by_role("button", name="Close Ask", exact=True).click()
 
 
 def mcp_ping(page, token: str) -> int:
@@ -1426,12 +1343,12 @@ def dashed_edges_once(page) -> None:
     assert found == [], f"the Key tab draws a dashed edge on what is not AI's: {found}"
     page.unroute("**/ListAiKeys")
 
-    step("board: a new task's fields are solid chips, and only Ask's is dashed")
+    step("board: a new task's fields are solid chips, with no dashed edge")
     page.goto(f"{BASE}/board?new=1")
     dialog = page.locator("[role=dialog][data-state=open]")
     expect(dialog.get_by_role("button", name="More", exact=True)).to_be_visible()
     found = page.evaluate(DASHED, "[role=dialog][data-state=open]")
-    assert found == ["Describe it to Ask"], f"the new task dialog's dashed edges are {found}"
+    assert found == [], f"the new task dialog's dashed edges are {found}"
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
 
@@ -1752,10 +1669,10 @@ def control_heights_once(page) -> None:
     expect(page.get_by_role("dialog").get_by_role("button", name="Create task", exact=True)).to_be_visible()
     measure("the new task dialog", page)
     opened("/board")
-    page.get_by_role("button", name=re.compile(r"^Ask")).first.click()
-    expect(page.get_by_label("Ask, or describe a change", exact=True)).to_be_visible()
-    measure("Ask", page)
-    page.get_by_role("button", name="Close Ask", exact=True).click()
+    page.locator("[data-chat-launcher]").click()
+    expect(page.locator("[data-chat-input]")).to_be_visible()
+    measure("the chat", page)
+    page.get_by_role("button", name="Close the chat", exact=True).click()
     opened("/flowlines")
     measure("/flowlines", page)
     for path in ("/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=key",
@@ -2222,6 +2139,115 @@ def ai_chip_catches_up(page, task_id: str) -> None:
     page.unroute_all(behavior="wait")
 
 
+def chat_once(page) -> None:
+    # The chat replaced Ask (#197). The gated server has no sandbox host, so the
+    # chat's replies are this step's: StartChat and ListChatEvents are stood in
+    # on top of the real calls. acp_gate.py drives whole chats on a server with one.
+    stamp = "2026-12-19T08:00:00Z"
+    view = {"id": "n:ChatSession:00000000-0000-4000-8000-0000000000c1", "title": "What is stuck?",
+            "project_id": "", "repo": "", "status": "queued", "created_at": stamp, "last_at": stamp,
+            "asks": [{"n": 1, "text": "What is stuck?", "at": stamp, "after": 0, "end": ""}],
+            "answered": 0, "ready": False, "seq": 0, "agent": "claude", "model": "anthropic:claude-sonnet-5-5"}
+    rows: list = []
+    started: list = []
+
+    def event(seq: int, kind: str, **more) -> dict:
+        return {"seq": seq, "first_seq": seq, "attempt": 1, "kind": kind, "ref": f"e{seq}", "tool": "",
+                "status": "", "title": "", "path": "", "body": "", "at": stamp, **more}
+
+    def stand_in(build):
+        def answer(route) -> None:
+            real = route.fetch()
+            data = real.json()
+            data["data"]["reports"] = [build(route.request.post_data_json["fields"])]
+            route.fulfill(response=real, json=data)
+        return answer
+
+    def start(fields: dict) -> dict:
+        started.append(fields)
+        return {"ok": True, "chat": dict(view)}
+
+    def events(fields: dict) -> dict:
+        new = [r for r in rows if r["seq"] > fields["after"]]
+        return {"chat": dict(view), "rows": new, "last_seq": new[-1]["seq"] if new else fields["after"],
+                "has_more": False}
+
+    step("chat: a launcher in the bottom-right corner opens the chat docked beside the page")
+    page.route("**/StartChat", stand_in(start))
+    page.route("**/ListChatEvents", stand_in(events))
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    launcher = page.locator("[data-chat-launcher]")
+    expect(launcher).to_be_visible()
+    spot = launcher.bounding_box()
+    assert 1280 - spot["x"] - spot["width"] <= 32 and 900 - spot["y"] - spot["height"] <= 32, \
+        f"the launcher is at {spot}"
+    launcher.click()
+    panel = page.locator("[data-chat-panel=docked]")
+    expect(panel).to_be_visible()
+    expect(launcher).to_have_count(0)
+    composer = panel.locator("[data-chat-input]")
+    expect(composer).to_be_focused()
+    expect(panel.locator("[data-chat-repo]")).to_be_visible()
+    side = panel.bounding_box()
+    assert round(side["x"] + side["width"]) == 1280 and round(side["height"]) == 900, f"the docked chat is {side}"
+
+    step("chat: a message waits on Starting the agent, then Answering, then shows the answer")
+    composer.fill("What is stuck?")
+    composer.press("Enter")
+    waiting = panel.locator("[data-chat-waiting]")
+    expect(waiting).to_contain_text("Starting the agent")
+    expect(panel.locator("[data-chat-ask]")).to_have_text("What is stuck?")
+    assert [(f["text"], f["with_repo"]) for f in started] == [("What is stuck?", False)], started
+    view.update({"status": "running", "ready": True})
+    expect(waiting).to_contain_text("Answering")
+    rows.extend([event(1, "step", tool="other", status="completed", title="list_tasks"),
+                 event(2, "message", body="One task is **blocked**."),
+                 event(3, "turn", ref="1", status="end_turn")])
+    view.update({"answered": 1, "seq": 3})
+    expect(panel.locator("[data-moment='message'] strong")).to_have_text("blocked")
+    expect(waiting).to_have_count(0)
+    expect(panel.locator("[data-chat-steps='1'] summary")).to_have_text("1 step")
+    expect(panel.locator("[data-chat-repo]")).to_have_count(0)
+    expect(composer).to_be_editable()
+
+    step("chat: Close puts the launcher back, and the shortcut opens the same chat")
+    panel.get_by_role("button", name="Close the chat", exact=True).click()
+    expect(panel).to_have_count(0)
+    expect(launcher).to_be_visible()
+    page.keyboard.press("ControlOrMeta+/")
+    expect(panel.locator("[data-chat-ask]")).to_have_text("What is stuck?")
+    panel.get_by_role("button", name="New", exact=True).click()
+    expect(panel.locator("[data-chat-ask]")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(panel).to_have_count(0)
+
+    step("chat: the Overview's standup button opens the chat with the prompt filled in, and sends nothing")
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    page.get_by_role("button", name="Write today's standup").click()
+    expect(panel.locator("[data-chat-input]")).to_have_value(re.compile(r"^Write today's standup"))
+    assert len(started) == 1, f"the standup button sent {started[1:]}"
+    panel.get_by_role("button", name="Close the chat", exact=True).click()
+
+    step("chat: on a phone the Chat tab opens it as a full-height sheet")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    expect(launcher).to_be_hidden()
+    page.locator("[data-chat-trigger]").filter(visible=True).first.click()
+    sheet = page.locator("[data-chat-panel=sheet]")
+    expect(sheet).to_be_visible()
+    page.wait_for_timeout(500)
+    room = sheet.bounding_box()
+    assert round(room["width"]) == 390 and round(room["height"]) == 844, f"the chat sheet is {room}"
+    expect(sheet.locator("[data-chat-input]")).to_be_visible()
+    sheet.get_by_role("button", name="Close the chat", exact=True).click()
+    expect(sheet).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.unroute_all(behavior="wait")
+
 def coding_run_once(page, task_id: str) -> None:
     # CI has no sandbox for a coding agent, so the run and its events are this
     # step's. Everything else is real.
@@ -2411,7 +2437,7 @@ def flow_fit_once(page) -> None:
                 or n["box"][2] > right - room or n["box"][3] > bottom - room]
 
     shape = page.evaluate(FLOW_SHAPE)
-    assert shape["frame"][2] - shape["frame"][0] >= 1000, f"the canvas is {shape['frame']}: is Ask open?"
+    assert shape["frame"][2] - shape["frame"][0] >= 1000, f"the canvas is {shape['frame']}: is the chat open?"
     assert not inside(shape, 44), f"{inside(shape, 44)} sit under 44 px from the frame"
     assert shape["chips"], "the line shows no label"
     # A two-way pair runs 14 px apart, so its labels sit against the outside
@@ -2769,7 +2795,7 @@ def overview_figures_once(page) -> None:
     assert len(set(tints)) == 1, f"the Done figure's label, note and line are tinted {tints}"
 
     step("overview: History's two cards share a row height, and This week takes the row under them")
-    close = page.get_by_role("button", name="Close Ask", exact=True)
+    close = page.get_by_role("button", name="Close the chat", exact=True)
     if close.is_visible():
         close.click()
     page.set_viewport_size({"width": 1440, "height": 900})
@@ -2794,73 +2820,8 @@ def overview_figures_once(page) -> None:
     page.unroute("**/TaskHistory")
 
 
-def ask_wait_once(page) -> None:
-    # The Overview's standup button, with the server's answer held back: CI has
-    # no model, and what is under test is the wait. The line says what is being
-    # done and counts, Stop gives the composer back, and the answer that comes
-    # after Stop is dropped. The button once asked nothing at all.
-    held: list = []
-    headline = "Held back by the gate"
-
-    def release() -> None:
-        while not held:
-            page.wait_for_timeout(100)
-        held.pop().fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "data": {"fields": {
-            "period": "today", "from_date": "", "to_date": "", "reports": [{
-                "headline": headline, "shipped": [], "in_flight": [], "blocked": [], "needs_attention": []}]}}}))
-
-    step("ask: the Overview's standup button asks, and the wait says what it is doing and counts")
-    page.route("**/WriteStandup", held.append)
-    page.goto(f"{BASE}/overview")
-    settle(page, "/overview", "Overview")
-    page.get_by_role("button", name="Write today's standup").click()
-    waiting = page.locator("[data-ask-waiting]")
-    expect(waiting).to_contain_text("Writing the standup note")
-    expect(waiting.locator("[data-ask-waited]")).to_have_text(re.compile(r"^\d+ s$"))
-
-    step("ask: Stop gives the composer back, and the answer that comes late is dropped")
-    waiting.get_by_role("button", name="Stop", exact=True).click()
-    expect(page.locator("[data-ask-stopped]")).to_have_count(1)
-    expect(waiting).to_have_count(0)
-    composer = page.get_by_label("Ask, or describe a change", exact=True)
-    expect(composer).to_be_editable()
-    expect(composer).to_be_focused()
-    release()
-    page.wait_for_timeout(1500)
-    expect(page.get_by_text(headline)).to_have_count(0)
-
-    step("ask: an answer that is not stopped lands, and the wait line goes")
-    page.get_by_role("button", name="Today's standup", exact=True).click()
-    expect(waiting).to_be_visible()
-    release()
-    expect(page.get_by_text(headline)).to_be_visible()
-    expect(waiting).to_have_count(0)
-    expect(page.locator("[data-ask-stopped]")).to_have_count(1)
-    page.unroute("**/WriteStandup")
-    page.get_by_role("button", name="Close Ask", exact=True).click()
 
 
-def no_speech_once(page) -> None:
-    # Safari has speech recognition only as webkitSpeechRecognition, and some
-    # browsers not at all. Ask reads the name on every page it is on, and
-    # reading a missing one raised, so there the board drew nothing. Chromium has
-    # both names: take one away, then both.
-    for gone, offered in ((["SpeechRecognition"], 1), (["SpeechRecognition", "webkitSpeechRecognition"], 0)):
-        step(f"ask: the board draws in a browser without {' or '.join(gone)}, "
-             f"{'with' if offered else 'and without'} the Dictate button")
-        other = page.context.new_page()
-        other.set_default_timeout(STEP_TIMEOUT_MS)
-        other.add_init_script(f"for (const name of {json.dumps(gone)}) delete window[name];")
-        other.goto(f"{BASE}/board")
-        left = other.evaluate("names => names.filter(name => name in window)", gone)
-        assert left == [], f"the browser still has {left}: the check needs it gone"
-        settle(other, "/board", "Board")
-        composer = other.get_by_label("Ask, or describe a change", exact=True)
-        if not composer.is_visible():
-            other.locator("[data-ask-trigger]").filter(visible=True).first.click()
-        expect(composer).to_be_visible()
-        expect(other.get_by_role("button", name="Dictate", exact=True)).to_have_count(offered)
-        other.close()
 
 
 def load_failure_once(page) -> None:
@@ -3139,8 +3100,8 @@ def touch_targets_once(page) -> None:
     page.keyboard.press("?")
     measure("keyboard sheet", "[data-keyboard-sheet]")
     page.keyboard.press("Escape")
-    press("Ask")
-    measure("Ask", over)
+    press("Chat")
+    measure("the chat", over)
     opened("/flowlines")
     measure("flow line")
     for path in ("/roadmap", "/overview", "/ai?tab=agents", "/ai?tab=key", "/ai?tab=runs", "/workspace",

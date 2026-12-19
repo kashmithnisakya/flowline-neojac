@@ -49,7 +49,7 @@ still has to be followed by hand.
 | Path | Holds |
 | --- | --- |
 | `models.jac` | Every `node`, `edge` and `obj` archetype, plus the graph helpers (`owned`, the `*_box` get-or-create helpers, the `*_of` readers, the task readers such as `open_tasks` and `done_since`, the tally helpers, `hydrate_rows`). Nothing else. |
-| `services/<section>/` | The API, one folder per section: `projects`, `roster`, `tasks`, `board`, `log`, `flowlines`, `roadmap`, `filters`, `workspace`, `insights`, `assistant`, `agents`, `github`. `services/util.jac` holds shared server-only helpers such as `now_iso` and `page_bounds`, and `services/sharedindex.jac` what is kept for no one workspace. |
+| `services/<section>/` | The API, one folder per section: `projects`, `roster`, `tasks`, `board`, `log`, `flowlines`, `roadmap`, `filters`, `workspace`, `insights`, `agents`, `github`. `services/util.jac` holds shared server-only helpers such as `now_iso` and `page_bounds`, and `services/sharedindex.jac` what is kept for no one workspace. |
 | `bridge/` | A second program, which shares no module with the first: it runs beside a coding agent in a [coding run](coding-runs.md)'s sandbox. |
 | `constants.jac` | The vocabularies shared by client dropdowns and server validation: `STATUSES`, `PRIORITIES`, `STEP_KINDS`, `KIND_STATUS`, `FLOW_LINE_TEMPLATES` and friends. |
 | `archwire.jac` | The architecture: the layers (`shared`, `api`, `site`, `sandbox`) and which may read which, which modules are the server's space and which the client's, the two apps that run them, and every import between the project's modules, as a wire. |
@@ -170,11 +170,12 @@ page the server itself serves, so the client has no callback route of its own.
 
 - `pages/layout.jac` is path-aware: the app chrome renders only for signed-in,
   non-public paths. At `lg` and up it is a left sidebar: Overview, AI, the
-  projects list, Ask, Workspace and the account. Phones get a header, which holds
+  projects list, Workspace and the account, and a Chat launcher in the
+  bottom-right corner. Phones get a header, which holds
   the project's name and picker on that project's pages, and a four-tab bar
-  (Overview, Project, Ask, More). A project's Board, Flow line and
-  Roadmap are tabs in the header those pages share. The ⌘K palette works everywhere, `?` lists every key, and Ask docks as a
-  column at 1280px and up and a sheet below. `/setup` gets only the mark and
+  (Overview, Project, Chat, More). A project's Board, Flow line and
+  Roadmap are tabs in the header those pages share. The ⌘K palette works everywhere, `?` lists every key, ⌘/ opens the chat, and the chat docks as a
+  column at 1280px and up and is a sheet below. `/setup` gets only the mark and
   Sign out.
 - **The project is a scope, not a filter.** The board, the flow line and the
   roadmap show one project, the one picked in the sidebar or by the project's
@@ -214,6 +215,6 @@ Each flow line step has a semantic **kind** behind its user-chosen name, and
 about thirty places in the code key behaviour on what a status *means* (Done is
 terminal, Blocked needs attention, Review is a handoff). So every task write
 sets both `step_id` and the legacy `status` mapped from the step's kind.
-Insights, GitHub sync, the assistant and the log keep reading `status` and
-never learn what a step is. [Flow lines](flow-lines.md) covers the mapping and
+Insights, GitHub sync and the log keep reading `status` and never learn what
+a step is. [Flow lines](flow-lines.md) covers the mapping and
 its fallbacks.

@@ -471,17 +471,9 @@ def log_counts_suite(project_id, tag):
     report("MoveTask", {"task_id": task.get("id", ""), "status": "Blocked"})
     report("SetMoveInfo", {"task_id": task.get("id", ""), "note": f"waiting on keys {tag}"})
     parity("after a move and its note")
-    # The assistant's snapshot counts the period from the days' tallies and
-    # carries its newest lines, oldest first.
     rows = [r for p in log_pages({"from_date": starts[0], "to_date": days[6], "page_size": 500}) for r in p.get("rows", [])]
-    digest = report("Digest", {"from_date": starts[0], "to_date": days[6]})
-    check("digest: the period's log count equals a count of the entries, and it names no person",
-          digest.get("log_entries_in_period") == len(rows) and "people" not in digest
-          and not any(r.get("member_name") for r in rows),
-          f"{digest.get('log_entries_in_period')} vs {len(rows)}; {sorted(digest)}")
-    check("digest: activity is the newest lines, oldest first",
-          [a["what"] for a in digest.get("activity", [])] == [r["activity"] for r in rows[:200]][::-1],
-          f"{len(digest.get('activity', []))} lines")
+    check("log: the period's lines name no person", not any(r.get("member_name") for r in rows),
+          str([r.get("member_name") for r in rows][:5]))
     snap = report("OverviewSnapshot", window)
     item = next((b for b in snap.get("blocked", []) if b.get("task_id") == task.get("id")), {})
     check("overview: a blocked task's reason is the note on its Blocked line",
@@ -880,6 +872,26 @@ def req_walker_at(module, name):
     return status, payload, reports or []
 
 
+def chat_suite(project_id):
+    # #197: this server has no sandbox host, so a chat is refused before
+    # anything is stored, and an id that is not the caller's chat is unknown.
+    # acp_gate.py drives whole chats on a server with one.
+    empty = report("StartChat", {"text": "   ", "project_id": project_id})
+    check("chat: an empty message is refused", empty.get("error") == "empty", str(empty))
+    long = report("StartChat", {"text": "x" * 4001, "project_id": project_id})
+    check("chat: a message over 4000 characters is refused", long.get("error") == "too_long", str(long))
+    none = report("StartChat", {"text": "What is stuck?", "project_id": project_id})
+    check("chat: a server with no sandbox host has no chat", none.get("error") == "no_sandbox"
+          and "chat" not in none, str(none))
+    check("chat: and nothing was stored", report("ListChats") == [], str(report("ListChats")))
+    for name in ("SendChat", "StopChat", "ListChatEvents"):
+        for what, cid in (("a malformed id", "not-a-jid"),
+                          ("an unknown id", "n:ChatSession:00000000-0000-4000-8000-000000000000"),
+                          ("a project's id", project_id)):
+            got = report(name, {"chat_id": cid, **({"text": "Hi"} if name == "SendChat" else {})})
+            check(f"chat: {name} on {what} is not found", got.get("error") == "not_found", str(got))
+
+
 def role_names_suite(tag):
     # #18, #36, #193, #194: the roles are the four the seed makes, nothing
     # adds, renames or deletes one, and a move names the role that owns the
@@ -1026,18 +1038,19 @@ def main() -> int:
           str(full.get("notes", "")).startswith("First line") and len(full.get("checklist", [])) == 1
           and full.get("note_lead") == "First line of the notes." and full.get("checklist_total") == 1
           and full.get("gh_assignees") == [], str(full)[:300])
-    status, payload, reports = walker("ListTaskTitles")
-    titles_page = reports[0] if reports and isinstance(reports[0], list) else []
-    check("ListTaskTitles reports id and title alone, in the working page's order",
-          status == 200 and [t.get("id") for t in titles_page] == [row.get("id")]
-          and all(set(k for k in t if not k.startswith("__j")) == {"id", "title"} for t in titles_page),
-          f"{status} {payload}")
 
     # #194: no walker reads or writes a person any more.
     for module, name in (("services.roster.roster", "SaveMember"), ("services.roster.roster", "ListMembers"),
                          ("services.roster.roster", "ArchiveMember"), ("services.roster.roster", "SetMemberRoles"),
                          ("services.projects.projects", "AssignToProject"),
                          ("services.projects.projects", "UnassignFromProject")):
+        status, _, _ = req("POST", f"/__jac/spawn/{SPACE}/{module}/{name}", {"fields": {}})
+        check(f"{name} is no longer served", status != 200, str(status))
+    # #197: Ask and what only Ask read are gone; the chat is the one way to ask.
+    for module, name in (("services.assistant.assistant", "AskOrPropose"),
+                         ("services.assistant.assistant", "WriteStandup"),
+                         ("services.insights.insights", "Digest"),
+                         ("services.tasks.tasks", "ListTaskTitles")):
         status, _, _ = req("POST", f"/__jac/spawn/{SPACE}/{module}/{name}", {"fields": {}})
         check(f"{name} is no longer served", status != 200, str(status))
 
@@ -1076,6 +1089,7 @@ def main() -> int:
     roadmap_suite(tag)
     ai_suite(task_id, tag)
     role_names_suite(tag)
+    chat_suite(project_id)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         codes = list(pool.map(lambda _: walker("ListTasks", {"scope": "working"})[0], range(16)))

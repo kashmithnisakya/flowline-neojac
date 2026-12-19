@@ -30,6 +30,7 @@ impl Line.slow_down(answer: Answer) {
     if answer.status in [400, 401, 409] {
         self.gone = str(answer.status);
         self.news.set();
+        self.nudge.set();
     } elif answer.status == 413 {
         self.most = max(1, self.most // 2);
         self.pause = 0.0;
@@ -40,9 +41,30 @@ impl Line.slow_down(answer: Answer) {
     }
 }
 
+impl Line.heard(said: dict[str, any]) {
+    asked = said.get("prompt");
+    n = asked.get("n") if isinstance(asked, dict) else None;
+    text = asked.get("text") if isinstance(asked, dict) else None;
+    if isinstance(n, int) and not isinstance(n, bool) and n > self.took and isinstance(text, str) {
+        self.took = n;
+        self.prompts.append({"n": n, "text": text});
+        self.nudge.set();
+    }
+    halt = said.get("halt");
+    if isinstance(halt, int) and not isinstance(halt, bool) and halt > self.halt {
+        self.halt = halt;
+        self.nudge.set();
+    }
+    if said.get("cancel") == True {
+        self.cancelled = True;
+        self.news.set();
+        self.nudge.set();
+    }
+}
+
 impl Line.sync(relay: Relay) -> bool {
     going = relay.batch(self.most);
-    body = {"events": going, "usage": relay.usage};
+    body = {"events": going, "usage": relay.usage, "took": self.took, "ready": self.ready};
     answer = await asyncio.to_thread(self.call, "/agent-runs/sync", body);
     if answer.status != 200 {
         self.slow_down(answer);
@@ -50,17 +72,41 @@ impl Line.sync(relay: Relay) -> bool {
     }
     relay.stored(int(answer.said.get("stored") or 0));
     self.pause = 0.0 if len(going) == self.most else SYNC_SECONDS;
-    if answer.said.get("cancel") == True {
-        self.cancelled = True;
-        self.news.set();
-    }
+    self.heard(answer.said);
     return True;
+}
+
+impl Line.next_prompt(seconds: float) -> dict[str, any] | None {
+    until = time.monotonic() + seconds;
+    while not self.gone and not self.cancelled {
+        if self.prompts {
+            return self.prompts.pop(0);
+        }
+        left = until - time.monotonic();
+        if left <= 0 {
+            return None;
+        }
+        self.nudge.clear();
+        try {
+            await asyncio.wait_for(self.nudge.wait(), left);
+        } except TimeoutError {}
+    }
+    return None;
+}
+
+impl Line.hurry {
+    self.poke.set();
 }
 
 impl Line.keep(relay: Relay) {
     while not self.gone {
+        self.poke.clear();
         await self.sync(relay);
-        await asyncio.sleep(self.pause);
+        if not self.poke.is_set() {
+            try {
+                await asyncio.wait_for(self.poke.wait(), self.pause);
+            } except TimeoutError {}
+        }
     }
 }
 

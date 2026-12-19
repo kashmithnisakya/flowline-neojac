@@ -106,7 +106,7 @@ that is saved, compared as filterKey + "|" + set on savedRef.
 
 "Hide empty groups" is this browser's (DisplayMenu keeps it). It hides
 a group that shows nothing: an empty Done group stays only while it
-leads to older Done history, and a group holding a proposal stays.
+leads to older Done history.
 
 groupFold holds, per group, the sentence a group that shows nothing folds
 to (foldNote), or "" for a group with something to show. firstTask is a
@@ -133,8 +133,6 @@ opens the create dialog (/board?new=1).
 
 Step groups folded shut (column keys); Done starts folded.
 
-A change Ask has proposed and nobody has answered yet, drawn dashed.
-
 The first frame shows the filters this browser last saw; the
 account's own replace them when page 1 lands.
 
@@ -153,9 +151,9 @@ refreshTasks -- one walker call, no roster refetch. One manual
 useEffect so the listener/interval handles are visible to the cleanup
 (entry/exit abilities compile to separate closures).
 
-The assistant dock lives in the layout, not in this tree, so an
-applied proposal announces itself with an event rather than leaving
-the new card invisible until the next poll.
+The GitHub section asks a mounted board to refetch through the
+`flowline:refresh` event after a sync, rather than leaving the new
+cards invisible until the next poll.
 
 The command palette, mounted in the layout, asks an already
 mounted board to open a card or the new-task dialog.
@@ -268,8 +266,6 @@ its children when it is a parent, its parent's card when it is a child.
 
 One pass over the filtered set per step: its rows, overdue count and
 colour, shared by the strip, the groups and the move menus.
-
-The step a proposal would land on, when it belongs to this project.
 
 paneDocked is the sheet's word that it is docked beside the board. The
 page then keeps `--task-pane` free on its right, header and toolbar

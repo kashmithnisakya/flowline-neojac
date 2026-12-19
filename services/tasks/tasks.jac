@@ -135,14 +135,6 @@ walker:prot GetTask(find_task) {
     can deliver with Task entry;
 }
 
-walker:prot ListTaskTitles {
-    has done_days: int = 7,
-        limit: int = 500,
-        reports: list[list[TaskTitle]] = [];
-
-    can gather with Root entry;
-}
-
 glob CHECKLIST_MAX: int = 50,
      CHECKLIST_TEXT_MAX: int = 200;
 def checklist_rows(t: Task) -> list[CheckItem];

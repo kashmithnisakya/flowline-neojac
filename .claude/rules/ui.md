@@ -65,7 +65,7 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   grows to its longest word, so a list of messages, titles or paths is
   `grid-cols-1`, and a message scrolls inside itself when it carries a table
   (#140).
-- **Answer the room the component has, not the window.** Ask and the task pane
+- **Answer the room the component has, not the window.** The chat and the task pane
   both take width from `<main>`, so use a container query or measure `<main>`
   (#74, #75).
 - **Draw a picture of the product for the width it is shown at.** Scaled down
@@ -81,7 +81,7 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   (#100).
 - **A shape too small for its words shows none.** A few letters of a name say
   less than a face; the words go in the tooltip and the spoken label (#79).
-- **A view that fits itself fits again when its frame changes.** Ask and a
+- **A view that fits itself fits again when its frame changes.** The chat and a
   docked panel resize a frame with no window resize, so watch the frame, not
   the window (#80).
 

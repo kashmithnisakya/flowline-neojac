@@ -4,7 +4,7 @@ impl layout -> JsxLayout {
         account: str = cachedAccount(),
         themeChoice: str = "system",
         paletteOpen: bool = False,
-        askOpen: bool = False,
+        chatOpen: bool = False,
         keysOpen: bool = False,
         wide: bool = False,
         narrow: bool = False,
@@ -111,7 +111,7 @@ impl layout -> JsxLayout {
     }
     mod = modKey();
     openPalette = lambda { paletteOpen = True; };
-    toggleAsk = lambda { askOpen = not askOpen; };
+    toggleChat = lambda { chatOpen = not chatOpen; };
     showKeys = lambda (force: bool) { keysOpen = force or not keysOpen; };
 
     if path not in PUBLIC_PATHS and not jacIsLoggedIn() {
@@ -120,14 +120,14 @@ impl layout -> JsxLayout {
     if not chrome {
         return <div className="min-h-screen bg-background text-foreground">
             <Outlet />
-            <Toasts narrow={narrow} askSheet={False} docked={False} tabBar={False} />
+            <Toasts narrow={narrow} sheet={False} docked={False} tabBar={False} />
         </div>;
     }
     if not app {
         return <div className="min-h-screen bg-background text-foreground">
             <SetupBar orgName={orgName} onSignOut={logout} />
             <main className="px-4 pt-6 pb-6 sm:px-6 lg:px-8 lg:pt-8"><Outlet /></main>
-            <Toasts narrow={narrow} askSheet={False} docked={False} tabBar={False} />
+            <Toasts narrow={narrow} sheet={False} docked={False} tabBar={False} />
         </div>;
     }
     return <div className="flex min-h-screen items-start bg-background text-foreground">
@@ -136,10 +136,8 @@ impl layout -> JsxLayout {
             orgName={orgName}
             account={account}
             themeChoice={themeChoice}
-            askOpen={askOpen}
             mod={mod}
             onSearch={openPalette}
-            onAsk={toggleAsk}
             onTheme={pickTheme}
             onSignOut={logout}
         />
@@ -163,30 +161,31 @@ impl layout -> JsxLayout {
                 ><Outlet /></div>
             </main>
         </div>
-        <AssistantDock
-            open={askOpen}
-            onOpenChange={lambda (o: bool) { askOpen = o; }}
+        <ChatDock
+            open={chatOpen}
+            onOpenChange={lambda (o: bool) { chatOpen = o; }}
             docked={wide}
             narrow={narrow}
         />
-        <TabBar path={path} askOpen={askOpen} onAsk={toggleAsk} />
+        <ChatLauncher open={chatOpen} onOpen={lambda { chatOpen = True; }} />
+        <TabBar path={path} chatOpen={chatOpen} onChat={toggleChat} />
         <CommandPalette open={paletteOpen} onOpenChange={lambda (o: bool) { paletteOpen = o; }} />
         <KeyboardSheet open={keysOpen} onOpenChange={lambda (o: bool) { keysOpen = o; }} />
-        <Shortcuts onPalette={openPalette} onAsk={toggleAsk} onKeys={showKeys} />
+        <Shortcuts onPalette={openPalette} onChat={toggleChat} onKeys={showKeys} />
         <ChromeEvents
             onRenamed={lambda (name: str) {
                 orgName = name;
                 rememberOrgName(name);
             }}
             onTheme={lambda { themeChoice = getThemePref(); }}
-            onAsk={lambda { askOpen = True; }}
+            onChat={lambda { chatOpen = True; }}
             onWide={lambda (v: bool) { wide = v; }}
             onNarrow={lambda (v: bool) { narrow = v; }}
         />
         <Toasts
             narrow={narrow}
-            askSheet={askOpen and not wide}
-            docked={askOpen and wide}
+            sheet={chatOpen and not wide}
+            docked={chatOpen and wide}
             tabBar={True}
         />
     </div>;

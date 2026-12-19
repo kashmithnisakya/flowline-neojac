@@ -1,8 +1,8 @@
 # Get started
 
 From a clean machine and a Postgres database to a running board in three
-commands. Everything past that (sign-in providers, GitHub, the assistant) is
-optional and switches on through environment variables.
+commands. Everything past that (sign-in providers, GitHub, the chat and the
+coding agents) is optional and switches on through environment variables.
 { .fl-lede }
 
 ## Prerequisites
@@ -19,7 +19,7 @@ optional and switches on through environment variables.
     None of these are needed to run the app. Each one lights up one feature.
     Only the database's address, `DATABASE_URL`, is required.
 
-    - `OPENAI_API_KEY` for the [assistant](../api/assistant.md)
+    - A [sandbox host](sandbox-host.md) for the coding agents and the [chat](../api/chat.md)
     - A Google or GitHub OAuth client for [single sign-on](sso.md)
     - A GitHub App for the [GitHub integration](github-app.md)
 

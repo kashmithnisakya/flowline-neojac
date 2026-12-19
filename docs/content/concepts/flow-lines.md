@@ -37,7 +37,7 @@ the same way.
 
 Roughly thirty places in the code care what a status *means*: Done is terminal,
 Blocked needs attention, Review is a handoff. Rather than teach insights, the
-GitHub sync, the assistant and the log what a step is, **every task write sets
+GitHub sync and the log what a step is, **every task write sets
 `step_id` and the legacy `status` mapped through `KIND_STATUS`**. Those
 subsystems keep reading `status`.
 
@@ -47,7 +47,6 @@ flowchart LR
     step -- "KIND_STATUS" --> status["status = In Progress"]
     status --> insights["Insights"]
     status --> github["GitHub sync"]
-    status --> assistant["Assistant"]
     status --> log["Activity log"]
 ```
 
@@ -62,9 +61,8 @@ task leaves. The done day is `done_at` (falling back to `updated_at` on rows
 written before the stamp existed), and a task created straight into Done is
 history rather than throughput. A closed issue from a GitHub import carries the
 issue's own created and closed dates, so it counts in the week it was really
-closed. The Overview's weekly counts, the burn-up charts, the assistant's
-snapshot and the board's recent-done window all read that one rule, so they
-agree.
+closed. The Overview's weekly counts, the burn-up charts and the board's
+recent-done window all read that one rule, so they agree.
 
 ## Transitions
 

@@ -79,24 +79,28 @@ impl coding_prompt(t: Task, a: Agent, repo: str) -> str {
     return "\n\n".join(parts);
 }
 
-impl agent_setup(holder: Root, a: Agent) -> dict[str, any] {
-    problem = runner_problem(holder, a.runner, a.model);
+impl runner_setup(holder: Root, runner: str, model: str) -> dict[str, any] {
+    problem = runner_problem(holder, runner, model);
     if problem {
         return {"error": problem["message"]};
     }
-    creds = provider_credentials(holder, a.model);
+    creds = provider_credentials(holder, model);
     if not creds["ok"] {
         return {"error": creds["error"]};
     }
-    row = acp_agent(a.runner);
+    row = acp_agent(runner);
     return {
-        "key": a.runner,
+        "key": runner,
         "command": row["command"],
         "env": {row["key_env"]: creds["api_key"]},
-        "open_env": {row["model_env"]: a.model.split(":", 1)[1]},
+        "open_env": {row["model_env"]: model.split(":", 1)[1]},
         "ask_mode": row["ask_mode"],
         "session_meta": row["session_meta"],
     };
+}
+
+impl agent_setup(holder: Root, a: Agent) -> dict[str, any] {
+    return runner_setup(holder, a.runner, a.model);
 }
 
 impl cannot_start(holder: Root, run: AgentRun) -> list[str] {
@@ -331,7 +335,9 @@ impl tend(holder: Root) {
             over.append(name);
         }
     }
-    room = RUN_LIMITS["sandboxes_at_once"] - (len(running) - len(over));
+    room = RUN_LIMITS["sandboxes_at_once"]
+        - RUN_LIMITS["chat_sandboxes"]
+        - (len(running) - len(over));
     due.sort(key=lambda (r: AgentRun) { r.queued_at + jid(r) });
     if os.environ.get("FLOWLINE_AGENTS_PAUSED") == "1" {
         due = [];

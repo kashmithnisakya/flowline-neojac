@@ -12,9 +12,9 @@ it, and say in the PR what was skipped.
 | 820 px | Still the phone layout, with room to spare |
 | 1280 px | The narrowest window where the task pane docks |
 | 1440 px and 1920 px | The common laptop and a wide screen |
-| Ask docked (from 1280 px) | It takes its width from `<main>`, so the page is narrower than the window |
+| The chat docked (from 1280 px) | It takes its width from `<main>`, so the page is narrower than the window |
 | The task pane docked | The board keeps `--task-pane` free; rows reflow |
-| 1280 px with Ask docked | The tightest desktop room: 648 px of board |
+| 1280 px with the chat docked | The tightest desktop room: 648 px of board |
 
 ## Themes and inputs
 

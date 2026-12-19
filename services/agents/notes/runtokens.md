@@ -1,7 +1,7 @@
 # runtokens
 
-The tokens of a coding run. Its sandbox holds no account, so a token names the
-run and the workspace. There are two, so the coding agent cannot post events or
+The tokens of a coding run or a chat. Its sandbox holds no account, so a token
+names the run (or the chat) and the workspace. There are two, so the coding agent cannot post events or
 a result as the bridge. They are made when a run is claimed (services/agents/coding)
 and deleted when it settles.
 
@@ -13,6 +13,11 @@ Tells a run token from an access token (`flw_`) before any lookup.
 
 "bridge" opens the run API, "agent" opens the MCP endpoint. Neither includes
 the other.
+
+## CHAT_TOKEN_SCOPES
+
+A chat's pair: "chat" opens the MCP endpoint for the reading tools only, until
+phase 2 asks before a write (#120).
 
 ## make_run_tokens
 
@@ -28,3 +33,7 @@ run, it does not authorize one: the caller asks `open_run` next.
 ## open_run
 
 The run, if it is this workspace's own and has not ended. Both routes ask this.
+
+## open_chat
+
+The chat, if it is this workspace's own and its sandbox is up.

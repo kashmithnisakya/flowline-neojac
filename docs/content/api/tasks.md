@@ -10,8 +10,9 @@ lands in the [activity log](../concepts/activity-log.md). Source: `services/task
 ::: walker ListTasks h3
 
 **Reports** one [`TaskPage`](types.md#taskpage): `page_size` defaults to 50 and is
-capped at 500. The command palette's search, the assistant, the Overview and
-the board's older Done history read it.
+capped at 500. The command palette's search, the Overview and the board's
+older Done history read it, and so does the `list_tasks` tool on
+[`/mcp`](mcp.md).
 
 | `scope` | Rows | Order |
 | --- | --- | --- |
@@ -90,14 +91,6 @@ task the board's working set does not hold (older history or a search hit).
 `notes`, the `checklist` items and the GitHub-only fields (`gh_assignees`,
 `gh_synced_at`, `pr_review_state`), or nothing for an unknown or foreign id.
 
-::: walker ListTaskTitles h3
-
-The assistant's citation lookup: the working set as `id` and `title` only.
-
-**Reports** one list of [`TaskTitle`](types.md#tasktitle): the rows and order of
-`ListTasks(scope="working")` for the same `done_days`, at most `limit` (capped
-at 500).
-
 ::: walker TaskCounts h3
 
 **Reports** one [`TaskTotals`](types.md#tasktotals) over the whole history: open,
@@ -130,8 +123,8 @@ window is the project tallies less the window's counts.
     A task's done day is `done_at`, the moment it last entered Done (older rows
     fall back to `updated_at`). A task **created** already Done, such as a
     closed issue filed by a GitHub back-fill, is history rather than
-    throughput and counts nowhere. `TaskCounts` and the assistant's snapshot
-    use the same rule, so every Done number agrees.
+    throughput and counts nowhere. `TaskCounts` and the Overview use the same
+    rule, so every Done number agrees.
 
 ## Writing
 

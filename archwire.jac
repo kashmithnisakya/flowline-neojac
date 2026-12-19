@@ -201,32 +201,47 @@ graph import {
     components.ui.button ++> components.ai.RunList { Button }
     components.ui.skeleton ++> components.ai.RunList { Skeleton }
     models ++> components.ai.RunList { AgentRunLine }
-    components.assistant.Waiting ++> components.assistant.AssistantDock { Waiting }
-    components.common.AiMark ++> components.assistant.AssistantDock { AiMark }
-    components.common.Markdown ++> components.assistant.AssistantDock { Markdown }
-    components.common.glyphs ++> components.assistant.AssistantDock { WarnIcon }
-    components.ui.button ++> components.assistant.AssistantDock { Button }
-    components.ui.sheet ++> components.assistant.AssistantDock { Sheet, SheetContent, SheetTitle }
-    lib.dates ++> components.assistant.AssistantDock { prettyDay }
-    lib.project ++> components.assistant.AssistantDock { currentProject }
-    lib.proposal ++> components.assistant.AssistantDock { showProposal, clearProposal }
-    lib.run ++> components.assistant.AssistantDock { launch }
-    lib.voice ++> components.assistant.AssistantDock { hasVoice, startVoice, stopVoice }
-    lib.workspace ++> components.assistant.AssistantDock { recountProjects }
-    models ++> components.assistant.AssistantDock { TaskTitle }
-    services.assistant.assistant ++> components.assistant.AssistantDock {
-        AskAssistant,
-        AskOrPropose,
-        WriteStandup,
+    components.ui.button ++> components.chat.ChatComposer { Button }
+    components.ui.switch ++> components.chat.ChatComposer { Switch }
+    lib.run ++> components.chat.ChatComposer { launch }
+    components.chat.ChatComposer ++> components.chat.ChatDock { ChatComposer }
+    components.chat.ChatHead ++> components.chat.ChatDock { ChatHead }
+    components.chat.ChatHistory ++> components.chat.ChatDock { ChatHistory }
+    components.chat.ChatLog ++> components.chat.ChatDock { ChatLog }
+    components.ui.sheet ++> components.chat.ChatDock { Sheet, SheetContent, SheetTitle }
+    constants ++> components.chat.ChatDock { ROLE_AGENT_MODEL }
+    lib.agents ++> components.chat.ChatDock { modelShort }
+    lib.chat ++> components.chat.ChatDock {
+        CHAT_EVENT,
+        chatState,
+        chatTurns,
+        chatAfter,
+        keptChat,
+        keepChat,
+        startChat,
+        sendChat,
+        stopChat,
+        listChats,
     }
-    services.projects.projects ++> components.assistant.AssistantDock { ListProjects }
-    services.tasks.tasks ++> components.assistant.AssistantDock {
-        ListTaskTitles,
-        CreateTask,
-        MoveTask,
-    }
-    components.common.AiMark ++> components.assistant.Waiting { AiMark }
-    components.ui.button ++> components.assistant.Waiting { Button }
+    lib.project ++> components.chat.ChatDock { currentProject }
+    lib.run ++> components.chat.ChatDock { launch }
+    lib.runs ++> components.chat.ChatDock { codingAgent, mergeEvents }
+    lib.workspace ++> components.chat.ChatDock { cachedProjects }
+    models ++> components.chat.ChatDock { ChatView, ChatLine, RunEventView }
+    components.common.AiMark ++> components.chat.ChatHead { AiMark }
+    components.ui.button ++> components.chat.ChatHead { Button }
+    lib.dates ++> components.chat.ChatHistory { prettyDay }
+    models ++> components.chat.ChatHistory { ChatLine }
+    components.common.AiMark ++> components.chat.ChatLauncher { AiMark }
+    lib.keys ++> components.chat.ChatLauncher { keyHint, modKey }
+    components.chat.ChatTurnView ++> components.chat.ChatLog { ChatTurnView }
+    components.chat.Waiting ++> components.chat.ChatLog { Waiting }
+    lib.chat ++> components.chat.ChatLog { ChatTurn }
+    components.board.run.RunStep ++> components.chat.ChatTurnView { RunStep }
+    lib.chat ++> components.chat.ChatTurnView { ChatTurn }
+    lib.runs ++> components.chat.ChatTurnView { RunMoment }
+    components.common.AiMark ++> components.chat.Waiting { AiMark }
+    components.ui.button ++> components.chat.Waiting { Button }
     components.auth.AuthGlyphs ++> components.auth.PasswordField { EyeGlyph, RuleGlyph }
     components.ui.input ++> components.auth.PasswordField { Input }
     components.ui.label ++> components.auth.PasswordField { Label }
@@ -351,7 +366,6 @@ graph import {
     models ++> components.board.MoveMenu { StepView }
     components.board.sheet.NewTaskChips ++> components.board.NewTaskDialog { NewTaskChips }
     components.board.sheet.NewTaskMore ++> components.board.NewTaskDialog { NewTaskMore }
-    components.common.AiMark ++> components.board.NewTaskDialog { AiMark }
     components.common.glyphs ++> components.board.NewTaskDialog { Spinner }
     components.ui.button ++> components.board.NewTaskDialog { Button }
     components.ui.dialog ++> components.board.NewTaskDialog {
@@ -365,9 +379,6 @@ graph import {
     lib.run ++> components.board.NewTaskDialog { launch }
     models ++> components.board.NewTaskDialog { Project }
     components.ui.button ++> components.board.NoFlowLine { Button }
-    components.board.TaskCells ++> components.board.ProposalRow { ROW_COLUMNS, RoleChip }
-    components.common.AiMark ++> components.board.ProposalRow { AiMark }
-    lib.dates ++> components.board.ProposalRow { prettyDay }
     components.board.MoveMenu ++> components.board.RowMove { MoveMenu }
     lib.keys ++> components.board.RowMove { keyHint }
     lib.run ++> components.board.RowMove { launch }
@@ -463,7 +474,7 @@ graph import {
     models ++> components.board.run.CodingRun { AgentRunView }
     components.ui.button ++> components.board.run.RunActions { Button }
     models ++> components.board.run.RunActions { AgentRunView }
-    components.assistant.Waiting ++> components.board.run.RunFacts { waitedText }
+    components.chat.Waiting ++> components.board.run.RunFacts { waitedText }
     lib.runs ++> components.board.run.RunFacts { codingAgent }
     models ++> components.board.run.RunFacts { AgentRunView }
     components.board.run.RunFacts ++> components.board.run.RunPanel { RunFacts }
@@ -549,6 +560,7 @@ graph import {
         DropdownMenuRadioItem,
     }
     lib.theme ++> components.chrome.AccountMenu { THEME_CHOICES }
+    lib.chat ++> components.chrome.ChromeEvents { CHAT_EVENT }
     lib.run ++> components.chrome.ChromeEvents { launch }
     components.ui.dialog ++> components.chrome.KeyboardSheet {
         Dialog,
@@ -578,9 +590,8 @@ graph import {
     components.chrome.AccountMenu ++> components.chrome.Sidebar { AccountMenu }
     components.chrome.Mark ++> components.chrome.Sidebar { Mark }
     components.chrome.SidebarAi ++> components.chrome.Sidebar { SidebarAi }
-    components.chrome.SidebarLink ++> components.chrome.Sidebar { SidebarLink, ITEM, ITEM_ON }
+    components.chrome.SidebarLink ++> components.chrome.Sidebar { SidebarLink }
     components.chrome.SidebarProjects ++> components.chrome.Sidebar { SidebarProjects }
-    components.common.AiMark ++> components.chrome.Sidebar { AiMark }
     components.common.CommandPalette ++> components.chrome.Sidebar { PageIcon }
     lib.keys ++> components.chrome.Sidebar { keyHint }
     components.chrome.SidebarLink ++> components.chrome.SidebarAi {
@@ -611,6 +622,7 @@ graph import {
     components.ui.dialog ++> components.common.CommandPalette { Dialog, DialogContent, DialogTitle }
     constants ++> components.common.CommandPalette { STATUS_KIND }
     lib.auth ++> components.common.CommandPalette { jacLogout }
+    lib.chat ++> components.common.CommandPalette { openChat }
     lib.keys ++> components.common.CommandPalette { modKey, touchOnly }
     lib.run ++> components.common.CommandPalette { launch }
     lib.theme ++> components.common.CommandPalette { setThemePref, isDarkNow }
@@ -732,6 +744,7 @@ graph import {
     }
     components.ui.skeleton ++> components.dashboard.ProjectBars { Skeleton }
     components.common.AiMark ++> components.dashboard.StandupButton { AiMark }
+    lib.chat ++> components.dashboard.StandupButton { openChat }
     components.dashboard.DayChart ++> components.dashboard.ThisWeek { DayChart }
     components.dashboard.Panel ++> components.dashboard.ThisWeek { Panel }
     components.ui.skeleton ++> components.dashboard.ThisWeek { Skeleton }
@@ -1224,13 +1237,16 @@ graph import {
     constants ++> lib.runs { ACP_AGENTS, RUN_LIMITS }
     models ++> lib.runs { AgentRunView, RunEventView, RunEventPage }
     services.agents.events ++> lib.runs { ListRunEvents }
+    lib.runs ++> lib.chat { RunMoment, timeline }
+    models ++> lib.chat { ChatAsk, ChatView, ChatLine, ChatPage, RunEventView }
+    services.agents.chat ++> lib.chat { StartChat, SendChat, StopChat, ListChats, ListChatEvents }
     lib.auth ++> lib.session { jacIsLoggedIn, jacLogout, signedInName }
+    lib.chat ++> lib.session { CHAT_KEY }
     lib.project ++> lib.session { PROJECT_KEY }
     lib.run ++> lib.session { shared, Kept }
     lib.workspace ++> lib.session { forgetWorkspace }
     models ++> lib.session { OrganizationView }
     services.workspace.workspace ++> lib.session { GetOrganization, SaveOrganization }
-    lib.run ++> lib.voice { launch }
     lib.failure ++> lib.workspace { failureOf }
     lib.run ++> lib.workspace { shared, Kept, launch }
     services.projects.projects ++> lib.workspace { ListProjects }
@@ -1275,7 +1291,6 @@ graph import {
     components.board.NewTaskDialog ++> pages.board { NewTaskDialog }
     components.board.NoFlowLine ++> pages.board { NoFlowLine }
     components.board.OlderDone ++> pages.board { OlderDone }
-    components.board.ProposalRow ++> pages.board { ProposalRow }
     components.board.StepGroup ++> pages.board { StepGroup }
     components.board.TaskCells ++> pages.board { githubColumn, aiColumn, roleOf }
     components.board.TaskDialog ++> pages.board { TaskDialog }
@@ -1300,7 +1315,6 @@ graph import {
     }
     lib.motion ++> pages.board { travel }
     lib.project ++> pages.board { currentProject, pickProject }
-    lib.proposal ++> pages.board { currentProposal }
     lib.run ++> pages.board { launch, together }
     lib.utils ++> pages.board { fmtEstimate, parseEstimate }
     lib.workspace ++> pages.board {
@@ -1393,7 +1407,8 @@ graph import {
     components.landing.StepSee ++> pages.index { StepSee }
     lib.auth ++> pages.index { jacIsLoggedIn }
     lib.session ++> pages.index { checkSession }
-    components.assistant.AssistantDock ++> pages.layout { AssistantDock }
+    components.chat.ChatDock ++> pages.layout { ChatDock }
+    components.chat.ChatLauncher ++> pages.layout { ChatLauncher }
     components.chrome.ChromeEvents ++> pages.layout { ChromeEvents }
     components.chrome.KeyboardSheet ++> pages.layout { KeyboardSheet }
     components.chrome.PhoneHeader ++> pages.layout { PhoneHeader }
@@ -1580,6 +1595,7 @@ graph import {
     services.github.util ++> services.agents.sandbox { GITHUB_WEB }
     models ++> services.agents.events {
         AgentRun,
+        ChatSession,
         RunEvent,
         RunEventPage,
         events_of,
@@ -1588,14 +1604,14 @@ graph import {
     services.agents.agents ++> services.agents.events { find_run }
     services.util ++> services.agents.events { page_bounds, now_iso }
     constants ++> services.agents.events { RUN_LIMITS }
-    models ++> services.agents.runapi { AgentRun, RunResult }
+    models ++> services.agents.runapi { AgentRun, ChatSession, RunResult }
     services.agents.coding ++> services.agents.runapi { LEASE, stamp_after }
     services.agents.events ++> services.agents.runapi { sent_text, good_events, store_events }
-    services.agents.runtokens ++> services.agents.runapi { read_run_token, open_run }
+    services.agents.runtokens ++> services.agents.runapi { read_run_token, open_run, open_chat }
     services.mcp.server ++> services.agents.runapi { MAX_BODY_BYTES, bearer_of, reply }
     services.sharedindex ++> services.agents.runapi { workspace_root }
-    services.util ++> services.agents.runapi { minutes_since }
-    models ++> services.agents.runtokens { AgentRun, resolve, owned }
+    services.util ++> services.agents.runapi { minutes_since, now_iso }
+    models ++> services.agents.runtokens { AgentRun, ChatSession, resolve, owned }
     services.mcp.tokens ++> services.agents.runtokens { token_digest }
     services.sharedindex ++> services.agents.runtokens {
         RunToken,
@@ -1603,6 +1619,54 @@ graph import {
         find_run_token,
         void_run_tokens,
     }
+    constants ++> services.agents.chat { RUN_LIMITS, ROLE_AGENT_MODEL }
+    models ++> services.agents.chat {
+        AgentRuns,
+        ChatAsk,
+        ChatPage,
+        ChatSession,
+        HasRepo,
+        Project,
+        Repo,
+        RunEvent,
+        RunResult,
+        agent_runs_box,
+        chat_line,
+        chat_view,
+        chats_of,
+        events_of,
+        owned,
+        resolve,
+        run_event_view,
+    }
+    services.agents.coding ++> services.agents.chat {
+        LEASE,
+        TOKEN_SECONDS,
+        UP_SINCE,
+        WORKSPACES_AT_ONCE,
+        runner_setup,
+        stamp_after,
+    }
+    services.agents.crew ++> services.agents.chat { runner_problem }
+    services.agents.events ++> services.agents.chat { EVENTS_PAGE, EVENTS_PAGE_MAX }
+    services.agents.keys ++> services.agents.chat { refusal, tokens_left, note_tokens }
+    services.agents.runtokens ++> services.agents.chat { CHAT_TOKEN_SCOPES, make_run_tokens }
+    services.agents.sandbox ++> services.agents.chat {
+        own_address,
+        sandbox_host,
+        sandbox_name,
+        start_sandbox,
+        stop_sandbox,
+    }
+    services.github.util ++> services.agents.chat { GITHUB_WEB }
+    services.sharedindex ++> services.agents.chat {
+        workspace_root,
+        queued_workspaces,
+        drop_queued,
+        note_queued,
+        void_run_tokens,
+    }
+    services.util ++> services.agents.chat { now_iso, minutes_since, page_bounds }
     constants ++> services.agents.keys { AI_PROVIDERS }
     models ++> services.agents.keys {
         Agent,
@@ -1676,24 +1740,6 @@ graph import {
         void_run_tokens,
     }
     services.util ++> services.agents.coding { minutes_since }
-    constants ++> services.assistant.assistant { STATUSES, PRIORITIES, KIND_STATUS }
-    models ++> services.assistant.assistant {
-        Project,
-        Task,
-        WorkflowStep,
-        steps_of,
-        projects_of,
-        working_tasks,
-        categories_of,
-    }
-    services.insights.insights ++> services.assistant.assistant { Snapshot, build_snapshot }
-    services.util ++> services.assistant.assistant {
-        now_iso,
-        iso_day,
-        done_cutoff,
-        order_working,
-        ensure_tallies,
-    }
     models ++> services.board.board {
         Project,
         Task,
@@ -1886,25 +1932,14 @@ graph import {
         projects_of,
         blocked_lines,
     }
-    services.log.log ++> services.insights.insights {
-        log_totals,
-        days_newest_first,
-        range_rows,
-        range_total,
-    }
+    services.log.log ++> services.insights.insights { log_totals }
     services.tasks.tasks ++> services.insights.insights {
         task_totals,
         week_of,
         needs_attention,
         order_attention,
     }
-    services.util ++> services.insights.insights {
-        now_iso,
-        done_day,
-        moved_to_done,
-        ensure_tallies,
-        ensure_history,
-    }
+    services.util ++> services.insights.insights { now_iso, ensure_tallies, ensure_history }
     models ++> services.log.log {
         Project,
         Task,
@@ -1924,7 +1959,7 @@ graph import {
         note_entry,
     }
     services.util ++> services.log.log { today_iso, shift_day, page_bounds }
-    services.agents.runtokens ++> services.mcp.server { read_run_token, open_run }
+    services.agents.runtokens ++> services.mcp.server { read_run_token, open_run, open_chat }
     services.mcp.tokens ++> services.mcp.server { read_token, touch_token }
     services.mcp.tools ++> services.mcp.server { listed_tools, call_tool }
     services.sharedindex ++> services.mcp.server { AccessToken, workspace_root }
@@ -2026,7 +2061,6 @@ graph import {
         Task,
         TaskView,
         TaskPage,
-        TaskTitle,
         TaskTotals,
         WeeklyHistory,
         ProjectTally,

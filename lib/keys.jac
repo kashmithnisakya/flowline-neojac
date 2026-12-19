@@ -9,7 +9,7 @@ glob:pub KEY_GROUPS: list[list[str]] = [
 
 glob:pub KEY_ROWS: list[list[str]] = [
     ["anywhere", "mod+K", "Search or jump"],
-    ["anywhere", "mod+/", "Open or close Ask"],
+    ["anywhere", "mod+/", "Open or close the chat"],
     ["anywhere", "?", "Show this list"],
     ["anywhere", "Esc", "Close what is open"],
     ["board", "N", "New task"],
@@ -27,7 +27,7 @@ glob:pub KEY_ROWS: list[list[str]] = [
     ["flowline", "Space", "Hold and drag to pan"],
     ["palette", "↑ ↓", "Move through the list"],
     ["palette", "Enter", "Open the one marked"],
-    ["palette", "mod+/", "Ask what you typed"],
+    ["palette", "mod+/", "Ask the chat what you typed"],
 ];
 
 glob SHOWN: dict[str, str] = {"Enter": "↵"};

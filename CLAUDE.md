@@ -123,14 +123,14 @@ about the runtime is replaced by this list wherever the two disagree:
   (`services/sharedindex`).
 - **The webhook** is a `@restspec` route that checks GitHub's signature
   itself (`services/github/events`).
-- **Background work** (the GitHub sync, the coding lane) is `@schedule`
-  functions. A scheduled function runs on the thread that accepts requests,
+- **Background work** (the GitHub sync, the coding lane, the chat lane) is
+  `@schedule` functions. A scheduled function runs on the thread that accepts requests,
   so a tick only claims or writes and hands waiting work (GitHub, a model)
   to a thread of its own. One process: there are no worker counts.
 - **Flowline reviews no pull request itself** (#195): AI responsibilities,
   review agents, the review runner and `review/` are gone, and only coding
-  runs run. `by llm()` is left to Ask, on the one model the deployment names
-  (`[llm] plugin = "openai"` in `jac.toml`).
+  runs run. Ask is gone too (#197): nothing calls `by llm()`, `jac.toml` has no
+  `[llm]`, and every model call is in a sandbox, a coding run's or the chat's.
 - **`/metrics`** is served by the server behind basic auth with
   `GRAFANA_ADMIN_PASSWORD`, and is not found while that is unset.
 - **Pages** are flat under `pages/` (no route groups); `pages/layout.jac`
@@ -185,12 +185,20 @@ about the runtime is replaced by this list wherever the two disagree:
 - **What JavaScript hands over is JavaScript's object, not a dict.** Held as
   `any`, reading a property it lacks raises (`e.detail.question` on a detail
   without one) and `in` raises too. Take it as `dict[str, any]`, which copies
-  it, then test with `in` (the dock's `flowline:ask` listener; the Overview's
+  it, then test with `in` (the chat's `flowline:chat` listener; the Overview's
   standup button did nothing from the port until 2026-12-15 for this). Read a
   property of `window` or `navigator` that some browser lacks with
   `getattr(w, "name", None)`: `w.SpeechRecognition or w.webkitSpeechRecognition`
-  raised in Safari, which has only the second, and no page with Ask on it drew
-  there until 2026-12-16.
+  raised in Safari, which has only the second, and no page with Ask (gone since
+  #197) on it drew there until 2026-12-16.
+- **A node held in the browser has no `id` field.** `cachedProjects()` and a
+  walker's `Project` rows are node objects: read the id with `jid(p)`. `p.id`
+  raised in the chat's sheet below 1280 px and the layout took the board's rows
+  with it (#197). A view (`TaskRow`, `ChatView`) has an `id` of its own.
+- **A React event is not the DOM's.** `isComposing` is on `e.nativeEvent`, not on
+  the event a handler prop gets, and reading it off the event raised: Enter did
+  nothing in the new task dialog's and the sheet's titles until #197. Read it as
+  `getattr(e.nativeEvent, "isComposing", False)`.
 - **A lambda that gives a value has no `;` after its one expression.**
   `lambda (p: Project) { p.name.lower() }` gives the name. With the `;` the
   body is a statement and the lambda gives `None`, and `neojac check` passes a
@@ -254,17 +262,11 @@ setup writes. The app asks for no personal name and tracks no people
   serve the walkers that aggregate from the root, and the task readers
   below serve every task walker.
 - **`services/`**: the API, one folder per section (`projects`, `roster`,
-  `tasks`, `board`, `log`, `flowlines`, `insights`, `assistant`,
+  `tasks`, `board`, `log`, `flowlines`, `insights` (the Overview's
+  `OverviewSnapshot`, nothing else),
   `roadmap` (`RoadmapSnapshot`, one project's dated tasks; asked for no window it
   fits one to the open work, `fit_window`, which is how the page opens, and
-  `outside` counts the open dated tasks a window leaves out; `assistant`'s
-  `AskOrPropose` is Ask's one input: `read_intent` says new task, move or
-  neither, then `draft_task` / `draft_move` fill a draft from the board's own
-  lists (`BoardFacts`, under `CHANGE_RULES`, never the snapshot's rules) or
-  `answer_question` answers from the snapshot; `task_proposal` /
-  `move_proposal` look every name up themselves, resolve the step and the
-  task to ids, check the entry rules and answer what cannot be proposed with
-  a sentence of their own, and it writes nothing), `agents` (the
+  `outside` counts the open dated tasks a window leaves out), `agents` (the
   workspace's AI switch on the `AgentRuns` box, off by default, read by
   `GetAiSettings`, and a task's runs, `ListRuns` never cached; `runs.jac`
   queues the agent of each role on the step, when it is on, from `landing_tail` (`queue_agents`), so
@@ -373,8 +375,7 @@ setup writes. The app asks for no personal name and tracks no people
   `gh_synced_at` or `pr_review_state`. `TaskView` is a `TaskRow` plus
   those (`obj TaskView(TaskRow)`, built as `TaskView(**vars(row), ...)`),
   reported by `GetTask` and every task write, so a page splices a reported
-  view straight into its rows. The assistant's citations read
-  `ListTaskTitles` (ids and titles of the working set), never a task page.
+  view straight into its rows.
   `ensure_tallies(holder)` in `services/util.jac` fills tallies, link
   fields and a missing `done_at` for a project whose `tallies_at` is empty
   (one full load, once; `SaveProject` stamps a new project) and every
@@ -435,7 +436,7 @@ setup writes. The app asks for no personal name and tracks no people
   the same or the next page shows the old roster for a minute. **A task
   write that can change a project's open count calls `recountProjects()`**
   (a board move into or out of Done, a save or delete from the sheet on the
-  flow line page and the roadmap, an applied Ask proposal): it reads
+  flow line page and the roadmap): it reads
   `ListProjects` into the cached view and fires `flowline:workspace`, so the
   sidebar's count and the Workspace page's table follow at once. The board's
   own save and delete need no call: they reload with the workspace. Recognition can vary between
@@ -470,8 +471,8 @@ setup writes. The app asks for no personal name and tracks no people
   `working` (open plus Done reached in the last `done_days`, what the board
   renders, `older` counting what the cutoff left out from the tallies, on
   an unfiltered page only), `older`, `done`, `all`; `q` is a server-side
-  title search ranked exact, prefix, contains (the palette and the
-  assistant search through it). `scope_total` on every page is the
+  title search ranked exact, prefix, contains (the palette and the MCP
+  `list_tasks` tool search through it). `scope_total` on every page is the
   scope's count with no filter on (the pool when the page loaded the whole
   scope, else a tally or one more pushed read). `ListLogEntries` orders a day
   by stamp, newest first, the order every view shows, so a page fetched
@@ -545,7 +546,20 @@ setup writes. The app asks for no personal name and tracks no people
   coding run sets `cancel` and the run ends when its bridge does; `RetryRun` keeps
   `attempts`, since events are numbered by attempt. A fresh commit queues nothing.
   The gates' knobs are `FLOWLINE_RUN_SECONDS`, `FLOWLINE_RUN_LEASE_SECONDS` and
-  `FLOWLINE_RUN_BACKOFF_SECONDS`. **A repository's own agent
+  `FLOWLINE_RUN_BACKOFF_SECONDS`. **The chat is a lane of its own** (#197,
+  `services/agents/chat`, `run_chats` every 2 s): a `ChatSession` under `AgentRuns`
+  keeps its asks (`list[ChatAsk]`) and its `RunEvent` rows, and a `turn` event (`ref`
+  the ask's number, `status` the stop reason) moves `answered`. It runs Claude on
+  `ROLE_AGENT_MODEL` with the workspace's key whether or not the AI switch is on. A
+  workspace has one chat sandbox (`RUN_LIMITS` `chat_sandboxes`, out of
+  `sandboxes_at_once` 3), handed to a waiting chat by `tend_chats` once the running one
+  has answered everything; it keeps 20 chats (`forget_old_chats`). Its tokens are
+  `bridge` and `chat`: the chat's `/mcp` caller reads only (`may_write=False`). The
+  bridge takes each ask from the sync reply's `prompt`, sends `session/cancel` on
+  `halt` (`StopChat`), and stops itself after `chat_idle_minutes` (10;
+  `FLOWLINE_CHAT_IDLE_SECONDS` for the gates); `chat_idle` ends one that did not, and a
+  sandbox lives two hours at most. The next message then starts a new sandbox told the
+  conversation so far (`chat_preface`, `chat_memory`). **A repository's own agent
   settings must stay off** (`session_meta` in `ACP_AGENTS`): without it a repository
   runs its own hooks, key helper and tool server and picks the model, and the bridge is
   never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. The same
@@ -610,12 +624,9 @@ Each step carries a semantic `kind` (`start` / `active` / `handoff` /
 `blocked` / `done`) behind its name. **Roughly thirty places key
 behavior on what a status MEANS** (`Done` is terminal, `Blocked` needs
 attention, `Review` is a handoff), so every task write sets `step_id` *and*
-the mapped legacy `status` via `KIND_STATUS`. Insights, GitHub sync, the
-assistant's answers and the log therefore never learn what a step is; keep it
-that way rather than teaching them. The one exception is a proposal from Ask
-(`task_proposal`, `move_proposal` in `services/assistant`): it finds the step
-the user named, so the change lands there, and takes the status from
-`KIND_STATUS` like every task write.
+the mapped legacy `status` via `KIND_STATUS`. Insights, GitHub sync and the
+log therefore never learn what a step is; keep it that way rather than
+teaching them.
 
 **Write `status` through `Task.set_status(status, stamp)`, never by
 assignment** (a constructor passes `done_at` itself). It stamps `done_at`
@@ -697,11 +708,10 @@ drains (see `services/github/events.jac`).
 
 **An uncaught walker exception returns its message to the browser** as a 500
 `EXECUTION_ERROR` (since jac 0.37.18 the traceback goes to the server log
-only), and a message can still carry a URL or a config hint. Anything that can fail outside our control (the LLM, GitHub) is
+only), and a message can still carry a URL or a config hint. Anything that can fail outside our control (GitHub, a sandbox host) is
 caught inside the walker, logged server-side with the operator hint, and
 reported as an empty or `{"ok": False, ...}` result; the client shows a plain
-"not available right now". See `_llm_failed` in `services/assistant/assistant.jac`
-and `gh_request` in `services/github/util.jac`.
+"not available right now". See `gh_request` in `services/github/util.jac`.
 
 Watch the container variable inside abilities: in a `Task`/`LogDay` entry
 ability `here` is the *task or day*, not the root; the caller's root is
@@ -840,9 +850,9 @@ File-based routing, one file a route, flat under `pages/`:
   authenticated, non-public paths (`PUBLIC_PATHS`), otherwise the landing page
   would show two navs. The chrome lives in `components/chrome/`:
   a left sidebar at lg (1024px) and up (the workspace name, search, Overview,
-  AI, the Projects list, then Ask, Workspace and the account card with the theme
+  AI, the Projects list, then Workspace and the account card with the theme
   and Sign out), and below lg a 48px header (`--phone-bar`) over a four-tab bar
-  (Overview, Project, Ask, More). On a project page that header holds the project's
+  (Overview, Project, Chat, More). On a project page that header holds the project's
   name and picker (`PhoneProject`) and, on the board, New task. **A project's views are tabs, not sidebar pages:** Board, Flow line and
   Roadmap share `components/common/ProjectHead` (the project's name, which is the
   picker, and the tabs, each a route). On the board and the roadmap it is
@@ -857,12 +867,16 @@ File-based routing, one file a route, flat under `pages/`:
   list: a new pinned bar on either page must be added to that margin, or a jump
   lands under it and the mark runs early. `NAV_PAGES` in
   `CommandPalette.jac` still lists every page, for the palette and the phone's
-  title. `components/assistant/AssistantDock`
-  (Ask) is mounted once: a docked column at 1280px and up, a sheet below.
-  While an answer is on its way it shows `Waiting` (what is being done, the
-  seconds so far, Stop). A walker call cannot be ended from the browser, so
-  Stop gives the composer back and the reply is dropped when it comes: each
-  ask takes a number in `askRef` and shows nothing if a newer one is out.
+  title. **The chat** (#197, `components/chat/ChatDock`, `lib/chat`) is mounted
+  once: a 360px docked column at 1280px and up, a sheet below. `ChatLauncher`
+  opens it from the bottom-right corner from lg up, the phone's Chat tab and ⌘/
+  toggle it, the palette's "Ask the chat" and the Overview's standup button
+  (`openChat(text)`, the `flowline:chat` event) open it with the composer filled
+  in and send nothing. It polls `ListChatEvents` every 1.5s while a chat is open,
+  shows `Waiting` ("Starting the agent", then what it is doing, and Stop, which is
+  `StopChat`), and keeps the open chat's id in this browser (`CHAT_KEY`, one of the
+  session keys). Ask, its proposals, voice input and `services/assistant` went with
+  it.
   `/setup` gets only the setup bar (mark and Sign out).
 - **`/workspace` is every setting, one section at a time**: Organization,
   Projects, Roles (read only, #193: each role and the steps it owns under a
@@ -875,7 +889,7 @@ File-based routing, one file a route, flat under `pages/`:
   **`/ai` is everything AI** (`pages/(auth)/ai.jac`, `components/ai/`): the state
   card above its tabs (`AiState`: whether AI is on, what that means, and the switch,
   `AiSwitch`, `SetAiEnabled`; turning it on asks first through `ConsentDialog`,
-  and `WhatIsSent` says what leaves the server, including that Ask does not
+  and `WhatIsSent` says what leaves the server, including that the chat does not
   depend on this switch), then its tabs (below). The roles' AI responsibilities,
   their table and the review service's status went with #195. While AI is off and
   nothing has run, the Runs tab gives "What is sent" the main column and Activity
@@ -916,7 +930,7 @@ File-based routing, one file a route, flat under `pages/`:
   in `.impl.jac` annexes under `pages/(auth)/impl/`) and compose presentational
   components from `components/<area>/` (`chrome`, `board`, `roadmap`,
   `dashboard` for the Overview, `flowlines`, `workspace`, `github`, `roster`,
-  `projects`, `assistant`, `auth`, `landing`, `common`). **A component is at
+  `projects`, `chat`, `auth`, `landing`, `common`). **A component is at
   most 100 lines**: split into small files rather than growing one.
 - Form-heavy dialogs take a `dict` plus one `onField(key, value)` callback
   rather than a dozen props.
@@ -977,7 +991,7 @@ File-based routing, one file a route, flat under `pages/`:
   same; `loadWorkspace()`'s empty shape carries the kind as `why`.
 - **A card is white on the canvas, and grey is a well.** `bg-card` and
   `.surface` are `--bg-elevated` with a hairline, and so are a dialog, the task
-  sheet and Ask. `--bg-surface` (`bg-muted`) is for a table's head, a track or
+  sheet and the chat. `--bg-surface` (`bg-muted`) is for a table's head, a track or
   an inset group, never a card (#89).
 - **The visual system lives in `styles/global.css`.** One token layer
   (`--bg-*`, `--text-*`, `--border-*`, `--accent`, `--danger`, `--ai`,
@@ -1004,11 +1018,8 @@ File-based routing, one file a route, flat under `pages/`:
 - **Dashed teal means AI, and nothing else does.** `--ai` shows only on the AI
   mark (`components/common/AiMark`, a dashed ring that turns while a run works),
   `.ai-chip` and `.ai-card`. Dashed means AI drew it or is working on it and a
-  person has not settled it: a proposal, a run in flight, a review that wants an
-  answer. Applied or settled work is an ordinary solid surface (`ai-chip-settled`,
-  or `Task added` on a proposal). A pending `create_task` or `move_task` proposal
-  is also drawn dashed on the board (`lib/proposal`, `ProposalRow`) until Apply or
-  Dismiss clears it.
+  person has not settled it: a run in flight, the chat's mark while it answers.
+  Settled work is an ordinary solid surface (`ai-chip-settled`).
 - **A step's colour is information, not decoration.** It shows only on
   the 14px status icon (whose shape carries the kind): no washes, solid
   pills or tinted bands. `--step-<key>` in `styles/global.css` for both
@@ -1024,7 +1035,7 @@ File-based routing, one file a route, flat under `pages/`:
   with Save appears only once a field differs from how the sheet opened. A new
   task is `NewTaskDialog`, a short centred dialog the board alone opens; only the
   board passes `beside`: where `<main>` is at least 1056 px wide (`DOCK_MIN`: a 1280 px
-  window, or 1640 px with Ask docked) the sheet docks as a full-height pane with no
+  window, or 1640 px with the chat docked) the sheet docks as a full-height pane with no
   scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
   rows reflow, down to title and Role under 620 px of board (`--row-cols-lean`); in
   less room it covers the board at full height behind a scrim. Clicking a step on the flow line
@@ -1105,7 +1116,7 @@ File-based routing, one file a route, flat under `pages/`:
   Tailwind only sees class names written out whole in source, so a
   responsive variant is its own literal (`ROW_COLUMNS`), never built by
   string replacement. The rows answer the room they have, not the window: under
-  860px of board (Ask docked at 1280 to 1500, or a small window) `.board-rows`
+  860px of board (the chat docked at 1280 to 1500, or a small window) `.board-rows`
   drops the GitHub column through `--row-cols-tight`. A column with nothing to show stays away
   too: the page marks `.board-rows` `data-github="off"` or `data-ai="off"` while no loaded row has
   a value and the integration is off (`githubColumn`, `aiColumn` in `TaskCells`), and the CSS drops
@@ -1354,8 +1365,8 @@ one.
   carries it.
 - **Put a `by llm()` function's rules in the function's own `sem`.** A
   field-level `sem` shaped the answer when a module ran on its own, but not once
-  it ran inside a service app (met on the review engine, gone since #195; Ask and
-  insights still call `by llm()`). Keep field `sem`s too; they cost nothing.
+  it ran inside a service app (met on the review engine, gone since #195). Nothing
+  calls `by llm()` since #197; keep this if one comes back.
 - Client-side: `is None` misses `undefined`; `params["id"]`, never `.get()`;
   rebind state rather than mutating.
 
@@ -1409,12 +1420,10 @@ label, merge and review triggers), `agents_gate.py` (the AI switch, the
 Anthropic key, the agent each role is given and what an edit of it may change, the
 run API's refusals), `mcp_gate.py` (access tokens, both
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
-the per-token limit, two workspaces' tokens kept apart), `ask_gate.py`
-(Ask's server route with the model stood in by `tests/smoke/model_stub.py`,
-which the server reaches through `JAC_LLM_ADDRESS`: the gate scripts what the
-model says and checks what the server does with it, so it holds the route, the
-name checks and the isolation, and says nothing of how a real model reads a
-message), `acp_gate.py` (whole coding runs: the built bridge, a clone from the stub's
+the per-token limit, two workspaces' tokens kept apart), `acp_gate.py` (whole
+coding runs, then a chat: two messages in one session, its read-only token, Stop,
+the idle stop and a new session told the conversation, the repository, one sandbox
+a workspace and the newest 20 kept; the built bridge, a clone from the stub's
 own repository and `fake_agent.py`, with no model and no container. The other gates need a
 server with no sandbox host, so it starts the server again with
 `FLOWLINE_SANDBOX=fake` through `FLOWLINE_GATE_RESTART` and puts the plain one back;
@@ -1442,8 +1451,9 @@ line, a phone's Workspace tabs), the AI page's state card and switch, an agent f
 role that owns a step, off, one edited in its sheet (the app's own dropdown for its
 model), its switch with no key, its canvas edited, saved and read back, each role
 naming its agent on the Workspace page, the Overview's agents this week, a role drawn
-dashed while its agent codes, an Ask proposal drawn on its step and a
-proposed move applied by id (the server's reply stood in), an MCP token made and
+dashed while its agent codes, the chat (its launcher, the docked panel, an answer
+and its steps, ⌘/, New, the standup button filling the composer, the phone's sheet;
+the server's replies stood in), an MCP token made and
 revoked on the Workspace page, no dashed edge on anything that is not AI's work, then
 GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, two filter sets
@@ -1457,9 +1467,7 @@ editor, and a step that opens its work and a row that opens the task sheet),
 the Workspace page's Roles read only beside the steps each owns and People's old
 address on Organization, the roadmap opened on the weeks that hold its work with no
 person on a bar and, on a phone, as a list by week,
-the Overview's figures with how each moved on last week, its standup
-button with its wait counted and stopped, the board drawn in a browser without
-speech recognition (Safari has only its prefixed name), and last a second project: a page
+the Overview's figures with how each moved on last week, and last a second project: a page
 opened before one is picked, and the board's New task). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit

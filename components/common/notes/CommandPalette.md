@@ -7,7 +7,7 @@ PageIcon are also the sidebar's and the tab bar's, so every list agrees.
 
 ## WORKSPACE_TABS
 
-`active` for the Ask row, which moves down as task results land.
+`active` for the chat row, which moves down as task results land.
 
 ## matches
 
@@ -45,19 +45,19 @@ the kind its legacy status maps to, else the status itself.
 A typed query becomes the last row instead, so Enter on a title
 still opens the task.
 
-One flat list for the cursor: pages, actions, recent tasks, tasks, Ask.
+One flat list for the cursor: pages, actions, recent tasks, tasks, the chat.
 
 Until the user moves, the cursor rests on the first row that is not the
-page they are already on, and never on Ask: an Enter typed before the
-task search answers must not spend a question.
+page they are already on, and never on the chat row: an Enter typed before
+the task search answers must not start a chat.
 
 Already there: the page cannot remount, so tell it directly.
 
 An Enter that beat the task search runs once the rows it was for land.
 
 "Keyboard shortcuts" opens the list of keys (#95) by a `flowline:keys` window
-event, as New task and Ask are asked for. It is left out where the only
+event, as New task and the chat are asked for. It is left out where the only
 pointer is a finger (`touchOnly`): a phone has no keys to list.
 
-The ⌘/ hint: ask what is typed (or just open Ask). Stopped here so
-the layout's own ⌘/ does not toggle Ask behind the palette.
+The ⌘/ hint: open the chat with what is typed in its composer, not sent.
+Stopped here so the layout's own ⌘/ does not toggle the chat behind the palette.

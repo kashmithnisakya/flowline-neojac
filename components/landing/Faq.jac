@@ -11,9 +11,9 @@ glob FAQS: list[QA] = [
         a="An agent, only while AI is on and only for a task it runs on, sees the task's title, "
             "notes and checklist, its own prompt, and the files it reads in its copy of the task's "
             "repository, inside a sandbox. Its run goes to Anthropic on your workspace's own key. "
-            "Ask, when you use it, sees a summary of the workspace: counts, blocked, overdue, "
-            "aging and in-review tasks, projects and recent log lines, and goes to the model your "
-            "server is set up with.",
+            "The chat, when you use it, sees what you type and what its agent reads through "
+            "Flowline's tools (and, if you switch it on, a copy of the repository), and goes to "
+            "Anthropic on the same key.",
     ),
     QA(
         q="Where does my data live?",

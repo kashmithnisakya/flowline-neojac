@@ -29,8 +29,6 @@ Set these in your cluster's Secret.
 | --- | --- | --- |
 | `HOST` | Yes | The public origin **with scheme**, for example `https://flowline.example.com`. SSO redirects, `/auth/callback` and the link preview image URL are built from it. The sign-in page finds its providers through that redirect, so a `HOST` that is not the served origin hides both sign-in buttons. |
 | `GITHUB_APP_WEBHOOK_SECRET` | Yes | The pods refuse to boot without it. Must equal the GitHub App's webhook secret. |
-| `OPENAI_API_KEY` | For the assistant | Without it the assistant reports "not available". |
-| `LLM_MODEL` | No | Defaults to `gpt-4o-mini`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For Google sign-in | Register `<HOST>/sso/google/callback`. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | For GitHub sign-in | Register `<HOST>/sso/github/callback`. |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` | For the GitHub integration | A GitHub App per environment is simplest: its callback, setup and webhook URLs all name one `HOST`. |

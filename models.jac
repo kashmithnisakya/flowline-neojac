@@ -49,6 +49,14 @@ obj RunAsk {
         answer: str = "";
 }
 
+obj ChatAsk {
+    has n: int,
+        text: str,
+        at: str = "",
+        after: int = 0,
+        end: str = "";
+}
+
 obj RunResult {
     has stop: str = "",
         changed: bool = False,
@@ -314,6 +322,31 @@ node RunEvent {
         at: str = "";
 }
 
+node ChatSession {
+    has title: str = "",
+        project_id: str = "",
+        repo: str = "",
+        status: str = "idle",
+        ready: bool = False,
+        asks: list[ChatAsk] = [],
+        taken: int = 0,
+        answered: int = 0,
+        halt: int = 0,
+        seq: int = 0,
+        attempts: int = 0,
+        lease_until: str = "",
+        created_at: str = "",
+        last_at: str = "",
+        started_at: str = "",
+        agent: str = "",
+        model: str = "",
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+        cost_usd: float = 0.0,
+        cancel: bool = False,
+        result: RunResult = RunResult();
+}
+
 node WorkflowStep {
     has name: str,
         kind: str = "active",
@@ -419,11 +452,6 @@ obj TaskView(TaskRow) {
         pr_review_state: str = "",
         checklist: list[CheckItem] = [],
         refused: str = "";
-}
-
-obj TaskTitle {
-    has id: str,
-        title: str;
 }
 
 obj WeeklyHistory {
@@ -556,6 +584,32 @@ obj RunEventPage {
         has_more: bool = False;
 }
 
+obj ChatLine {
+    has id: str,
+        title: str,
+        project_id: str,
+        repo: str,
+        status: str,
+        created_at: str,
+        last_at: str;
+}
+
+obj ChatView(ChatLine) {
+    has asks: list[ChatAsk] = [],
+        answered: int = 0,
+        ready: bool = False,
+        seq: int = 0,
+        agent: str = "",
+        model: str = "";
+}
+
+obj ChatPage {
+    has chat: ChatView,
+        rows: list[RunEventView],
+        last_seq: int = 0,
+        has_more: bool = False;
+}
+
 obj AgentRunLine(AgentRunView) {
     has task_title: str = "",
         project_name: str = "";
@@ -636,6 +690,8 @@ def agent_view(a: Agent) -> AgentView;
 
 def agent_run_view(r: AgentRun) -> AgentRunView;
 def run_event_view(e: RunEvent) -> RunEventView;
+def chat_line(c: ChatSession) -> ChatLine;
+def chat_view(c: ChatSession) -> ChatView;
 
 def role_view(r: Role) -> RoleView;
 
@@ -717,7 +773,8 @@ def agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[Ag
 def runs_of_task(holder: Root, tid: str) -> list[AgentRun];
 def run_by_key(holder: Root, said: str) -> list[AgentRun];
 def active_run(holder: Root, tid: str, rid: str) -> list[AgentRun];
-def events_of(run: AgentRun, after: int) -> list[RunEvent];
+def events_of(run: AgentRun | ChatSession, after: int) -> list[RunEvent];
+def chats_of(box: AgentRuns) -> list[ChatSession];
 def settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str);
 def open_run_count(holder: Root) -> int;
 def ai_enabled(holder: Root) -> bool;

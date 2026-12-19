@@ -64,7 +64,7 @@ set -a; . ./.env; set +a
 ```
 
 [Configuration](configuration.md) lists every variable. With none set, the app
-runs, the assistant answers "not available right now", the sign-in page offers
+runs, the chat says this server has none, the sign-in page offers
 email and password only, and the GitHub page says GitHub is not set up on this
 server.
 
@@ -178,4 +178,4 @@ the variable set.
 | A page renders with no styling | Tailwind only scans the directories `styles/global.css` names with `@source`. Add the new directory there. |
 | A walker answers `500` and the reply says only `<name> failed` | The exception and the calls it passed through are printed on the server's output. |
 | GitHub's deliveries are all answered `401` | `GITHUB_APP_WEBHOOK_SECRET` is empty or differs from the App's secret. See [Connect GitHub](github-app.md). |
-| The assistant says it is not available | `OPENAI_API_KEY` is not set, or the model account is out of credit. The server log names the cause. |
+| The chat says this server has none | The server has no [sandbox host](sandbox-host.md). |

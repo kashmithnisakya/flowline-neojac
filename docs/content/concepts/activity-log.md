@@ -68,8 +68,6 @@ links and note.
   (`ListLogEntries` with `task_id`).
 - The Overview counts entries per week and per weekday (`logs`
   inside `OverviewSnapshot`), from the days' tallies.
-- The assistant's snapshot counts the requested window from the days' counts
-  and carries its newest 200 entries as activity lines.
 - Insights use the latest `Blocked` entry's note as a blocked task's reason.
 
 The walker is documented in the [Activity log API](../api/log.md).

@@ -53,7 +53,7 @@ reports CPU and memory per pod either way.
 | Logger | What it reports |
 | --- | --- |
 | `flowline.github` | The scheduled sync's line per workspace, unbound installations, docs store failures, deliveries that raised, skipped issue state write-backs |
-| `flowline.assistant` | LLM failures, with the hint to check `OPENAI_API_KEY`, `LLM_MODEL` and the model account's credit |
+| `flowline.chat` | A line per chat session that ends, with its workspace, chat, attempt and why it ended, and a sandbox that could not be started |
 
 **GitHub deliveries.** The App's **Advanced** tab lists every delivery with its
 status, response body (`queued`, `echo`, `unknown_installation`...) and a
@@ -154,7 +154,7 @@ them through its own class registry. Treat a pin bump as a data migration:
 | --- | --- |
 | The GitHub page shows a reconnect banner | A GitHub call returned 401 or 404 and marked the connection invalid. Reconnect from that banner. |
 | GitHub changes stopped arriving | The delivery log: `401` (secret mismatch), `415` (content type), `unknown_installation` (reconnect the workspace), or no deliveries at all (webhook URL). |
-| The assistant is "not available" | `flowline.assistant` in the logs. |
+| The chat stays on "Starting the agent" | `flowline.chat` in the logs, and [Run a sandbox host](../get-started/sandbox-host.md#look-after-it). |
 | `500` `EXECUTION_ERROR` from a walker | An uncaught exception, with its traceback in the server log; usually a name missing from an import. `jac check` does not catch those, so reproduce with the API gate locally. |
 | High replica count with low traffic | Memory requests versus idle usage (`kubectl top pods`). |
 | `503 transport_error` | A call outlasting the gateway's forward timeout. |

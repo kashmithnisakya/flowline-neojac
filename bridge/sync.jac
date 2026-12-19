@@ -1,4 +1,4 @@
-"""The bridge's two calls to Flowline: the sync that carries events out, and the result at the end."""
+"""The bridge's two calls to Flowline: the sync that carries events out and messages in, and the result."""
 
 import asyncio;
 import json;
@@ -32,11 +32,20 @@ obj Line {
         pause: float = SYNC_SECONDS,
         cancelled: bool = False,
         gone: str = "",
-        news: asyncio.Event = asyncio.Event();
+        news: asyncio.Event = asyncio.Event(),
+        took: int = 0,
+        ready: bool = False,
+        halt: int = 0,
+        prompts: list[dict[str, any]] = [],
+        nudge: asyncio.Event = asyncio.Event(),
+        poke: asyncio.Event = asyncio.Event();
 
     def call(path: str, body: dict[str, any]) -> Answer;
     def slow_down(answer: Answer);
+    def heard(said: dict[str, any]);
+    def hurry;
     async def sync(relay: Relay) -> bool;
+    async def next_prompt(seconds: float) -> dict[str, any] | None;
     async def keep(relay: Relay);
     async def finish(relay: Relay, result: dict[str, any], seconds: float) -> bool;
 }

@@ -60,10 +60,15 @@ A sandbox's name to "asked", "up" or "down", from the claim until a tick has see
 what came of the start. While it is "asked" the run is left alone: a start can take
 longer than a lease.
 
-## agent_setup
+## runner_setup
 
 The job's `agent`, or an `error` a person can act on. The workspace's own key is
 opened here and goes into the job alone: never onto the run, never into a log.
+A chat takes its `agent` from here too.
+
+## agent_setup
+
+An agent's runner and model, set up by `runner_setup`.
 
 ## cannot_start
 

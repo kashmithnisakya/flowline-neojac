@@ -69,11 +69,11 @@ is why renaming a step never changes how anything behaves.
 - **An Overview** that leads with what needs someone (overdue, blocked, waiting
   on review, due this week, gone quiet), then this week's figures and charts,
   projects and people
-- **Ask**, an assistant that reads the whole workspace and writes the standup
-  note for you, answers questions about your own board, and turns "add a task
-  for Nadia on the docs site" into a suggestion you confirm before anything is
-  written. A proposed task is drawn dashed on the board until you apply it. It
-  docks as a column on wide screens
+- **Chat**, from the corner of every page: Claude Agent SDK in a sandbox reads
+  your workspace through Flowline's own tools (and, if you ask, a copy of the
+  repository) and answers questions about it or writes the standup note. It
+  cannot change anything yet. It docks as a column on wide screens and runs on
+  your workspace's own Anthropic key
 - **AI agents**, off until you turn them on: a coding agent works on a task in
   its own copy of the repository, in a sandbox, when the task lands on the
   agent's step, on your workspace's own Anthropic key. The AI page lists every
@@ -114,9 +114,8 @@ in a file in the data directory.
 
 Copy `.env.example` to `.env`, fill in what you need and export it before
 starting the program (`set -a; . ./.env; set +a`): the server reads its
-environment, not the file. Everything in it but `DATABASE_URL` is optional: without
-`OPENAI_API_KEY` the app runs fine and only the assistant is unavailable,
-and leaving a Google or GitHub pair (`SSO_*`) empty simply hides that sign-in
+environment, not the file. Everything in it but `DATABASE_URL` is optional:
+leaving a Google or GitHub pair (`SSO_*`) empty simply hides that sign-in
 button. People can always sign up with an email and a password.
 
 ## Connecting GitHub

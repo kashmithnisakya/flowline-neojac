@@ -1,7 +1,7 @@
 # TabBar
 
 The phone tab bar below lg: Overview, Project (its Board, Flow line and
-Roadmap), Ask and More (Workspace, and the AI page through it).
+Roadmap), Chat and More (Workspace, and the AI page through it).
 
 The second tab said "Board" on all three project pages, so the board's screen
 said the word three times and the roadmap's named two pages at once (#99).

@@ -1,7 +1,7 @@
 # layout
 
 flowline - root layout. App pages get the left sidebar at md and up, and a
-header over a bottom tab bar below it; the ⌘K palette and Ask (docked at
+header over a bottom tab bar below it; the ⌘K palette and the chat (docked at
 1280px and up, a sheet below) sit over both. /setup gets the setup bar only.
 Login state and the cached workspace name are read at render, so the first
 render is the real chrome and a page mounts once.
@@ -11,7 +11,7 @@ Implementations for the root layout.
 ## Shell
 
 Not `themePref`: its generated setter would shadow the imported
-setThemePref (issue #131). `wide` docks Ask; `narrow` is below md.
+setThemePref (issue #131). `wide` docks the chat; `narrow` is below md.
 
 Capture runs ahead of the router's own listener, which renders the new page.
 

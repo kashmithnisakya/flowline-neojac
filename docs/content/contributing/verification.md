@@ -68,9 +68,6 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        variables pointing at it (`GITHUB_API_BASE`, `GITHUB_WEB_BASE`, a
        generated private key), with
        the [knobs the gates use](../get-started/configuration.md#knobs-the-gates-use).
-       It also starts `tests/smoke/model_stub.py`, a stand-in for the model
-       behind Ask that answers only what a gate scripts, and points the
-       server at it with `JAC_LLM_ADDRESS`.
     4. Starts the built program with `tests/smoke/serve.sh`, on
        `127.0.0.1:8000`, with its data in `.gate-data` and
        `JAC_TRANSPORT_CLIENT_HEADER=x-gate-client`, so each gate account
@@ -78,7 +75,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
     5. **API gate** (`tests/smoke/api_gate.py`): anonymous calls are `401`,
        register and sign-in work, the core walkers answer, paging and the
        tallies agree with the rows, a second account reaches none of the
-       first's saved filter sets, and a burst of concurrent reads succeeds.
+       first's saved filter sets, a chat is refused on a server with no
+       sandbox host and an id that is not the caller's chat is unknown, and a
+       burst of concurrent reads succeeds.
     6. **Webhook gate** (`tests/smoke/webhook_gate.py`): the connect round
        trip binds the installation, the poll back-fills, signed deliveries are
        queued by the receiver and applied by the drain, workspaces stay
@@ -99,15 +98,7 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        what it should, every tool does what its walker does, a read-only
        token writes nothing, a token's calls are limited, and two
        workspaces' tokens reach nothing of each other.
-    10. **Ask gate** (`tests/smoke/ask_gate.py`): Ask's server route with
-       the model stood in by `tests/smoke/model_stub.py`. The gate scripts
-       what the model says and checks what the server does with it: a
-       question is answered from the snapshot, an instruction becomes a
-       proposal whose every name is one the board has, a change that cannot
-       be proposed gets a plain sentence, and one workspace's board is in
-       none of another's model calls. It says nothing about how well a real
-       model reads a message.
-    11. **Coding run gate** (`tests/smoke/acp_gate.py`): starts the server
+    10. **Coding run gate** (`tests/smoke/acp_gate.py`): starts the server
        again with a stand-in sandbox, then plays whole coding runs through
        the built bridge with a scripted agent (`tests/smoke/fake_agent.py`),
        so no model and no container is needed. A move queues a run, its plan
@@ -118,8 +109,13 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        task, a killed sandbox, the time limit and a restart of the server
        end as they should; a second workspace sees none of it; and removing
        the key switches the role's agent off. Every run is the seeded agent
-       of the role that owns Building. It puts the server back as it was.
-    12. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): read
+       of the role that owns Building. Then a chat: two messages in one
+       session, Stop ending an answer and keeping the session, the chat's
+       token reading and refused a write, the idle stop and a new session
+       told the conversation so far, a chat with the repository, one chat
+       sandbox a workspace handed to the chat that waits, and the 20 chats a
+       workspace keeps. It puts the server back as it was.
+    11. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): read
        the landing page as a visitor (a footer of links only, and on a phone
        one filled button on the first screen and a phone's own picture of
        the board), sign up,
@@ -144,9 +140,10 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        off, edit one in its sheet (the app's own dropdown for its model) and
        see its canvas draw, save and read back, see each role name its agent
        on the Workspace page and the Overview count the week's runs by agent,
-       see a role drawn dashed while its agent codes a task, check a proposal from Ask is drawn
-       dashed on its step until it is applied and a proposed move moves its
-       task, and that nothing but AI's work wears a dashed edge, see the
+       see a role drawn dashed while its agent codes a task, open the chat from
+       its launcher, docked beside the page and as a phone's full-height
+       sheet, and see "Starting the agent" give way to the answer (stood in),
+       and that nothing but AI's work wears a dashed edge, see the
        flow line fitted with each label on its arrow and a step opened
        beside the line, check the flow line page is view only (Set by
        Flowline where Edit was, no Add step, Templates or Tidy, and a step
@@ -159,8 +156,7 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        week, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then
        read the Overview's figures with how each moved on last week,
-       press its standup button and see the wait count and Stop
-       drop the answer that comes late, and
+       see its standup button open the chat with the prompt filled in, and
        land on GitHub's install redirect against the stub and check the
        page completes it with exactly one callback, see a row's AI chip
        catch up when its sheet finds the run ended, open a coding run on the
@@ -168,7 +164,7 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        are stood in, since this server runs no coding agents), and last add a second project and see a page opened before
        one is picked draw and the board's New task open. A failure uploads a
        screenshot.
-    13. Prints the tail of the server's and the stubs' logs, pass or fail.
+    12. Prints the tail of the server's and the stubs' logs, pass or fail.
 
 === "docs: build"
 
@@ -183,8 +179,6 @@ The gates take the server's address and, all but the API and MCP gates, a stub's
 
 ```bash
 python3 tests/smoke/github_stub.py 8099 &             # the GitHub stand-in
-python3 tests/smoke/model_stub.py 8098 &              # the model stand-in, for the Ask gate
-export JAC_LLM_ADDRESS=http://127.0.0.1:8098/v1       # where the server asks its model
 # export the App variables and the gate knobs the CI job sets, then:
 bash tests/smoke/serve.sh                             # the built program, in the background
 python3 tests/smoke/api_gate.py        http://127.0.0.1:8000
@@ -192,7 +186,6 @@ python3 tests/smoke/webhook_gate.py    http://127.0.0.1:8000 http://127.0.0.1:80
 python3 tests/smoke/automation_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 python3 tests/smoke/agents_gate.py     http://127.0.0.1:8000 http://127.0.0.1:8099
 python3 tests/smoke/mcp_gate.py        http://127.0.0.1:8000
-python3 tests/smoke/ask_gate.py        http://127.0.0.1:8000 http://127.0.0.1:8098
 
 neojac build bridge                                   # one file, dist/bridge-<os>-<arch>
 FLOWLINE_BRIDGE=$(ls -d $PWD/dist/bridge-*) \

@@ -23,5 +23,4 @@ def:pub StepGroup(
     footer: any = None,
     owner: str = "",
     ai: list[str] = [],
-    proposal: any = None,
 ) -> JsxElement;

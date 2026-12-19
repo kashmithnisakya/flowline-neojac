@@ -126,7 +126,7 @@ stateDiagram-v2
 
 | Status | Meaning |
 | --- | --- |
-| `queued` | Waiting for room, or for its next try. A workspace runs two sandboxes at once. Cancelled here, a run ends at once. |
+| `queued` | Waiting for room, or for its next try. A workspace runs two coding sandboxes at once. Cancelled here, a run ends at once. |
 | `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. |
 | `done` | The agent came to its own end. The log says "AI coding run · nothing changed". |
 | `skipped` | When its turn came the task was gone, the agent was off or gone, the server ran no coding agents, or the day's token budget was used up. |
@@ -150,7 +150,7 @@ run goes on when it answers.
 | Limit | Value |
 | --- | --- |
 | Runs queued per workspace per day, reviews included | 50 |
-| Sandboxes per workspace at once | 2 |
+| Sandboxes per workspace at once | 3: two for coding runs, one for the chat |
 | Time for one attempt | 30 minutes |
 | Silence before a sandbox counts as lost | 90 seconds |
 | Events kept for one attempt | 2,000 |
@@ -166,8 +166,8 @@ over it.
 The coding agent reads the repository's files as it needs them, and what it
 reads goes to the **model provider**, on the key the workspace saved. So do the
 task's title, notes and checklist, the agent's prompt, and anything it reads
-through Flowline's tools, which cover the whole workspace. Flowline's own model
-key is never used.
+through Flowline's tools, which cover the whole workspace. Flowline has no
+model key of its own.
 
 ## Where it runs
 
@@ -178,8 +178,56 @@ key is never used.
 | Starting and stopping a sandbox | Threads of the server, so nothing waits on them | `services/agents/sandbox.jac` |
 | The run API | Two routes of the server | `services/agents/runapi.jac` |
 | Cloning, driving the agent, reporting | The bridge, a second program | `bridge/` |
+| The chat's sessions | A scheduled function, every 2 seconds | `services/agents/chat.jac` |
 
-`FLOWLINE_AGENTS_PAUSED=1` stops the server claiming new runs; the ones under
-way go on. The coding agents Flowline knows are the rows of `ACP_AGENTS` in
+`FLOWLINE_AGENTS_PAUSED=1` stops the server claiming new runs and starting chat
+sessions; the ones under way go on. The coding agents Flowline knows are the rows of `ACP_AGENTS` in
 `constants.jac`. Today there is one, the Claude Agent SDK, which takes a key and
 a model of Anthropic's.
+
+## The chat
+
+The chat in the corner of every page is the same bridge and the same coding
+agent, in a sandbox of the workspace's third place, kept open between messages.
+It runs whether the AI switch is on or off, on the workspace's Anthropic key and
+the role agents' model (Sonnet). See the [Chat API](../api/chat.md).
+
+```mermaid
+sequenceDiagram
+    participant P as Chat panel
+    participant F as Flowline
+    participant B as Bridge
+    participant A as Coding agent
+    P->>F: StartChat (the first message)
+    Note over F: the chat lane starts a sandbox (about 5 s)
+    B->>A: start it, one session
+    loop every 2 seconds, and at once after an answer
+        B->>F: new events, the messages it has taken
+        F-->>B: the next message, or stop this answer
+    end
+    B->>A: session/prompt
+    A-->>B: its answer
+    P->>F: ListChatEvents after the last one held
+    Note over B: 10 quiet minutes, and the sandbox stops
+```
+
+| | A coding run | The chat |
+| --- | --- | --- |
+| Starts on | A move onto its role's step, while AI is on | A message, AI on or off |
+| Prompt | One, at the start | One a message, in one session |
+| Flowline's tools | Reading, and three writes on its own task | Reading only: a write is refused |
+| Repository | The task's, always | Only when "With the repository" is on for a new chat: the project's |
+| Ends | When the agent ends, at 30 minutes, or on Cancel | After 10 quiet minutes, or at 2 hours; Stop ends only the answer |
+
+- **A message never waits on the model.** `SendChat` stores it; the bridge's
+  next sync takes it. A sync with nothing new writes nothing.
+- **Stop** sends the agent `session/cancel`. The session stays for the next
+  message.
+- **A stopped sandbox loses its session, not the chat.** The next message
+  starts a new one and the agent is first told the conversation so far (the
+  last 12,000 characters of it).
+- **One chat sandbox a workspace.** A second chat waits until the first has
+  answered, then takes its place.
+- **A workspace keeps its last 20 chats**, with their events; an older one is
+  deleted when a new one starts.
+- What leaves the sandbox goes through the bridge's `Relay.hide`, like a run's.

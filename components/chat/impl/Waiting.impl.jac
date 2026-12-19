@@ -19,14 +19,14 @@ impl Waiting(label: str, onStop: Callable[[], any], roomy: bool = False) -> JsxE
         [],
     );
 
-    return <div data-ask-waiting="true" className="flex items-center gap-2 text-muted-foreground">
+    return <div data-chat-waiting="true" className="flex items-center gap-2 text-muted-foreground">
         <AiMark running={True} />
         <span>{label}</span>
         {
             if seconds >= WAIT_SHOWN_AFTER {
                 <span
                     key="for"
-                    data-ask-waited="true"
+                    data-chat-waited="true"
                     aria-hidden="true"
                     className="num text-subtle"
                 >{waitedText(seconds)}</span>

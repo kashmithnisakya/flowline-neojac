@@ -5,7 +5,7 @@ impl StepHandOff -> JsxElement {
                 <div className="mb-10 max-w-[760px]">
                     <StepCopy
                         label="Step 3, hand off"
-                        body="Give a step an AI agent and it runs when a task lands there, in a sandbox of its own. Ask reads the workspace and answers with the tasks it used. A change Ask proposes is drawn dashed until you apply it."
+                        body="Give a step an AI agent and it runs when a task lands there, in a sandbox of its own. The chat reads the workspace through Flowline's own tools and answers with the tasks it used."
                     >
                             Hand a step to AI.
                             <br />
@@ -18,7 +18,7 @@ impl StepHandOff -> JsxElement {
                     <li>
                             An agent works in its own copy of the repository, in a sandbox
                         </li>
-                    <li>Ask changes nothing until you press Apply</li>
+                    <li>The chat reads your work and changes nothing</li>
                     <li>Agents run on your workspace's own Anthropic key</li>
                 </ul>
             </SpineStep>

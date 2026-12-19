@@ -39,9 +39,6 @@ neojac run flowline
 
 | Variable | Needed for | If empty or missing |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | The [assistant](../api/assistant.md) (an AI agent runs on its workspace's own Anthropic key) | The app runs; the assistant answers "not available right now" and the server log says why. |
-| `JAC_LLM_MODEL` | Another model than the one `jac.toml` names, for the assistant | `gpt-4o-mini` |
-| `JAC_LLM_ADDRESS` | An OpenAI-compatible server other than OpenAI's | `https://api.openai.com/v1` |
 | `SSO_GOOGLE_CLIENT_ID`, `SSO_GOOGLE_CLIENT_SECRET` | [Google sign-in](sso.md), together with `JAC_AUTH_ORIGIN` | The sign-in page shows no Google button. |
 | `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | [GitHub sign-in](sso.md) (an OAuth app, not the GitHub App) | The sign-in page shows no GitHub button. |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` | The [GitHub integration](github-app.md) | The GitHub page says GitHub is not set up on this server instead of failing; `GithubStatus` names the missing ones. |
@@ -74,8 +71,9 @@ pass within a minute.
 | `FLOWLINE_RUN_BACKOFF_SECONDS` | `30` | The base wait before a coding run whose sandbox was lost is tried again. Coding runs are looked at every 5 seconds |
 | `FLOWLINE_RUN_SECONDS` | `1800` | How long one attempt of a coding run may take |
 | `FLOWLINE_RUN_LEASE_SECONDS` | `90` | How long a coding run may go without a word from its sandbox before it counts as lost, never under 4 |
-| `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the server claiming coding runs |
-| `FLOWLINE_SANDBOX=fake`, `FLOWLINE_BRIDGE` | unset | Runs a coding run as a plain process, with the bridge at that path. **It isolates nothing** |
+| `FLOWLINE_CHAT_IDLE_SECONDS` | `600` | How long a chat's sandbox waits for the next message before it stops |
+| `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the server claiming coding runs and starting chat sessions |
+| `FLOWLINE_SANDBOX=fake`, `FLOWLINE_BRIDGE` | unset | Runs a coding run or a chat session as a plain process, with the bridge at that path. **It isolates nothing** |
 | `GITHUB_API_BASE`, `GITHUB_WEB_BASE` | `https://api.github.com`, `https://github.com` | Pointing the integration at a stand-in (the CI stub) |
 
 ??? example "The full `.env.example` template"
@@ -112,13 +110,6 @@ pass within a minute.
     address is never written here: it is `DATABASE_URL` where the program
     runs. The other abstractions (accounts, limits, files, jobs, the
     schedule, mail) keep neojac's standard plugins.
-
-`[llm]`, `[llm.openai]`
-:   The assistant's model: the `openai` plugin and `model = "gpt-4o-mini"`.
-    The key is never written here: it is `OPENAI_API_KEY` where the program
-    runs. The assistant's own rules (answer only from the snapshot, never
-    invent tasks or dates) are `ASSISTANT_RULES` in
-    `services/assistant/assistant.jac`.
 
 `[dependencies.pypi]`
 :   The Python packages the server imports: `requests`, `pyjwt`,
