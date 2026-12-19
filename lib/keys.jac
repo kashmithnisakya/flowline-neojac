@@ -13,7 +13,7 @@ glob:pub KEY_ROWS: list[list[str]] = [
     ["anywhere", "?", "Show this list"],
     ["anywhere", "Esc", "Close what is open"],
     ["board", "N", "New task"],
-    ["board", "/", "Search titles"],
+    ["board", "/", "Search tasks"],
     ["board", "Esc", "Clear the search, from its field"],
     ["board", "Enter", "Open the task in focus"],
     ["board", "M", "Move the task in focus or open"],

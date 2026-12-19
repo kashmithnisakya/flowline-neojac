@@ -752,7 +752,7 @@ def keyboard_sheet_once(page, title: str) -> None:
     page.keyboard.press("?")
     expect(keys.get_by_role("heading", name="Keyboard", exact=True)).to_be_visible()
     for combo, what in (("J", "Next task, with one open"), ("K", "Previous task, with one open"),
-                        ("Enter", "Open the task in focus"), ("mod+K", "Search or jump")):
+                        ("Enter", "Open the task in focus"), ("/", "Search tasks"), ("mod+K", "Search or jump")):
         expect(keys.locator(f"[data-key-row='{combo}'] dd").first).to_have_text(what)
     expect(keys.locator("[data-key-row='mod+K'] kbd")).to_have_text(f"{mod}K")
     expect(side.locator(".kbd").first).to_have_text(f"{mod}K")
