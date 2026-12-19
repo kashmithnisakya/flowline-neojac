@@ -134,6 +134,12 @@ client bundle, run two workers, and keep the gateway inside its bounds.
 - **Archetypes never move.** A node's identity includes its module path, so
   relocating a declaration out of `models.jac` orphans every stored row. Add
   fields with defaults instead; old rows read the default.
+- **A node or edge type leaves in two releases.** The server will not start
+  while rows of a type it no longer declares are kept, and says which. The
+  first release removes the rows as it starts, the second drops the type. A
+  removed field needs no such step: a row that holds it still loads. The
+  people and review types leave this way (#199): run the release with
+  `services/retire` once on a server's data before the one without it.
 - **Changing a Jac release changes the store's reader.** Bump the pin on dev
   first and verify with real walker calls. See
   [Operations](operations.md#upgrading-jac-on-a-live-deployment).

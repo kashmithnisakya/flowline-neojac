@@ -18,8 +18,7 @@ Retries wait one, four, then twenty times the base (`BACKOFF_STEPS`).
 
 ## finish
 
-End a run: its status, why, and a log line when it failed. A coding run never
-writes the task's `ai_outcome`.
+End a run: its status, why, and a log line when it failed.
 
 ## settle_tasks
 

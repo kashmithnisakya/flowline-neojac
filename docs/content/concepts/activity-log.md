@@ -52,7 +52,7 @@ links and note.
 
 - **Names are snapshots.** `tags` and `project_name` are copied when the entry
   is written. Renaming a project later does not rewrite history. An entry
-  written before #194 keeps the people it named in `member_name`.
+  names no person: the names an entry from before #194 kept went with #199.
 - **Timestamps are UTC.** `at` is an ISO timestamp ending in `Z`
   (`2026-09-15T08:12:33.123456Z`) and `date` is its day. Entries applied from a
   GitHub webhook carry the event's own time (merged, closed, submitted or

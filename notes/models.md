@@ -4,12 +4,13 @@ flowline - persisted graph model and shared helpers. EVERY node/edge/obj
 archetype lives HERE and must not move: archetype identity includes the module
 path, so relocating a declaration orphans persisted data.
 
-Layout: root ++> Projects ++> Project ++> Task, root ++> Members ++> Member,
-root ++> Roles ++> Role, root ++> WorkflowSteps ++> WorkflowStep and
+Layout: root ++> Projects ++> Project ++> Task, root ++> Roles ++> Role,
+root ++> WorkflowSteps ++> WorkflowStep and
 root ++> Logs ++> LogDay ++> LogEntry and root ++> FilterSets ++> FilterSet;
-AI runs hang under root ++> AgentRuns ++> AgentRun (a role's old
-Responsibility rows stay under it, read by nothing); repos and the GitHub
-connection hang off the root directly. `owned()` climbs those container edges.
+AI runs hang under root ++> AgentRuns ++> AgentRun; repos and the GitHub
+connection hang off the root directly. The people (Members / Member) and a
+role's Responsibility rows are removed by services/retire (#199), and their
+declarations go in the release after. `owned()` climbs those container edges.
 
 ---------------------------------------------------------------- archetypes
 
@@ -95,7 +96,8 @@ means never, and ensure_keys fills them from one full load.
 
 ## Member
 
-Roles are HasRole edges to Role nodes, never names on the member.
+A person on the roster the app dropped in #194. services/retire removes
+every one; the declaration goes in the release after.
 
 ## Member.color
 
@@ -172,8 +174,7 @@ edges: an edge would cost a traversal per row in every list.
 ## Task.gh_assignees
 
 GitHub's own assignees on the issue, refreshed by every issue
-event. The card's assignees are the roster's and stay the
-workspace's to set; these say what GitHub thinks.
+event. The app tracks no people (#194); these say what GitHub thinks.
 
 ## Task.gh_labels
 
@@ -210,15 +211,10 @@ through settle_ai, so a row shows it.
 
 The stamp of the request that last queued a run here (settle_ai).
 
-## Task.ai_outcome
-
-What the last review came to, with ai_comments and ai_blocking. Reviews
-no longer run (#195), so nothing writes or reads these three.
-
 ## Task.project_id
 
-The container project's jid and the assignees' jids, kept in step
-with the edges at every write point so a list row needs no hop.
+The container project's jid, kept in step with the container edge at
+every write point so a list row needs no hop.
 The edges stay the truth: `owned` climbs the container edge.
 
 ## Task.row_key
@@ -265,9 +261,9 @@ rest of a 2,000-character note.
 ## LogDay
 
 One day of the log under the Logs box; its entries hang off it. Its
-tallies (entries, and entries per person named on them) are kept on write
-by note_entry / forget_entry once `tallied`; fill_day sets them for a day
-written before they existed, so no count ever loads the entries.
+entry count is kept on write by note_entry / forget_entry once `tallied`;
+fill_day sets it for a day written before it existed, so no count ever
+loads the entries.
 
 ## LogEntry.sort_key
 
@@ -288,14 +284,14 @@ without it a forged callback could bind someone else's installation here.
 
 ## Role
 
-An org-level role definition, seeded by SeedWorkspace and editable on the
-Roles tab. A member holds it through a HasRole edge, so a rename or delete
-reaches members on its own; a step's `owner` still holds the NAME.
+An org-level role, seeded by SeedWorkspace and read only since #193. A
+step's `owner` holds its NAME.
 
 ## Responsibility
 
 An AI responsibility a role carried. Nothing runs or reads one since #195;
-the archetype stays so a stored row still loads, until item 9.
+services/retire removes the stored ones and the declaration goes in the
+release after (#199).
 
 ## Agents
 
@@ -443,7 +439,7 @@ when it may.
 ## Projects
 
 Boxes, one of each per root, made on first write by the *_box helpers.
-Every project, member, role and step hangs off its box, never off the root.
+Every project, role and step hangs off its box, never off the root.
 The projects' box also lists every category a task carries, kept exact
 on write (note_category / forget_category), so no list scans for them.
 
@@ -546,12 +542,6 @@ Tasks moved to Done on each day of that Monday's week, Monday first.
 
 Every category in use, so a filter built from the working set
 alone does not lose the ones only old Done tasks carry.
-
-## MemberDays
-
-One person's entries this week, by roster name (a log row's member_name is
-every assignee comma-joined, split server-side): a count per weekday,
-Monday first, and the week's total.
 
 ## RunEventPage
 
@@ -717,15 +707,9 @@ The stamp (else the date) as 20 digits, then the jid. Digits and lowercase
 hex sort alike under any collation, so the store and a Python sort agree,
 and a stamp with or without microseconds lands in time order.
 
-## entry_people
-
-The people an entry counts for: `member_name` is every assignee joined
-with ", ", so a name appears once per mention.
-
 ## tally_entry
 
-Move a day's tallies by one entry, in or out. The dict is rebuilt and
-assigned, so the write is tracked like any field.
+Move a day's entry count by one entry, in or out, once the day is tallied.
 
 ## note_entry
 
@@ -879,16 +863,8 @@ there; a read looks the box up itself so a GET never writes.
 
 ## TaskNames
 
-The names a task row shows for its link fields: member and project names
-by jid, read once from the two roster-sized lists. No task is loaded.
-
-## TaskNames.ids_of
-
-The assignee ids the roster still knows, in the task's own order.
-
-## TaskNames.named
-
-Comma-joined assignee names for one task, "" when unassigned.
+The project names a task row shows, by jid, read once from the projects
+list. No task is loaded.
 
 ## TaskNames.project_of
 
@@ -908,7 +884,3 @@ when the caller already holds a TaskNames.
 One step's view. `steps` is the whole flow line: incoming ids are read off
 the other steps' transitions, and a transition to a step that no longer
 exists is left out.
-
-## member_roles
-
-A member's role names, in the roles' own order.
