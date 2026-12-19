@@ -69,11 +69,9 @@ impl McpSection -> JsxElement {
     return <SectionPanel
         section="mcp"
         title="MCP server"
+        help="Tokens that let an AI client read this workspace, or read and change its tasks."
         count={"" if loading else str(len(tokens))}
         flush={True}
-        actions={<Button size="sm" variant="outline" onClick={openCreate}><IconPlus />
-                New token
-            </Button>}
     >
         <div>
             <SettingRow
@@ -108,6 +106,7 @@ impl McpSection -> JsxElement {
                 }
             }
         </div>
+        <AddRow label="New token" onAdd={openCreate} pad="px-4" />
         <McpTokenDialog
             open={dialogOpen}
             name={draftName}

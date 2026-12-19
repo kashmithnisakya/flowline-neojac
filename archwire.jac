@@ -1193,6 +1193,7 @@ graph import {
     lib.utils ++> components.ui.table { cn }
     lib.utils ++> components.ui.tabs { cn }
     lib.utils ++> components.ui.textarea { cn }
+    components.workspace.icons ++> components.workspace.AddRow { IconPlus }
     components.common.glyphs ++> components.workspace.ConfirmDialog { Spinner }
     components.ui.button ++> components.workspace.ConfirmDialog { Button }
     components.ui.dialog ++> components.workspace.ConfirmDialog {
@@ -1245,6 +1246,7 @@ graph import {
     components.workspace.GithubHead ++> components.workspace.GithubSection {
         GithubConnNote,
         GithubConnActions,
+        GithubConnBar,
     }
     components.workspace.GithubListBar ++> components.workspace.GithubSection { GithubListBar }
     components.workspace.GithubNoRepo ++> components.workspace.GithubSection { GithubNoRepo }
@@ -1281,15 +1283,14 @@ graph import {
         SyncGithub,
     }
     services.roster.roster ++> components.workspace.GithubSection { ListRepos, AddRepo }
-    components.ui.button ++> components.workspace.McpSection { Button }
     components.ui.skeleton ++> components.workspace.McpSection { Skeleton }
+    components.workspace.AddRow ++> components.workspace.McpSection { AddRow }
     components.workspace.ConfirmDialog ++> components.workspace.McpSection { ConfirmDialog }
     components.workspace.CopyLine ++> components.workspace.McpSection { CopyLine }
     components.workspace.McpTokenDialog ++> components.workspace.McpSection { McpTokenDialog }
     components.workspace.McpTokenRow ++> components.workspace.McpSection { McpTokenRow }
     components.workspace.SectionPanel ++> components.workspace.McpSection { SectionPanel }
     components.workspace.SettingRow ++> components.workspace.McpSection { SettingRow }
-    components.workspace.icons ++> components.workspace.McpSection { IconPlus }
     models ++> components.workspace.McpSection { AccessTokenView }
     services.mcp.tokens ++> components.workspace.McpSection {
         ListAccessTokens,
@@ -1331,10 +1332,10 @@ graph import {
     }
     components.common.Reveal ++> components.workspace.PeopleSection { Reveal }
     components.roster.MemberTable ++> components.workspace.PeopleSection { MemberTable }
-    components.ui.button ++> components.workspace.PeopleSection { Button }
     components.ui.input ++> components.workspace.PeopleSection { Input }
+    components.workspace.AddRow ++> components.workspace.PeopleSection { AddRow }
     components.workspace.SectionPanel ++> components.workspace.PeopleSection { SectionPanel }
-    components.workspace.icons ++> components.workspace.PeopleSection { IconPlus, IconSearch }
+    components.workspace.icons ++> components.workspace.PeopleSection { IconSearch }
     models ++> components.workspace.PeopleSection { Project, MemberView }
     components.workspace.SectionPanel ++> components.workspace.PreferencesSection { SectionPanel }
     components.workspace.SettingRow ++> components.workspace.PreferencesSection { SettingRow }
@@ -1342,10 +1343,9 @@ graph import {
     components.common.Reveal ++> components.workspace.ProjectsSection { Reveal }
     components.projects.ProjectDialog ++> components.workspace.ProjectsSection { ProjectDialog }
     components.projects.ProjectTable ++> components.workspace.ProjectsSection { ProjectTable }
-    components.ui.button ++> components.workspace.ProjectsSection { Button }
+    components.workspace.AddRow ++> components.workspace.ProjectsSection { AddRow }
     components.workspace.ConfirmDialog ++> components.workspace.ProjectsSection { ConfirmDialog }
     components.workspace.SectionPanel ++> components.workspace.ProjectsSection { SectionPanel }
-    components.workspace.icons ++> components.workspace.ProjectsSection { IconPlus }
     lib.workspace ++> components.workspace.ProjectsSection { forgetWorkspace }
     models ++> components.workspace.ProjectsSection { Project, RepoView, MemberView }
     services.projects.projects ++> components.workspace.ProjectsSection {
@@ -1367,13 +1367,12 @@ graph import {
     components.ui.skeleton ++> components.workspace.RolesFrame { Skeleton }
     components.workspace.RoleRow ++> components.workspace.RolesFrame { ROLE_GRID }
     components.common.Reveal ++> components.workspace.RolesSection { Reveal }
-    components.ui.button ++> components.workspace.RolesSection { Button }
+    components.workspace.AddRow ++> components.workspace.RolesSection { AddRow }
     components.workspace.ConfirmDialog ++> components.workspace.RolesSection { ConfirmDialog }
     components.workspace.RoleForm ++> components.workspace.RolesSection { RoleForm }
     components.workspace.RoleRow ++> components.workspace.RolesSection { RoleRow }
     components.workspace.RolesFrame ++> components.workspace.RolesSection { RolesFrame, RolesHeads }
     components.workspace.SectionPanel ++> components.workspace.RolesSection { SectionPanel }
-    components.workspace.icons ++> components.workspace.RolesSection { IconPlus }
     lib.workspace ++> components.workspace.RolesSection { forgetWorkspace }
     models ++> components.workspace.RolesSection {
         MemberView,
