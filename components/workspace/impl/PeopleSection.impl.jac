@@ -25,29 +25,10 @@ impl PeopleSection(
     return <SectionPanel
         section="people"
         title="People"
+        help="Names you assign tasks to. They are not accounts."
         count={"" if loading else str(len(members))}
         flush={True}
-        actions={<>
-            {
-                if len(members) > 0 or loading {
-                    <div key="find" className="relative min-w-0 flex-1 sm:w-48 sm:flex-none">
-                        <IconSearch
-                            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-subtle"
-                        />
-                        <Input
-                            className="h-8 pl-8"
-                            placeholder="Find a person"
-                            aria-label="Find a person"
-                            value={query}
-                            onChange={lambda (e: any) { query = e.target.value; }}
-                        />
-                    </div>
-                }
-            }
-            <Button size="sm" variant="outline" onClick={onCreate}><IconPlus />
-                    Add person
-                </Button>
-        </>}
+        actions={<div key="find" className="relative min-w-0 flex-1 sm:w-48 sm:flex-none"><IconSearch className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-subtle" /><Input className="h-8 pl-8" placeholder="Find a person" aria-label="Find a person" value={query} onChange={lambda (e: any) { query = e.target.value; }} /></div> if len(members) > 0 or loading else None}
     >
         <Reveal
             ready={not loading}
@@ -65,5 +46,6 @@ impl PeopleSection(
                 />
             </div>
         </Reveal>
+        <AddRow label="Add person" onAdd={onCreate} />
     </SectionPanel>;
 }

@@ -1,6 +1,6 @@
 impl ShotBar -> JsxElement {
     return <div>
-        <div className="flex items-center gap-2 px-6 py-2.5 max-sm:px-4">
+        <div className="flex items-center gap-2 px-6 py-2.5">
             <span className={CONTROL + " border border-border-strong bg-bg-elevated"}><svg
                     className="size-4"
                     viewBox="0 0 16 16"
@@ -13,14 +13,14 @@ impl ShotBar -> JsxElement {
                 </span>
             <span className={CONTROL}>All tasks</span>
             <span
-                className="ml-auto flex h-[30px] w-[220px] items-center rounded-md border bg-bg-elevated px-2 text-[13px] text-text-tertiary max-sm:hidden"
+                className="ml-auto flex h-[30px] w-[220px] items-center rounded-md border bg-bg-elevated px-2 text-[13px] text-text-tertiary"
             >
                     Search tasks
                 </span>
-            <span className={CONTROL + " max-sm:hidden"}>Display</span>
+            <span className={CONTROL}>Display</span>
         </div>
         <div
-            className="lp-shot-row h-[26px] border-b border-border-subtle text-[12px] text-text-tertiary max-sm:hidden"
+            className="lp-shot-row h-[26px] border-b border-border-subtle text-[12px] text-text-tertiary"
         >
             <span />
             <span>Task</span>

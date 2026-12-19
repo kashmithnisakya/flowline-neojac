@@ -10,6 +10,35 @@ impl tabFromAddress -> str {
     return "agents";
 }
 
+impl keptShape -> dict[str, any] {
+    shape: dict[str, any] = {"known": False, "on": False, "quiet": True, "rows": 4, "tall": 0};
+    try {
+        parts = (localStorage.getItem(AI_SHAPE_KEY) or "").split(":");
+        if len(parts) == 3 and parts[0] in ["on", "off", "quiet"] {
+            shape["known"] = True;
+            shape["on"] = parts[0] == "on";
+            shape["quiet"] = parts[0] == "quiet";
+            count = int(parts[1]);
+            tall = int(parts[2]);
+            if count >= 1 and count <= 12 and tall >= 0 and tall <= 2000 {
+                shape["rows"] = count;
+                shape["tall"] = tall;
+            }
+        }
+    } except Exception as e {
+        return shape;
+    }
+    return shape;
+}
+
+impl keepShape(word: str, count: int, tall: int) {
+    try {
+        localStorage.setItem(AI_SHAPE_KEY, word + ":" + str(count) + ":" + str(tall));
+    } except Exception as e {
+        return;
+    }
+}
+
 impl anyLive(rows: list[AgentRunLine]) -> bool {
     for r in rows {
         if r.status == "queued" or r.status == "running" {
@@ -27,11 +56,14 @@ impl page -> JsxPage {
         steps: list[StepView] = [],
         rows: list[AgentRunLine] = [],
         hasMore: bool = False,
+        hasRuns: bool = False,
         page: int = 1,
         attention: bool = False,
         runsToday: int = 0,
         dailyLimit: int = 0,
         loading: bool = True,
+        ready: bool = False,
+        shape: dict[str, any] = keptShape(),
         failed: bool = False,
         failKind: str = "server",
         acting: bool = False,
@@ -55,6 +87,26 @@ impl page -> JsxPage {
         },
         [rows, tick],
     );
+    useEffect(
+        lambda -> any {
+            timer: any = 0;
+            if ready and not failed {
+                table: any = document.querySelector("[data-role-table]");
+                drawn = document.querySelectorAll("[data-role], [data-more-roles]").length;
+                keepShape(
+                    "on" if enabled else ("off" if hasRuns else "quiet"),
+                    drawn if table else shape["rows"],
+                    int(table.offsetHeight) if table else shape["tall"],
+                );
+            }
+            return lambda {
+                if timer {
+                    window.clearTimeout(timer);
+                }
+            };
+        },
+        [ready, failed, enabled, hasRuns, roles, items, tab],
+    );
 
     async def loadAll {
         loading = True;
@@ -62,6 +114,7 @@ impl page -> JsxPage {
         w: any = window;
         await together([loadShared(), loadSettings(), fetchRuns(attention, 1)]);
         loading = False;
+        ready = True;
     }
     async def reloadSettings {
         forgetWorkspace();
@@ -86,6 +139,9 @@ impl page -> JsxPage {
             if answer and wanted == attention {
                 rows = answer.rows;
                 hasMore = answer.has_more;
+                if not wanted {
+                    hasRuns = len(answer.rows) > 0;
+                }
                 runsToday = answer.runs_today;
                 dailyLimit = answer.daily_limit;
                 page = upTo;
@@ -162,6 +218,28 @@ impl page -> JsxPage {
             retrying={loading}
         />;
     }
+    on = enabled if ready else shape["on"];
+    quiet = (not enabled and not hasRuns) if ready else shape["quiet"];
+    sent = <section key="sent" className="surface bg-bg-elevated" aria-label="What is sent">
+        <div className="flex min-h-11 items-center border-b px-4">
+            <h2 className="text-sm font-semibold">What is sent</h2>
+        </div>
+        <div className="px-4 py-3"><WhatIsSent roomy={quiet} /></div>
+    </section>;
+    runs = <RunList
+        key="activity"
+        rows={rows}
+        attention={attention}
+        hasMore={hasMore}
+        loading={loading}
+        calm={quiet}
+        busy={acting}
+        aiEnabled={enabled}
+        onFilter={pickFilter}
+        onMore={showMore}
+        onRetry={lambda (id: str) { act(id, True) }}
+        onCancel={lambda (id: str) { act(id, False) }}
+    />;
     return <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="page-title">AI</h1>
@@ -172,15 +250,14 @@ impl page -> JsxPage {
                     </span>
                 }
             }
-            <div className="ml-auto">
-                <AiSwitch
-                    enabled={enabled}
-                    enabledAt={enabledAt}
-                    loading={loading}
-                    onChanged={reloadSettings}
-                />
-            </div>
         </div>
+        <AiState
+            enabled={on}
+            enabledAt={enabledAt}
+            known={ready or shape["known"]}
+            loading={not ready}
+            onChanged={reloadSettings}
+        />
         <AiTabs tab={tab} onTab={pickTab} />
         {
             if tab == "agents" {
@@ -188,36 +265,26 @@ impl page -> JsxPage {
             } elif tab == "models" {
                 <KeysPanel key="models" />
             } else {
-                <div key="runs" className="flex flex-wrap items-start gap-4">
-                    <div className="min-w-0 flex-[3_1_560px]">
-                        <RunList
-                            rows={rows}
-                            attention={attention}
-                            hasMore={hasMore}
-                            loading={loading}
-                            busy={acting}
-                            aiEnabled={enabled}
-                            onFilter={pickFilter}
-                            onMore={showMore}
-                            onRetry={lambda (id: str) { act(id, True) }}
-                            onCancel={lambda (id: str) { act(id, False) }}
-                        />
-                    </div>
+                <div
+                    key="runs"
+                    className="flex flex-wrap items-start gap-4"
+                    data-ai-layout={"quiet" if quiet else "busy"}
+                >
+                    <div className="min-w-0 flex-[3_1_560px]">{sent if quiet else runs}</div>
                     <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-4">
                         <RolePanel
+                            key="roles"
                             roles={roles}
                             steps={steps}
                             items={items}
-                            aiEnabled={enabled}
+                            aiEnabled={on}
+                            loading={not ready}
+                            rowsHint={shape["rows"]}
+                            tallHint={shape["tall"]}
                             onChanged={reloadSettings}
                         />
-                        <section className="surface bg-bg-elevated" aria-label="What is sent">
-                            <div className="flex min-h-11 items-center border-b px-4">
-                                <h2 className="text-sm font-semibold">What is sent</h2>
-                            </div>
-                            <div className="px-4 py-3"><WhatIsSent /></div>
-                        </section>
-                        <AiStatus />
+                        {runs if quiet else sent}
+                        <AiStatus key="status" />
                     </div>
                 </div>
             }

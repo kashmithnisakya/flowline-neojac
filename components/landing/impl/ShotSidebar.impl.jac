@@ -12,7 +12,7 @@ impl Glyph(d: str) -> JsxElement {
 
 impl ShotSidebar -> JsxElement {
     return <div
-        className="flex w-[216px] shrink-0 flex-col gap-3 border-r bg-bg-sidebar px-2.5 py-3 max-sm:hidden"
+        className="flex w-[216px] shrink-0 flex-col gap-3 border-r bg-bg-sidebar px-2.5 py-3"
     >
         <div className="flex h-8 items-center gap-2 px-1.5 text-[14px] font-semibold"><RouteMark
                 size={22}
