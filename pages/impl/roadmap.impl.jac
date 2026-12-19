@@ -1,5 +1,11 @@
+impl aroundToday(weeks: int) -> str {
+    return shiftIso(mondayOf(todayIso()), -7 * min(LEAD_WEEKS, weeks // 4));
+}
+
 impl page -> JsxPage {
-    has windowStart: str = shiftIso(mondayOf(todayIso()), -7 * LEAD_WEEKS),
+    has fit: bool = True,
+        windowStart: str = aroundToday(WEEK_CHOICES[0]),
+        windowWeeks: int = WEEK_CHOICES[0],
         fProject: str = currentProject(),
         data: any = None,
         loading: bool = True,
@@ -21,7 +27,7 @@ impl page -> JsxPage {
         await loadShared();
     }
 
-    async can with (windowStart, fProject) entry {
+    async can with (fit, windowStart, windowWeeks, fProject) entry {
         await loadRoadmap();
     }
     useEffect(
@@ -68,8 +74,8 @@ impl page -> JsxPage {
         try {
             result = await (
                 root spawn RoadmapSnapshot(
-                    from_date=windowStart,
-                    to_date=shiftIso(windowStart, WEEKS * 7 - 1),
+                    from_date="" if fit else windowStart,
+                    to_date="" if fit else shiftIso(windowStart, windowWeeks * 7 - 1),
                     project_id=fProject,
                 )
             );
@@ -87,11 +93,35 @@ impl page -> JsxPage {
             loading = False;
         }
     }
-    def stepWindow(weeksDelta: int) {
-        windowStart = shiftIso(windowStart, 7 * weeksDelta);
+    def firstDay -> str {
+        return data["from_date"] if fit and data else windowStart;
+    }
+    def weekCount -> int {
+        return weeksIn(data["from_date"], data["to_date"]) if fit and data else windowWeeks;
+    }
+    def showWeeks(first: str, weeks: int) {
+        windowStart = first;
+        windowWeeks = weeks;
+        fit = False;
+    }
+    def stepWindow(side: int) {
+        weeks = weekCount();
+        showWeeks(shiftIso(firstDay(), 7 * side * min(STEP_WEEKS, weeks // 2)), weeks);
     }
     def goToday {
-        windowStart = shiftIso(mondayOf(todayIso()), -7 * LEAD_WEEKS);
+        weeks = weekCount();
+        showWeeks(aroundToday(weeks), weeks);
+    }
+    def pickSize(size: str) {
+        if size == "fit" {
+            fit = True;
+            return;
+        }
+        weeks = int(size);
+        first = firstDay();
+        now = todayIso();
+        seen = now >= first and now < shiftIso(first, 7 * weekCount());
+        showWeeks(aroundToday(weeks) if seen else first, weeks);
     }
     def columnKeys -> list[str] {
         keys: list[str] = [];
@@ -340,7 +370,17 @@ impl page -> JsxPage {
     }
 
     today = todayIso();
-    windowEnd = shiftIso(windowStart, WEEKS * 7 - 1);
+    shownFirst = firstDay();
+    shownWeeks = weekCount();
+    shownLast = shiftIso(shownFirst, shownWeeks * 7 - 1);
+    size = "fit" if fit else (str(shownWeeks) if shownWeeks in WEEK_CHOICES else "");
+    rangeLabel = prettyDay(shownFirst) + " to " + prettyDay(shownLast);
+    if shownFirst[:4] == shownLast[:4] and shownFirst[:4] != today[:4] {
+        rangeLabel = rangeLabel + ", " + shownFirst[:4];
+    }
+    if fit or not size {
+        rangeLabel = rangeLabel + ", " + str(shownWeeks) + " weeks";
+    }
     rows: list[TaskRow] = data["rows"] if data else [];
     unscheduled = int(data["unscheduled"]) if data else 0;
     late = 0;
@@ -353,6 +393,10 @@ impl page -> JsxPage {
     if late > 0 {
         summary = summary + ", " + str(late) + " past due";
     }
+    outside = int(data["outside"]) if data else 0;
+    if outside > 0 {
+        summary = summary + ", " + str(outside) + " outside these weeks";
+    }
     activeProjects = [p for p in projects if p.active];
     activeMembers = [m for m in members if m.active];
     projectName = "";
@@ -361,13 +405,15 @@ impl page -> JsxPage {
             projectName = p.name;
         }
     }
-    emptyText = "Nothing in " + (projectName or "this project") + " is scheduled in these weeks.";
+    emptyText = "Nothing in "
+        + (projectName or "this project")
+        + (" is scheduled yet." if fit and outside == 0 else " is scheduled in these weeks.");
     emptyAction = "new";
     if not fProject {
         emptyText = "The roadmap shows one project's tasks. Add a project to start.";
         emptyAction = "project";
-    } elif not (today >= windowStart and today <= windowEnd) {
-        emptyAction = "today";
+    } elif not fit {
+        emptyAction = "fit";
     } elif unscheduled > 0 {
         emptyText = (
             "1 open task has" if unscheduled == 1 else str(unscheduled) + " open tasks have"
@@ -419,8 +465,8 @@ impl page -> JsxPage {
     def loadFrame -> JsxElement {
         return <div key="sk" aria-busy="true">
             <RoadmapTimeline
-                fromDate={windowStart}
-                weeks={WEEKS}
+                fromDate={shownFirst}
+                weeks={shownWeeks}
                 today={today}
                 groups={[]}
                 onOpen={openTask}
@@ -447,10 +493,12 @@ impl page -> JsxPage {
             }
         </ProjectHead>
         <RoadmapToolbar
-            rangeLabel={prettyDay(windowStart) + " to " + prettyDay(windowEnd) + ", twelve weeks"}
-            onEarlier={lambda { stepWindow(-STEP_WEEKS); }}
+            rangeLabel={rangeLabel if data or not fit else ""}
+            size={size}
+            onSize={pickSize}
+            onEarlier={lambda { stepWindow(-1); }}
             onToday={goToday}
-            onLater={lambda { stepWindow(STEP_WEEKS); }}
+            onLater={lambda { stepWindow(1); }}
             summary={summary if data else ""}
             undated={unscheduled}
             busy={loading and bool(data)}
@@ -469,14 +517,14 @@ impl page -> JsxPage {
                         key="empty"
                         text={emptyText}
                         action={emptyAction}
-                        onToday={goToday}
+                        onFit={lambda { pickSize("fit"); }}
                         busy={loading}
                     />
                 } else {
                     <div key="body" className="flex min-w-0 flex-col gap-3" aria-busy={loading}>
                         <RoadmapTimeline
-                            fromDate={windowStart}
-                            weeks={WEEKS}
+                            fromDate={shownFirst}
+                            weeks={shownWeeks}
                             today={today}
                             groups={groups}
                             onOpen={openTask}

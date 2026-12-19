@@ -9,5 +9,5 @@ glob LINKS: dict[str, list[str]] = {
 };
 
 def:pub RoadmapEmpty(
-    text: str, action: str, onToday: Callable[[], any], busy: bool = False
+    text: str, action: str, onFit: Callable[[], any], busy: bool = False
 ) -> JsxElement;

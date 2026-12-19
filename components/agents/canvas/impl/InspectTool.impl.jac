@@ -8,20 +8,12 @@ impl InspectTool(tool: str, access: dict[str, bool], onTool: Callable[[str], any
     }
     return <div className="grid gap-2">
         <Label htmlFor="insp-tool">Tool</Label>
-        <select
+        <PickMenu
             id="insp-tool"
-            className="h-8 rounded-sm border bg-card px-2 text-[13px]"
             value={tool}
-            onChange={lambda (e: any) { onTool(e.target.value) }}
-        >
-            {
-                for t in offeredTools([tool], False) {
-                    <option key={t["key"]} value={t["key"]}>
-                        {t["key"] + " (" + t["kind"] + ")"}
-                    </option>
-                }
-            }
-        </select>
+            options={[[t["key"], t["key"] + " (" + t["kind"] + ")"] for t in offeredTools([tool], False)]}
+            onPick={lambda (picked: str) { onTool(picked) }}
+        />
         <p className="meta">{does}</p>
         {
             if not covers(access, kind) {

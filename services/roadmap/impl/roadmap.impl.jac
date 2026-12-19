@@ -31,6 +31,38 @@ impl task_span(t: Task) -> list[str] {
     return [first, last];
 }
 
+impl dated_spans(tasks: list[Task]) -> list[list[str]] {
+    spans = [task_span(t) for t in tasks];
+    return [span for span in spans if span[0] >= "1900" and span[1] < "2200"];
+}
+
+impl fit_window(spans: list[list[str]], today: str) -> tuple[str, str] {
+    lo = min([span[0] for span in spans]) if spans else today;
+    hi = max([span[1] for span in spans]) if spans else today;
+    if shift_day(lo, 2 * FIT_REACH_DAYS) < hi {
+        for anchor in [today, lo] {
+            back = shift_day(anchor, 0 - FIT_REACH_DAYS);
+            ahead = shift_day(anchor, FIT_REACH_DAYS);
+            near = [span for span in spans if span[0] <= ahead and span[1] >= back];
+            if near {
+                lo = max(back, min([span[0] for span in near]));
+                hi = min(ahead, max([span[1] for span in near]));
+                break;
+            }
+        }
+    }
+    lo = week_start(shift_day(lo, -1));
+    hi = shift_day(week_start(shift_day(hi, 1)), 6);
+    while shift_day(lo, FIT_MIN_DAYS - 1) > hi {
+        if today < lo {
+            lo = shift_day(lo, -7);
+        } else {
+            hi = shift_day(hi, 7);
+        }
+    }
+    return (lo, hi);
+}
+
 impl RoadmapSnapshot.start with Root entry {
     ensure_tallies(here);
     p = resolve(self.project_id) if self.project_id else None;
@@ -38,25 +70,25 @@ impl RoadmapSnapshot.start with Root entry {
         chosen: Project = p;
         visit [chosen];
     } else {
-        report self.plan(here, [], "", {});
+        report self.plan(here, [], [], "", {});
     }
 }
 
 impl RoadmapSnapshot.gather with Project entry {
     open_rows = project_open(here);
     recent = project_done_since(here, done_cutoff(WORKING_DONE_DAYS));
-    report self.plan(root, open_rows, jid(here), line_counts(root, open_rows + recent));
+    counts = line_counts(root, open_rows + recent);
+    report self.plan(root, open_rows, recent, jid(here), counts);
     disengage;
 }
 
 impl RoadmapSnapshot.plan(
-    holder: Root, open: list[Task], only: str, counts: dict[str, int]
+    holder: Root, open: list[Task], recent: list[Task], only: str, counts: dict[str, int]
 ) -> RoadmapData {
     lo = iso_day(self.from_date);
     hi = iso_day(self.to_date);
     if not lo or not hi or lo > hi {
-        lo = shift_day(today_iso(), -14);
-        hi = shift_day(today_iso(), 56);
+        (lo, hi) = fit_window(dated_spans(open) or dated_spans(recent), today_iso());
     }
     pool = open;
     if only {
@@ -68,6 +100,7 @@ impl RoadmapSnapshot.plan(
     }
     placed: list[list[any]] = [];
     unscheduled = 0;
+    outside = 0;
     for t in pool {
         span = task_span(t);
         if not span[0] {
@@ -78,6 +111,8 @@ impl RoadmapSnapshot.plan(
         }
         if span[0] <= hi and span[1] >= lo {
             placed.append([t, span[0], span[1]]);
+        } elif t.status != "Done" {
+            outside = outside + 1;
         }
     }
     placed.sort(key=lambda (row: list[any]) { jid(row[0]) });
@@ -91,6 +126,7 @@ impl RoadmapSnapshot.plan(
         starts=[str(row[1]) for row in page],
         ends=[str(row[2]) for row in page],
         unscheduled=unscheduled,
+        outside=outside,
         total=len(placed),
         truncated=len(placed) > ROADMAP_MAX_ROWS,
         counts=counts,
