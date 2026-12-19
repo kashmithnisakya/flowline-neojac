@@ -93,8 +93,8 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                 </g>
             } elif name == "new-task" {
                 <path key="new-task" d="M8 3v10M3 8h10" />
-            } elif name == "ask" {
-                <path key="ask" d="M3 3.5h10v7H7.5L4.5 13v-2.5H3z" />
+            } elif name == "chat" {
+                <path key="chat" d="M3 3.5h10v7H7.5L4.5 13v-2.5H3z" />
             } elif name == "keys" {
                 <g key="keys">
                     <rect x={1.75} y={4} width={12.5} height={8} rx={1.5} />
@@ -131,7 +131,7 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
 }
 
 impl CommandPalette(
-    open: bool, onOpenChange: Callable[[bool], any], canAsk: bool = True
+    open: bool, onOpenChange: Callable[[bool], any], canChat: bool = True
 ) -> JsxElement {
     has query: str = "",
         active: int = -1,
@@ -239,8 +239,8 @@ impl CommandPalette(
         if a["key"] == "theme" {
             label = "Switch to light theme" if darkNow else "Switch to dark theme";
         }
-        if a["key"] == "ask" {
-            if not canAsk {
+        if a["key"] == "chat" {
+            if not canChat {
                 continue;
             }
             if len(q) >= 2 {
@@ -256,14 +256,14 @@ impl CommandPalette(
     }
     recentItems = recent if q == "" else [];
     taskItems = tasks if len(q) >= 2 and searched == q else [];
-    askTail = canAsk and len(q) >= 2;
+    chatTail = canChat and len(q) >= 2;
     nPages = len(pageItems);
     nActions = len(actionItems);
     nRecent = len(recentItems);
     nTasks = len(taskItems);
-    total = nPages + nActions + nRecent + nTasks + (1 if askTail else 0);
+    total = nPages + nActions + nRecent + nTasks + (1 if chatTail else 0);
 
-    askRow = total - 1 if askTail else -1;
+    chatRow = total - 1 if chatTail else -1;
     firstFree = 0;
     for (i, p) in enumerate(pageItems) {
         if firstFree == i and isCurrent(p["to"]) {
@@ -271,11 +271,11 @@ impl CommandPalette(
         }
     }
     cursor = -1;
-    if active == ASK_PICKED and askTail {
-        cursor = askRow;
-    } elif active >= 0 and active < total and active != askRow {
+    if active == CHAT_PICKED and chatTail {
+        cursor = chatRow;
+    } elif active >= 0 and active < total and active != chatRow {
         cursor = active;
-    } elif firstFree < total - (1 if askTail else 0) {
+    } elif firstFree < total - (1 if chatTail else 0) {
         cursor = firstFree;
     }
 
@@ -298,10 +298,9 @@ impl CommandPalette(
         go("/board?task=" + id, "flowline:open-task", id);
     }
 
-    def askQuestion(question: str) {
+    def askChat(question: str) {
         close();
-        w: any = window;
-        w.dispatchEvent(new(w.CustomEvent, "flowline:ask", {"detail": {"question": question}}));
+        openChat(question);
     }
 
     def showKeys {
@@ -320,8 +319,8 @@ impl CommandPalette(
             key = actionItems[index]["key"];
             if key == "new-task" {
                 go("/board?new=1", "flowline:new-task", "");
-            } elif key == "ask" {
-                askQuestion("");
+            } elif key == "chat" {
+                askChat("");
             } elif key == "keys" {
                 showKeys();
             } elif key == "theme" {
@@ -346,13 +345,13 @@ impl CommandPalette(
             openTask(t.id, t.title, t.project_name);
             return;
         }
-        if askTail {
-            askQuestion(query.strip());
+        if chatTail {
+            askChat(query.strip());
         }
     }
 
     def pick(index: int) {
-        active = ASK_PICKED if index == askRow else index;
+        active = CHAT_PICKED if index == chatRow else index;
     }
     useEffect(
         lambda {
@@ -384,10 +383,10 @@ impl CommandPalette(
             } elif len(q) >= 2 and searched != q {
                 pendingEnter = q;
             }
-        } elif canAsk and (e.metaKey or e.ctrlKey) and (e.key == "/" or e.code == "Slash") {
+        } elif canChat and (e.metaKey or e.ctrlKey) and (e.key == "/" or e.code == "Slash") {
             e.preventDefault();
             e.stopPropagation();
-            askQuestion(query.strip());
+            askChat(query.strip());
         }
     }
 
@@ -498,7 +497,7 @@ impl CommandPalette(
                                         />
                                         <span className="truncate">{a["label"]}</span>
                                         {
-                                            if a["key"] == "ask" {
+                                            if a["key"] == "chat" {
                                                 <span
                                                     key="k"
                                                     className="kbd ml-auto hidden sm:inline-flex"
@@ -601,23 +600,25 @@ impl CommandPalette(
                     }
                 }
                 {
-                    if askTail {
-                        <div key="ask">
-                            <div className={groupClass}>Ask</div>
+                    if chatTail {
+                        <div key="chat">
+                            <div className={groupClass}>Chat</div>
                             <button
                                 type="button"
                                 role="option"
-                                aria-selected={askRow == cursor}
-                                className={rowClass(askRow)}
+                                aria-selected={chatRow == cursor}
+                                className={rowClass(chatRow)}
                                 onMouseMove={lambda {
-                                    if active != ASK_PICKED {
-                                        active = ASK_PICKED;
+                                    if active != CHAT_PICKED {
+                                        active = CHAT_PICKED;
                                     }
                                 }}
-                                onClick={lambda { runItem(askRow) }}
+                                onClick={lambda { runItem(chatRow) }}
                             >
-                                <PageIcon name="ask" className="text-muted-foreground" />
-                                <span className="truncate">{"Ask “" + query.strip() + "”"}</span>
+                                <PageIcon name="chat" className="text-muted-foreground" />
+                                <span className="truncate">
+                                    {"Ask the chat “" + query.strip() + "”"}
+                                </span>
                                 <span className="kbd ml-auto hidden sm:inline-flex">
                                     {mod + "/"}
                                 </span>

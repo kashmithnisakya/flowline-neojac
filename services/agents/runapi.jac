@@ -1,4 +1,4 @@
-"""The run API: the two routes a coding run's bridge reports through, with the run's own token."""
+"""The run API: the two routes a run's or a chat's bridge reports through, with its own token."""
 
 import json;
 import from stdjac { Request, Response, consume_limit }
@@ -14,11 +14,20 @@ glob RUN_CALLS_PER_MINUTE: int = 120,
 
 def turned_away(status: int, why: str, headers: dict[str, str] = {}) -> Response;
 def counted(raw: any) -> bool;
-def keep_usage(run: AgentRun, usage: any);
-def renew_lease(run: AgentRun);
-def with_run(asked: Request, act: Callable[[AgentRun, dict[str, any]], Response]) -> Response;
+def keep_usage(run: AgentRun | ChatSession, usage: any);
+def renew_lease(run: AgentRun | ChatSession);
+def with_run(
+    asked: Request,
+    act: Callable[[AgentRun, dict[str, any]], Response],
+    act_chat: Callable[[ChatSession, dict[str, any]], Response],
+) -> Response;
 def take_sync(run: AgentRun, said: dict[str, any]) -> Response;
 def take_result(run: AgentRun, said: dict[str, any]) -> Response;
+def ended_turns(chat: ChatSession, sent: list[dict[str, any]]);
+def next_prompt(chat: ChatSession, took: int) -> dict[str, any] | None;
+def take_chat_sync(chat: ChatSession, said: dict[str, any]) -> Response;
+def take_chat_result(chat: ChatSession, said: dict[str, any]) -> Response;
+def kept_result(said: dict[str, any]) -> RunResult;
 
 @restspec(method=HTTPMethod.POST, path="/agent-runs/sync")
 def:pub run_sync(asked: Request) -> Response;

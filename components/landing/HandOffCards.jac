@@ -1,5 +1,3 @@
-"""The three samples of landing step 3: a review, an answer with its citation, and a proposed change."""
-
-glob BTN: str = "inline-flex h-8 items-center rounded-md px-3 text-ui font-medium";
+"""The two samples of landing step 3: a review, and a chat answer with its citation."""
 
 def:pub HandOffCards -> JsxElement;

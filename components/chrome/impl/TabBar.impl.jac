@@ -1,4 +1,4 @@
-impl TabBar(path: str, askOpen: bool, onAsk: Callable[[], any]) -> JsxElement {
+impl TabBar(path: str, chatOpen: bool, onChat: Callable[[], any]) -> JsxElement {
     overview = isCurrent(path, "/overview");
     project = (
         isCurrent(path, "/board") or isCurrent(path, "/flowlines") or isCurrent(path, "/roadmap")
@@ -24,13 +24,13 @@ impl TabBar(path: str, askOpen: bool, onAsk: Callable[[], any]) -> JsxElement {
             </Link>
         <button
             type="button"
-            data-ask-trigger="true"
-            aria-pressed={askOpen}
-            title={keyHint("Ask about this workspace", "mod+/")}
-            onClick={onAsk}
+            data-chat-trigger="true"
+            aria-pressed={chatOpen}
+            title={keyHint("Open the chat", "mod+/")}
+            onClick={onChat}
             className={TAB + "font-medium text-ai"}
         ><AiMark className="size-5!" />
-                Ask
+                Chat
             </button>
         <Link
             to="/workspace"

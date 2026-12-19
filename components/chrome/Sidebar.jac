@@ -1,4 +1,4 @@
-"""The left sidebar at lg and up: the workspace, search, Overview, AI, the projects, Ask, Workspace and the account."""
+"""The left sidebar at lg and up: the workspace, search, Overview, AI, the projects, Workspace and the account."""
 
 import from "@jac/runtime" { Link }
 
@@ -10,10 +10,8 @@ def:pub Sidebar(
     orgName: str,
     account: str,
     themeChoice: str,
-    askOpen: bool,
     mod: str,
     onSearch: Callable[[], any],
-    onAsk: Callable[[], any],
     onTheme: Callable[[str], any],
     onSignOut: Callable[[], any],
 ) -> JsxElement;

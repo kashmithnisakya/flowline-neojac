@@ -38,6 +38,7 @@ def settle_tasks(holder: Root, moved: list[AgentRun], stamp: str);
 def agent_brief(a: Agent) -> str;
 
 def coding_prompt(t: Task, a: Agent, repo: str) -> str;
+def runner_setup(holder: Root, runner: str, model: str) -> dict[str, any];
 def agent_setup(holder: Root, a: Agent) -> dict[str, any];
 def cannot_start(holder: Root, run: AgentRun) -> list[str];
 

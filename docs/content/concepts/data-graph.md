@@ -20,6 +20,7 @@ flowchart LR
     root --> logs["Logs"] --> day["LogDay"] --> entry["LogEntry"]
     root --> filtersets["FilterSets<br/><small>board, board_set</small>"] --> filterset["FilterSet"]
     root --> runs["AgentRuns<br/><small>enabled</small>"] --> run["AgentRun"] --> event["RunEvent"]
+    runs --> chat["ChatSession"] --> chatevent["RunEvent"]
     root --> agents["Agents"] --> agent["Agent"]
     root --> providers["AiProviders<br/><small>default_model, daily_tokens</small>"] --> provider["AiProvider"]
     root --> repo["Repo"]
@@ -43,6 +44,7 @@ flowchart LR
 | `root ++> Roles ++> Role` | Org-level roles. A step names the one that owns it, and a task's role is its step's owner. |
 | `Role ++> Responsibility` | An AI responsibility the role once carried, such as code review. Nothing reads or writes one since [#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195) removed them; the archetype stays declared so stored rows still load. |
 | `root ++> AgentRuns ++> AgentRun` | One run of an agent on a task: its status and result, what the task sheet shows. A review run from before #195 stays as history. The box also carries the workspace's AI switch, off until someone turns it on. |
+| `AgentRuns ++> ChatSession ++> RunEvent` | One [chat](../api/chat.md): its messages (`asks`), how many are answered, and its session's state. Its events are a coding run's kind, plus a `turn` that ends each answer. A workspace keeps its 20 newest. |
 | `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. The [run API](../api/run-api.md) writes them. Only a server with a [sandbox host](../get-started/sandbox-host.md) has [coding runs](coding-runs.md). |
 | `root ++> Agents ++> Agent` | An [AI agent](../api/ai-agents.md): the role it plays, the steps it wakes on, its tools and its model. |
 | `root ++> AiProviders ++> AiProvider` | A model account of the workspace's own, its key sealed. The box also carries the daily token budget and what was used of it. |
@@ -175,6 +177,8 @@ them, and item 9 (#199) removes them:
 ::: node AgentRun h3
 
 ::: node RunEvent h3
+
+::: node ChatSession h3
 
 ::: node Agent h3
 

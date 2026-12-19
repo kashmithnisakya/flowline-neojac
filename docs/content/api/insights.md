@@ -1,8 +1,7 @@
 # Insights
 
-Deterministic numbers and queues computed where the data lives:
-the Overview page in one call, and the workspace snapshot the assistant reads.
-No LLM is involved. Source: `services/insights/insights.jac`.
+Deterministic numbers and queues computed where the data lives: the Overview
+page in one call. No LLM is involved. Source: `services/insights/insights.jac`.
 { .fl-lede }
 
 ::: walker OverviewSnapshot
@@ -26,21 +25,3 @@ Everything `/overview` renders, in one call.
 day. The open tasks and this week's Done are the only task rows it loads.
 The burn-up and throughput charts come from a separate call,
 [`TaskHistory`](tasks.md#taskhistory).
-
-::: walker Digest
-
-**Reports** one [`Snapshot`](types.md#snapshot) for the period `from_date` to
-`to_date` (both default to today): headline counts, blocked and review queues,
-aging and overdue work, per-project stats, and the period's
-newest 200 log entries as activity lines, oldest first. This is exactly the
-object the [assistant](assistant.md) is given.
-
-!!! info "How the snapshot counts"
-
-    - `done_in_period` counts tasks that moved to Done on or after `from_date`
-      (by `done_at`); a task created straight into Done counts nowhere, and
-      an imported closed issue counts on the day GitHub closed it.
-    - `log_entries_in_period` comes from the days' counts, so they cover the whole period even when `activity`
-      carries only its newest 200 lines. Blocked reasons are read per
-      blocked task, not from the loaded lines.
-    - Project stats cover active projects and match tasks by project name.

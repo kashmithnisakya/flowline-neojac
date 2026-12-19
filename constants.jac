@@ -221,7 +221,11 @@ glob STATUSES: list[str] = [
      ],
      RUN_NAMES: dict[str, str] = {"implement": "Coding run", "code_review": "Code review"},
      RUN_LIMITS: dict[str, int] = {
-         "sandboxes_at_once": 2,
+         "sandboxes_at_once": 3,
+         "chat_sandboxes": 1,
+         "chats": 20,
+         "chat_idle_minutes": 10,
+         "chat_chars": 4000,
          "minutes": 30,
          "ask_minutes": 30,
          "lease_seconds": 90,

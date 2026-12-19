@@ -33,12 +33,6 @@ impl NewTaskDialog(
         launch(onCreate(another));
     }
 
-    def askInstead {
-        w: any = window;
-        launch(onOpenChange(False));
-        w.dispatchEvent(new(w.CustomEvent, "flowline:ask", {"detail": {}}));
-    }
-
     def onKeys(e: KeyboardEvent) {
         if e.key == "Enter" and (e.metaKey or e.ctrlKey) {
             e.preventDefault();
@@ -71,8 +65,8 @@ impl NewTaskDialog(
                     className="w-full bg-transparent text-section leading-snug font-semibold outline-none placeholder:text-subtle focus-visible:outline-none"
                     value={form["title"]}
                     onChange={lambda (e: any) { onField("title", e.target.value) }}
-                    onKeyDown={lambda (e: KeyboardEvent) {
-                        if e.key == "Enter" and not e.isComposing {
+                    onKeyDown={lambda (e: any) {
+                        if e.key == "Enter" and not getattr(e.nativeEvent, "isComposing", False) {
                             e.preventDefault();
                             create();
                         }
@@ -108,13 +102,6 @@ impl NewTaskDialog(
                 }
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">
-                <button
-                    type="button"
-                    onClick={lambda { askInstead(); }}
-                    className="ai-chip h-8! hover:bg-bg-hover"
-                ><AiMark />
-                        Describe it to Ask
-                    </button>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                     <label
                         className="mr-2 flex max-lg:min-h-11 items-center gap-2 text-meta text-text-tertiary"

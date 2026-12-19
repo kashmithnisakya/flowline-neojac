@@ -19,7 +19,7 @@ impl good_events(sent: any) -> bool {
     return True;
 }
 
-impl store_events(run: AgentRun, sent: list[dict[str, any]]) {
+impl store_events(run: AgentRun | ChatSession, sent: list[dict[str, any]]) {
     fresh = [e for e in sent if int(e["seq"]) > run.seq];
     if not fresh {
         return;

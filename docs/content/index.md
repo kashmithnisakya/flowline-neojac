@@ -84,12 +84,12 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 
     [:octicons-arrow-right-24: GitHub sync](concepts/github-sync.md)
 
--   :material-creation-outline:{ .lg } **An assistant that stays grounded**
+-   :material-creation-outline:{ .lg } **A chat that reads your work**
 
-    It reads a deterministic snapshot of the workspace, writes the standup
-    note, answers questions, and proposes changes a person confirms.
+    Claude Agent SDK in a sandbox reads the workspace through Flowline's own
+    tools, answers questions and writes the standup note. It changes nothing.
 
-    [:octicons-arrow-right-24: Assistant](api/assistant.md)
+    [:octicons-arrow-right-24: Chat](api/chat.md)
 
 </div>
 
@@ -112,13 +112,14 @@ flowchart LR
         hook["/webhook/GithubEvent<br/><small>signature-checked</small>"]
     end
 
-    llm["Model via by llm()"]
+    box["Sandbox<br/><small>coding runs, the chat</small>"]
     db[("Store<br/><small>a graph per account</small>")]
 
     ui -- "session token" --> api
     ui -- "login" --> auth
     gh -- "deliveries" --> hook
-    api -- "snapshot" --> llm
+    api -- "starts" --> box
+    box -- "run API, /mcp" --> api
     api --> db
     auth --> db
     hook -- "queue" --> db

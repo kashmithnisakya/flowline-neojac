@@ -1,7 +1,7 @@
 # Shortcuts
 
 App-wide keys on app pages other than the setup wizard: ⌘K / Ctrl+K opens
-the palette, ⌘/ / Ctrl+/ toggles Ask (Ctrl+J is Chrome's downloads on
+the palette, ⌘/ / Ctrl+/ toggles the chat (Ctrl+J is Chrome's downloads on
 Windows) and `?` opens the list of keys (#95). Renders nothing.
 
 `?` is a key on its own, so it waits while the press lands in a field

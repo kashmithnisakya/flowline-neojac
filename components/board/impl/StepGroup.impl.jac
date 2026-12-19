@@ -21,7 +21,6 @@ impl StepGroup(
     footer: any = None,
     owner: str = "",
     ai: list[str] = [],
-    proposal: any = None,
 ) -> JsxElement {
     return <StepDrop
         columnKey={columnKey}
@@ -58,7 +57,6 @@ impl StepGroup(
         {
             if open and not fold {
                 <div key="rows" className="flex flex-col divide-y divide-border/55">
-                    {proposal}
                     {
                         if len(tasks) > 0 {
                             <ul
@@ -89,7 +87,7 @@ impl StepGroup(
                         }
                     }
                     {
-                        if len(tasks) == 0 and not proposal {
+                        if len(tasks) == 0 {
                             <p key="empty" className="py-3 pl-8 text-ui text-subtle">{empty}</p>
                         }
                     }

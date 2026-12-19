@@ -19,6 +19,7 @@ impl made_run(job: dict[str, any], work: str, kept: str, agent_user: str) -> Run
             base=str(job["flowline"]),
             token=str(job["tokens"]["bridge"]),
             attempt=int(job["attempt"]),
+            took=int((job.get("chat") or {}).get("took") or 0),
         ),
     );
 }
@@ -33,11 +34,14 @@ impl Run.servers(over_http: bool) -> list[dict[str, any]] {
             "type": "http",
             "name": "flowline",
             "url": str(self.job["flowline"]).rstrip("/") + "/mcp",
-            "headers": [
-                {"name": "Authorization", "value": "Bearer " + str(self.job["tokens"]["agent"])},
-            ],
+            "headers": [{"name": "Authorization", "value": "Bearer " + str(self.mcp_token())}],
         },
     ];
+}
+
+impl Run.mcp_token -> str {
+    tokens: dict[str, any] = self.job["tokens"];
+    return str(tokens.get("agent") or tokens.get("chat") or "");
 }
 
 impl Run.heard(update: dict[str, any]) {
@@ -101,19 +105,12 @@ impl Run.count_tokens(done: dict[str, any]) {
     for key in ["inputTokens", "cachedReadTokens", "cachedWriteTokens"] {
         read += int(spent.get(key) or 0);
     }
-    self.relay.usage["tokens_in"] = read;
-    self.relay.usage["tokens_out"] = int(spent.get("outputTokens") or 0);
+    self.relay.usage["tokens_in"] = int(self.relay.usage.get("tokens_in") or 0) + read;
+    self.relay.usage["tokens_out"] = int(self.relay.usage.get("tokens_out") or 0)
+        + int(spent.get("outputTokens") or 0);
 }
 
-impl Run.drive -> str {
-    repo = self.job["repo"];
-    try {
-        self.checkout = await clone(repo, self.work, self.kept);
-    } except GitFailed as e {
-        raise GitFailed("The repository could not be cloned: " + str(e));
-    }
-    made = self.checkout;
-    self.relay.notice(f"Cloned {repo['full_name']} at {made.base}, commit {made.head[:7]}");
+impl Run.open_agent {
     self.agent = self.made_agent();
     await self.agent.start();
     try {
@@ -124,9 +121,77 @@ impl Run.drive -> str {
     } except TimeoutError {
         raise AgentFailed("The coding agent did not start in time.");
     }
+}
+
+impl Run.drive -> str {
+    repo: dict[str, any] = self.job["repo"];
+    if repo {
+        try {
+            self.checkout = await clone(repo, self.work, self.kept);
+        } except GitFailed as e {
+            raise GitFailed("The repository could not be cloned: " + str(e));
+        }
+        made = self.checkout;
+        self.relay.notice(f"Cloned {repo['full_name']} at {made.base}, commit {made.head[:7]}");
+    }
+    if self.job.get("chat") {
+        return await self.chat();
+    }
+    await self.open_agent();
     done = await self.agent.prompt(str(self.job["prompt"]));
     self.count_tokens(done);
     return str(done.get("stopReason") or "end_turn");
+}
+
+impl Run.turn(n: int, text: str, seconds: float) -> str {
+    until = asyncio.get_running_loop().time() + seconds;
+    doing = asyncio.create_task(self.agent.prompt(text));
+    stop = "";
+    while not doing.done() and not stop {
+        await asyncio.wait([doing], timeout=TURN_CHECK_SECONDS);
+        if doing.done() {
+            break;
+        }
+        if self.line.halt >= n or self.line.cancelled or self.line.gone {
+            stop = "cancelled";
+        } elif asyncio.get_running_loop().time() > until {
+            stop = "time_limit";
+        }
+    }
+    if stop {
+        self.agent.cancel();
+        await asyncio.wait([doing], timeout=CANCEL_SECONDS);
+        if not doing.done() {
+            doing.cancel();
+            raise AgentFailed("The coding agent did not stop when asked.");
+        }
+    }
+    done = doing.result();
+    self.count_tokens(done);
+    said = str(done.get("stopReason") or "end_turn");
+    return "time_limit" if stop == "time_limit" else said;
+}
+
+impl Run.chat -> str {
+    talk: dict[str, any] = self.job["chat"];
+    await self.open_agent();
+    self.line.ready = True;
+    self.line.hurry();
+    preface = str(talk.get("preface") or "");
+    idle = float(talk.get("idle_minutes") or 10) * 60;
+    turn_seconds = float(self.job["limits"].get("turn_minutes") or 30) * 60;
+    while True {
+        asked = await self.line.next_prompt(idle);
+        if asked is None {
+            return "cancelled" if self.line.cancelled else "idle";
+        }
+        n = int(asked["n"]);
+        stop = await self.turn(n, preface + str(asked["text"]), turn_seconds);
+        preface = "";
+        self.relay.end_words();
+        self.relay.add({"kind": "turn", "ref": str(n), "status": stop});
+        self.line.hurry();
+    }
 }
 
 impl Run.stop(doing: asyncio.Task[str]) -> str {
@@ -194,7 +259,7 @@ impl Run.go -> int {
         doing.cancel();
         await asyncio.wait([doing]);
     }
-    if stop == "time_limit" {
+    if stop == "time_limit" and not self.job.get("chat") {
         error = f"Stopped at its time limit of {minutes:g} minutes.";
     }
     if self.agent is not None {

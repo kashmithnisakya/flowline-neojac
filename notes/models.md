@@ -508,10 +508,6 @@ the GitHub-only fields. GetTask and every task write report this.
 Set when a write asked for a step whose entry rule the task fails:
 the step stayed, and this says why.
 
-## TaskTitle
-
-A task by id and title, for the assistant's citations: nothing else rides.
-
 ## WeeklyHistory
 
 The Overview's charts over time, one entry per week oldest first: `weeks`

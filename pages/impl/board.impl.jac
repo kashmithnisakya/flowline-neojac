@@ -74,8 +74,7 @@ impl page -> JsxPage {
         pendingTaskId: str = "",
         filtersShown: bool = False,
         closed: list[str] = [],
-        doneOpen: bool = False,
-        proposal: any = currentProposal();
+        doneOpen: bool = False;
 
     async can with entry {
         movesRef.current = 0;
@@ -131,8 +130,6 @@ impl page -> JsxPage {
             timer = window.setInterval(lambda { pollTick() }, POLL_MS);
             onProject = lambda (e: any) { setProjectFilter(str(e.detail or "")) };
             window.addEventListener("flowline:project", onProject);
-            onProposal = lambda (e: any) { proposal = currentProposal(); };
-            window.addEventListener("flowline:proposal", onProposal);
             onKey = lambda (e: any) {
                 t: any = e.target;
                 tag = str(t.tagName or "").lower() if t else "";
@@ -175,7 +172,6 @@ impl page -> JsxPage {
             return lambda {
                 launch(persistFilters());
                 window.removeEventListener("flowline:project", onProject);
-                window.removeEventListener("flowline:proposal", onProposal);
                 window.removeEventListener("keydown", onKey);
                 window.removeEventListener("focus", onFocus);
                 window.removeEventListener("flowline:refresh", onRefresh);
@@ -1488,43 +1484,22 @@ impl page -> JsxPage {
         colOwners.append(owner);
         colAi.append(ai);
     }
-    proposalKey = "";
     projectName = "";
     for p in activeProjects {
         if jid(p) == fProject {
             projectName = p.name;
         }
     }
-    if proposal and (not proposal.project or proposal.project == projectName) {
-        proposalKey = colKeys[0] if len(colKeys) > 0 else "";
-        for k in colKeys {
-            if proposal.status
-                and mappedStatus(k) == proposal.status
-                and proposalKey == colKeys[0]
-            {
-                proposalKey = k;
-            }
-        }
-        if proposal.step_id and proposal.step_id in colKeys {
-            proposalKey = proposal.step_id;
-        }
-    }
-    firstTask = len(tasks) == 0 and olderTotal == 0 and not anyFilter and not proposalKey;
+    firstTask = len(tasks) == 0 and olderTotal == 0 and not anyFilter;
     groupFold: list[str] = [];
     for (gi, gkey) in enumerate(colKeys) {
         foldTail = "";
         if groupCounts[gi] == 0
-            and gkey != proposalKey
             and not (gkey == doneKey and not hideDone and (olderTotal != 0 or showAllDone))
         {
             foldTail = foldNote(gkey == doneKey, hideDone, anyFilter, shownCount > 0);
         }
         groupFold.append(foldTail);
-    }
-
-    def askAgain {
-        w: any = window;
-        w.dispatchEvent(new(w.CustomEvent, "flowline:ask", {"detail": {}}));
     }
 
     def expandAll {
@@ -1688,7 +1663,6 @@ impl page -> JsxPage {
                                                         tasks={groupRows[ci]}
                                                         owner={colOwners[ci]}
                                                         ai={colAi[ci]}
-                                                        proposal={<ProposalRow title={proposal.title} role={roleOf(colOwners[ci])} due={proposal.due_date} moving={proposal.kind == "move_task"} onOpenAsk={askAgain} /> if key == proposalKey and proposal else None}
                                                         open={isOpen(key)}
                                                         overdue={groupOverdue[ci]}
                                                         today={today}

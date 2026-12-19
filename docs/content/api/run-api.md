@@ -1,8 +1,9 @@
 # Run API
 
-How a [coding run](../concepts/coding-runs.md)'s sandbox reports back. The
-bridge, Flowline's own program in the sandbox, calls these two routes with a
-token made for that one run; Flowline never calls in. Source:
+How a [coding run](../concepts/coding-runs.md)'s sandbox, or a
+[chat](chat.md)'s, reports back. The bridge, Flowline's own program in the
+sandbox, calls these two routes with a token made for that one run or chat;
+Flowline never calls in. Source:
 `services/agents/runapi.jac`.
 { .fl-lede }
 
@@ -34,7 +35,7 @@ object and the bridge's token as a bearer token.
 
 | Route | Sends | Answers |
 | --- | --- | --- |
-| `POST /agent-runs/sync` | `attempt`, and any of `events` and `usage` | `{"ok": true, "stored", "cancel", "answer"}` |
+| `POST /agent-runs/sync` | `attempt`, and any of `events` and `usage`; a chat's also `took` and `ready` | `{"ok": true, "stored", "cancel", "answer"}`, and a chat's `prompt` and `halt` |
 | `POST /agent-runs/result` | `attempt`, `stop`, and any of `changed`, `branch`, `head_sha`, `files`, `summary`, `error` and `usage` | `{"ok": true}` |
 
 ```http
@@ -63,6 +64,25 @@ Content-Type: application/json
   of that is left.
 - **The first result of an attempt stands.** A second one is answered
   `{"ok": true}` and changes nothing.
+
+### A chat's sync
+
+A chat's bridge keeps one session open and takes its messages through the
+sync. It also syncs at once after the session opens and after each answer, so
+the next message does not wait 2 seconds.
+
+| Field | Way | Meaning |
+| --- | --- | --- |
+| `took` | Sent | The number of the last message the bridge has taken |
+| `ready` | Sent | The session is open, so the page stops saying "Starting the agent" |
+| `prompt` | Answered | `{"n", "text"}`: the next message, or null |
+| `halt` | Answered | The number of the message whose answer to stop; the bridge sends the agent `session/cancel` |
+
+A `turn` event ends each answer: `ref` is the message's number and `status` the
+agent's stop reason. The server never writes a chat's events itself; it marks
+the message answered when that event comes. A chat's result says why its
+session ended: `idle` after 10 quiet minutes, `cancelled`, `time_limit` (2 hours)
+or `failed`.
 
 ## Checks, in order
 
@@ -129,10 +149,11 @@ kept by the server only as SHA-256 digests.
 | --- | --- | --- |
 | The bridge's | The bridge, which the coding agent cannot read | The run API |
 | The agent's | The coding agent | [`/mcp`](mcp.md#a-coding-runs-token), with the run's own task as the only one it may change |
+| A chat's | The chat's agent, in place of the agent's | [`/mcp`](mcp.md#a-chats-token), the reading tools only |
 
 Neither opens what the other does, and neither opens a walker. Both are deleted
 when the run ends and when it is claimed again, and expire 15 minutes after the
-run's time limit. See [Tenancy and security](../concepts/security.md#a-coding-run-reports-on-itself-by-a-token-of-its-own).
+run's time limit (a chat's: after its 2 hours). See [Tenancy and security](../concepts/security.md#a-coding-run-reports-on-itself-by-a-token-of-its-own).
 
 ### Testing locally
 

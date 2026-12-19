@@ -7,6 +7,15 @@ impl caller_of(token: str) -> Caller | None {
         }
         return Caller(holder=holder, id=jid(row), may_write=row.scope == "write", access=row);
     }
+    talk = read_run_token(token, "chat");
+    if talk is not None {
+        place = workspace_root(talk.root_jid);
+        chat = open_chat(place, talk.run_jid) if place is not None else None;
+        if chat is None or chat.cancel {
+            return None;
+        }
+        return Caller(holder=place, id=jid(talk), may_write=False);
+    }
     lent = read_run_token(token, "agent");
     holder = workspace_root(lent.root_jid) if lent is not None else None;
     run = open_run(holder, lent.run_jid) if lent is not None and holder is not None else None;

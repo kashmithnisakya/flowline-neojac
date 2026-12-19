@@ -730,15 +730,6 @@ impl GetTask.deliver with Task entry {
     disengage;
 }
 
-impl ListTaskTitles.gather with Root entry {
-    ensure_tallies(here);
-    (p, size, start, end) = page_bounds(1, self.limit, 500, 500);
-    picked = working_tasks(here, done_cutoff(self.done_days));
-    picked.sort(key=lambda (t: Task) { jid(t) });
-    order_working(picked);
-    report [TaskTitle(id=jid(t), title=t.title) for t in picked[:size]];
-}
-
 impl checklist_rows(t: Task) -> list[CheckItem] {
     return [CheckItem(id=item.id, text=item.text, done=item.done) for item in t.checklist];
 }

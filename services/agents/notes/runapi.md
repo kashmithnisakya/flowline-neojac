@@ -1,8 +1,8 @@
 # runapi
 
-How a coding run's bridge reaches Flowline: it calls out, and nothing calls in.
-The caller holds no account, so `root` raises here: the workspace comes from
-the run's token. Neither route waits on GitHub, a model or a sandbox, since a
+How a coding run's or a chat's bridge reaches Flowline: it calls out, and
+nothing calls in. The caller holds no account, so `root` raises here: the
+workspace comes from the token. Neither route waits on GitHub, a model or a sandbox, since a
 route runs on the thread that accepts requests.
 
 ## RUN_CALLS_PER_MINUTE
@@ -17,7 +17,8 @@ A refusal, as {"ok": false, "error"}. It names no reason beyond the code.
 
 The cost in USD and the tokens, as this attempt last reported them. A usage
 with no cost yet keeps the last one. The context in use and its size are not
-kept: nothing reads them.
+kept: nothing reads them. A field is written only when it changed, so a quiet
+sync writes nothing.
 
 ## renew_lease
 
@@ -29,8 +30,9 @@ that does not stop is stopped.
 
 What both routes check, in order: the size (413), the bridge's token (401), its
 call limit (429), the body (400), then that the run is this workspace's, open,
-and on the `attempt` that is asking (409). An exception is let out on purpose:
-the runtime keeps nothing of a call that raises, and the bridge sends it again.
+and on the `attempt` that is asking (409). The token names a run or a chat, and
+each has its own `act`. An exception is let out on purpose: the runtime keeps
+nothing of a call that raises, and the bridge sends it again.
 
 ## take_sync
 
@@ -42,3 +44,24 @@ There is no `answer` yet: nothing takes a question.
 
 Hold what the run came to until a tick settles it. The first result of an
 attempt stands, so a result sent twice changes nothing.
+
+## ended_turns
+
+A `turn` event ends the answer to the message its `ref` numbers. It may come
+twice, when a reply was lost, so only a later number moves `answered`.
+
+## next_prompt
+
+The first message after the last one the bridge took, a stopped one or an
+answered one. Handing it out writes nothing: the bridge says it `took` it on its
+next sync, and until then the same message is offered again.
+
+## take_chat_sync
+
+A chat's sync is a run's, plus the message path: the bridge says which message
+it last took and whether its agent is ready, and the reply carries the next
+message (`prompt`) and the last one the person stopped (`halt`).
+
+## take_chat_result
+
+The end of a chat's sandbox: idle, cancelled, or failed with its error.

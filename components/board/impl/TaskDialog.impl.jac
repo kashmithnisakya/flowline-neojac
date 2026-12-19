@@ -464,8 +464,8 @@ impl TaskDialog(
                             style={{"fontWeight": 600}}
                             value={form["title"]}
                             onChange={lambda (e: any) { onField("title", e.target.value) }}
-                            onKeyDown={lambda (e: KeyboardEvent) {
-                                if e.key == "Enter" and not e.isComposing {
+                            onKeyDown={lambda (e: any) {
+                                if e.key == "Enter" and not getattr(e.nativeEvent, "isComposing", False) {
                                     e.preventDefault();
                                     save();
                                 }

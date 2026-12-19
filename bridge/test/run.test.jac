@@ -12,7 +12,21 @@ obj Desk {
         results: list[dict[str, any]] = [],
         bearers: set[str] = set(),
         syncs: int = 0,
-        stored: int = 0;
+        stored: int = 0,
+        prompts: list[dict[str, any]] = [],
+        halt: int = 0,
+        halt_taken: int = 0,
+        ready: bool = False;
+
+    def offer(said: dict[str, any]) -> dict[str, any] {
+        took = int(said.get("took") or 0);
+        self.ready = self.ready or said.get("ready") == True;
+        if self.halt_taken and took >= self.halt_taken {
+            self.halt = max(self.halt, self.halt_taken);
+        }
+        waiting = [p for p in self.prompts if p["n"] > max(took, self.halt)];
+        return {"prompt": waiting[0] if waiting else None, "halt": self.halt};
+    }
 
     def reply(path: str, said: dict[str, any]) -> tuple[int, dict[str, any]] {
         if path == "/agent-runs/result" {
@@ -27,7 +41,8 @@ obj Desk {
             }
         }
         over = self.cancel_after > 0 and self.syncs >= self.cancel_after;
-        return (200, {"ok": True, "stored": self.stored, "cancel": over, "answer": None});
+        answer = {"ok": True, "stored": self.stored, "cancel": over, "answer": None};
+        return (200, {**answer, **self.offer(said)});
     }
 
     async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
@@ -105,6 +120,7 @@ async def play(
     agent: dict[str, any] = {},
     repo: dict[str, any] = {},
     minutes: float = 1.0,
+    chat: dict[str, any] = {},
 ) -> Trial {
     folder = os.path.realpath(tempfile.mkdtemp());
     server = await asyncio.start_server(desk.serve, "127.0.0.1", 0);
@@ -135,6 +151,13 @@ async def play(
             "prompt": prompt,
             "limits": {"minutes": minutes},
         };
+        if chat {
+            job["chat"] = chat;
+            job["tokens"] = {"bridge": "flr_bridge_token", "chat": "flr_chat_token"};
+            if not chat.get("cloned") {
+                job["repo"] = {};
+            }
+        }
         began = time.monotonic();
         code = await made_run(job, folder + "/work", folder + "/kept.git", "").go();
         took = time.monotonic() - began;
@@ -326,4 +349,56 @@ test "a clone token goes to the repository's own host, and is kept nowhere" {
     );
     assert t.desk.results[0]["stop"] == "end_turn";
     assert "[remote" in t.config and "ghs_clone_token" not in t.config and "helper" not in t.config;
+}
+
+test "a chat answers two messages in one session, the rules before the first only" {
+    desk = Desk(
+        prompts=[{"n": 1, "text": "scenario: tell-prompt"}, {"n": 2, "text": "scenario: count"}]
+    );
+    t = asyncio.run(play("", desk, chat={"took": 0, "preface": "Rules. ", "idle_minutes": 0.02}));
+    assert t.code == 0 and desk.ready;
+    said = desk.words("message", "body");
+    assert said == ["Rules. scenario: tell-prompt", "Prompt 2 of this session."];
+    assert desk.words("turn", "ref") == ["1", "2"];
+    assert desk.words("turn", "status") == ["end_turn", "end_turn"];
+    assert desk.words("notice", "title") == [];
+    assert desk.results[0]["stop"] == "idle" and desk.results[0]["error"] == "";
+    assert desk.results[0]["usage"]["tokens_in"] == 2 * 4310;
+}
+
+test "Stop cancels the answer, and the chat goes on" {
+    desk = Desk(
+        prompts=[{"n": 1, "text": "scenario: never-finish"}, {"n": 2, "text": "scenario: count"}],
+        halt_taken=1,
+    );
+    t = asyncio.run(play("", desk, chat={"took": 0, "idle_minutes": 0.02}));
+    assert desk.words("turn", "status") == ["cancelled", "end_turn"];
+    assert desk.words("message", "body") == ["Prompt 2 of this session."];
+    assert t.desk.results[0]["stop"] == "idle";
+}
+
+test "a chat takes no message it already answered, and clones when asked" {
+    desk = Desk(prompts=[{"n": 1, "text": "x"}, {"n": 2, "text": "scenario: count"}]);
+    t = asyncio.run(play("", desk, chat={"took": 1, "idle_minutes": 0.02, "cloned": True}));
+    assert desk.words("notice", "title")[0].startswith("Cloned org/repo at trunk");
+    assert desk.words("turn", "ref") == ["2"];
+    assert desk.words("message", "body") == ["Prompt 1 of this session."];
+}
+
+test "a chat stops by itself when nobody writes, and a cancel ends it at once" {
+    desk = Desk();
+    t = asyncio.run(play("", desk, chat={"took": 0, "idle_minutes": 0.02}));
+    assert t.code == 0 and t.took < 8.0 and desk.ready;
+    assert desk.results[0]["stop"] == "idle";
+    desk = Desk(cancel_after=2);
+    t = asyncio.run(play("", desk, chat={"took": 0, "idle_minutes": 5}));
+    assert t.took < 10.0 and desk.results[0]["stop"] == "cancelled";
+}
+
+test "a chat's agent gets the chat's token for Flowline's tools" {
+    desk = Desk(prompts=[{"n": 1, "text": "scenario: tell-surroundings"}]);
+    t = asyncio.run(play("", desk, chat={"took": 0, "idle_minutes": 0.02}));
+    seen: dict[str, any] = json.loads(desk.words("message", "body")[0]);
+    assert seen["token"] == ["nekot_tahc_rlf reraeB"];
+    assert "flr_chat_token" not in t.shown;
 }

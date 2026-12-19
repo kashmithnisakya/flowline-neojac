@@ -1,4 +1,4 @@
-"""One run, from its job to its result: clone, start the agent, send the prompt, report."""
+"""One run or one chat's sandbox, from its job to its result: clone, start the agent, prompt it, report."""
 
 import asyncio;
 import json;
@@ -8,6 +8,7 @@ import sys;
 
 glob OPEN_SECONDS: float = 180.0,
      CANCEL_SECONDS: float = 10.0,
+     TURN_CHECK_SECONDS: float = 0.5,
      REPORT_SECONDS: float = 600.0,
      SECRET_CHARS: int = 8;
 
@@ -22,12 +23,16 @@ obj Run {
         checkout: Checkout | None = None,
         stopping: bool = False;
 
+    def mcp_token -> str;
     def servers(over_http: bool) -> list[dict[str, any]];
     def heard(update: dict[str, any]);
     def asked(params: dict[str, any]) -> dict[str, any];
     def made_agent -> Agent;
     def count_tokens(done: dict[str, any]);
+    async def open_agent;
     async def drive -> str;
+    async def turn(n: int, text: str, seconds: float) -> str;
+    async def chat -> str;
     async def stop(doing: asyncio.Task[str]) -> str;
     async def hand_over(stop: str, error: str) -> int;
     async def go -> int;

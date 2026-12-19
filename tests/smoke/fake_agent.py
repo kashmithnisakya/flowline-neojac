@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """A stand-in for a coding agent: speaks the Agent Client Protocol over stdio and plays a scenario.
 
-The prompt names it ("scenario: ask-to-edit"); the messages are shaped like the ones the Claude
-Agent SDK's adapter sent in December 2026. It calls no model. Started in the mode "auto", like the
-real one, it edits without asking until the client sets the mode "default".
+The prompt names it ("scenario: ask-to-edit", the last one named when a chat's prompt carries
+earlier ones); the messages are shaped like the ones the Claude Agent SDK's adapter sent in
+December 2026. It calls no model. Started in the mode "auto", like the real one, it edits without
+asking until the client sets the mode "default". A session takes any number of prompts, as a chat's
+does.
 """
 import json
 import os
@@ -22,7 +24,7 @@ out = threading.Lock()
 answers = {}
 answered = threading.Condition()
 cancelled = threading.Event()
-state = {"mode": "auto", "asks": 0, "servers": [], "meta": None}
+state = {"mode": "auto", "asks": 0, "servers": [], "meta": None, "prompts": 0}
 
 
 def send(message):
@@ -129,6 +131,15 @@ def play(scenario, text):
     elif scenario == "die":
         print("the fake agent gives up", file=sys.stderr, flush=True)
         os._exit(7)
+    elif scenario == "count":
+        words("Prompt " + str(state["prompts"]) + " of this session.", "msg_" + str(state["prompts"]))
+    elif scenario == "tell-prompt":
+        words(text, "msg_" + str(state["prompts"]))
+    elif scenario == "read-workspace":
+        said = flowline("tools/list", {})
+        names = sorted(t["name"] for t in said["tools"])
+        done = flowline("tools/call", {"name": "create_task", "arguments": {"title": "From the chat"}})
+        words("Tools: " + ", ".join(names) + ". Write: " + ("refused" if done.get("isError") else "done") + ".", "msg_1")
     elif scenario == "tell-secrets":
         words("The key is " + os.environ.get("ANTHROPIC_API_KEY", "") + " and that is all.", "msg_1")
     elif scenario == "tell-surroundings":
@@ -146,8 +157,10 @@ def prompt(message):
     if os.environ.get("ANTHROPIC_API_KEY", "") == "":
         send({"id": message["id"], "error": {"code": -32000, "message": "Authentication required"}})
         return
-    found = re.search(r"scenario: ([a-z-]+)", text)
-    reason = play(found.group(1) if found else "", text)
+    cancelled.clear()
+    state["prompts"] += 1
+    found = re.findall(r"scenario: ([a-z-]+)", text)
+    reason = play(found[-1] if found else "", text)
     spent = {"inputTokens": 10, "outputTokens": 20, "cachedReadTokens": 300, "cachedWriteTokens": 4000, "totalTokens": 4330}
     send({"id": message["id"], "result": {"stopReason": reason, "usage": spent}})
 

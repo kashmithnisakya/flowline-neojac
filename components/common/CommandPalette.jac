@@ -67,16 +67,16 @@ glob WORKSPACE_TABS: list[dict[str, str]] = [
      ACTIONS: list[dict[str, str]] = [
          {"key": "new-task", "label": "New task", "keywords": "create add card"},
          {
-             "key": "ask",
-             "label": "Ask about this workspace",
-             "keywords": "assistant question standup note help",
+             "key": "chat",
+             "label": "Open chat",
+             "keywords": "ask agent assistant question standup help",
          },
          {"key": "keys", "label": "Keyboard shortcuts", "keywords": "keys hotkeys help"},
          {"key": "theme", "label": "Switch theme", "keywords": "dark light mode appearance"},
          {"key": "signout", "label": "Sign out", "keywords": "log out logout"},
      ],
      RECENT_KEY: str = "flowline-recent-tasks",
-     ASK_PICKED: int = -2,
+     CHAT_PICKED: int = -2,
      MAX_TASKS: int = 8,
      MAX_RECENT: int = 5;
 def matches(label: str, keywords: str, q: str) -> bool;
@@ -86,5 +86,5 @@ def rememberTask(id: str, title: str, project: str);
 def:pub PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement;
 
 def:pub CommandPalette(
-    open: bool, onOpenChange: Callable[[bool], any], canAsk: bool = True
+    open: bool, onOpenChange: Callable[[bool], any], canChat: bool = True
 ) -> JsxElement;

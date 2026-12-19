@@ -30,25 +30,5 @@ impl HandOffCards -> JsxElement {
                     Apple Pay domain verification
                 </span>
         </div>
-        <div className="ai-card gap-2.5 p-4">
-            <div className="flex items-center gap-2 font-semibold"><AiMark />
-                    Proposed task
-                </div>
-            <p className="font-medium">Add backoff to the coupon lookup retry</p>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-meta">
-                <dt className="text-text-tertiary">Assignee</dt>
-                <dd className="font-medium">Tomas Reyes</dd>
-                <dt className="text-text-tertiary">Step</dt>
-                <dd className="font-medium">To do</dd>
-                <dt className="text-text-tertiary">Due</dt>
-                <dd className="num font-medium">Nov 13</dd>
-            </dl>
-            <div className="flex gap-2" aria-hidden="true">
-                <span className={BTN + " bg-primary text-primary-foreground"}>
-                        Apply
-                    </span>
-                <span className={BTN}>Dismiss</span>
-            </div>
-        </div>
     </div>;
 }

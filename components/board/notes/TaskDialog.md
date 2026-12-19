@@ -72,7 +72,7 @@ compares with the form as it opened.
 
 Which repo a new issue goes in when the project tracks several. Notes
 open rendered once written; pendingAction marks which button started
-the shared `saving` flight. rightPx keeps the sheet off a docked Ask
+the shared `saving` flight. rightPx keeps the sheet off the docked chat
 column; mainW re-renders this when `<main>` changes width.
 `checklist` and `detailsFor` (the task whose notes and checklist are
 loaded, "" while GetTask is out) are the sheet's own; `failedFor` is the
@@ -90,7 +90,7 @@ the view goes up so the page's row shows the new counts.
 An AI run settled: fetch the task again so the page's row drops its chip.
 Only the row goes up; the form keeps whatever is being edited.
 
-`<main>` changes width with no render here (a window resize, Ask docking),
+`<main>` changes width with no render here (a window resize, the chat docking),
 so a ResizeObserver re-reads it; writes only on a change.
 
 The page hears whether the pane is docked in a layout effect, so its room
@@ -124,7 +124,7 @@ Keyboard users land back on the card they opened, when the page has one.
 Escape answers an open unsaved-changes question with "keep editing". In
 a field outside the sheet (the board's title filter) it is that field's.
 
-Docked only while there is room: in a smaller window, or with Ask docked
+Docked only while there is room: in a smaller window, or with the chat docked
 in one under 1640 px, the sheet covers the board at full height behind a
 scrim (full screen on phones) and traps focus like any modal.
 

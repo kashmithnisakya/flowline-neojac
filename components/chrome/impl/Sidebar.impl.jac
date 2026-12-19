@@ -3,10 +3,8 @@ impl Sidebar(
     orgName: str,
     account: str,
     themeChoice: str,
-    askOpen: bool,
     mod: str,
     onSearch: Callable[[], any],
-    onAsk: Callable[[], any],
     onTheme: Callable[[str], any],
     onSignOut: Callable[[], any],
 ) -> JsxElement {
@@ -39,18 +37,6 @@ impl Sidebar(
         </nav>
         <div className="mt-3"><SidebarProjects path={path} /></div>
         <div className="flex-1" />
-        <button
-            type="button"
-            data-ask-trigger="true"
-            aria-pressed={askOpen}
-            title={keyHint("Ask about this workspace", "mod+/")}
-            onClick={onAsk}
-            className={ITEM + (ITEM_ON if askOpen else "font-medium text-ai hover:bg-bg-hover")}
-        >
-            <AiMark />
-            <span className="flex-1">Ask</span>
-            <span className="kbd">{mod + "/"}</span>
-        </button>
         <SidebarLink page={WORKSPACE} path={path} />
         <div className="mt-2">
             <AccountMenu

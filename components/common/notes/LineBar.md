@@ -46,7 +46,7 @@ end marked it and not the last step.
 ## keepShown
 
 Scrolls the line sideways, never the page, so the marked step is on screen
-where the line overflows (a board beside Ask), and clear of the fade that says
+where the line overflows (a board beside the chat), and clear of the fade that says
 the line holds more (`showItem` in `lib/strip`, #102).
 
 ## busiest

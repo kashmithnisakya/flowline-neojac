@@ -1,7 +1,8 @@
 # run
 
 The steps in order: clone, start the agent, open a session, send one prompt, and
-report. The sync with Flowline starts before the clone, since a run's lease is 90
+report. A chat's sandbox keeps the session open instead and sends each message
+the sync brings, until it has been idle for `idle_minutes`. The sync with Flowline starts before the clone, since a run's lease is 90
 seconds and a clone can take longer. In phase 1 a run may only read.
 
 The job, as `claim` hands it over: `attempt`, `seq` (the run's highest stored
@@ -9,11 +10,18 @@ event), `flowline`, `tokens` (`bridge`, `agent`), `repo` (`full_name`,
 `clone_url`, `clone_token`, `base`, `branch`; an empty `base` is the default
 branch), `agent` (`command`, `env`, `open_env`, `ask_mode`, `session_meta`),
 `prompt` and `limits` (`minutes`, which may be a fraction). Every value in `env` is a
-secret; `open_env` is for what is not, such as the model's name.
+secret; `open_env` is for what is not, such as the model's name. A chat's job has
+`chat` (`took`, `preface`, `idle_minutes`), `turn_minutes` in `limits`, tokens
+`bridge` and `chat`, and an empty `repo` unless it reads the repository.
 
 ## Run.kept
 
 The bridge's own copy of the git folder, outside the checkout.
+
+## Run.mcp_token
+
+The agent's token for `/mcp`: a run's "agent" one or a chat's "chat" one, which
+reads only.
 
 ## Run.servers
 
@@ -39,7 +47,26 @@ workspace's model key is in it and nothing of the bridge's is.
 
 ## Run.count_tokens
 
-What the model read counts the cached tokens too.
+What the model read counts the cached tokens too. A chat's turns add up.
+
+## Run.open_agent
+
+Start the agent and open its session, in the mode where it asks first.
+
+## Run.drive
+
+Clone when the job names a repository, then one prompt, or the chat.
+
+## Run.turn
+
+One message of a chat, until it ends, the person stops it, Flowline closes the
+chat or the turn's time runs out. An agent that does not stop when asked ends the
+sandbox.
+
+## Run.chat
+
+The rules go before the first message only: the session keeps them. Each answer
+ends with a `turn` event, so Flowline and the panel know it is over.
 
 ## Run.stop
 
@@ -54,7 +81,8 @@ one that was refused everything still ends with `end_turn`.
 
 Ends with 0 once Flowline has the result, whatever it says. It ends with 1 and no
 result when Flowline closed the run or could not be reached: the lease runs out
-then, and Flowline does the rest.
+then, and Flowline does the rest. A chat's `minutes` is its sandbox's life, and
+reaching it is no error: the next message starts another.
 
 ## secrets_of
 

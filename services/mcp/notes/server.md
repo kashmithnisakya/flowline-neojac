@@ -48,7 +48,9 @@ access token. `access` is the row whose last use is kept; a run's token keeps no
 ## caller_of
 
 A run's token works while its run is open and nobody has cancelled it. The
-bridge's token is refused: it opens the run API only.
+bridge's token is refused: it opens the run API only. A chat's token works while
+its sandbox is up, and reads only: `may_write` is off until phase 2 asks the
+person before a write (#120).
 
 ## instructions
 

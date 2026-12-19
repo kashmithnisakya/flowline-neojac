@@ -17,7 +17,7 @@ flowline/
 ├── services/                # the walker API, one folder per section
 │   ├── projects/  roster/  tasks/  board/  log/
 │   ├── flowlines/  roadmap/  filters/  workspace/
-│   ├── insights/  assistant/  agents/
+│   ├── insights/  agents/
 │   ├── github/              # github.jac, events.jac (webhook), schedule.jac, util.jac
 │   ├── sharedindex.jac      # data shared across workspaces, under root.shared
 │   └── util.jac             # server-only helpers (dates, paging, tags)

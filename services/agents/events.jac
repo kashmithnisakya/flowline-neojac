@@ -1,4 +1,4 @@
-"""The events of a coding run: what its agent did, numbered, and read a page at a time."""
+"""The events of a coding run or a chat: what its agent did, numbered, and read a page at a time."""
 
 import from stdjac { encode }
 
@@ -16,7 +16,7 @@ glob EVENTS_PAGE: int = 100,
 
 def sent_text(said: dict[str, any], key: str, most: int, held: str = "") -> str;
 def good_events(sent: any) -> bool;
-def store_events(run: AgentRun, sent: list[dict[str, any]]);
+def store_events(run: AgentRun | ChatSession, sent: list[dict[str, any]]);
 
 walker:prot ListRunEvents(find_run) {
     has after: int = 0,

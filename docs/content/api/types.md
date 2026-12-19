@@ -18,8 +18,6 @@ write.
 
 ::: obj TaskPage h3
 
-::: obj TaskTitle h3
-
 ::: obj TaskTotals h3
 
 ::: obj WeeklyHistory h3
@@ -106,28 +104,21 @@ built, and nothing uses them yet.
 
 ::: obj OverviewData h3
 
-::: obj Snapshot h3
-
 ::: obj BlockedItem h3
 
 ::: obj ReviewItem h3
 
 ::: obj AgingItem h3
 
-::: obj OverdueItem h3
+## Chat
 
+::: obj ChatLine h3
 
-::: obj ProjectStat h3
+::: obj ChatView h3
 
-::: obj ActivityLine h3
+::: obj ChatAsk h3
 
-## Assistant
-
-::: obj StandupNote h3
-
-::: obj ProposedAction h3
-
-::: obj AssistantReply h3
+::: obj ChatPage h3
 
 ## GitHub
 

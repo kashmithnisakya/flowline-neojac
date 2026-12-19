@@ -13,10 +13,39 @@ another address.
 Set on 400, 401 and 409: nothing the bridge could send would be taken, so it stops
 the agent and ends.
 
+## Line.took
+
+A chat's: the number of the last message the bridge was handed, sent on every sync
+so Flowline stops offering it. It starts at the last one answered, from the job.
+
+## Line.ready
+
+A chat's agent has its session open. Flowline shows "Starting the agent" until it
+hears this.
+
+## Line.halt
+
+The last message the person stopped. A turn on it or before it is cancelled.
+
 ## Line.slow_down
 
 Anything else is tried again, with longer waits. A body that is too large is sent
 again with half the events.
+
+## Line.heard
+
+What a sync's reply asks: a message to answer, one to stop, or the end. A message
+it already took is not taken again.
+
+## Line.hurry
+
+Sync now rather than at the next 2 seconds: when the agent is ready and when a
+turn ends, so its last words and the next message do not wait.
+
+## Line.next_prompt
+
+The next message, or None once the chat has been idle for `seconds`, cancelled
+or closed.
 
 ## Line.finish
 

@@ -43,6 +43,7 @@ impl is_container(owner: Node) -> bool {
         or isinstance(owner, Role)
         or isinstance(owner, AgentRuns)
         or isinstance(owner, AgentRun)
+        or isinstance(owner, ChatSession)
         or isinstance(owner, Agents)
         or isinstance(owner, AiProviders)
     );
@@ -283,6 +284,30 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
     );
 }
 
+impl chat_line(c: ChatSession) -> ChatLine {
+    return ChatLine(
+        id=jid(c),
+        title=c.title,
+        project_id=c.project_id,
+        repo=c.repo,
+        status=c.status,
+        created_at=c.created_at,
+        last_at=c.last_at,
+    );
+}
+
+impl chat_view(c: ChatSession) -> ChatView {
+    return ChatView(
+        **vars(chat_line(c)),
+        asks=list(c.asks),
+        answered=c.answered,
+        ready=c.ready,
+        seq=c.seq,
+        agent=c.agent,
+        model=c.model,
+    );
+}
+
 impl run_event_view(e: RunEvent) -> RunEventView {
     return RunEventView(
         seq=e.seq,
@@ -464,9 +489,16 @@ impl agent_run_key(task_id: str, responsibility_id: str, head_sha: str) -> str {
     return task_id + ":" + responsibility_id + ":" + head_sha;
 }
 
-impl events_of(run: AgentRun, after: int) -> list[RunEvent] {
+impl events_of(run: AgentRun | ChatSession, after: int) -> list[RunEvent] {
     out = list([run --> [?:RunEvent, seq > after]]);
     out.sort(key=lambda (e: RunEvent) { e.seq });
+    return out;
+}
+
+impl chats_of(box: AgentRuns) -> list[ChatSession] {
+    out = list([box --> [?:ChatSession]]);
+    out.sort(key=lambda (c: ChatSession) { jid(c) }, reverse=True);
+    out.sort(key=lambda (c: ChatSession) { c.created_at }, reverse=True);
     return out;
 }
 

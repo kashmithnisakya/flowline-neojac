@@ -2,7 +2,7 @@
 
 The phone header below lg, 48 px (`--phone-bar`). On a project page (`SCOPED`)
 it holds the project and its picker, elsewhere the mark and the page's name;
-then search, New task on the board, and the account menu. Ask sits in the tab
+then search, New task on the board, and the account menu. The chat sits in the tab
 bar.
 
 The palette's search is the header's. The board's own title filter is behind

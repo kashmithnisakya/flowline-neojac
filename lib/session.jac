@@ -20,6 +20,7 @@ glob SESSION_KEYS: list[str] = [
          AI_SHAPE_KEY,
          BOARD_FILTERS_KEY,
          PROJECT_KEY,
+         CHAT_KEY,
      ],
      ME: dict[str, any] = {"promise": None, "data": None};
 def readKey(key: str) -> str;

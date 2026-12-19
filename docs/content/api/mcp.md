@@ -54,6 +54,14 @@ make or copy: the server puts it in the run's sandbox when the run starts.
 A run has a second token, for the [run API](run-api.md#a-runs-two-tokens). That
 one is refused here.
 
+### A chat's token
+
+The agent behind the [chat](chat.md) calls this endpoint with a token of its
+own (`flr_...`), which the server puts in the chat's sandbox when its session
+starts. It is listed the reading tools only, and a writing tool is refused, so
+the chat changes nothing. It works until the chat's session ends: after 10 quiet
+minutes, or 2 hours at most. The chat's bridge token is refused here too.
+
 ### Checks, in order
 
 | Response | Cause |

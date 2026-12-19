@@ -1,8 +1,6 @@
-"""Exact workspace figures with no model: the snapshot the Overview shows and every assistant answer is built on."""
+"""Exact workspace figures with no model: what the Overview shows beside its counts."""
 
-glob ACTIVE_STATUSES: list[str] = ["In Progress", "Review", "Changes Requested"],
-     STALE_AFTER_DAYS: int = 7,
-     ACTIVITY_LINES: int = 200;
+glob STALE_AFTER_DAYS: int = 7;
 
 obj BlockedItem {
     has task_id: str,
@@ -29,46 +27,6 @@ obj AgingItem {
         idle_days: int;
 }
 
-obj OverdueItem {
-    has title: str,
-        project: str,
-        due_date: str,
-        status: str;
-}
-
-obj ProjectStat {
-    has name: str,
-        total: int,
-        done: int,
-        active: int,
-        blocked: int;
-}
-
-obj ActivityLine {
-    has date: str,
-        what: str,
-        task: str,
-        project: str;
-}
-
-obj Snapshot {
-    has generated_at: str,
-        period_from: str,
-        period_to: str,
-        active_projects: int,
-        open_tasks: int,
-        done_in_period: int,
-        log_entries_in_period: int,
-        blocked: list[BlockedItem],
-        review_queue: list[ReviewItem],
-        aging: list[AgingItem],
-        overdue: list[OverdueItem],
-        projects: list[ProjectStat],
-        activity: list[ActivityLine];
-}
-
-sem Snapshot.log_entries_in_period = "How many log lines the period holds in all.";
-sem Snapshot.activity = "The period's newest log lines, at most 200, oldest first.";
 def _days_between(earlier: str, later: str) -> int;
 def _ordinal(iso: str) -> int;
 
@@ -81,8 +39,6 @@ def _blocked_items(
 ) -> list[BlockedItem];
 def _review_items(open: list[Task], names: TaskNames, today: str) -> list[ReviewItem];
 def _aging_items(open: list[Task], names: TaskNames, today: str) -> list[AgingItem];
-def _overdue_items(open: list[Task], names: TaskNames, today: str) -> list[OverdueItem];
-def build_snapshot(holder: Root, from_date: str, to_date: str) -> Snapshot;
 
 obj OverviewData {
     has counts: TaskTotals,
@@ -100,14 +56,6 @@ walker:prot OverviewSnapshot {
         from_date: str = "",
         attention_size: int = 8,
         reports: list[OverviewData] = [];
-
-    can build with Root entry;
-}
-
-walker:prot Digest {
-    has from_date: str = "",
-        to_date: str = "",
-        reports: list[Snapshot] = [];
 
     can build with Root entry;
 }

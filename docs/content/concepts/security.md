@@ -177,8 +177,6 @@ so anything that can fail outside the app's control is caught inside the
 walker, logged server-side with an operator hint, and reported as an empty
 result or an `{"ok": false, "error": ...}` dict:
 
-- The assistant catches LLM failures (`_llm_failed`) and reports nothing; the
-  client shows "not available right now".
 - Every GitHub call goes through `gh_request`, which maps failures to
   `not_connected`, `network`, `rate_limited`, `unauthorized`, `forbidden`,
   `not_found`, `invalid` or `request_failed`, and never passes exception text,

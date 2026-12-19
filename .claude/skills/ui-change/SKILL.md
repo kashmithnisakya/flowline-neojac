@@ -33,7 +33,7 @@ A change is a number that moves, so get the number on unchanged `dev`.
   show an arrow"), the width something needs, how far a jump lands from where
   it should.
 - Measure at 390, 1440 and 1920 px, and in the rooms that squeeze the page
-  (Ask docked, the task pane docked).
+  (the chat docked, the task pane docked).
 - If the awkward data is missing from the seed (a checklist, a step anyone holds,
   an empty project), add it through the walkers and say so in the PR.
 

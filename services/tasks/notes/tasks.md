@@ -243,12 +243,6 @@ is what the task sheet loads when it opens (a list row carries no notes
 or checklist items), and a deep link to a card the board's working set
 does not hold (older history, a search hit).
 
-## ListTaskTitles.done_days
-
-The working set as id and title only, for the assistant's citations:
-the rows and order of ListTasks(scope="working"), at most `limit` (capped
-at 500), with nothing else on the wire.
-
 ## checklist_rows
 
 A copy of the stored checklist, so a write assigns a new list (the store

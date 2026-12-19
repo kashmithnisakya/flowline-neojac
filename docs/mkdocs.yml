@@ -190,7 +190,7 @@ nav:
       - Activity log: api/log.md
       - Flow lines: api/flow-lines.md
       - Insights: api/insights.md
-      - Assistant: api/assistant.md
+      - Chat: api/chat.md
       - AI switch and runs: api/agents.md
       - AI agents: api/ai-agents.md
       - Run API: api/run-api.md

@@ -1,8 +1,9 @@
 # Run a sandbox host
 
-[Coding runs](../concepts/coding-runs.md) work in a sandbox: a container made
-for one run and removed after it. This page sets a server up to start them, on
-the Docker of its own machine.
+[Coding runs](../concepts/coding-runs.md) and the [chat](../api/chat.md) work
+in a sandbox: a container made for one run or one chat session and removed
+after it. This page sets a server up to start them, on the Docker of its own
+machine. A server without one has no coding agents and no chat.
 { .fl-lede }
 
 !!! danger "For test workspaces only"
@@ -29,7 +30,7 @@ the Docker of its own machine.
 | The `docker` command, usable by the server's user | The server starts sandboxes with it. Whoever can use it controls the machine, so keep that user to the server. |
 | `FLOWLINE_SECRETS_KEY` set | The workspace's model key is saved sealed with it |
 | The [GitHub App](github-app.md) | A run works in a repository the workspace has connected. Only a public one works for now. |
-| About 4 GB of memory for each run | The most a sandbox may use; two may run at once for each workspace |
+| About 4 GB of memory for each run | The most a sandbox may use; three may run at once for each workspace, two runs and one chat |
 
 ## Set it up
 
@@ -88,7 +89,9 @@ the Docker of its own machine.
 5.  **Try it.** Move a task onto the agent's step and open the task. The run
     shows as a card, first Queued, then Working. While it works, `docker ps`
     lists its two containers, `flowline-run-...` and the same name with
-    `-egress`.
+    `-egress`. The **Chat** in the page's corner needs only the key: its first
+    message waits about 5 seconds on "Starting the agent", and its sandbox
+    stops after 10 quiet minutes.
 
 ## What a sandbox is
 
@@ -159,9 +162,10 @@ docker network ls --filter label=flowline.sandbox
 | "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
 | "The repository could not be cloned: it is private, or there is no such repository" | Only a public repository works for now |
 | A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |
+| The chat says "Starting the agent" and nothing comes | The same causes as a run's: the server's output, a line that starts with `chat sandbox` |
 
 **To stop new runs** at once, set `FLOWLINE_AGENTS_PAUSED=1` and start the
-server again. Reviews stop too; runs under way finish. Unset
+server again. New chat sessions stop too; runs and sessions under way finish. Unset
 `FLOWLINE_SANDBOX` only after they have: with it unset the server no longer
 removes their containers.
 

@@ -1038,7 +1038,7 @@
    outside any layer (unlayered rules outrank @layer utilities). A call site
    still overrides one with an important utility such as `px-4!`. */
 
-/* The board's rows answer the room they have, not the window: with Ask docked or
+/* The board's rows answer the room they have, not the window: with the chat docked or
    in a small window the GitHub column goes first, so a title stays readable.
    A column with nothing to show stays away too: the page marks the rows
    data-github="off" or data-ai="off" while no row has a value and the

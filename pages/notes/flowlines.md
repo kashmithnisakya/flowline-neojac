@@ -66,7 +66,7 @@ Fit when the visible area changes: first load, a new step count (the
 seed), a view flip, a resize, or the step panel docking beside the canvas.
 
 The frame is watched by a ResizeObserver, not only the window's resize:
-Ask docking and the step panel take width from the canvas with no window
+the chat docking and the step panel take width from the canvas with no window
 resize, and until #80 the line stayed at its old zoom with 336 px of it
 out of view. Late web fonts widen the measured names, so they refit too,
 unless the view was moved since the last fit.
@@ -152,7 +152,7 @@ A docked sheet covers nothing, so nothing slides.
 ## FlowLinePage.docksPanel
 
 The step panel docks beside the canvas (`DOCK_W`) wherever that leaves
-the canvas `DOCK_ROOM`, measured on the canvas row, not the window: Ask
+the canvas `DOCK_ROOM`, measured on the canvas row, not the window: the chat
 takes width from the same row (#80, and the rule from #75). The canvas
 refits, so the whole line stays in view and no step is covered. In less
 room the panel floats over the right of the canvas at `PANEL_W`, as it

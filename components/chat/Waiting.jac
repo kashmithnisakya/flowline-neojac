@@ -1,4 +1,4 @@
-"""The line Ask shows while an answer is on its way: what it is doing, how long so far, and Stop."""
+"""The line the chat shows while an answer is on its way: what it is doing, how long so far, and Stop."""
 
 import from "react" { useEffect }
 
