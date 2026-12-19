@@ -504,6 +504,7 @@ def run(page, tag: str) -> list[str]:
     new_step_once(page)
     step_number_once(page)
     roadmap_fit_once(page)
+    roadmap_agenda_once(page)
     overview_worklist_once(page)
     ask_wait_once(page)
     no_speech_once(page)
@@ -1666,6 +1667,94 @@ def roadmap_fit_once(page) -> None:
     expect(fit).to_have_attribute("aria-pressed", "true")
     assert len(opened()["labels"]) == weeks, "Fit does not come back to the work"
     for task_id in made:
+        api(page, "DeleteTask", {"task_id": task_id})
+
+
+# What a phone's roadmap draws: each part with its tasks, the titles that are
+# cut, each bar against its week, and anything that scrolls sideways.
+AGENDA = """titles => {
+    const seen = e => e.getClientRects().length > 0;
+    const label = row => [...row.querySelectorAll('span')].filter(s => titles.includes(s.textContent)).pop();
+    const mine = [...document.querySelectorAll('[data-task-card]')].filter(row => seen(row) && label(row));
+    const cut = mine.map(label).filter(t => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1);
+    const wide = [...document.querySelectorAll('main .surface')].filter(e => seen(e) && e.scrollWidth > e.clientWidth + 1);
+    const parts = [...document.querySelectorAll('[data-agenda-week]')].filter(seen).map(part => ({
+        name: part.getAttribute('aria-label'),
+        rows: [...part.querySelectorAll('[data-task-card]')].filter(label).map(row => {
+            const bar = row.querySelector('[data-roadmap-bar]'), week = row.querySelector('[data-week-bar]').getBoundingClientRect();
+            const b = bar.getBoundingClientRect();
+            return {title: label(row).textContent, facts: label(row).nextElementSibling.innerText, tone: bar.dataset.roadmapBar,
+                    days: Math.round(b.width / week.width * 7), inside: b.left >= week.left - 1 && b.right <= week.right + 1};
+        }),
+    }));
+    return {rows: mine.length, cut: cut.length, wide: wide.length, page: document.documentElement.scrollWidth - innerWidth, parts};
+}"""
+
+
+def roadmap_agenda_once(page) -> None:
+    # Issue #100: a phone drew the week grid, which left a title about twelve
+    # letters beside a bar a few letters wide. Under 640 px the weeks run down
+    # the page, and a task is one row in the week it ends.
+    step("roadmap, phone: the weeks run down the page, with whole titles, each task once and Past due first")
+    project = (api(page, "ListProjects", {}) or [{}])[0].get("__jid", "")
+    today = date.fromisoformat(page.evaluate("() => new Date().toLocaleDateString('en-CA')"))
+    late, now, long = ("Late on the phone's roadmap, under a title twelve letters cannot say",
+                       "Ends today on the phone's roadmap", "Runs five weeks and is listed in one of them")
+    work = {late: (-12, -3), now: (-1, 0), long: (-9, 24)}
+    made = {title: api(page, "CreateTask", {"title": title, "project_id": project, "status": "In Progress",
+                                            "start_date": (today + timedelta(days=a)).isoformat(),
+                                            "due_date": (today + timedelta(days=b)).isoformat()})["id"]
+            for title, (a, b) in work.items()}
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/roadmap")
+    expect(page.get_by_text(now, exact=True).filter(visible=True).first).to_be_visible()
+    expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+    drawn = page.evaluate(AGENDA, list(work))
+    assert drawn["cut"] == 0, f"{drawn['cut']} of {drawn['rows']} titles are cut on a phone"
+    assert drawn["wide"] == 0 and drawn["page"] == 0, f"the phone's roadmap scrolls sideways: {drawn}"
+    listed = {row["title"]: (part["name"], row) for part in drawn["parts"] for row in part["rows"]}
+    assert drawn["rows"] == len(listed) == len(work), f"a task is not listed once: {drawn['parts']}"
+    assert drawn["parts"][0]["name"].startswith("Past due"), f"the list opens with {drawn['parts'][0]['name']}"
+    assert listed[late][0].startswith("Past due") and listed[late][1]["tone"] == "late", f"{listed[late]}"
+    assert "3d overdue" in listed[late][1]["facts"], f"the late task says {listed[late][1]['facts']!r}"
+    assert listed[now][0].startswith("This week") and listed[now][1]["days"] == 2, f"{listed[now]}"
+    assert "to today" in listed[now][1]["facts"], f"the task that ends today says {listed[now][1]['facts']!r}"
+    end = today + timedelta(days=24)
+    monday = end - timedelta(days=end.weekday())
+    assert listed[long][0].startswith(f"{monday.strftime('%b')} {monday.day} to "), f"five weeks are listed under {listed[long][0]}"
+    assert f"Until {end.strftime('%a')}, {end.strftime('%b')} {end.day}" in listed[long][1]["facts"], f"{listed[long][1]}"
+    assert listed[long][1]["days"] == end.weekday() + 1, f"the bar in its last week is {listed[long][1]['days']} days long"
+    assert all(row["inside"] for _, row in listed.values()), f"a bar leaves its week: {listed}"
+    short = page.evaluate(SHORT_TARGETS, None)["short"]
+    assert not short, f"controls on the phone's roadmap answer for less than 44 px: {short}"
+
+    step("roadmap, phone: a row opens the task sheet, and a save keeps the start date")
+    page.locator("[data-task-card]").filter(has_text=now).click()
+    sheet = page.locator("[role=dialog][data-state=open]")
+    expect(sheet.get_by_label("Title", exact=True)).to_have_value(now)
+    sheet.get_by_label("Title", exact=True).fill(f"{now} still")
+    sheet.get_by_role("button", name="Save", exact=True).click()
+    expect(sheet).to_be_hidden()
+    expect(page.get_by_text(f"{now} still", exact=True).filter(visible=True).first).to_be_visible()
+    kept = api(page, "GetTask", {"task_id": made[now]})
+    assert (kept["start_date"], kept["due_date"]) == ((today - timedelta(days=1)).isoformat(), today.isoformat()), \
+        f"the save left the dates as {kept['start_date']} to {kept['due_date']}"
+
+    step("roadmap, phone: the sizes choose the weeks listed, and from 640 px the grid is back")
+    sizes = page.get_by_role("group", name="How many weeks")
+    sizes.get_by_role("button", name="4w, 4 weeks", exact=True).click()
+    later = page.locator("[data-agenda-week=later]")
+    expect(later.locator("[data-task-card]")).to_have_text(re.compile(re.escape(long)))
+    weeks = page.locator("[data-agenda-week]:not([data-agenda-week=late], [data-agenda-week=later])")
+    assert 1 <= weeks.count() <= 4, f"four weeks list {weeks.count()} weeks"
+    sizes.get_by_role("button", name="Fit to the scheduled work").click()
+    expect(later).to_have_count(0)
+    page.set_viewport_size({"width": 700, "height": 844})
+    expect(page.locator("[data-roadmap-label]").filter(visible=True).first).to_be_visible()
+    expect(page.locator("[data-roadmap-agenda]")).to_have_count(0)
+    expect(page.locator("[data-task-card]").filter(has_text=long)).to_have_count(1)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    for task_id in made.values():
         api(page, "DeleteTask", {"task_id": task_id})
 
 

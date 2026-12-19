@@ -2,8 +2,14 @@ impl aroundToday(weeks: int) -> str {
     return shiftIso(mondayOf(todayIso()), -7 * min(LEAD_WEEKS, weeks // 4));
 }
 
+impl underSm -> bool {
+    w: any = window;
+    return bool(w.matchMedia("(max-width: 639px)").matches);
+}
+
 impl page -> JsxPage {
     has fit: bool = True,
+        narrow: bool = underSm(),
         windowStart: str = aroundToday(WEEK_CHOICES[0]),
         windowWeeks: int = WEEK_CHOICES[0],
         fProject: str = currentProject(),
@@ -37,6 +43,16 @@ impl page -> JsxPage {
             };
             window.addEventListener("flowline:project", onProject);
             return lambda { window.removeEventListener("flowline:project", onProject); };
+        },
+        [],
+    );
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            media: any = w.matchMedia("(max-width: 639px)");
+            onChange: any = lambda (e: any) { narrow = bool(e.matches); };
+            media.addEventListener("change", onChange);
+            return lambda { media.removeEventListener("change", onChange); };
         },
         [],
     );
@@ -390,7 +406,7 @@ impl page -> JsxPage {
         }
     }
     summary = str(len(rows)) + " scheduled";
-    if late > 0 {
+    if late > 0 and not narrow {
         summary = summary + ", " + str(late) + " past due";
     }
     outside = int(data["outside"]) if data else 0;
@@ -462,17 +478,28 @@ impl page -> JsxPage {
         }
     }
 
-    def loadFrame -> JsxElement {
-        return <div key="sk" aria-busy="true">
-            <RoadmapTimeline
+    def weeksView(listed: list[dict[str, any]], ph: int) -> JsxElement {
+        if narrow {
+            return <RoadmapAgenda
                 fromDate={shownFirst}
                 weeks={shownWeeks}
                 today={today}
-                groups={[]}
+                groups={listed}
                 onOpen={openTask}
-                placeholder={8}
-            />
-        </div>;
+                placeholder={ph}
+            />;
+        }
+        return <RoadmapTimeline
+            fromDate={shownFirst}
+            weeks={shownWeeks}
+            today={today}
+            groups={listed}
+            onOpen={openTask}
+            placeholder={ph}
+        />;
+    }
+    def loadFrame -> JsxElement {
+        return <div key="sk" aria-busy="true">{weeksView([], 8)}</div>;
     }
 
     return <div className="flex min-w-0 flex-col gap-3 max-lg:[--line-h:2.75rem]">
@@ -522,13 +549,7 @@ impl page -> JsxPage {
                     />
                 } else {
                     <div key="body" className="flex min-w-0 flex-col gap-3" aria-busy={loading}>
-                        <RoadmapTimeline
-                            fromDate={shownFirst}
-                            weeks={shownWeeks}
-                            today={today}
-                            groups={groups}
-                            onOpen={openTask}
-                        />
+                        {weeksView(groups, 0)}
                         {
                             if bool(data["truncated"]) {
                                 <RoadmapNotes key="notes" shown={len(rows)} />

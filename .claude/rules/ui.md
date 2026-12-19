@@ -59,6 +59,11 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Fit a view to its content** before drawing a fixed grid of mostly empty
   cells, and offer fixed sizes beside the fit. One stray value must not stretch
   it: leave the outlier out and say how many there are (#79).
+- **Under 640 px a timeline is a list.** A grid of weeks leaves a phone a dozen
+  letters of a title beside a bar too short to read. Run the weeks down the
+  page, list each task once, in the week it ends, under its whole title, and
+  keep the grid's controls meaning what they mean there (`RoadmapAgenda`)
+  (#100).
 - **A shape too small for its words shows none.** A few letters of a name say
   less than a face; the words go in the tooltip and the spoken label (#79).
 
