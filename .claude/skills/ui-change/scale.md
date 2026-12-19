@@ -1,11 +1,11 @@
 # The sizes to build with
 
 `styles/global.css` is the source of truth for colour, radius and the layout
-tokens. The type table is what the code holds (#86). The spacing table below
-is the audit's target (#68): the code still holds more values than it, and
-#87 (space) and #88 (control heights) move it over. Until then use a value
-from these tables, or match the neighbours of what you are changing. Never
-add a value that is on neither.
+tokens. The type and control tables are what the code holds (#86, #88). The
+spacing table below is the audit's target (#68): the code still holds more
+values than it, and #87 moves it over. Until then use a value from these
+tables, or match the neighbours of what you are changing. Never add a value
+that is on neither.
 
 ## Type
 
