@@ -28,32 +28,20 @@ impl StepGroup(
         folded={bool(fold)}
         onDropTask={onDropTask}
     >
-        {
-            if fold {
-                <EmptyStep
-                    key="fold"
-                    label={label}
-                    color={color}
-                    kind={kind}
-                    note={fold}
-                    onAdd={(lambda { onAdd(columnKey) }) if onAdd else None}
-                />
-            } else {
-                <StepHeader
-                    key="head"
-                    label={label}
-                    color={color}
-                    kind={kind}
-                    count={len(tasks)}
-                    overdue={overdue}
-                    open={open}
-                    onToggle={onToggle}
-                    onAdd={(lambda { onAdd(columnKey) }) if onAdd else None}
-                    owner={owner}
-                    ai={ai}
-                />
-            }
-        }
+        <StepHeader
+            label={label}
+            color={color}
+            kind={kind}
+            count={len(tasks)}
+            overdue={overdue}
+            open={open and not fold}
+            onToggle={onToggle}
+            onAdd={(lambda { onAdd(columnKey) }) if onAdd else None}
+            owner={owner}
+            ai={ai}
+            empty={bool(fold)}
+            note={"hidden" if fold == "hidden" else ""}
+        />
         {
             if open and not fold {
                 <div key="rows" className="flex flex-col divide-y divide-border/55">

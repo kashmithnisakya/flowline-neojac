@@ -284,8 +284,6 @@ graph import {
         DropdownMenuCheckboxItem,
         DropdownMenuSeparator,
     }
-    components.board.StepAdd ++> components.board.EmptyStep { StepAdd }
-    components.common.StepBadge ++> components.board.EmptyStep { StepIcon }
     components.board.FacetRow ++> components.board.FacetList { FacetRow }
     components.board.BoardSearch ++> components.board.FilterBar { BoardSearch }
     components.board.DisplayMenu ++> components.board.FilterBar { DisplayMenu }
@@ -365,15 +363,14 @@ graph import {
     lib.run ++> components.board.RowShell { launch }
     components.board.RowShell ++> components.board.StepDrop { DRAG_TYPE }
     lib.run ++> components.board.StepDrop { launch }
-    components.board.EmptyStep ++> components.board.StepGroup { EmptyStep }
     components.board.StepDrop ++> components.board.StepGroup { StepDrop }
     components.board.StepHeader ++> components.board.StepGroup { StepHeader }
     components.board.TaskCells ++> components.board.StepGroup { roleOf }
     components.board.TaskLine ++> components.board.StepGroup { TaskLine }
     models ++> components.board.StepGroup { TaskRow }
     components.board.StepAdd ++> components.board.StepHeader { StepAdd }
+    components.board.StepHeadName ++> components.board.StepHeader { StepHeadName }
     components.common.AiMark ++> components.board.StepHeader { AiMark }
-    components.common.StepBadge ++> components.board.StepHeader { StepIcon }
     components.board.AiChip ++> components.board.TaskCells { AiChip }
     components.board.GitHubChip ++> components.board.TaskCells { ghNumber, ghHref }
     components.board.taskFacts ++> components.board.TaskCells { dueWords, isLate }
@@ -1238,7 +1235,6 @@ graph import {
     components.board.BoardSkeleton ++> pages.board { BoardSkeleton, rememberGroups }
     components.board.ColumnHeads ++> pages.board { ColumnHeads }
     components.board.DisplayMenu ++> pages.board { loadHideEmpty, keepHideEmpty }
-    components.board.EmptyStep ++> pages.board { foldNote }
     components.board.FilterBar ++> pages.board { FilterBar }
     components.board.FilteredEmpty ++> pages.board { FilteredEmpty }
     components.board.FirstTask ++> pages.board { FirstTask }
@@ -2141,4 +2137,5 @@ graph import {
     components.landing.shotData ++> components.landing.BoardShot { SHOT_STEPS, SHOT_ROWS }
     components.board.TaskCells ++> components.landing.BoardShot { RoleChip }
     components.common.StepBadge ++> components.landing.BoardShot { StepIcon }
+    components.common.StepBadge ++> components.board.StepHeadName { StepIcon }
 }

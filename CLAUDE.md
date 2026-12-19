@@ -1109,8 +1109,9 @@ File-based routing, one file a route, flat under `pages/`:
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
   and sticks under the step line and the column heads (below lg under the step strip,
-  which names no step); a step that shows nothing is one 30px line (44px below lg),
-  `EmptyStep`, still a drop target, which the page decides through `groupFold`, and
+  which names no step); a step that shows nothing is its header alone (#211: a
+  count of 0, no chevron, still a drop target), which the page decides through
+  `groupFold`, and
   a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`,
   a list item for click, M and drag-beside, whose controls are siblings: the title button in
   `TaskTitle` (`data-task-open`, what code focuses) and the arrow; then `TaskCells` from

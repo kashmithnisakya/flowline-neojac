@@ -1497,7 +1497,7 @@ impl page -> JsxPage {
         if groupCounts[gi] == 0
             and not (gkey == doneKey and not hideDone and (olderTotal != 0 or showAllDone))
         {
-            foldTail = foldNote(gkey == doneKey, hideDone, anyFilter, shownCount > 0);
+            foldTail = "hidden" if gkey == doneKey and hideDone else "empty";
         }
         groupFold.append(foldTail);
     }

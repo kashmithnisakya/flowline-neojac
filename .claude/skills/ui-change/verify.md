@@ -33,7 +33,7 @@ it, and say in the PR what was skipped.
 
 | Check | Why |
 | --- | --- |
-| A project with no task | The empty state, and every step folded |
+| A project with no task | The empty state, and every step at its header alone |
 | One task | The page that does not scroll |
 | Forty or more tasks | The page scrolls: pinned bars, jumps, the page's end |
 | A very long title, a short one | Truncation and the room beside it |
