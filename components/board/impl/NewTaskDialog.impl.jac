@@ -66,7 +66,7 @@ impl NewTaskDialog(
             <DialogDescription className="sr-only">
                     A title, and where the task lands.
                 </DialogDescription>
-            <div className="flex flex-col gap-2.5 px-5 pt-5 pb-3.5">
+            <div className="flex flex-col gap-2.5 px-5 pt-5 pb-4">
                 <input
                     data-task-title="true"
                     aria-label="Title"

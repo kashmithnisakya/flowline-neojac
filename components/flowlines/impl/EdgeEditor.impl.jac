@@ -12,7 +12,7 @@ impl EdgeEditor(
     return <div
         role="dialog"
         aria-label={"Edit arrow from " + fromName + " to " + toName}
-        className="absolute z-40 flex max-h-[calc(100%-1rem)] w-80 max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col gap-3 overflow-y-auto rounded-xl border bg-popover p-3.5 shadow-lg"
+        className="absolute z-40 flex max-h-[calc(100%-1rem)] w-80 max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col gap-3 overflow-y-auto rounded-xl border bg-popover p-4 shadow-lg"
         style={{"left": str(left) + "px", "top": str(top) + "px"}}
         onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
         onPointerDown={lambda (e: any) { e.stopPropagation(); }}

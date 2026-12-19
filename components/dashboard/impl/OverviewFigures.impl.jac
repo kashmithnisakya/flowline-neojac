@@ -19,7 +19,7 @@ impl OverviewFigures(figures: list[dict[str, any]], placeholder: bool = False) -
             for (i, c) in enumerate(cells) {
                 <div
                     key={c["label"]}
-                    className={"min-w-0 border-border-subtle px-4 py-3.5 " + RULES[i]}
+                    className={"min-w-0 border-border-subtle px-4 py-4 " + RULES[i]}
                     data-figure={c["label"]}
                 >
                     <dt className="meta">{c["label"]}</dt>

@@ -126,7 +126,7 @@ impl layout -> JsxLayout {
     if not app {
         return <div className="min-h-screen bg-background text-foreground">
             <SetupBar orgName={orgName} onSignOut={logout} />
-            <main className="px-4 pt-6 pb-6 sm:px-6 lg:px-10 lg:pt-8"><Outlet /></main>
+            <main className="px-4 pt-6 pb-6 sm:px-6 lg:px-8 lg:pt-8"><Outlet /></main>
             <Toasts narrow={narrow} askSheet={False} docked={False} tabBar={False} />
         </div>;
     }
@@ -155,7 +155,7 @@ impl layout -> JsxLayout {
                 onSignOut={logout}
             />
             <main
-                className="px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-6 lg:pt-3.5 lg:pb-10"
+                className="px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-6 lg:pt-4 lg:pb-12"
             >
                 <div
                     key={path}

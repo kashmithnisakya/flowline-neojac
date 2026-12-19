@@ -461,7 +461,7 @@ impl AssistantDock(
         </SheetTitle>;
     }
 
-    head = <div className="flex h-11 max-lg:h-12 shrink-0 items-center gap-2 border-b pr-2 pl-3.5">
+    head = <div className="flex h-11 max-lg:h-12 shrink-0 items-center gap-2 border-b pr-2 pl-4">
         <AiMark running={busy} />
         {title}
         <div className="ml-auto flex items-center gap-0.5">
@@ -501,7 +501,7 @@ impl AssistantDock(
 
     log = <div
         ref={logRef}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 py-3.5 text-ui leading-relaxed"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 text-ui leading-relaxed"
         aria-live="polite"
         aria-busy={busy}
     >
@@ -623,13 +623,13 @@ impl AssistantDock(
     </div>;
 
     foot = <div
-        className="shrink-0 space-y-2 border-t px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="shrink-0 space-y-2 border-t px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
         {
             if len(rows) > 0 {
                 <div
                     key="again"
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 max-lg:gap-y-7 max-lg:py-1.5 text-meta text-muted-foreground"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 max-lg:gap-y-8 max-lg:py-1.5 text-meta text-muted-foreground"
                 >
                     {
                         for q in QUICK_ASKS {

@@ -215,7 +215,7 @@ impl FilterSetMenu(
                 disabled={loading}
                 data-active={"true" if shown or edited else None}
                 aria-label={"Saved filters: " + label + (", edited" if edited else "")}
-                className="toolbar-filter max-w-[min(20rem,48vw)] gap-1.5! px-2! text-ui! disabled:opacity-100"
+                className="toolbar-filter max-w-[min(20rem,48vw)] gap-1! px-2! text-ui! disabled:opacity-100"
             >
                 <Bookmark filled={bool(shown) or edited} />
                 <span className="truncate">{label}</span>

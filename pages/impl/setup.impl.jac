@@ -349,7 +349,7 @@ impl page -> JsxPage {
     return <div
         className="mx-auto w-full max-w-[480px] pt-2 pb-12 sm:pt-6 lg:grid lg:max-w-[1040px] lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start"
     >
-        <div className="flex min-w-0 flex-col gap-8 lg:pr-10">
+        <div className="flex min-w-0 flex-col gap-8 lg:pr-8">
             <SetupProgress step={step} />
             {
                 if step == 0 {

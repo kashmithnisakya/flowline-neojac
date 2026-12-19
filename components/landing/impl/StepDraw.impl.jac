@@ -7,7 +7,7 @@ impl StepDraw -> JsxElement {
             >
                     Draw the line your team already walks.
                 </StepCopy>
-            <div className="lp-panel lp-draw px-4 pt-7 pb-6 sm:px-6">
+            <div className="lp-panel lp-draw px-4 pt-6 pb-6 sm:px-6">
                 <ol className="lp-mini">
                     {
                         for s in STEPS {

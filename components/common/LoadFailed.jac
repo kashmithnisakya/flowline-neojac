@@ -1,6 +1,6 @@
 """What a page shows when its data did not arrive: a full panel for a first load, a one-line strip for a refresh."""
 
-glob PANEL: str = "flex flex-col items-center gap-4 rounded-xl border px-6 py-14 text-center "
+glob PANEL: str = "flex flex-col items-center gap-4 rounded-xl border px-6 py-12 text-center "
          "animate-in fade-in slide-in-from-top-1",
      PANEL_ERROR: str = "border-destructive/40 bg-destructive/5",
      PANEL_OFFLINE: str = "border-warning/40 bg-warning/10";

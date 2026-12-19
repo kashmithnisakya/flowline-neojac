@@ -150,8 +150,14 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 ## Stay on one scale
 
 - **Add no new size.** Use a type size, spacing step, control height and
-  radius already on the scale (`scale.md` in the `ui-change` skill); #87 is
-  collapsing the extras.
+  radius already on the scale (`scale.md` in the `ui-change` skill).
+- **Gap and padding step by 4, 8, 12, 16, 24, 32 and 48 px** (#87): `gap-1`,
+  `2`, `3`, `4`, `6`, `8`, `12` and the same for `p*`. 4 is an icon to its
+  label, 8 between controls, 12 inside a row, 16 a card's padding, 24 a page's
+  gutter, 32 between sections, 48 around an empty state. The sources still hold
+  6, 10 and 20: `tests/smoke/scale_check.py` counts them and fails when the count
+  goes above `SPACE_BASELINE`, so write none new, and lower the number when you
+  fold some. 2 px is for an inset inside a control only.
 - **Type is six sizes, named by role** (#86): `text-meta`, `text-ui`,
   `text-reading`, `text-section`, `text-page`, `text-display`. Pick by what the
   text is, not by the nearest number: a caption, a column head or a row's

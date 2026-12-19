@@ -14,7 +14,7 @@ impl PhoneHeader(
     onSignOut: Callable[[], any],
 ) -> JsxElement {
     return <header
-        className="sticky top-0 z-40 flex h-(--phone-bar) items-center border-b bg-background/95 pr-1.5 pl-4 backdrop-blur sm:pr-3.5 sm:pl-6 lg:hidden"
+        className="sticky top-0 z-40 flex h-(--phone-bar) items-center border-b bg-background/95 pr-1.5 pl-4 backdrop-blur sm:pr-4 sm:pl-6 lg:hidden"
     >
         <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
             {

@@ -2,7 +2,7 @@ impl RoadmapEmpty(
     text: str, action: str, onFit: Callable[[], any], busy: bool = False
 ) -> JsxElement {
     return <div
-        className="flex flex-col items-center gap-4 px-6 py-16 text-center"
+        className="flex flex-col items-center gap-4 px-6 py-12 text-center"
         aria-busy={busy}
     >
         <p className="max-w-md text-ui text-text-secondary">{text}</p>
