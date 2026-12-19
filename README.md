@@ -1,7 +1,7 @@
 # flowline
 
-A board that follows the flow line your team actually uses, and a written daily
-log it fills in for you. For teams that hate status meetings.
+Your GitHub issues on one line, with an agent for every role: a board that
+follows the flow line, and a coding agent for each role that owns a step.
 
 Built entirely in [Jac](https://www.jaseci.org/) on
 [neojac](https://github.com/jaseci-labs/neojac): a graph-native server and a
@@ -14,70 +14,59 @@ is [kashmithnisakya/flowline](https://github.com/kashmithnisakya/flowline).
 it, the data graph, every API walker and deploying it (sources in
 [`docs/`](docs/)).
 
-![A tour of Flowline: sign in to the board, tick a task's checklist and read how it got there, a move the next step's rule refuses, the flow line with its automatic arrows and its role lanes, the roadmap and the Overview](assets/demo/flowline-demo.gif)
-
-## Draw your flow line, get your board
-
-Most tools hand every team the same columns. Here you name the steps your team
-really uses, connect them however work moves (loops and branches included), and
-the board's columns become those steps, each in its own colour.
+## The flow line is the board
 
 Setup is one card: name the workspace and its first project. Every workspace
 gets the same flow line, **Software team**: seven steps across four roles from
 the GitHub issue pool to done. GitHub labels, a linked PR, a review and a merge
 move work along it, and steps can require a due date or a PR before work enters
-them. The board then opens with a new task ready to type.
+them. The board's step groups are those steps, in the same order, and it opens
+with a new task ready to type.
 
-On the flow line page, Edit lets you drag a step to move it, drag from its edge
-onto another step to connect them, and click a transition to label or delete
-it. Drag the empty canvas to pan, zoom with ctrl or cmd and the wheel (or a
-pinch), and press F to fit. Flow shows the steps where you drew them; Lanes
-lays them out by owner role.
+Flowline sets the flow line, and nobody edits it. On the flow line page, drag
+the empty canvas to pan, zoom with ctrl or cmd and the wheel (or a pinch), and
+press F to fit. Flow shows the steps as they are laid out; Lanes lays them out
+by owner role. Click a step to see its tasks beside the line.
 
-Every step carries a *kind* behind the name you chose: start, active, handoff,
-blocked or done. The name is yours, the kind is what the app understands, which
-is why renaming a step never changes how anything behaves.
+Every step carries a *kind* behind its name: start, active, handoff, blocked or
+done. The kind is what the app understands.
 
 ## What it does
 
-- **A flow line per organization** and a board built from it: your steps, your
-  order, your colours, with every step joined on one line above the work
+- **A board built from the flow line**: its steps in order, with every step
+  joined on one line above the work
 - **The board writes the log**: creating a task and every move land in the
-  log automatically, with timestamps, issue/PR links and who was involved
+  log automatically, with timestamps and issue/PR links, and a move names the
+  step's owner role
 - **A task sheet** beside the board: where the task sits on the route, a Move
-  menu, the properties in use, its AI review, notes, checklist and its history
+  menu, the properties in use, its AI runs, notes, checklist and its history
   from the log.
   On the keyboard, M on a card opens the move menu (number keys pick a step),
   J and K step the open sheet through the cards, N starts a new task and /
   filters
 - **Handoffs ask for detail**: moving work to a handoff or blocked step asks
-  (optionally) for a reviewer, a review-by date, a PR link or what is blocking it
-- **Multi-assignee tasks**, free-text categories and tags, repos attached to projects
-- **A Tasks table** of every task, searchable as you type and sortable, with
-  Working, Done, All and Needs attention scopes kept in the URL, and a view
-  saved under a name and picked again (the board saves its filters the same way)
-- **Iterations and a roadmap**: plan tasks into time boxes, filter the board to
-  the current one, and see work on a twelve-week timeline by its start and due
-  dates or its iteration
-- **A written log**: each day as a standup grouped by what happened (stuck,
-  handed off, finished, in progress, to do), a time-ordered timeline, a week
-  view by person, and a one-line composer for notes
+  (optionally) for a review-by date, a PR link or what is blocking it
+- **Free-text categories and tags**, and repos attached to projects
+- **Board filters** kept on your account, and a set of them saved under a name
+  and picked again
+- **A roadmap**: one project's dated tasks on the weeks that hold them, each a
+  bar from its start date to its due date
 - **GitHub, live**: install the app on the repos you choose; issues opened,
   closed or reopened and pull requests merged on GitHub land on an open board
   within seconds, import issues as tasks, see a linked pull request's state on
   its task, and open an issue from a task
 - **An Overview** that leads with what needs someone (overdue, blocked, waiting
-  on review, due this week, gone quiet), then this week's figures and charts,
-  projects and people
+  on review, due this week, gone quiet), then this week's figures and charts
+  and the projects
 - **Chat**, from the corner of every page: Claude Agent SDK in a sandbox reads
   your workspace through Flowline's own tools (and, if you ask, a copy of the
   repository) and answers questions about it or writes the standup note. It
   cannot change anything yet. It docks as a column on wide screens and runs on
   your workspace's own Anthropic key
-- **AI agents**, off until you turn them on: a coding agent works on a task in
-  its own copy of the repository, in a sandbox, when the task lands on the
-  agent's step, on your workspace's own Anthropic key. The AI page lists every
-  run and what is sent
+- **An agent for every role**, off until you turn it on: when a task lands on
+  one of its role's steps, the role's coding agent works on it in its own copy
+  of the repository, in a sandbox, on your workspace's own Anthropic key. The
+  AI page lists every run and what is sent
 - **Light and dark**, chosen under Workspace, Preferences (or the account menu)
   or followed from your device
 
@@ -90,8 +79,8 @@ curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/instal
 ```
 
 Run `neojac --version` afterwards to confirm it is on your PATH. `jac.toml`
-says which releases the app is written for (`neojac = "0.6"`), and CI names
-the exact one it runs.
+says which release the app is written for (`neojac = "0.6.13"`), and CI runs
+the same one.
 
 ## Run the app
 
@@ -146,9 +135,7 @@ Generate a private key, then set `GITHUB_APP_ID`, `GITHUB_APP_SLUG`,
 the same secret you gave the webhook. Leave any of the first five empty and
 the GitHub page says GitHub is not set up on this server instead of failing;
 leave the webhook secret empty and every delivery is refused, since the
-receiver has nothing to verify one against. An App registered
-with the older `<HOST>/workspace?tab=github` URLs still works: that link
-forwards to `/github` with its query intact.
+receiver has nothing to verify one against.
 
 What the app stores is an installation id, not a token: each request mints a
 one-hour installation token in memory and drops it.
@@ -167,8 +154,8 @@ this way, for the repos you track:
   Done when its issue closes or its pull request merges" on)
 - a pull request's state on its task, and a merge moving the card to done
   under the same setting
-- who GitHub has assigned an issue to, and a review requested on a linked
-  pull request or answered with an approval or a change request
+- a review requested on a linked pull request or answered with an approval or
+  a change request
 - sub-issue links added or removed
 - the App suspended, unsuspended or uninstalled, and repos removed from it
 
