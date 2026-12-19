@@ -4,6 +4,14 @@ Your GitHub issues on one line, with an agent for every role. Built in
 [Jac](https://www.jaseci.org/) on [neojac](https://github.com/jaseci-labs/neojac).
 The full documentation is at <https://kashmithnisakya.github.io/flowline-neojac/>.
 
+![The board: tasks grouped by the flow line's steps, with a task's sheet open beside it](assets/screenshots/board.png)
+
+| Flow line | Roadmap |
+| --- | --- |
+| ![The flow line: seven steps, each owned by a role, with the GitHub events that move work between them](assets/screenshots/flow-line.png) | ![The roadmap: each dated task a bar from its start to its due date](assets/screenshots/roadmap.png) |
+
+![Agents: one coding agent for each role, off until you turn it on](assets/screenshots/agents.png)
+
 ## Install neojac
 
 The app is written for neojac 0.6.13 (`jac.toml`, and the release CI runs):
@@ -55,7 +63,6 @@ Only `DATABASE_URL` is required. `.env.example` says how to fill in each value.
 | `FLOWLINE_SANDBOX` | `docker` to run coding agents and the chat |
 | `FLOWLINE_SANDBOX_IMAGE` | The sandbox image (default `flowline-bridge`) |
 | `FLOWLINE_MCP_ORIGINS` | Other origins allowed to call `/mcp`, comma-separated |
-| `GRAFANA_ADMIN_PASSWORD` | Turns on `/metrics` (user `admin`) |
 
 ## License
 
