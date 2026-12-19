@@ -31,7 +31,9 @@ impl AgentRow(
             {modelLabel(agent.model, models)}
         </span>
         <div className="flex items-center gap-2 md:col-start-5 md:row-start-1 md:justify-self-end">
-            <span className={"ai-chip " + ("" if needs else "ai-chip-settled")}>{status[0]}</span>
+            <span
+                className={"ai-chip ai-chip-settled" + (" border-warning/60! text-text-primary!" if needs else "")}
+            >{status[0]}</span>
             <Switch
                 aria-label={"Turn " + agent.name + " on"}
                 checked={agent.enabled}

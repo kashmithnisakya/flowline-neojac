@@ -103,9 +103,11 @@ graph import {
     components.ui.input ++> components.agents.KeyField { Input }
     components.ui.label ++> components.agents.KeyField { Label }
     lib.run ++> components.agents.KeyField { launch }
+    components.common.glyphs ++> components.agents.KeyNeeded { WarnIcon }
     components.ui.button ++> components.agents.KeyNeeded { Button }
     components.agents.LimitsCard ++> components.agents.KeysPanel { LimitsCard }
     components.agents.ProviderCard ++> components.agents.KeysPanel { ProviderCard }
+    components.common.glyphs ++> components.agents.KeysPanel { WarnIcon }
     components.ui.skeleton ++> components.agents.KeysPanel { Skeleton }
     lib.workspace ++> components.agents.KeysPanel { forgetWorkspace }
     models ++> components.agents.KeysPanel { AiKeys }

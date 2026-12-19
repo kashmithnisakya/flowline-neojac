@@ -43,7 +43,10 @@
     color-scheme: light;
 
     /* Surfaces, lightest to most raised. The sidebar sits below the canvas
-       so navigation reads a notch quieter than the work area. */
+       so navigation reads a notch quieter than the work area. A card, a
+       table or a panel is --bg-elevated with a hairline on the canvas, and
+       so is a floating layer, with a shadow. --bg-surface is for wells only:
+       a table's head, an inset group, a track (#89). */
     --bg-sidebar: #F5F5F3;
     --bg-canvas: #FAFAF8;
     --bg-surface: #F1F1EE;
@@ -225,7 +228,7 @@
 .dark {
     --background: var(--bg-canvas);
     --foreground: var(--text-primary);
-    --card: var(--bg-surface);
+    --card: var(--bg-elevated);
     --card-foreground: var(--text-primary);
     --popover: var(--bg-elevated);
     --popover-foreground: var(--text-primary);
@@ -1175,6 +1178,9 @@
 }
 [data-slot="sheet-content"] {
     background-color: var(--card);
+}
+[data-slot="dialog-content"] {
+    background-color: var(--popover);
 }
 /* The task sheet docked beside the board is part of the page, not a layer
    over it: its edge is a border, and the board keeps --task-pane free. */

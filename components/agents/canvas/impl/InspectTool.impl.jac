@@ -17,10 +17,7 @@ impl InspectTool(tool: str, access: dict[str, bool], onTool: Callable[[str], any
         <p className="meta">{does}</p>
         {
             if not covers(access, kind) {
-                <p
-                    key="lock"
-                    className="rounded-md border border-dashed border-ai bg-ai-wash p-2 text-[13px]"
-                >
+                <p key="lock" className="surface border-warning/60 p-2 text-[13px]">
                     {"This agent has no "
                         + kind
                         + " access, so this tool is refused. Change access under Edit."}

@@ -556,6 +556,7 @@ def run(page, tag: str) -> list[str]:
     expect(page.get_by_role("heading", name="Overview", exact=True)).to_be_visible()
 
     read_cache_once(page)
+    card_surfaces_once(page)
     page_scroll_once(page)
     workspace_sections_once(page)
     scroll_strips_once(page)
@@ -569,6 +570,7 @@ def run(page, tag: str) -> list[str]:
     ai_agent_canvas_once(page)
     ask_proposal_once(page)
     mcp_token_once(page)
+    dashed_edges_once(page)
     github_install_once(page)
     filter_sets_once(page)
     filter_panel_once(page)
@@ -1500,6 +1502,66 @@ def mcp_token_once(page) -> None:
     assert mcp_ping(page, token) == 401, "a revoked token still answers at /mcp"
 
 
+DASHED = """sel => [...(document.querySelector(sel) || document.body).querySelectorAll('*')]
+    .filter(e => e.checkVisibility() && !e.matches('.ai-mark') && ['Top', 'Right', 'Bottom', 'Left'].some(side => {
+        const c = getComputedStyle(e);
+        return c['border' + side + 'Style'] == 'dashed' && parseFloat(c['border' + side + 'Width']) > 0;
+    }))
+    .map(e => (e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\\s+/g, ' ').slice(0, 40))"""
+
+
+def dashed_edges_once(page) -> None:
+    # #90: a dashed edge is AI's own. A server that cannot store keys, a
+    # missing key, a task's empty field and a role with no AI drew one too.
+    # Only the reply that says whether keys can be stored is stood in.
+    step("ai: a server that cannot store keys says so in a solid note, and a missing key is a solid chip")
+
+    def no_store(route) -> None:
+        real = route.fetch()
+        answer = real.json()
+        data = answer["data"]
+        (data["fields"].get("reports") or data["reports"])[0]["secrets_ready"] = False
+        route.fulfill(response=real, json=answer)
+
+    page.route("**/ListAiKeys", no_store)
+    page.goto(f"{BASE}/ai?tab=models")
+    expect(page.get_by_text("This server cannot store keys yet", exact=False)).to_be_visible()
+    expect(page.get_by_text("No key", exact=True).first).to_be_visible()
+    found = page.evaluate(DASHED, "main")
+    assert found == [], f"Models and keys draws a dashed edge on what is not AI's: {found}"
+    page.unroute("**/ListAiKeys")
+
+    step("board: a new task's fields are solid chips, and only Ask's is dashed")
+    page.goto(f"{BASE}/board?new=1")
+    dialog = page.locator("[role=dialog][data-state=open]")
+    expect(dialog.get_by_role("button", name="More", exact=True)).to_be_visible()
+    found = page.evaluate(DASHED, "[role=dialog][data-state=open]")
+    assert found == ["Describe it to Ask"], f"the new task dialog's dashed edges are {found}"
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+
+    step("board: a task's empty fields are quiet buttons with no edge")
+    held = (api(page, "ListTasks", {"scope": "all"}).get("rows") or [{}])[0]
+    page.goto(f"{BASE}/board?task={held['id']}")
+    sheet = page.locator("[data-task-sheet]")
+    expect(sheet.get_by_role("button", name="Tags", exact=True)).to_be_visible()
+    found = page.evaluate(DASHED, "[data-task-sheet]")
+    assert found == [], f"the task sheet draws a dashed edge on what is not AI's: {found}"
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
+
+    step("workspace: a role with no AI offers a plain Add AI")
+    api(page, "SaveRole", {"name": "Dash probe"})
+    page.goto(f"{BASE}/workspace?tab=roles")
+    offer = page.get_by_role("link", name="Add AI to Dash probe", exact=True)
+    expect(offer).to_be_visible()
+    edge = offer.evaluate("e => getComputedStyle(e).borderTopStyle")
+    # The probe goes again, so the later steps count the roles they make.
+    page.evaluate(CALL, [spawn_url("SaveRole").rsplit("/", 1)[0] + "/DeleteRole", {"name": "Dash probe"}])
+    assert "Dash probe" not in [r["name"] for r in api(page, "ListRoles", {})], "the probe role is still there"
+    assert edge != "dashed", "Add AI on a role with no AI is drawn with AI's dashed edge"
+
+
 def read_cache_once(page) -> None:
     # The layout reads the account once and keeps it, and the board's snapshot
     # primes the app's workspace cache (lib/workspace).
@@ -1562,6 +1624,54 @@ def read_cache_once(page) -> None:
     workspace = [u for u in hits if called(u, "GetWorkspace")]
     assert len(workspace) == 1, f"GetWorkspace was requested {len(workspace)} times after the save, expected 1"
     assert not [u for u in hits if u.endswith("/__jac/auth/me")], "the account was read again after the first load"
+
+
+CARDS = """() => {
+    const probe = document.createElement('div'); document.body.append(probe);
+    const read = v => { probe.style.backgroundColor = `var(${v})`; return getComputedStyle(probe).backgroundColor; };
+    const card = read('--bg-elevated'), well = read('--bg-surface'); probe.remove();
+    const drawn = [...document.querySelectorAll('.surface, [data-slot="card"], [data-slot="dialog-content"]')]
+        .filter(e => e.getClientRects().length > 0);
+    return {card, well, cards: drawn.length, fills: [...new Set(drawn.map(e => getComputedStyle(e).backgroundColor))]};
+}"""
+
+
+def card_surfaces_once(page) -> None:
+    # #89: a card was the grey of a well on the Workspace, Overview and Setup
+    # pages and white on the AI page. A card with no fill sits inside a card.
+    step("surfaces: a card is the raised surface on the Workspace, Overview and AI pages, a dialog too, in both themes")
+
+    def judge(where: str, own: bool) -> None:
+        for theme in ("light", "dark"):
+            page.emulate_media(color_scheme=theme)
+            page.wait_for_timeout(250)
+            got = page.evaluate(CARDS)
+            assert got["card"] != got["well"], f"the card and the well are one colour: {got}"
+            grey = [f for f in got["fills"] if f == got["well"]]
+            assert not grey, f"{where}, {theme}: a card is the well's grey {got['well']}, not the card's {got['card']}: {got}"
+            if own:
+                odd = [f for f in got["fills"] if f not in (got["card"], "rgba(0, 0, 0, 0)")]
+                assert got["cards"] > 0 and not odd, f"{where}, {theme}: a card is not the card surface {got['card']}: {got}"
+        page.emulate_media(color_scheme="light")
+
+    page.goto(f"{BASE}/workspace?tab=people")
+    settle(page, "/workspace\\?tab=people", "People")
+    expect(page.locator(".surface").first).to_be_visible()
+    judge("the Workspace page", True)
+    page.get_by_role("button", name="Add person").first.click()
+    expect(page.locator('[data-slot="dialog-content"]')).to_be_visible()
+    judge("the Add person dialog", True)
+    page.keyboard.press("Escape")
+    expect(page.locator('[data-slot="dialog-content"]')).to_have_count(0)
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    page.wait_for_timeout(800)
+    judge("the Overview", False)
+    page.goto(f"{BASE}/ai?tab=models")
+    settle(page, "/ai\\?tab=models", "Models and keys")
+    expect(page.get_by_text("Agents use your own provider account", exact=False)).to_be_visible()
+    judge("the AI page's Models and keys", False)
+    page.emulate_media(color_scheme="null")
 
 
 def page_scroll_once(page) -> None:
@@ -1860,6 +1970,11 @@ def move_motion_once(page, title: str) -> None:
     moves = "() => ({flown: window.__flown.splice(0), flashed: window.__flashed.splice(0)})"
     row = page.locator("[data-task-row]").filter(has_text=title).first
     top = "el => el.getBoundingClientRect().top"
+    # The step before this one dropped the row twice and its last flight is
+    # still on its way. A row is measured at rest: read in flight, this and
+    # the board's own reading fall a frame apart (2.4 px on dev's CI).
+    flying = page.locator("[data-travel]")
+    expect(flying).to_have_count(0)
     was = row.evaluate(top)
     drop_on(page, title, "Doing")
     expect(page.locator("[data-step][aria-label='Doing']").get_by_role("button", name=title, exact=True)).to_be_visible()
@@ -1870,9 +1985,9 @@ def move_motion_once(page, title: str) -> None:
     assert flight["ms"] == 260 and flight["easing"].startswith("cubic-bezier") and flight["to"] == "none", (
         f"the row's flight is {flight}")
     came = float(re.search(r",\s*(-?[\d.]+)px\)", flight["from"]).group(1))
+    expect(flying).to_have_count(0)
     now = row.evaluate(top)
     assert abs(came - (was - now)) < 1.5, f"the row flew from {came} px away, and it was {was - now} px away: {flight}"
-    expect(page.locator("[data-travel]")).to_have_count(0)
 
     page.emulate_media(reduced_motion="reduce")
     drop_on(page, title, "To do")

@@ -13,9 +13,9 @@ impl ProviderCard(
     return <section className="surface flex flex-col gap-3 p-4" aria-label={provider.name}>
         <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-semibold">{provider.name}</h3>
-            <span className={"ai-chip " + ("ai-chip-settled" if provider.connected else "")}>
-                {"Connected" if provider.connected else ("Needs setup" if saved else "No key")}
-            </span>
+            <span
+                className={"ai-chip ai-chip-settled" + (" border-warning/60! text-text-primary!" if saved and not provider.connected else "")}
+            >{"Connected" if provider.connected else ("Needs setup" if saved else "No key")}</span>
             {
                 if provider.tested_at {
                     <span key="tested" className="meta">Last test passed</span>

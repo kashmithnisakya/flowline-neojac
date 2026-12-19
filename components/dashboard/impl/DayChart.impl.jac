@@ -29,7 +29,7 @@ impl DayChart(days: list[dict[str, any]]) -> JsxElement {
                             if d["future"] {
                                 <div
                                     key="ahead"
-                                    className="h-3.5 w-[18px] shrink-0 rounded-t-[4px] border border-dashed border-input"
+                                    className="h-3.5 w-[18px] shrink-0 rounded-t-[4px] border border-input"
                                 />
                             } else {
                                 <div key="bar" className="contents">
