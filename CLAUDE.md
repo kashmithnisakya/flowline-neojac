@@ -1393,7 +1393,8 @@ strict build fails. Build with `mkdocs build -f docs/mkdocs.yml --strict`.
 **CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to
 `main`/`dev`, with the neojac release named by `NEOJAC_VERSION` in the
 workflow. The `check` job runs `neojac install`, `neojac check` of `flowline`
-and of `bridge`, `neojac fmt --check .`, a build of `bridge` (it must be one file)
+and of `bridge`, `neojac fmt --check .`, `tests/smoke/scale_check.py` (type sizes on
+the scale, and the spacing ratchet), a build of `bridge` (it must be one file)
 and `neojac test bridge`. The `serve` job runs once, beside a Postgres 17
 service container (the root `jac.toml` names the Postgres store): it
 builds the program, starts it with `tests/smoke/serve.sh` beside
@@ -1429,9 +1430,11 @@ line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
 header, every row 64 px and two lines, and every control on every page answering for
-44 by 44 px), the task sheet docked beside the list, the
+44 by 44 px), the task sheet docked beside the list, the Keyboard sheet that ? opens,
+with every key under this machine's names, the
 flow line, roadmap and overview, the
-workspace cache, a card as the raised surface in both themes, the Workspace page's
+workspace cache, a card as the raised surface in both themes, every page's text at
+one of the six sizes and every control that draws a box at 28, 32 or 40 px, the Workspace page's
 title at one height in every section, a cut strip fading on its cut side (the step
 line, a phone's Workspace tabs), the AI page's state card and switch, one Create agent
 while there is none, an agent created, the app's own dropdown in its dialog, its canvas
