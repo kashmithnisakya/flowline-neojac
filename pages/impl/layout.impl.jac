@@ -5,6 +5,7 @@ impl layout -> JsxLayout {
         themeChoice: str = "system",
         paletteOpen: bool = False,
         askOpen: bool = False,
+        keysOpen: bool = False,
         wide: bool = False,
         narrow: bool = False,
         prevPath: Ref[any] = Ref(),
@@ -111,6 +112,7 @@ impl layout -> JsxLayout {
     mod = modKey();
     openPalette = lambda { paletteOpen = True; };
     toggleAsk = lambda { askOpen = not askOpen; };
+    showKeys = lambda (force: bool) { keysOpen = force or not keysOpen; };
 
     if path not in PUBLIC_PATHS and not jacIsLoggedIn() {
         return <Navigate to="/login" replace={True} />;
@@ -169,7 +171,8 @@ impl layout -> JsxLayout {
         />
         <TabBar path={path} askOpen={askOpen} onAsk={toggleAsk} />
         <CommandPalette open={paletteOpen} onOpenChange={lambda (o: bool) { paletteOpen = o; }} />
-        <Shortcuts onPalette={openPalette} onAsk={toggleAsk} />
+        <KeyboardSheet open={keysOpen} onOpenChange={lambda (o: bool) { keysOpen = o; }} />
+        <Shortcuts onPalette={openPalette} onAsk={toggleAsk} onKeys={showKeys} />
         <ChromeEvents
             onRenamed={lambda (name: str) {
                 orgName = name;

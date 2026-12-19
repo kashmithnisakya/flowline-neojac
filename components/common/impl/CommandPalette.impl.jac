@@ -11,12 +11,6 @@ impl matches(label: str, keywords: str, q: str) -> bool {
     return True;
 }
 
-impl modKey -> str {
-    nav: any = navigator;
-    platform = str(nav.platform or nav.userAgent or "");
-    return "⌘" if "Mac" in platform or "iP" in platform else "Ctrl ";
-}
-
 impl readRecent -> list[dict[str, str]] {
     try {
         raw = localStorage.getItem(RECENT_KEY);
@@ -101,6 +95,11 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                 <path key="new-task" d="M8 3v10M3 8h10" />
             } elif name == "ask" {
                 <path key="ask" d="M3 3.5h10v7H7.5L4.5 13v-2.5H3z" />
+            } elif name == "keys" {
+                <g key="keys">
+                    <rect x={1.75} y={4} width={12.5} height={8} rx={1.5} />
+                    <path d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M11.5 6.75h.01M5.25 9.5h5.5" />
+                </g>
             } elif name == "theme" {
                 <path key="theme" d="M13 9.6A5.5 5.5 0 1 1 6.4 3a4.5 4.5 0 0 0 6.6 6.6z" />
             } elif name == "signout" {
@@ -232,6 +231,7 @@ impl CommandPalette(
     }
 
     darkNow = isDarkNow();
+    noKeys = touchOnly();
     pageItems = [p for p in NAV_PAGES + WORKSPACE_TABS if matches(p["label"], p["keywords"], q)];
     actionItems: list[dict[str, str]] = [];
     for a in ACTIONS {
@@ -246,6 +246,9 @@ impl CommandPalette(
             if len(q) >= 2 {
                 continue;
             }
+        }
+        if a["key"] == "keys" and noKeys {
+            continue;
         }
         if matches(label, a["keywords"], q) {
             actionItems.append({"key": a["key"], "label": label, "icon": a["key"]});
@@ -301,6 +304,12 @@ impl CommandPalette(
         w.dispatchEvent(new(w.CustomEvent, "flowline:ask", {"detail": {"question": question}}));
     }
 
+    def showKeys {
+        close();
+        w: any = window;
+        w.dispatchEvent(new(w.CustomEvent, "flowline:keys", {"detail": {}}));
+    }
+
     async def runItem(index: int) {
         if index < nPages {
             go(pageItems[index]["to"], "", "");
@@ -313,6 +322,8 @@ impl CommandPalette(
                 go("/board?new=1", "flowline:new-task", "");
             } elif key == "ask" {
                 askQuestion("");
+            } elif key == "keys" {
+                showKeys();
             } elif key == "theme" {
                 setThemePref("light" if isDarkNow() else "dark");
                 close();
@@ -492,6 +503,11 @@ impl CommandPalette(
                                                     key="k"
                                                     className="kbd ml-auto hidden sm:inline-flex"
                                                 >{mod + "/"}</span>
+                                            } elif a["key"] == "keys" {
+                                                <span
+                                                    key="k"
+                                                    className="kbd ml-auto hidden sm:inline-flex"
+                                                >?</span>
                                             }
                                         }
                                     </button>

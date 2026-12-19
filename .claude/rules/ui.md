@@ -165,6 +165,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Anything a mouse can do, the keyboard can.** A control that appears on
   hover appears on focus, focus goes back where it came from when a menu or
   dialog closes, and a row's shortcut works on the focused row (#78).
+- **A key the app answers has a row in `KEY_ROWS`** (`lib/keys`), the list `?`
+  shows, and the control it stands for names it in its tooltip through
+  `keyHint`, so a key is named one way and for this machine (#95, #34). A key
+  on its own waits while a field has focus (`typingIn`).
 - **A control that goes dead while it holds the focus stays focusable**
   (`aria-disabled`, and its handler checks). `disabled` drops the focus to the
   page in every engine, so the next Tab leaves the panel (#93).

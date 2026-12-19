@@ -134,7 +134,11 @@ impl NewTaskDialog(
                     <Button variant="ghost" onClick={lambda { onOpenChange(False) }}>
                             Cancel
                         </Button>
-                    <Button disabled={saving} onClick={lambda { create(); }}>
+                    <Button
+                        title={keyHint("Create task", "mod+Enter")}
+                        disabled={saving}
+                        onClick={lambda { create(); }}
+                    >
                         {
                             if saving {
                                 <Spinner key="sp" />

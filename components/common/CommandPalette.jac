@@ -71,6 +71,7 @@ glob WORKSPACE_TABS: list[dict[str, str]] = [
              "label": "Ask about this workspace",
              "keywords": "assistant question standup note help",
          },
+         {"key": "keys", "label": "Keyboard shortcuts", "keywords": "keys hotkeys help"},
          {"key": "theme", "label": "Switch theme", "keywords": "dark light mode appearance"},
          {"key": "signout", "label": "Sign out", "keywords": "log out logout"},
      ],
@@ -79,7 +80,6 @@ glob WORKSPACE_TABS: list[dict[str, str]] = [
      MAX_TASKS: int = 8,
      MAX_RECENT: int = 5;
 def matches(label: str, keywords: str, q: str) -> bool;
-def:pub modKey -> str;
 def readRecent -> list[dict[str, str]];
 
 def rememberTask(id: str, title: str, project: str);

@@ -13,10 +13,6 @@ PageIcon are also the sidebar's and the tab bar's, so every list agrees.
 
 Every whitespace-separated term of the query appears in the label or keywords.
 
-## modKey
-
-Mac keyboards say ⌘; everything else says Ctrl.
-
 ## readRecent
 
 Recently opened tasks as [{id, title, project}], newest first.
@@ -58,6 +54,10 @@ task search answers must not spend a question.
 Already there: the page cannot remount, so tell it directly.
 
 An Enter that beat the task search runs once the rows it was for land.
+
+"Keyboard shortcuts" opens the list of keys (#95) by a `flowline:keys` window
+event, as New task and Ask are asked for. It is left out where the only
+pointer is a finger (`touchOnly`): a phone has no keys to list.
 
 The ⌘/ hint: ask what is typed (or just open Ask). Stopped here so
 the layout's own ⌘/ does not toggle Ask behind the palette.

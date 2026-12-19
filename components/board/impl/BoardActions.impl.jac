@@ -64,7 +64,12 @@ impl BoardActions(
                 </button>
             }
         }
-        <Button className="max-lg:hidden" disabled={busy} onClick={onNew}>
+        <Button
+            className="max-lg:hidden"
+            title={keyHint("New task", "N")}
+            disabled={busy}
+            onClick={onNew}
+        >
                 New task
                 <span aria-hidden="true" className="kbd kbd-on-accent ml-0.5 max-md:hidden">
                     N

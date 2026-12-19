@@ -32,15 +32,20 @@ impl PhoneHeader(
                 }
             }
         </div>
-        <button type="button" aria-label="Search or jump" className={BUTTON} onClick={onSearch}>
-            <PageIcon name="search" size={18} />
-        </button>
+        <button
+            type="button"
+            aria-label="Search or jump"
+            title={keyHint("Search or jump", "mod+K")}
+            className={BUTTON}
+            onClick={onSearch}
+        ><PageIcon name="search" size={18} /></button>
         {
             if path == "/board" {
                 <button
                     key="new"
                     type="button"
                     aria-label="New task"
+                    title={keyHint("New task", "N")}
                     className="inline-flex size-11 shrink-0 items-center justify-center"
                     onClick={askNewTask}
                 >

@@ -26,6 +26,7 @@ impl TabBar(path: str, askOpen: bool, onAsk: Callable[[], any]) -> JsxElement {
             type="button"
             data-ask-trigger="true"
             aria-pressed={askOpen}
+            title={keyHint("Ask about this workspace", "mod+/")}
             onClick={onAsk}
             className={TAB + "font-medium text-ai"}
         ><AiMark className="size-5!" />
