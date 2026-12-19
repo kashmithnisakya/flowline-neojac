@@ -1,6 +1,7 @@
 impl EditActions(
     disabled: bool = False,
     onAdd: Callable[[], any] = None,
+    onTidy: Callable[[], any] = None,
     onRename: Callable[[], any] = None,
     onWipe: Callable[[], any] = None,
 ) -> JsxElement {
@@ -26,6 +27,19 @@ impl EditActions(
                 aria-hidden="true"
             ><path d="M8 3v10M3 8h10" /></svg>
                 Add step
+            </Button>
+        <Button
+            variant="outline"
+            size="sm"
+            className="h-[30px]"
+            disabled={disabled}
+            onClick={lambda {
+                if onTidy {
+                    launch(onTidy());
+                }
+            }}
+        >
+                Tidy
             </Button>
         <DropdownMenu>
             <DropdownMenuTrigger

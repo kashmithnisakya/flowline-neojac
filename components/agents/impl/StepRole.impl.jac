@@ -23,7 +23,7 @@ impl StepRole(
                         type="button"
                         tabIndex={0}
                         aria-pressed={draft["role_id"] == r.id}
-                        className={"rounded-md border p-3 text-left text-ui transition-colors " + ("border-dashed border-ai bg-ai-wash" if draft["role_id"] == r.id else "hover:bg-accent")}
+                        className={"rounded-md border p-3 text-left text-ui transition-colors " + ("border-foreground bg-card" if draft["role_id"] == r.id else "hover:bg-accent")}
                         onClick={lambda { onPick(r.id) }}
                     >
                         <span className="font-medium">{r.name}</span>

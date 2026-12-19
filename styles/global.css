@@ -43,7 +43,10 @@
     color-scheme: light;
 
     /* Surfaces, lightest to most raised. The sidebar sits below the canvas
-       so navigation reads a notch quieter than the work area. */
+       so navigation reads a notch quieter than the work area. A card, a
+       table or a panel is --bg-elevated with a hairline on the canvas, and
+       so is a floating layer, with a shadow. --bg-surface is for wells only:
+       a table's head, an inset group, a track (#89). */
     --bg-sidebar: #F5F5F3;
     --bg-canvas: #FAFAF8;
     --bg-surface: #F1F1EE;
@@ -225,7 +228,7 @@
 .dark {
     --background: var(--bg-canvas);
     --foreground: var(--text-primary);
-    --card: var(--bg-surface);
+    --card: var(--bg-elevated);
     --card-foreground: var(--text-primary);
     --popover: var(--bg-elevated);
     --popover-foreground: var(--text-primary);
@@ -683,6 +686,36 @@
     }
     .line-steps::-webkit-scrollbar {
         display: none;
+    }
+    /* A strip that scrolls sideways (the step line, the Workspace tabs on a
+       phone): no scrollbar, it comes to rest on an item, and a side with more
+       to show fades out over 24px. lib/strip writes data-more (#102). */
+    .scroll-strip {
+        --strip-fade: 24px;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: var(--strip-fade);
+        scrollbar-width: none;
+    }
+    .scroll-strip::-webkit-scrollbar {
+        display: none;
+    }
+    .scroll-strip > * {
+        scroll-snap-align: start;
+    }
+    .scroll-strip[data-more="end"] {
+        mask-image: linear-gradient(to left, transparent, #000 var(--strip-fade));
+    }
+    .scroll-strip[data-more="start"] {
+        mask-image: linear-gradient(to right, transparent, #000 var(--strip-fade));
+    }
+    .scroll-strip[data-more="start end"] {
+        mask-image: linear-gradient(
+            to right,
+            transparent,
+            #000 var(--strip-fade),
+            #000 calc(100% - var(--strip-fade)),
+            transparent
+        );
     }
     .line-tab {
         display: flex;
@@ -1180,6 +1213,9 @@
 }
 [data-slot="sheet-content"] {
     background-color: var(--card);
+}
+[data-slot="dialog-content"] {
+    background-color: var(--popover);
 }
 /* The task sheet docked beside the board is part of the page, not a layer
    over it: its edge is a border, and the board keeps --task-pane free. */

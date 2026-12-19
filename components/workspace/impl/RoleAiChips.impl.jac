@@ -12,10 +12,8 @@ impl RoleAiChips(role: str, items: list[ResponsibilityView]) -> JsxElement {
         return <Link
             to={"/ai?tab=runs&role=" + encodeURIComponent(role)}
             aria-label={"Add AI to " + role}
-            className="ai-chip ai-chip-settled border-dashed border-input hover:bg-bg-hover"
-        >
-                Add AI
-            </Link>;
+            className="-ml-1.5 inline-flex h-[22px] items-center gap-1 rounded-md px-1.5 text-meta whitespace-nowrap text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
+        ><span aria-hidden="true">+</span>Add AI</Link>;
     }
     return <div className="flex flex-wrap items-center gap-1.5 max-lg:gap-y-6">
         {

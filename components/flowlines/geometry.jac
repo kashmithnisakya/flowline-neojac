@@ -17,7 +17,8 @@ glob NODE_W: float = 176.0,
      MAX_NODE_W: float = 240.0,
      PORT_ZONE: float = 10.0,
      CHIP_H: float = 20.0,
-     CHIP_PAD_X: float = 6.0;
+     CHIP_PAD_X: float = 6.0,
+     CHIP_BESIDE: float = 30.0;
 def stepXY(s: StepView, live: dict[str, list[float]]) -> list[float];
 
 def newStepXY(steps: list[StepView]) -> list[float];

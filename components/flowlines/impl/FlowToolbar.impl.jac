@@ -15,6 +15,7 @@ impl FlowToolbar(
     onFit: Callable[[], any] = None,
     onTemplates: Callable[[], any] = None,
     onAdd: Callable[[], any] = None,
+    onTidy: Callable[[], any] = None,
     onRename: Callable[[], any] = None,
     onWipe: Callable[[], any] = None,
 ) -> JsxElement {
@@ -37,6 +38,7 @@ impl FlowToolbar(
                         key="edit"
                         disabled={busy}
                         onAdd={onAdd}
+                        onTidy={onTidy}
                         onRename={onRename}
                         onWipe={onWipe}
                     />

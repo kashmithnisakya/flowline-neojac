@@ -367,6 +367,9 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
         anchors: list[list[float]] = l["anchors"];
         band: list[float] = l["band"] if "band" in l else [];
         tries: list[list[float]] = [];
+        for (rank, an) in enumerate(anchors) {
+            tries.append([an[0], an[1], float(rank) * 2.0]);
+        }
         for level in [0.0, 1.0, 2.0, 3.0] {
             for an in anchors {
                 pref = an[4] if an[4] != 0.0 else 1.0;
@@ -382,7 +385,7 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
                     if lean > 60.0 {
                         continue;
                     }
-                    cost = level * 18.0 + lean * 0.5;
+                    cost = CHIP_BESIDE + level * 18.0 + lean * 0.5;
                     for sd in [pref, 0.0 - pref] {
                         if axis == 0.0 {
                             gap = CHIP_H / 2.0 + lean + 5.0 + level * 12.0;
@@ -394,9 +397,6 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
                     }
                 }
             }
-        }
-        for an in anchors {
-            tries.append([an[0], an[1], 50.0]);
         }
         tries.sort(key=lambda (tr: list[float]) { tr[2] });
         best: list[float] = [];
@@ -430,7 +430,7 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
                 if o["from"] == l["to"] and o["to"] == l["from"] {
                     weight = 40.0;
                 } elif o["from"] == l["from"] and o["to"] == l["to"] {
-                    weight = 3.0;
+                    continue;
                 }
                 pts: list[list[float]] = o["samples"];
                 for pt in pts {

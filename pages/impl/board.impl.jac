@@ -46,6 +46,7 @@ impl page -> JsxPage {
         fTag: str = "All",
         fEstimate: str = "All",
         fPriority: str = "All",
+        fDue: str = "All",
         filterSets: list[FilterSetView] = [],
         activeSet: str = "",
         lastSetName: str = "",
@@ -214,7 +215,7 @@ impl page -> JsxPage {
                 }
             };
         },
-        [filtersReady, activeSet, fAssignee, fCategory, fTag, fEstimate, fPriority, hideDone],
+        [filtersReady, activeSet, fAssignee, fCategory, fTag, fEstimate, fPriority, fDue, hideDone],
     );
 
     async def boot {
@@ -938,6 +939,7 @@ impl page -> JsxPage {
             "category": fCategory,
             "tag": fTag,
             "estimate": fEstimate,
+            "due": fDue,
             "done": "hide" if hideDone else "show",
         });
     }
@@ -949,6 +951,7 @@ impl page -> JsxPage {
         fPriority = filterValue(filters, "priority");
         fTag = filterValue(filters, "tag");
         fEstimate = filterValue(filters, "estimate");
+        fDue = filterValue(filters, "due");
         hideDone = filterValue(filters, "done") == "hide";
         activeSet = setId;
         await refreshOlder(pid, who, cat);
@@ -1363,6 +1366,13 @@ impl page -> JsxPage {
         }
     }
     allCategories = sorted(allCategories);
+    rowCategories: list[str] = [];
+    for t in tasks {
+        if t.category and t.category not in rowCategories {
+            rowCategories.append(t.category);
+        }
+    }
+    rowCategories = sorted(rowCategories);
     allTags: list[str] = [];
     for t in tasks + olderDone {
         for tg in t.tags {
@@ -1372,11 +1382,14 @@ impl page -> JsxPage {
         }
     }
     allTags = sorted(allTags);
-    bq = boardQuery.strip().lower();
+    today = todayIso();
+    typedQuery = readQuery(boardQuery);
+    typedFacets: list[list[str]] = typedQuery["typed"];
+    bq = str(typedQuery["text"]).lower();
     nowFilters = boardFilters();
     boardSets: list[FilterSetView] = [s for s in filterSets if s.page == "board"];
 
-    def matches(t: TaskRow) -> bool {
+    def matches(t: TaskRow, leaveOut: str = "") -> bool {
         issueTail = t.issue_link.split("/")[-1] if t.issue_link else "";
         prTail = t.pr_link.split("/")[-1] if t.pr_link else "";
         hit = not bq
@@ -1387,20 +1400,41 @@ impl page -> JsxPage {
             or (bool(prTail) and bq in prTail.lower());
         return hit
             and (not fProject or loadedProject != fProject or t.project_id == fProject)
-            and (fAssignee == "All" or fAssignee in t.assignee_ids)
-            and (fCategory == "All" or t.category == fCategory)
-            and (fTag == "All" or fTag in t.tags)
-            and (fPriority == "All" or t.priority == fPriority)
+            and typedHit(t, typedFacets, today)
             and (
-                fEstimate == "All"
-                or (fEstimate == "yes" and t.estimate > 0.0)
-                or (fEstimate == "no" and t.estimate <= 0.0)
-            );
+                leaveOut == "assignee"
+                or fAssignee == "All"
+                or rowHas(t, "assignee", fAssignee, today)
+            )
+            and (
+                leaveOut == "category"
+                or fCategory == "All"
+                or rowHas(t, "category", fCategory, today)
+            )
+            and (leaveOut == "tag" or fTag == "All" or rowHas(t, "tag", fTag, today))
+            and (
+                leaveOut == "priority"
+                or fPriority == "All"
+                or rowHas(t, "priority", fPriority, today)
+            )
+            and (
+                leaveOut == "estimate"
+                or fEstimate == "All"
+                or rowHas(t, "estimate", fEstimate, today)
+            )
+            and (leaveOut == "due" or fDue == "All" or rowHas(t, "due", fDue, today));
+    }
+    def tally(key: str, values: list[str]) -> list[int] {
+        among = [
+            row
+            for row in tasks
+            if matches(row, key) and (not hideDone or row.status != "Done")
+        ] + [row for row in olderDone if showAllDone and not hideDone and matches(row, key)];
+        return [len([row for row in among if rowHas(row, key, val, today)]) for val in values];
     }
 
     colKeys = columnKeys();
     doneKey = doneColumnKey();
-    today = todayIso();
     nothingLoaded = loadFailed and len(steps) == 0 and len(tasks) == 0;
     noFlowLine = not nothingLoaded and len(steps) == 0 and len(tasks) == 0;
 
@@ -1493,7 +1527,7 @@ impl page -> JsxPage {
     }
     filterCount = len([
         v
-        for v in [fAssignee, fPriority, fCategory, fTag, fEstimate]
+        for v in [fAssignee, fPriority, fCategory, fTag, fEstimate, fDue]
         if v != "All"
     ]);
     if boardQuery.strip() {
@@ -1650,7 +1684,8 @@ impl page -> JsxPage {
                                 onAssignee={setAssigneeFilter}
                                 onCategory={setCategoryFilter}
                                 onHideDone={lambda { hideDone = not hideDone; }}
-                                categories={allCategories}
+                                categories={rowCategories}
+                                spareCategories={[c for c in allCategories if c not in rowCategories]}
                                 tags={allTags}
                                 tag={fTag}
                                 estimate={fEstimate}
@@ -1658,6 +1693,9 @@ impl page -> JsxPage {
                                 onEstimate={lambda (v: str) { fEstimate = v; }}
                                 priority={fPriority}
                                 onPriority={lambda (v: str) { fPriority = v; }}
+                                due={fDue}
+                                onDue={lambda (v: str) { fDue = v; }}
+                                tally={tally}
                                 query={boardQuery}
                                 onQuery={lambda (v: str) { boardQuery = v; }}
                                 onClear={clearFilters}

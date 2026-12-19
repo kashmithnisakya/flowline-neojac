@@ -1,9 +1,12 @@
 # FilterBar
 
-The board toolbar: one Filter menu (active filters read as chips after it),
+The board toolbar: one Filter popover (active filters read as chips after it),
 the slot for saved sets, then the title filter, Display and the count on the
 right. Below md it folds into the title filter plus a Filters button, a row the
 page shows only once asked for (`BoardActions`).
+
+The counts are asked for (`tally`) only while the popover or the sheet is open:
+they cost a pass over the loaded rows a facet.
 
 ## countText
 

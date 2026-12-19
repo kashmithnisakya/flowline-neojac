@@ -103,9 +103,11 @@ graph import {
     components.ui.input ++> components.agents.KeyField { Input }
     components.ui.label ++> components.agents.KeyField { Label }
     lib.run ++> components.agents.KeyField { launch }
+    components.common.glyphs ++> components.agents.KeyNeeded { WarnIcon }
     components.ui.button ++> components.agents.KeyNeeded { Button }
     components.agents.LimitsCard ++> components.agents.KeysPanel { LimitsCard }
     components.agents.ProviderCard ++> components.agents.KeysPanel { ProviderCard }
+    components.common.glyphs ++> components.agents.KeysPanel { WarnIcon }
     components.ui.skeleton ++> components.agents.KeysPanel { Skeleton }
     lib.workspace ++> components.agents.KeysPanel { forgetWorkspace }
     models ++> components.agents.KeysPanel { AiKeys }
@@ -358,39 +360,33 @@ graph import {
     }
     components.board.StepAdd ++> components.board.EmptyStep { StepAdd }
     components.common.StepBadge ++> components.board.EmptyStep { StepIcon }
+    components.board.FacetRow ++> components.board.FacetList { FacetRow }
     components.board.BoardSearch ++> components.board.FilterBar { BoardSearch }
     components.board.DisplayMenu ++> components.board.FilterBar { DisplayMenu }
     components.board.FilterMenu ++> components.board.FilterBar { FilterMenu, optionLabel }
+    components.board.FilterPanel ++> components.board.FilterBar { facetOf }
     components.board.FilterSheet ++> components.board.FilterBar { FilterSheet }
     components.ui.button ++> components.board.FilterBar { Button }
+    lib.facets ++> components.board.FilterBar { DUE_CHOICES }
     models ++> components.board.FilterBar { MemberView }
-    components.ui.dropdown_menu ++> components.board.FilterMenu {
-        DropdownMenu,
-        DropdownMenuTrigger,
-        DropdownMenuContent,
-        DropdownMenuItem,
-        DropdownMenuRadioGroup,
-        DropdownMenuRadioItem,
-        DropdownMenuSeparator,
-        DropdownMenuSub,
-        DropdownMenuSubTrigger,
-        DropdownMenuSubContent,
+    components.board.FilterPanel ++> components.board.FilterMenu { FilterPanel }
+    components.ui.popover ++> components.board.FilterMenu {
+        Popover,
+        PopoverTrigger,
+        PopoverContent,
     }
+    lib.run ++> components.board.FilterMenu { launch }
+    components.board.FacetList ++> components.board.FilterPanel { FacetList }
+    components.board.FilterPanel ++> components.board.FilterSheet { FilterPanel }
     components.ui.button ++> components.board.FilterSheet { Button }
     components.ui.checkbox ++> components.board.FilterSheet { Checkbox }
-    components.ui.select ++> components.board.FilterSheet {
-        Select,
-        SelectTrigger,
-        SelectValue,
-        SelectContent,
-        SelectItem,
-    }
     components.ui.sheet ++> components.board.FilterSheet {
         Sheet,
         SheetContent,
         SheetHeader,
         SheetTitle,
     }
+    lib.run ++> components.board.FilterSheet { launch }
     components.ui.button ++> components.board.FilteredEmpty { Button }
     components.ui.button ++> components.board.FirstTask { Button }
     constants ++> components.board.GitHubChip { MERGE_SUGGEST_STATUSES }
@@ -737,6 +733,7 @@ graph import {
     services.filters.filters ++> components.common.FilterSets { SaveFilterSet, DeleteFilterSet }
     components.common.LineStep ++> components.common.LineBar { LineStep }
     components.common.StepStrip ++> components.common.LineBar { StepStrip }
+    lib.strip ++> components.common.LineBar { watchStrip, showItem }
     components.common.AiMark ++> components.common.LineStep { AiMark }
     components.common.StepBadge ++> components.common.LineStep { StepIcon }
     components.common.glyphs ++> components.common.LoadFailed { WarnIcon, OfflineIcon, Spinner }
@@ -837,6 +834,14 @@ graph import {
     services.insights.insights ++> components.dashboard.needsRows { ReviewItem, BlockedItem }
     components.ui.button ++> components.flowlines.EdgeActions { Button }
     lib.run ++> components.flowlines.EdgeActions { launch }
+    components.flowlines.EdgeFacts ++> components.flowlines.EdgeChip { EdgeFacts }
+    components.flowlines.geometry ++> components.flowlines.EdgeChip { CHIP_H }
+    components.ui.popover ++> components.flowlines.EdgeChip {
+        Popover,
+        PopoverTrigger,
+        PopoverContent,
+    }
+    lib.run ++> components.flowlines.EdgeChip { launch }
     components.flowlines.EdgeActions ++> components.flowlines.EdgeEditor { EdgeActions }
     components.flowlines.EdgeGithub ++> components.flowlines.EdgeEditor { EdgeGithub }
     components.flowlines.EdgePicks ++> components.flowlines.EdgeEditor { EdgePicks }
@@ -858,6 +863,7 @@ graph import {
     }
     lib.run ++> components.flowlines.EditActions { launch }
     components.common.glyphs ++> components.flowlines.EditGuide { WarnIcon }
+    components.flowlines.EdgeChip ++> components.flowlines.FlowCanvas { EdgeChip }
     components.flowlines.EdgeEditor ++> components.flowlines.FlowCanvas { EdgeEditor }
     components.flowlines.LaneLabels ++> components.flowlines.FlowCanvas { LaneLabels }
     components.flowlines.StepNode ++> components.flowlines.FlowCanvas { StepNode }
@@ -1030,6 +1036,7 @@ graph import {
         polySamples,
     }
     models ++> components.flowlines.lanes { StepView, RoleView, MemberView }
+    models ++> components.flowlines.tidy { StepView }
     components.ui.switch ++> components.github.AutomationRow { Switch }
     components.common.glyphs ++> components.github.ConnectCard { Spinner }
     components.ui.button ++> components.github.ConnectCard { Button }
@@ -1140,7 +1147,21 @@ graph import {
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
     components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
     models ++> components.projects.ProjectTable { Project, RepoView, MemberView }
+    components.common.Avatar ++> components.roadmap.AgendaRow { AvatarStack, EmptyAvatar }
+    components.common.StepBadge ++> components.roadmap.AgendaRow { StepIcon }
+    components.roadmap.WeekBar ++> components.roadmap.AgendaRow { WeekBar }
+    components.roadmap.agenda ++> components.roadmap.AgendaRow { whenOf }
+    lib.dates ++> components.roadmap.AgendaRow { prettyDay, dueTone, dueLabel }
+    models ++> components.roadmap.AgendaRow { TaskRow }
+    components.ui.skeleton ++> components.roadmap.AgendaSkeleton { Skeleton }
+    lib.session ++> components.roadmap.AgendaSkeleton { ROADMAP_SHAPE_KEY }
+    components.roadmap.AgendaRow ++> components.roadmap.AgendaWeek { AgendaRow }
+    components.roadmap.agenda ++> components.roadmap.AgendaWeek { LATE_KEY }
     components.common.Avatar ++> components.roadmap.BarPeople { Avatar }
+    components.roadmap.AgendaSkeleton ++> components.roadmap.RoadmapAgenda { AgendaSkeleton }
+    components.roadmap.AgendaWeek ++> components.roadmap.RoadmapAgenda { AgendaWeek }
+    components.roadmap.agenda ++> components.roadmap.RoadmapAgenda { partsOf }
+    lib.session ++> components.roadmap.RoadmapAgenda { ROADMAP_SHAPE_KEY }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis { LabelCell, LABEL_OFFSET }
     components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay, ticksOf, pct }
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
@@ -1167,6 +1188,10 @@ graph import {
     components.roadmap.RoadmapSkeleton ++> components.roadmap.Timeline { RoadmapSkeleton }
     components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay, ticksOf }
     lib.session ++> components.roadmap.Timeline { ROADMAP_SHAPE_KEY }
+    components.roadmap.span ++> components.roadmap.WeekBar { dayNumber }
+    components.roadmap.span ++> components.roadmap.agenda { dayNumber, shiftIso, mondayOf }
+    lib.dates ++> components.roadmap.agenda { prettyDay, dueTone }
+    models ++> components.roadmap.agenda { TaskRow }
     components.ui.dropdown_menu ++> components.roster.AssignMenu {
         DropdownMenu,
         DropdownMenuTrigger,
@@ -1455,6 +1480,7 @@ graph import {
     components.workspace.icons ++> components.workspace.RowActions { IconMore }
     components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
     lib.run ++> components.workspace.WorkspaceRail { launch }
+    lib.strip ++> components.workspace.WorkspaceRail { watchStrip, showItem }
     components.common.AiMark ++> components.workspace.roles.ResponsibilityEditor { AiMark }
     components.common.glyphs ++> components.workspace.roles.ResponsibilityEditor { Spinner }
     components.ui.button ++> components.workspace.roles.ResponsibilityEditor { Button }
@@ -1492,6 +1518,8 @@ graph import {
     lib.agents ++> lib.canvas { toolKind, covers, whenText, modelReady, nodeId }
     models ++> lib.canvas { AgentView, StepView, RoleView, Canvas, CanvasNode, CanvasEdge }
     constants ++> lib.coding { ACP_AGENTS, AGENT_TOOLS, AGENT_DUTIES, AI_PROVIDERS }
+    lib.dates ++> lib.facets { daysUntil, dueTone }
+    models ++> lib.facets { TaskRow }
     constants ++> lib.filters { BOARD_FILTERS }
     lib.session ++> lib.filters { BOARD_FILTERS_KEY }
     models ++> lib.filters { Project, MemberView }
@@ -1571,6 +1599,7 @@ graph import {
     constants ++> pages.board { STATUSES, STATUS_KIND, KIND_STATUS, KIND_COLORS }
     lib.auth ++> pages.board { jacIsLoggedIn }
     lib.dates ++> pages.board { todayIso, dueTone }
+    lib.facets ++> pages.board { readQuery, rowHas, typedHit }
     lib.failure ++> pages.board { failureOf }
     lib.filters ++> pages.board {
         defaultProject,
@@ -1653,13 +1682,14 @@ graph import {
         LANE_LABEL_W,
         LANE_LABEL_NARROW,
     }
+    components.flowlines.tidy ++> pages.flowlines { tidyLayout, movedBy }
     components.ui.button ++> pages.flowlines { Button }
     components.ui.sheet ++> pages.flowlines { Sheet, SheetContent, SheetTitle, SheetDescription }
     constants ++> pages.flowlines { KIND_STATUS }
     lib.failure ++> pages.flowlines { failureOf }
     lib.filters ++> pages.flowlines { defaultProject }
     lib.project ++> pages.flowlines { currentProject, pickProject }
-    lib.run ++> pages.flowlines { together }
+    lib.run ++> pages.flowlines { together, launch }
     lib.utils ++> pages.flowlines { fmtEstimate, parseEstimate }
     lib.workspace ++> pages.flowlines {
         loadWorkspace,
@@ -1797,6 +1827,7 @@ graph import {
     components.common.ProjectHead ++> pages.roadmap { ProjectHead }
     components.common.Reveal ++> pages.roadmap { Reveal }
     components.flowlines.kinds ++> pages.roadmap { colorKey, moveRefusal }
+    components.roadmap.RoadmapAgenda ++> pages.roadmap { RoadmapAgenda }
     components.roadmap.RoadmapEmpty ++> pages.roadmap { RoadmapEmpty }
     components.roadmap.RoadmapNotes ++> pages.roadmap { RoadmapNotes }
     components.roadmap.RoadmapToolbar ++> pages.roadmap { RoadmapToolbar, WEEK_CHOICES }

@@ -23,6 +23,9 @@ glob BLANK_STEP: dict[str, str] = {"name": "", "kind": "active", "color": "indig
      HANDOFF_KINDS: list[str] = ["handoff", "blocked"],
      KIND_ORDER: list[str] = ["start", "active", "handoff", "blocked", "done"],
      PANEL_W: float = 440.0,
+     DOCK_W: float = 384.0,
+     DOCK_ROOM: float = 600.0,
+     FIT_PAD: float = 48.0,
      PAN_MARGIN: float = 24.0;
 
 def:pub page -> JsxPage;

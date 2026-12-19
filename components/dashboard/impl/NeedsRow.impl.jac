@@ -22,7 +22,7 @@ impl NeedsRow(row: dict[str, any]) -> JsxElement {
                 } else {
                     <span
                         key="nobody"
-                        className="size-6 rounded-md border border-dashed border-input"
+                        className="size-6 rounded-md border border-input"
                         title="Unassigned"
                     />
                 }
