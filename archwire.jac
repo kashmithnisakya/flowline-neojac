@@ -1539,6 +1539,7 @@ graph import {
         readBoardFilters,
         keepBoardFilters,
     }
+    lib.motion ++> pages.board { travel }
     lib.project ++> pages.board { currentProject, pickProject }
     lib.proposal ++> pages.board { currentProposal }
     lib.run ++> pages.board { launch, together }
