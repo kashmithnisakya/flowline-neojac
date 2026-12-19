@@ -583,37 +583,23 @@ impl page -> JsxPage {
         },
         [shapeReady, shapeStamp],
     );
-    noPeople = len(activeMembers) == 0;
     noProject = len(activeProjects) == 0;
     firstStepName = steps[0].name if len(steps) > 0 else "";
     checklist: list[dict[str, any]] = [];
     checklist = checklist + [
         {
             "key": "flow",
-            "title": "Pick how work moves",
+            "title": "See how work moves",
             "detail": (
-                (templateName + " template, " if templateName else "")
+                (templateName + ", " if templateName else "")
                 + plural(len(steps), "step", "steps")
-                + ("." if templateName else " on your flow line.")
+                + ", set by Flowline."
             )
                 if len(steps) > 0
-                else "Start from a template or draw your own steps.",
+                else "Flowline sets up the steps for you.",
             "done": len(steps) > 0,
-            "action": "Redraw" if len(steps) > 0 else "Pick a flow line",
+            "action": "Flow line" if len(steps) > 0 else "Set it up",
             "to": "/flowlines",
-            "primary": False,
-        },
-    ];
-    checklist = checklist + [
-        {
-            "key": "people",
-            "title": "Add the people you track",
-            "detail": "Add teammates so work can be assigned."
-                if noPeople
-                else plural(len(activeMembers), "person", "people") + " on the roster.",
-            "done": not noPeople,
-            "action": "Add a person" if noPeople else "People",
-            "to": "/workspace?tab=people",
             "primary": False,
         },
     ];

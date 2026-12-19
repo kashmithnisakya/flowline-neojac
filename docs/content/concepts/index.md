@@ -182,9 +182,9 @@ page the server itself serves, so the client has no callback route of its own.
   name at the top of the page. `lib/project.jac` keeps it per browser (`currentProject`,
   `pickProject`) and tells every mounted page through a `flowline:project`
   window event.
-- `/workspace` holds everything configured: Organization, People, Projects,
-  Roles, GitHub and Preferences (the theme), one section at a time beside a
-  rail (`?tab=` names the section shown).
+- `/workspace` holds everything configured: Organization, Projects, Roles
+  (read only), GitHub, MCP and Preferences (the theme), one section at a time
+  beside a rail (`?tab=` names the section shown).
 - `/ai` holds everything AI: the switch for AI responsibilities, the workspace's
   runs, each role's responsibilities and what is sent.
 - Pages are thin stateful shells. They own state and handlers (bodies in

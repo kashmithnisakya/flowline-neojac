@@ -230,13 +230,12 @@ within its own step is never a handoff.
 
 ## What can still change
 
-The steps and the arrows are fixed. What moves the line is a role:
+The steps, the arrows and the roles are fixed:
 
 | Change | What happens |
 | --- | --- |
 | A step or an arrow | Nothing can change one: no walker writes them but `SeedWorkspace`, and it writes only into an empty line. |
-| Rename a role | Every step `owner` that used the old name is rewritten, so the line follows. Members follow through their `HasRole` edge. |
-| Delete a role | Every step it owned is left with no owner. |
+| A role | Nothing can change one: the four come with the line (`SeedWorkspace`), and the Workspace page lists them read only. |
 | A task's step | Every move still goes through the entry rules and writes `step_id` and `status` together. |
 
 The walkers are documented in the [Flow lines API](../api/flow-lines.md).

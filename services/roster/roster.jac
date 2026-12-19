@@ -1,6 +1,5 @@
 """The roster walkers: members, roles and the repositories a workspace reads."""
 
-import from stdjac { encode }
 def link_roles(m: Member, names: list[str], rbox: Roles);
 def read_members(box: Members) -> list[MemberView];
 
@@ -53,29 +52,6 @@ walker:prot ListRoles {
     can start with Root entry;
 
     can gather with Roles entry;
-}
-
-walker:prot SaveRole {
-    has name: str = "",
-        new_name: str = "",
-        blurb: str = "",
-        color: str = "",
-        touch_blurb: bool = False,
-        must_be_new: bool = False;
-
-    can start with Root entry;
-
-    can save with Roles entry;
-}
-
-walker:prot DeleteRole {
-    has name: str = "";
-
-    can start with Root entry;
-
-    can remove with Roles entry;
-
-    def clear_owners(holder: Root, said: str);
 }
 
 def read_repos(holder: Root) -> list[RepoView];

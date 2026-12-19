@@ -809,7 +809,7 @@ def ai_suite(task_id, tag):
     fresh = settings()
     check("ai: a fresh workspace has AI off and no responsibilities",
           fresh.get("enabled") is False and fresh.get("responsibilities") == [], str(fresh))
-    role = (report("SaveRole", {"name": "Product Engineer"}).get("role") or {})
+    role = next((r for r in report("ListRoles") or [] if r.get("name") == "Product Engineer"), {})
     role_id = role.get("id", "")
     step = next((s for s in report("GetFlowLine", {"with_counts": False}) or [] if s.get("name") == "In review"), {})
     step_id = str(step.get("id") or "")
@@ -886,15 +886,12 @@ def ai_suite(task_id, tag):
           and settings().get("responsibilities") == [], str(gone))
     check("ai: a deleted responsibility is not found",
           report("DeleteResponsibility", {"responsibility_id": resp_id}).get("error") == "not_found", "")
-    report("SaveResponsibility", {"role_id": role_id})
-    report("DeleteRole", {"name": "Product Engineer"})
-    check("ai: deleting a role deletes its responsibilities", settings().get("responsibilities") == [],
-          str(settings()))
 
 
 def role_names_suite(tag):
-    # #18, #36: a role's name is one role whatever case it is typed in. In an
-    # account of its own, since the seed adds nothing to a line with steps.
+    # #18, #36, #193: the roles are the four the seed makes. A name typed in
+    # another case or with accents finds the role that is there, a name no
+    # role has makes none, and nothing adds, renames or deletes a role.
     global TOKEN
     home = TOKEN
     TOKEN = sign_up(f"{tag}r")
@@ -905,27 +902,18 @@ def role_names_suite(tag):
     def names():
         return [r.get("name") for r in report("ListRoles") or []]
 
-    def owners():
-        return {s.get("name"): s.get("owner") for s in report("GetFlowLine", {"with_counts": False}) or []}
-
+    report("SeedWorkspace")
+    seeded = sorted(names())
+    check("roles: the seed makes Flowline's four roles", seeded == sorted(
+        ["Product Engineer", "Model Pilot Engineer", "Architect", "Model Oversight Engineer"]), str(seeded))
     leo = report("SaveMember", {"first_name": "Leo", "roles": ["product engineer"]})
     sam = report("SaveMember", {"first_name": "Sam", "roles": ["Product Engineer ", "PRODUCT ENGINEER"]})
-    check("roles: a name typed in another case joins the role that is there", names() == ["product engineer"]
-          and leo.get("roles") == sam.get("roles") == ["product engineer"], f"{names()} {leo} {sam}"[:300])
-    moved = report("SetMemberRoles", {"member_id": leo.get("id", ""), "roles": ["Product engineer", "Équipe"]})
-    again = report("SetMemberRoles", {"member_id": sam.get("id", ""), "roles": ["éQUIPE"]})
-    check("roles: so does one set on a member, accents included",
-          sorted(moved.get("roles", [])) == ["product engineer", "Équipe"] and again.get("roles") == ["Équipe"],
-          f"{moved.get('roles')} {again.get('roles')}")
-    report("DeleteRole", {"name": "Équipe"})
+    check("roles: a name typed in another case joins the role that is there", sorted(names()) == seeded
+          and leo.get("roles") == sam.get("roles") == ["Product Engineer"], f"{names()} {leo} {sam}"[:300])
+    moved = report("SetMemberRoles", {"member_id": leo.get("id", ""), "roles": ["product ENGINEER", "Équipe"]})
+    check("roles: a name no role has makes no role", moved.get("roles") == ["Product Engineer"]
+          and sorted(names()) == seeded, f"{moved.get('roles')} {names()}")
 
-    # The seed's own "Product Engineer" is this workspace's role, so its
-    # steps are owned by the name the role has here and a hand-off finds Leo.
-    report("SeedWorkspace")
-    held = owners()
-    check("roles: a template uses the role that is there", names().count("product engineer") == 1
-          and "Product Engineer" not in names() and held.get("Ready") == "product engineer",
-          f"{names()} {held}")
     project = report("SaveProject", {"name": "Roles"}).get("__jid", "")
     report("AssignToProject", {"member_id": leo.get("id", ""), "project_id": project})
     steps = {s.get("name"): s.get("id") for s in report("GetFlowLine", {"with_counts": False}) or []}
@@ -935,25 +923,12 @@ def role_names_suite(tag):
     check("roles: a move onto its step hands the task to who holds it", landed.get("assignee_names") == ["Leo"],
           str(landed)[:300])
 
-    report("SaveRole", {"name": "Reviewer", "blurb": "Reads every pull request", "touch_blurb": True})
-    before = names()
-    for said in ("Reviewer", " reviewer "):
-        got = report("SaveRole", {"name": said, "blurb": "Something else", "touch_blurb": True, "must_be_new": True})
-        check(f"roles: SaveRole with must_be_new refuses {said!r} and names the role",
-              got.get("ok") is False and got.get("error") == "name_taken" and got.get("name") == "Reviewer", str(got))
-    blurbs = [r.get("blurb") for r in report("ListRoles") or [] if r.get("name") == "Reviewer"]
-    check("roles: a refused name writes nothing", names() == before and blurbs == ["Reads every pull request"],
-          f"{names()} {blurbs}")
-    same = report("SaveRole", {"name": "REVIEWER"})
-    check("roles: without it the role that is there answers",
-          (same.get("role") or {}).get("name") == "Reviewer" and names() == before, str(same))
-    clash = report("SaveRole", {"name": "Reviewer", "new_name": "Product Engineer"})
-    check("roles: a rename cannot take another role's name in another case",
-          clash.get("error") == "name_taken" and clash.get("name") == "product engineer" and names() == before, str(clash))
-    report("SaveRole", {"name": "product engineer", "new_name": "Product Engineer"})
-    check("roles: a role can change the case of its own name, and its steps follow",
-          "Product Engineer" in names() and "product engineer" not in names()
-          and owners().get("Ready") == "Product Engineer", f"{names()} {owners()}")
+    for name, body in (("SaveRole", {"name": "Reviewer"}),
+                       ("SaveRole", {"name": "Architect", "new_name": "Designer"}),
+                       ("DeleteRole", {"name": "Architect"})):
+        status, _, _ = req("POST", f"/__jac/spawn/{SPACE}/services.roster.roster/{name}", {"fields": body})
+        check(f"roles: {name} is no longer served", status != 200, str(status))
+    check("roles: nothing changed them", sorted(names()) == seeded, str(names()))
     TOKEN = home
 
 

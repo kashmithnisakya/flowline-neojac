@@ -1,13 +1,8 @@
-"""The Workspace page's Roles section: who holds each role, which steps it owns and what AI it has."""
+"""The Workspace page's Roles section: Flowline's four roles and the steps each one owns, read only."""
 
-import from "sonner" { toast }
+glob:pub ROLES_NOTE: str = "Flowline gives every workspace these roles. They cannot be added, "
+    "renamed or deleted.";
 
 def:pub RolesSection(
-    members: list[MemberView] = [],
-    roles: list[RoleView] = [],
-    steps: list[StepView] = [],
-    loading: bool = False,
-    onChanged: Callable[[], any] = None,
-    onPeople: Callable[[], any] = None,
-    responsibilities: list[ResponsibilityView] = [],
+    roles: list[RoleView] = [], steps: list[StepView] = [], loading: bool = False
 ) -> JsxElement;

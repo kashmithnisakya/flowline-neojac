@@ -3,25 +3,10 @@ impl link_roles(m: Member, names: list[str], rbox: Roles) {
         del e;
     }
     known: list[Role] = [rbox --> [?:Role]];
-    peak = 0.0;
-    for r in known {
-        if r.sort_order > peak {
-            peak = r.sort_order;
-        }
-    }
     linked: list[str] = [];
     for n in names {
-        said = n.strip();
-        if not said {
-            continue;
-        }
-        target = role_named(known, said);
-        if not target {
-            peak = peak + 1024.0;
-            target = rbox ++> Role(name=said, sort_order=peak);
-            known.append(target);
-        }
-        if jid(target) not in linked {
+        target = role_named(known, n.strip());
+        if target and jid(target) not in linked {
             linked.append(jid(target));
             m +>:HasRole():+> target;
         }
@@ -132,91 +117,6 @@ impl ListRoles.start with Root entry {
 
 impl ListRoles.gather with Roles entry {
     report read_roles(here);
-}
-
-impl SaveRole.start with Root entry {
-    if not self.name.strip() {
-        disengage;
-    }
-    visit roles_box(here);
-}
-
-impl SaveRole.save with Roles entry {
-    said = self.name.strip();
-    wanted = self.new_name.strip();
-    roles = [here --> [?:Role]];
-    target = role_named(roles, said);
-    if target and self.must_be_new {
-        report {"ok": False, "error": "name_taken", "name": target.name};
-        disengage;
-    }
-    if wanted and wanted != said {
-        others = [r for r in roles if not target or jid(r) != jid(target)];
-        twin = role_named(others, wanted);
-        if twin {
-            report {"ok": False, "error": "name_taken", "name": twin.name};
-            disengage;
-        }
-    }
-    if not target {
-        peak = 0.0;
-        for r in roles {
-            if r.sort_order > peak {
-                peak = r.sort_order;
-            }
-        }
-        target = here ++> Role(name=said, sort_order=peak + 1024.0);
-        on_attached(root, target);
-    }
-    if self.touch_blurb {
-        target.blurb = self.blurb.strip();
-    }
-    if self.color {
-        target.color = self.color;
-    }
-    if wanted and wanted != target.name {
-        was = target.name;
-        target.name = wanted;
-        for s in steps_of(root) {
-            if s.owner == was {
-                s.owner = wanted;
-            }
-        }
-    }
-    report {"ok": True, "role": encode(role_view(target))};
-}
-
-impl DeleteRole.start with Root entry {
-    said = self.name.strip();
-    if not said {
-        disengage;
-    }
-    visit [here --> [?:Roles]] else {
-        self.clear_owners(here, said);
-        report {"ok": True, "deleted": said};
-    }
-}
-
-impl DeleteRole.remove with Roles entry {
-    said = self.name.strip();
-    for r in [here --> [?:Role]] {
-        if r.name == said {
-            for x in [r --> [?:Responsibility]] {
-                del x;
-            }
-            del r;
-        }
-    }
-    self.clear_owners(root, said);
-    report {"ok": True, "deleted": said};
-}
-
-impl DeleteRole.clear_owners(holder: Root, said: str) {
-    for s in steps_of(holder) {
-        if s.owner == said {
-            s.owner = "";
-        }
-    }
 }
 
 impl read_repos(holder: Root) -> list[RepoView] {

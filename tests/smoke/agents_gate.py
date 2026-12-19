@@ -40,6 +40,12 @@ def flow_steps():
     return {st["name"]: st for st in (rep[0] if rep and isinstance(rep[0], list) else [])}
 
 
+def seeded_role(name):
+    # A seeded role by name: Flowline makes the four, nothing adds one (#193).
+    rep = reports("ListRoles")
+    return next((r for r in (rep[0] if rep and isinstance(rep[0], list) else []) if r.get("name") == name), {})
+
+
 def seeded():
     # The Software team line every workspace is given (#192), by step name.
     walker("SeedWorkspace")
@@ -75,7 +81,7 @@ def queue_suite():
     wg.login("agents")
     pid = project()
     line = seeded()
-    role = walker("SaveRole", {"name": "Product Engineer"}).get("role", {})
+    role = seeded_role("Product Engineer")
     building, review = line.get("Building", {}), line.get("In review", {})
     bid, rid = building.get("id", ""), review.get("id", "")
     check("a role and the two steps", bool(role.get("id") and bid and rid), (role, building, review))
@@ -182,7 +188,7 @@ def runner_suite():
     check("runner: connect GitHub", connect(INST).get("ok"))
     pid = project()
     line = seeded()
-    role = walker("SaveRole", {"name": "Product Engineer"}).get("role", {})
+    role = seeded_role("Product Engineer")
     bid, rid = line.get("Building", {}).get("id", ""), line.get("In review", {}).get("id", "")
     walker("SaveResponsibility", {"role_id": role["id"], "on_steps": [rid], "instructions": "Check errors."})
     walker("SetAiEnabled", {"enabled": True})
@@ -395,7 +401,7 @@ def agent_suite():
     other = walker("SaveProject", {"name": "Elsewhere"})
     other_pid = other.get("id") or other.get("__jid") or ""
     line = seeded()
-    role = walker("SaveRole", {"name": "Engineer"}).get("role", {})
+    role = seeded_role("Product Engineer")
     bid, rid = line.get("Building", {}).get("id", ""), line.get("In review", {}).get("id", "")
     walker("SetAiEnabled", {"enabled": True})
     keys = walker("ListAiKeys")
