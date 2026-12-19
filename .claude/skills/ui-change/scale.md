@@ -65,6 +65,7 @@ add a value that is on neither.
 | The docked task pane | `min(480px, 32vw)`, where `<main>` is 1056 px or more | `--task-pane`, `DOCK_MIN` |
 | The phone's header | 3rem | `--phone-bar` |
 | The pinned step line | 2.5rem; the strip below lg 1.25rem, and 2.75rem on the roadmap and a tablet's board | `--line-h` |
+| The board's column heads, pinned under the step line | 1.75rem | `--heads-h` |
 | The row grid | five variants, by which columns show | `--row-cols`, `-tight`, `-plain`, `-bare`, `-lean` |
 | The phone layout | below lg (1024 px) | |
 | Reading text | at most 66ch (the audit's target) | |

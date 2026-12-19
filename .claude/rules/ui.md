@@ -119,7 +119,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   each pick makes every facet a trip (#93).
 - **A jump lands flush under what is pinned.** The target's
   `scroll-margin-top` is the height of the pinned bars, so a new pinned bar is
-  added to it (`StepDrop`, `RoadmapGroup`) (#77).
+  added to it (`StepDrop`, `RoadmapGroup`) (#77). A pinned bar's height is a
+  token that the bar and every offset under it read (`--line-h`, `--heads-h`),
+  never a number repeated in a class: the board's step header sat 2 px under its
+  column heads after their text changed size (#86).
 - **What changes place is seen going there.** A moved row travels from where
   it was to where it lands; where it cannot be seen landing, a copy leaves
   toward its step and the step flashes in the line bar (`lib/motion`). Take the

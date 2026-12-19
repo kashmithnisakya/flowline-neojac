@@ -10,7 +10,9 @@ first row and not up, where the step strip has the room. The spacer keeps the
 name's target and the add button's apart.
 
 From lg up it sticks under what is pinned above it while its rows scroll:
-the step line (`--line-h`) and the column heads (30px). The background is
+the step line (`--line-h`) and the column heads (`--heads-h`, which the heads
+take as their height too: a number written here left a 2px seam when the
+heads' text changed size, #86). The background is
 opaque for that reason, not as a fill. Below lg it sticks under the phone's
 header and the step strip, which shows where you are but names no step (#99).
 

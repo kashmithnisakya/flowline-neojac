@@ -358,6 +358,12 @@ def run(page, tag: str) -> list[str]:
     expect(marked).to_contain_text("To do")
     line = step_line(page)
     assert line["loads"] == {"To do": 100, "Doing": 0, "Review": 0, "Done": 0}, f"the step line's loads are {line}"
+    seam = page.evaluate("""() => {
+        const heads = document.querySelector('[data-board-heads]');
+        const under = parseFloat(getComputedStyle(heads).top) + heads.getBoundingClientRect().height;
+        return {under, head: parseFloat(getComputedStyle(document.querySelector('.step-head')).top)};
+    }""")
+    assert seam["head"] == seam["under"], f"a step's header pins {seam['head']} px down, and the column heads end at {seam['under']}"
     page.locator("[data-step-line]").get_by_role("button", name=re.compile("^Done")).click()
     expect(marked).to_contain_text("Done")
     page.wait_for_function("() => scrollY > 60 && document.querySelector('[data-step-line]').getBoundingClientRect().top < 10")
