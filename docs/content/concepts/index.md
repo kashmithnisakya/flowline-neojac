@@ -170,8 +170,8 @@ page the server itself serves, so the client has no callback route of its own.
 
 - `pages/layout.jac` is path-aware: the app chrome renders only for signed-in,
   non-public paths. At `lg` and up it is a left sidebar: Overview, AI, the
-  projects list, Workspace and the account, and a Chat launcher in the
-  bottom-right corner. Phones get a header, which holds
+  projects list, Workspace and the account, and a Chat button at the top
+  right of every page's header. Phones get a header, which holds
   the project's name and picker on that project's pages, and a four-tab bar
   (Overview, Project, Chat, More). A project's Board, Flow line and
   Roadmap are tabs in the header those pages share. The ⌘K palette works everywhere, `?` lists every key, ⌘/ opens the chat, and the chat docks as a

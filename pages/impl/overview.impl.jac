@@ -642,11 +642,7 @@ impl page -> JsxPage {
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="page-title">Overview</h1>
             <span className="meta">{"Every project, week of " + prettyDay(monday)}</span>
-            {
-                if not early {
-                    <StandupButton key="standup" className="ml-auto" />
-                }
-            }
+            <ChatButton className="ml-auto" />
         </header>
         <Reveal ready={not loading} frame={loadFrame()}>
             {

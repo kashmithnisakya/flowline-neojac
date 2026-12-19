@@ -24,8 +24,8 @@ read back, see each role name its agent and the Overview count
 the week's runs by agent, see a role drawn dashed while its agent codes a task,
 follow a coding run on the task sheet (stood in: the gated server has no
 sandbox host),
-open the chat from its launcher, docked beside the page and as a phone's
-full-height sheet, and see "Starting the agent" give way to the answer (stood
+open the chat from the Chat button at the top right of each page's header,
+docked beside the page, and as a phone's full-height sheet, and see "Starting the agent" give way to the answer (stood
 in: the gated server has no sandbox host), make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
@@ -2252,7 +2252,9 @@ def chat_once(page) -> None:
         return {"chat": dict(view), "rows": new, "last_seq": new[-1]["seq"] if new else fields["after"],
                 "has_more": False}
 
-    step("chat: a launcher in the bottom-right corner opens the chat docked beside the page")
+    # The Chat button is the header's last item, at the page's top right, not
+    # a button floating over the rows (#216).
+    step("chat: the Chat button at the top right of the board's header opens the chat docked beside the page")
     page.route("**/StartChat", stand_in(start))
     page.route("**/ListChatEvents", stand_in(events))
     page.set_viewport_size({"width": 1280, "height": 900})
@@ -2261,12 +2263,13 @@ def chat_once(page) -> None:
     launcher = page.locator("[data-chat-launcher]")
     expect(launcher).to_be_visible()
     spot = launcher.bounding_box()
-    assert 1280 - spot["x"] - spot["width"] <= 32 and 900 - spot["y"] - spot["height"] <= 32, \
-        f"the launcher is at {spot}"
+    new_task = page.get_by_role("button", name="New task", exact=True).filter(visible=True).first.bounding_box()
+    assert 1280 - spot["x"] - spot["width"] <= 32 and spot["y"] < 64 and new_task["x"] + new_task["width"] <= spot["x"], \
+        f"the Chat button is at {spot}, New task at {new_task}"
     launcher.click()
     panel = page.locator("[data-chat-panel=docked]")
     expect(panel).to_be_visible()
-    expect(launcher).to_have_count(0)
+    expect(launcher).to_have_attribute("aria-pressed", "true")
     composer = panel.locator("[data-chat-input]")
     expect(composer).to_be_focused()
     expect(panel.locator("[data-chat-repo]")).to_be_visible()
@@ -2292,23 +2295,40 @@ def chat_once(page) -> None:
     expect(panel.locator("[data-chat-repo]")).to_have_count(0)
     expect(composer).to_be_editable()
 
-    step("chat: Close puts the launcher back, and the shortcut opens the same chat")
+    step("chat: Close lets the Chat button go, the shortcut opens the same chat, and the button closes it")
     panel.get_by_role("button", name="Close the chat", exact=True).click()
     expect(panel).to_have_count(0)
-    expect(launcher).to_be_visible()
+    expect(launcher).to_have_attribute("aria-pressed", "false")
     page.keyboard.press("ControlOrMeta+/")
+    expect(panel.locator("[data-chat-ask]")).to_have_text("What is stuck?")
+    expect(launcher).to_have_attribute("aria-pressed", "true")
+    launcher.click()
+    expect(panel).to_have_count(0)
+    launcher.click()
     expect(panel.locator("[data-chat-ask]")).to_have_text("What is stuck?")
     panel.get_by_role("button", name="New", exact=True).click()
     expect(panel.locator("[data-chat-ask]")).to_have_count(0)
     page.keyboard.press("Escape")
     expect(panel).to_have_count(0)
 
-    step("chat: the Overview's standup button opens the chat with the prompt filled in, and sends nothing")
+    step("chat: every page's header ends in the Chat button at its top right, and the Overview has no standup button")
+    for path, title in (("/flowlines", "Flow line"), ("/roadmap", "Roadmap"), ("/overview", "Overview"),
+                        ("/ai?tab=agents", "Agents"), ("/workspace?tab=organization", "Organization")):
+        page.goto(f"{BASE}{path}")
+        settle(page, re.escape(path), title)
+        expect(launcher).to_be_visible()
+        spot = launcher.bounding_box()
+        assert 1280 - spot["x"] - spot["width"] <= 32 and spot["y"] < 64, f"on {path} the Chat button is at {spot}"
     page.goto(f"{BASE}/overview")
     settle(page, "/overview", "Overview")
-    page.get_by_role("button", name="Write today's standup").click()
-    expect(panel.locator("[data-chat-input]")).to_have_value(re.compile(r"^Write today's standup"))
-    assert len(started) == 1, f"the standup button sent {started[1:]}"
+    expect(page.get_by_role("button", name="Write today's standup")).to_have_count(0)
+    launcher.click()
+    expect(panel).to_be_visible()
+    assert len(started) == 1, f"opening the chat sent {started[1:]}"
+    # Another page's button finds the chat open and is pressed too.
+    page.get_by_role("navigation", name="Pages").get_by_role("link", name="Agents", exact=True).click()
+    page.wait_for_url("**/ai**")
+    expect(launcher).to_have_attribute("aria-pressed", "true")
     panel.get_by_role("button", name="Close the chat", exact=True).click()
 
     step("chat: on a phone the Chat tab opens it as a full-height sheet")
@@ -2598,7 +2618,7 @@ def role_names_once(page) -> None:
         for st in steps:
             expect(row.get_by_text(st, exact=True)).to_be_visible()
     controls = section.evaluate("""el => [...el.querySelectorAll('button, input, [role=menuitem]')]
-        .filter(e => e.checkVisibility()).map(e => (e.getAttribute('aria-label') || e.innerText).trim())""")
+        .filter(e => e.checkVisibility() && !e.closest('[data-chat-launcher]')).map(e => (e.getAttribute('aria-label') || e.innerText).trim())""")
     assert not controls, f"the Roles section offers controls: {controls}"
 
     step("roles: People is gone, and its old address opens Organization")

@@ -191,6 +191,10 @@ about the runtime is replaced by this list wherever the two disagree:
   `getattr(w, "name", None)`: `w.SpeechRecognition or w.webkitSpeechRecognition`
   raised in Safari, which has only the second, and no page with Ask (gone since
   #197) on it drew there until 2026-12-16.
+- **`is None` is JavaScript's `=== undefined`, and the DOM answers `null`.**
+  `document.querySelector(...) is not None` is true when nothing matched, so
+  test a DOM lookup with `bool(...)`. The header's Chat button read as pressed
+  with the chat closed until #216 for this.
 - **A node held in the browser has no `id` field.** `cachedProjects()` and a
   walker's `Project` rows are node objects: read the id with `jid(p)`. `p.id`
   raised in the chat's sheet below 1280 px and the layout took the board's rows
@@ -872,11 +876,13 @@ File-based routing, one file a route, flat under `pages/`:
   lands under it and the mark runs early. `NAV_PAGES` in
   `CommandPalette.jac` still lists every page, for the palette and the phone's
   title. **The chat** (#197, `components/chat/ChatDock`, `lib/chat`) is mounted
-  once: a 360px docked column at 1280px and up, a sheet below. `ChatLauncher`
-  opens it from the bottom-right corner from lg up, the phone's Chat tab and ⌘/
-  toggle it, the palette's "Ask the chat" and the Overview's standup button
-  (`openChat(text)`, the `flowline:chat` event) open it with the composer filled
-  in and send nothing. It polls `ListChatEvents` every 1.5s while a chat is open,
+  once: a 360px docked column at 1280px and up, a sheet below. From lg up
+  `ChatButton` is the last item of every page's header, at its top right (#216:
+  no button floats over the page): it, the phone's Chat tab and ⌘/ toggle it, and
+  the button is pressed while it is open (`flipChat`, and the layout's
+  `tellChatShown`). The palette's "Ask the chat" (`openChat(text)`, the
+  `flowline:chat` event) opens it with the composer filled in and sends nothing.
+  The Overview has no standup button (#216). It polls `ListChatEvents` every 1.5s while a chat is open,
   shows `Waiting` ("Starting the agent", then what it is doing, and Stop, which is
   `StopChat`), and keeps the open chat's id in this browser (`CHAT_KEY`, one of the
   session keys). Ask, its proposals, voice input and `services/assistant` went with
@@ -1462,8 +1468,9 @@ role that owns a step, off, one edited in its sheet (the app's own dropdown for 
 model), its switch with no key, its canvas's six nodes, its brief edited there and saved
 without losing another page's edit, and read back in the sheet, each role
 naming its agent on the Workspace page, the Overview's agents this week, a role drawn
-dashed while its agent codes, the chat (its launcher, the docked panel, an answer
-and its steps, ⌘/, New, the standup button filling the composer, the phone's sheet;
+dashed while its agent codes, the chat (its button at the top right of every page's
+header, the docked panel, an answer and its steps, ⌘/, New, no standup button, the
+phone's sheet;
 the server's replies stood in), an MCP token made and
 revoked on the Workspace page, no dashed edge on anything that is not AI's work, then
 GitHub's install redirect against the

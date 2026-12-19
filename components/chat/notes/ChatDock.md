@@ -12,8 +12,8 @@ all otherwise. What it has read so far is kept in `heldRef`, since a poll that
 comes back reads the state as it was when it was sent.
 
 A page opens it through `openChat` (lib/chat). A prompt with it starts a new
-chat with the prompt in the composer, not sent: the Overview's standup button
-and the palette's "Ask the chat" do this. The event's detail is copied to a dict
+chat with the prompt in the composer, not sent: the palette's "Ask the chat"
+does this. The header's ChatButton flips it through `flipChat` instead. The event's detail is copied to a dict
 before a key is tested, since reading a key a JavaScript object lacks raises.
 
 ## ChatDock.adopt
