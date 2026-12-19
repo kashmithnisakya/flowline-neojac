@@ -15,7 +15,7 @@ impl InspectPrompt(text: str, model: str, onText: Callable[[str], any]) -> JsxEl
                     <button
                         key={v}
                         type="button"
-                        className="h-6 max-lg:h-7 rounded-sm border px-1.5 font-mono text-meta hover:bg-accent"
+                        className="h-7 rounded-sm border px-1.5 font-mono text-meta hover:bg-accent"
                         onClick={lambda { onText(text + (" " if text else "") + v) }}
                     >{v}</button>
                 }

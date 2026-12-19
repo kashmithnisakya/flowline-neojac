@@ -29,7 +29,7 @@ impl WorkspaceRail(
                         key={item[0]}
                         href={"/workspace?tab=" + item[0]}
                         aria-current={"location" if current == item[0] else None}
-                        className={"flex h-[30px] max-lg:h-11 shrink-0 items-center rounded-md px-2 text-ui whitespace-nowrap transition-colors " + ("bg-bg-selected font-medium text-text-primary" if current == item[0] else "text-text-secondary hover:bg-bg-hover hover:text-text-primary")}
+                        className={"flex h-7 max-lg:h-11 shrink-0 items-center rounded-md px-2 text-ui whitespace-nowrap transition-colors " + ("bg-bg-selected font-medium text-text-primary" if current == item[0] else "text-text-secondary hover:bg-bg-hover hover:text-text-primary")}
                         onClick={lambda (e: MouseEvent) {
                             if not (e.metaKey or e.ctrlKey or e.shiftKey) {
                                 e.preventDefault();

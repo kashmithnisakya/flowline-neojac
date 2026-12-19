@@ -47,7 +47,7 @@ impl GithubFrame -> JsxElement {
                     <Skeleton className="h-3.5 w-56 max-w-full" />
                     <Skeleton className="h-3.5 w-72 max-w-full" />
                 </div>
-                <Skeleton className="h-9 w-36 rounded-md" />
+                <Skeleton className="h-8 w-36 rounded-md" />
             </div>
             <div className="border-t pt-6 md:border-t-0 md:border-l md:p-7">
                 <Skeleton className="h-3.5 w-44" />

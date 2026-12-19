@@ -559,6 +559,7 @@ def run(page, tag: str) -> list[str]:
     card_surfaces_once(page)
     page_scroll_once(page)
     type_scale_once(page)
+    control_heights_once(page)
     workspace_sections_once(page)
     scroll_strips_once(page)
     ai_agents_once(page)
@@ -1783,6 +1784,111 @@ def type_scale_once(page) -> None:
     assert not off, f"text is drawn off the type scale: {json.dumps(off)[:1500]}"
     missing = scale - seen
     assert not missing, f"no page drew text at {sorted(missing)}, so the walk read too little"
+
+
+CONTROL_HEIGHTS = """() => {
+    const alpha = (c) => {
+        if (c === 'transparent') return 0;
+        const slash = c.match(/\\/\\s*([\\d.]+%?)\\s*\\)$/);
+        if (slash) return slash[1].endsWith('%') ? parseFloat(slash[1]) / 100 : parseFloat(slash[1]);
+        const parts = c.match(/^rgba\\(([^)]+)\\)$/);
+        return parts ? parseFloat(parts[1].split(',')[3]) : 1;
+    };
+    const shown = (el) => {
+        const box = el.getBoundingClientRect();
+        if (box.width < 1 || box.height < 1) return false;
+        for (let e = el; e; e = e.parentElement) {
+            const cs = getComputedStyle(e);
+            if (cs.display === 'none' || cs.visibility !== 'visible' || cs.opacity === '0') return false;
+        }
+        return true;
+    };
+    const stacked = (el) => {
+        const tops = [], walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
+        while (walker.nextNode()) {
+            if (!walker.currentNode.nodeValue.trim()) continue;
+            range.selectNodeContents(walker.currentNode);
+            for (const r of range.getClientRects()) if (r.width > 0) tops.push(r.top);
+        }
+        return tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 10;
+    };
+    const found = {}, done = new Set();
+    for (const el of document.querySelectorAll('button, a[href], input, select, summary, [role=combobox], [role=tab]')) {
+        if (el.matches('[type=checkbox], [type=radio], [type=hidden], [type=file], [role=switch], [role=checkbox], [role=option], [role^=menuitem]')) continue;
+        if (el.closest('svg, [aria-hidden=true], [inert], [data-canvas=flow], [data-sonner-toaster]') || !shown(el)) continue;
+        const group = el.matches('[aria-pressed]') ? el.closest('[role=group]') : null, box = group || el;
+        if (done.has(box)) continue;
+        done.add(box);
+        const cs = getComputedStyle(box);
+        const edge = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' && alpha(cs.borderTopColor) > 0.02;
+        const ring = /0px 0px 0px 1px/.test(cs.boxShadow);
+        if ((!edge && !ring && alpha(cs.backgroundColor) <= 0.02) || stacked(box)) continue;
+        const height = Math.round(box.getBoundingClientRect().height * 10) / 10;
+        const name = (el.getAttribute('aria-label') || (group && group.getAttribute('aria-label')) || el.innerText || el.placeholder || el.tagName).trim().replace(/\\s+/g, ' ').slice(0, 28);
+        (found[height] = found[height] || []).push(el.tagName.toLowerCase() + ' "' + name + '"');
+    }
+    return found;
+}"""
+
+
+def control_heights_once(page) -> None:
+    # Issue #88: controls were 24, 26, 28, 30, 32, 36, 40, 44 and 48 px tall.
+    # Three heights now. A control is what draws its own box at rest: a
+    # segmented control is its track, and a card of two lines is not one.
+    step("controls: from lg up every control that draws a box is 28, 32 or 40 px tall")
+    scale = {28.0, 32.0, 40.0}
+    off: dict[str, dict] = {}
+    seen: set[float] = set()
+
+    def measure(where: str, on) -> None:
+        on.wait_for_timeout(400)
+        found = on.evaluate(CONTROL_HEIGHTS)
+        assert found, f"no control that draws a box was found on {where}"
+        seen.update(float(height) for height in found)
+        wrong = {height: names[:4] for height, names in found.items() if float(height) not in scale}
+        if wrong:
+            off[where] = wrong
+
+    def opened(path: str) -> None:
+        page.goto(f"{BASE}{path}")
+        expect(page.get_by_role("navigation", name="Pages", exact=True).filter(visible=True).first).to_be_visible()
+        expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+
+    page.set_viewport_size({"width": 1280, "height": 900})
+    opened("/board")
+    expect(page.locator("[data-task-row]").first).to_be_visible()
+    measure("/board", page)
+    page.locator("[data-task-open]").first.click()
+    expect(page.locator("[role=dialog][data-state=open]").get_by_role("button", name="Close", exact=True)).to_be_visible()
+    measure("the task sheet", page)
+    opened("/board?new=1")
+    expect(page.get_by_role("dialog").get_by_role("button", name="Create task", exact=True)).to_be_visible()
+    measure("the new task dialog", page)
+    opened("/board")
+    page.get_by_role("button", name=re.compile(r"^Ask")).first.click()
+    expect(page.get_by_label("Ask, or describe a change", exact=True)).to_be_visible()
+    measure("Ask", page)
+    page.get_by_role("button", name="Close Ask", exact=True).click()
+    opened("/flowlines")
+    measure("/flowlines", page)
+    page.get_by_role("button", name="Edit", exact=True).click()
+    expect(page.get_by_role("button", name="Add step", exact=True)).to_be_visible()
+    measure("the flow line, editing", page)
+    for path in ("/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=models",
+                 "/workspace?tab=organization", "/workspace?tab=people", "/workspace?tab=projects",
+                 "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp", "/workspace?tab=preferences"):
+        opened(path)
+        measure(path, page)
+    visitor = page.context.browser.new_context(viewport={"width": 1280, "height": 900})
+    out = visitor.new_page()
+    for path in ("/", "/login", "/login?mode=signup"):
+        out.goto(f"{BASE}{path}")
+        expect(out.get_by_role("heading").first).to_be_visible()
+        measure(f"{path} as a visitor", out)
+    visitor.close()
+    assert not off, f"a control is off the three heights: {json.dumps(off)[:1500]}"
+    missing = scale - seen
+    assert not missing, f"no page drew a control at {sorted(missing)} px, so the walk read too little"
 
 
 def workspace_sections_once(page) -> None:

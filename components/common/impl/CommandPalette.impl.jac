@@ -418,7 +418,7 @@ impl CommandPalette(
                     onKeyDown={onKey}
                     placeholder="Jump to a page, run an action, or find a task"
                     aria-label="Search pages, actions and tasks"
-                    className="h-12 w-full min-w-0 bg-transparent text-reading outline-none placeholder:text-subtle"
+                    className="h-10 w-full min-w-0 bg-transparent text-reading outline-none placeholder:text-subtle"
                 />
                 <span className="kbd hidden sm:inline-flex">Esc</span>
             </div>

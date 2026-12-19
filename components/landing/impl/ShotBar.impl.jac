@@ -13,7 +13,7 @@ impl ShotBar -> JsxElement {
                 </span>
             <span className={CONTROL}>All tasks</span>
             <span
-                className="ml-auto flex h-[30px] w-[220px] items-center rounded-md border bg-bg-elevated px-2 text-ui text-text-tertiary"
+                className="ml-auto flex h-7 w-[220px] items-center rounded-md border bg-bg-elevated px-2 text-ui text-text-tertiary"
             >
                     Search tasks
                 </span>

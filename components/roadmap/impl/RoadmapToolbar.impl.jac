@@ -12,20 +12,20 @@ impl RoadmapToolbar(
     undatedText = "1 task has no dates" if undated == 1 else str(undated) + " tasks have no dates";
     return <div className="toolbar max-lg:pt-2">
         <div className="flex items-center gap-1" role="group" aria-label="Weeks shown">
-            <Button variant="outline" size="sm" className="h-[30px]" onClick={lambda { onToday() }}>
+            <Button variant="outline" size="sm" className="h-7" onClick={lambda { onToday() }}>
                     Today
                 </Button>
             <Button
                 variant="ghost"
                 size="icon-sm"
-                className="size-[30px] max-lg:w-11"
+                className="size-7 max-lg:w-11"
                 aria-label="Earlier weeks"
                 onClick={lambda { onEarlier() }}
             ><Chevron facing="left" /></Button>
             <Button
                 variant="ghost"
                 size="icon-sm"
-                className="size-[30px] max-lg:w-11"
+                className="size-7 max-lg:w-11"
                 aria-label="Later weeks"
                 onClick={lambda { onLater() }}
             ><Chevron facing="right" /></Button>

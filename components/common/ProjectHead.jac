@@ -10,7 +10,7 @@ glob VIEWS: list[dict[str, str]] = [
 
 glob TRACK: str = "flex gap-0.5 max-lg:h-11 max-lg:max-w-md max-lg:flex-1 max-lg:rounded-xl "
          "max-lg:bg-bg-surface max-lg:p-1",
-     TAB: str = "inline-flex h-[30px] items-center rounded-md px-2.5 text-ui transition-colors "
+     TAB: str = "inline-flex h-8 items-center rounded-md px-2.5 text-ui transition-colors "
          "max-lg:relative max-lg:h-9 max-lg:flex-1 max-lg:justify-center max-lg:px-1 "
          "max-lg:whitespace-nowrap max-lg:before:absolute max-lg:before:inset-x-0 "
          "max-lg:before:-inset-y-1 ",

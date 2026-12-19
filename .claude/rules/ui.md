@@ -147,8 +147,8 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 ## Stay on one scale
 
 - **Add no new size.** Use a type size, spacing step, control height and
-  radius already on the scale (`scale.md` in the `ui-change` skill); #87 and
-  #88 are collapsing the extras.
+  radius already on the scale (`scale.md` in the `ui-change` skill); #87 is
+  collapsing the extras.
 - **Type is six sizes, named by role** (#86): `text-meta`, `text-ui`,
   `text-reading`, `text-section`, `text-page`, `text-display`. Pick by what the
   text is, not by the nearest number: a caption, a column head or a row's
@@ -157,6 +157,16 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   section. A bracket size or a Tailwind size name fails
   `tests/smoke/scale_check.py`. A role brings its line height, so write a
   `leading-*` only where the text must differ.
+- **A control that draws a box is 28, 32 or 40 px tall from lg up** (#88):
+  `h-7` in a toolbar, a navigation list, a chip that opens a picker and a
+  segmented control (its track; the segments inside are `h-6`), `h-8` for
+  everything else, `h-10` on the pages with one job (sign-in, setup, the landing
+  page's call to action). No `h-[26px]`, `h-[30px]`, `h-9` or `size="lg"` on a
+  control, and none drawn 44 px or more from lg up: below lg a press answers
+  for 44 through `--tap` (#96) whatever is drawn. A row, a header bar, a card of
+  two lines and a calendar's day are not controls. The gate measures it
+  (`control_heights_once`); a class cannot tell a row from a control, so
+  `scale_check.py` does not.
 - **A dropdown is the registry `Select`, never the browser's `<select>`** (#91):
   the browser's own is drawn unlike every other menu and differs by engine. A
   Radix item cannot hold the value "", so a real blank choice rides on a

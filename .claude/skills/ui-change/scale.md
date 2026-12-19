@@ -47,7 +47,10 @@ add a value that is on neither.
 
 | What | Value |
 | --- | --- |
-| A toolbar control | 28 px high, one solid border |
+| A compact control | 28 px (`h-7`): a toolbar, a navigation list, a chip that opens a picker, a segmented control's track (its segments are 24 px inside 2 px of padding) |
+| A default control | 32 px (`h-8`): a button, a field, a select, a project's tabs; the registry's default sizes |
+| A large control | 40 px (`h-10`): sign-in, setup and the landing page's call to action |
+| Not on the scale | 24, 26, 30, 36, 44 and 48 px. The registry's `size="lg"` is 36: do not pass it (#88) |
 | A board or roadmap row | 40 px from lg up |
 | A touch target below lg | 44 px at least, whatever is drawn (`--tap`, #96) |
 | Radius | 4 px keys, 6 px controls and rows, 8 px menus, 12 px dialogs |

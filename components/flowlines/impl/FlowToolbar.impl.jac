@@ -47,7 +47,7 @@ impl FlowToolbar(
             <Button
                 variant="ghost"
                 size="sm"
-                className="h-[30px]"
+                className="h-7"
                 disabled={pending}
                 onClick={lambda {
                     if onTemplates {

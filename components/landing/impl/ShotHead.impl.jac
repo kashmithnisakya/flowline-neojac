@@ -8,7 +8,7 @@ impl ShotHead -> JsxElement {
                 </span>
             <span className="flex gap-0.5">
                 <span
-                    className="inline-flex h-[30px] items-center rounded-md bg-bg-selected px-2.5 font-medium"
+                    className="inline-flex h-8 items-center rounded-md bg-bg-selected px-2.5 font-medium"
                 >
                         Board
                     </span>
@@ -31,7 +31,7 @@ impl ShotHead -> JsxElement {
                 for s in SHOT_STEPS {
                     <div key={s.name} className="line-step">
                         <span
-                            className="flex h-[30px] items-center gap-1.5 px-2 font-medium whitespace-nowrap"
+                            className="flex h-7 items-center gap-1.5 px-2 font-medium whitespace-nowrap"
                         >
                             <StepIcon color={s.color} kind={s.kind} />
                             {s.name}

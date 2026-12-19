@@ -117,7 +117,7 @@ impl NewTaskDialog(
                 <button
                     type="button"
                     onClick={lambda { askInstead(); }}
-                    className="ai-chip h-[30px]! hover:bg-bg-hover"
+                    className="ai-chip h-8! hover:bg-bg-hover"
                 ><AiMark />
                         Describe it to Ask
                     </button>

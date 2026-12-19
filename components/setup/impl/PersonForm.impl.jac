@@ -24,7 +24,7 @@ impl PersonForm(
             onChange={lambda (e: any) { onField("first", e.target.value) }}
             placeholder="First name"
             autoFocus={True}
-            className="h-9"
+            className="h-10"
         />
         <Label htmlFor="setup-last" className="sr-only">Last name</Label>
         <Input
@@ -33,7 +33,7 @@ impl PersonForm(
             autoComplete="off"
             onChange={lambda (e: any) { onField("last", e.target.value) }}
             placeholder="Last name"
-            className="h-9"
+            className="h-10"
         />
         {
             if firstError {
@@ -50,13 +50,13 @@ impl PersonForm(
                 autoComplete="off"
                 onChange={lambda (e: any) { onField("role", e.target.value) }}
                 placeholder="Role (optional)"
-                className="h-9 min-w-0 flex-1"
+                className="h-10 min-w-0 flex-1"
             />
             <Button
                 type="submit"
                 variant="outline"
                 disabled={busy}
-                className="h-9 flex-none px-4 font-semibold"
+                className="h-10 flex-none px-4 font-semibold"
             >
                 {
                     if busy {
@@ -72,7 +72,7 @@ impl PersonForm(
                         type="button"
                         variant="ghost"
                         disabled={busy}
-                        className="h-9 flex-none px-3"
+                        className="h-10 flex-none px-3"
                         onClick={lambda { onCancel() }}
                     >Cancel</Button>
                 }

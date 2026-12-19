@@ -989,7 +989,8 @@ File-based routing, one file a route, flat under `pages/`:
   Plex). The accent is for the primary button, focus rings, checked
   controls and the logo only. Below lg every control answers for 44px (`--tap`), by padding nobody
   sees: the rule is in `.claude/rules/ui.md`. Toolbar controls are 28px with one solid
-  border; radius steps by role (4 kbd, 6 controls and rows, 8 menus, 12
+  border, and every control that draws a box is 28, 32 or 40px tall from lg up (#88: the gate's
+  `control_heights_once` measures it); radius steps by role (4 kbd, 6 controls and rows, 8 menus, 12
   dialogs), and only avatars, dots and progress bars are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
   `.toolbar-filter`, `.data-table`, `.step-swatch` ...) are defined there;
   the two that dress registry primitives sit outside `@layer` so they beat
