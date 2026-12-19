@@ -1,5 +1,5 @@
 impl NodePorts(shown: bool = False) -> JsxElement {
-    return <span aria-hidden="true">
+    return <span aria-hidden="true" className="pointer-events-none absolute inset-0">
         {
             for at in PORT_AT {
                 <span

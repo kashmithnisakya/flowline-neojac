@@ -1013,7 +1013,7 @@ File-based routing, one file a route, flat under `pages/`:
   scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
   rows reflow, down to title and People under 620 px of board (`--row-cols-lean`); in
   less room it covers the board at full height behind a scrim. Clicking a step in the flow line
-  page's view mode floats `StepTasksPanel` over the diagram (a bottom sheet on
+  page's view mode docks `StepTasksPanel` beside the diagram, or floats it over the diagram where the canvas would keep under 600 px (a bottom sheet on
   phones), and a row opens the sheet on the same form dict and the same
   `UpdateTask` / `DeleteTask` walkers the board drives it with. `/roadmap`
   opens it from a bar. **`UpdateTask` overwrites every field**, so each page

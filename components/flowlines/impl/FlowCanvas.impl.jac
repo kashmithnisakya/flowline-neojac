@@ -238,13 +238,12 @@ impl FlowCanvas(
         carried = str(l["carries"]);
         said = str(l["label"]);
         tag = CARRY_LABEL[carried] if carried in CARRY_LABEL else "";
-        auto = " · auto" if l["trigger"] else "";
-        text = tag + (" · " if tag and said else "") + said + auto;
+        text = said or tag or ("auto" if l["trigger"] else "");
         l["tag"] = tag;
-        l["auto"] = auto;
         l["note"] = triggerNote(str(l["trigger"]), str(l["github_label"]));
+        l["route"] = byId[l["from"]].name + " to " + byId[l["to"]].name;
         l["text"] = text if showChips and selectedEdge != l["key"] else "";
-        l["cw"] = textWidth(text, CHIP_FONT, 6.2) + CHIP_PAD_X * 2.0 + 1.0 if text else 0.0;
+        l["cw"] = textWidth(text, CHIP_FONT, 6.2) + CHIP_PAD_X * 2.0 + 3.0 if text else 0.0;
         l["lit"] = bool(selectedId) and (l["from"] == selectedId or l["to"] == selectedId);
         l["cx"] = -9999.0;
         l["cy"] = -9999.0;
@@ -454,37 +453,22 @@ impl FlowCanvas(
                     <div key={"chip-" + l["key"]}>
                         {
                             if l["text"] and float(l["cx"]) > -9000.0 {
-                                <span
+                                <EdgeChip
                                     key="lab"
-                                    data-chip="label"
-                                    data-for={l["key"]}
-                                    className={"absolute whitespace-nowrap rounded-sm bg-background text-xs leading-5" + (" cursor-pointer hover:text-foreground" if editing else " pointer-events-none") + (" text-foreground" if l["lit"] else " text-muted-foreground") + (" opacity-30" if dimStep(l["from"]) and dimStep(l["to"]) else "")}
-                                    style={{"left": str(float(l["cx"]) - float(l["cw"]) / 2.0) + "px", "top": str(float(l["cy"]) - CHIP_H / 2.0) + "px", "width": str(l["cw"]) + "px", "height": str(CHIP_H) + "px", "paddingLeft": str(CHIP_PAD_X) + "px"}}
-                                    onClick={lambda (e: MouseEvent) {
-                                        if editing and onSelectEdge {
-                                            e.stopPropagation();
-                                            launch(onSelectEdge(l["key"], edgeFields(l)));
-                                        }
-                                    }}
-                                >
-                                    {
-                                        if l["tag"] {
-                                            <span key="tag" className="text-subtle">
-                                                {l["tag"] + (" · " if l["label"] else "")}
-                                            </span>
-                                        }
-                                    }
-                                    {l["label"]}
-                                    {
-                                        if l["auto"] {
-                                            <span
-                                                key="auto"
-                                                className="text-text-tertiary"
-                                                title={l["note"]}
-                                            >{l["auto"]}</span>
-                                        }
-                                    }
-                                </span>
+                                    text={l["text"]}
+                                    left={float(l["cx"]) - float(l["cw"]) / 2.0}
+                                    top={float(l["cy"]) - CHIP_H / 2.0}
+                                    width={float(l["cw"])}
+                                    wire={l["key"]}
+                                    route={l["route"]}
+                                    label={l["label"]}
+                                    carries={l["tag"]}
+                                    moves={l["note"]}
+                                    lit={l["lit"]}
+                                    dim={dimStep(l["from"]) and dimStep(l["to"])}
+                                    editing={editing and bool(onSelectEdge)}
+                                    onPick={lambda { onSelectEdge(l["key"], edgeFields(l)) }}
+                                />
                             }
                         }
                         {

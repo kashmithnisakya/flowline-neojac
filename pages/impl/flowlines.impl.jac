@@ -144,11 +144,14 @@ impl page -> JsxPage {
         panY: float = 0.0,
         boxW: float = 0.0,
         boxH: float = 0.0,
+        rowW: float = 0.0,
+        fitTick: float = 0.0,
         narrow: bool = False,
         phoneView: str = "list",
         stepTitles: dict[str, list[str]] = {},
         busyRef: Ref[any] = Ref(),
         viewportRef: Ref[any] = Ref(),
+        rowRef: Ref[any] = Ref(),
         zoomRef: Ref[any] = Ref(),
         panRef: Ref[any] = Ref(),
         fittedRef: Ref[any] = Ref(),
@@ -179,7 +182,24 @@ impl page -> JsxPage {
             measureBox();
             fitZoom();
         },
-        [len(steps), editing, lineView, boxW, boxH, narrow, phoneView, loading],
+        [len(steps), editing, lineView, boxW, boxH, narrow, phoneView, loading, fitTick],
+    );
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            paneEl: any = viewportRef.current;
+            paneWatch: any = None;
+            if paneEl and w.ResizeObserver {
+                paneWatch = new(w.ResizeObserver, lambda { measureBox(); });
+                paneWatch.observe(paneEl);
+            }
+            return lambda {
+                if paneWatch {
+                    paneWatch.disconnect();
+                }
+            };
+        },
+        [loading, editing, narrow, phoneView, len(steps) == 0],
     );
     useEffect(
         lambda -> any {
@@ -424,7 +444,7 @@ impl page -> JsxPage {
     }
     def revealStep(stepId: str) {
         view: any = viewportRef.current;
-        if not view or narrow {
+        if not view or narrow or docksPanel() {
             return;
         }
         rects = drawnRects();
@@ -1223,6 +1243,11 @@ impl page -> JsxPage {
         if h != boxH {
             boxH = h;
         }
+        rowEl: any = rowRef.current;
+        rowNow = float(rowEl.clientWidth) if rowEl else 0.0;
+        if rowNow != rowW {
+            rowW = rowNow;
+        }
         if resized and fittedRef.current {
             panNow: list[float] = panRef.current or [panX, panY];
             applyPan(panNow[0], panNow[1]);
@@ -1288,8 +1313,12 @@ impl page -> JsxPage {
                 mR = eb[2] - nb[2];
                 mB = eb[3] - nb[3];
             }
-            availW = w - 48.0 - mL - mR;
-            availH = h - 48.0 - mT - mB;
+            padL = mL + 12.0 if mL + 12.0 > FIT_PAD else FIT_PAD;
+            padT = mT + 12.0 if mT + 12.0 > FIT_PAD else FIT_PAD;
+            padR = mR + 12.0 if mR + 12.0 > FIT_PAD else FIT_PAD;
+            padB = mB + 12.0 if mB + 12.0 > FIT_PAD else FIT_PAD;
+            availW = w - padL - padR;
+            availH = h - padT - padB;
             if spanW <= 0.0 or spanH <= 0.0 or availW <= 0.0 or availH <= 0.0 {
                 return;
             }
@@ -1299,10 +1328,10 @@ impl page -> JsxPage {
             if best > 1.0 {
                 best = 1.0;
             }
-            for _ in range(3) {
+            for _ in range(6) {
                 drawn = contentBox(best);
-                overW = (drawn[2] - drawn[0]) / (w - 48.0 - mL - mR);
-                overH = (drawn[3] - drawn[1]) / (h - 48.0 - mT - mB);
+                overW = (drawn[2] - drawn[0]) / availW;
+                overH = (drawn[3] - drawn[1]) / availH;
                 over = overW if overW > overH else overH;
                 if over > 1.0 {
                     best = clampZoom(best / over);
@@ -1311,10 +1340,10 @@ impl page -> JsxPage {
             zoomRef.current = best;
             zoom = best;
             box = contentBox(best);
-            cw = box[2] - box[0] + mL + mR;
-            ch = box[3] - box[1] + mT + mB;
-            px = (w - cw) / 2.0 - box[0] + mL if cw <= w - 24.0 else 12.0 - box[0] + mL;
-            py = (h - ch) / 2.0 - box[1] + mT if ch <= h - 24.0 else 12.0 - box[1] + mT;
+            cw = box[2] - box[0];
+            ch = box[3] - box[1];
+            px = padL + (availW - cw) / 2.0 - box[0] if cw <= availW + 4.0 else 12.0 - box[0] + mL;
+            py = padT + (availH - ch) / 2.0 - box[1] if ch <= availH + 4.0 else 12.0 - box[1] + mT;
             panRef.current = [px, py];
             panX = px;
             panY = py;
@@ -1330,6 +1359,9 @@ impl page -> JsxPage {
                 },
             );
         }
+    }
+    def docksPanel -> bool {
+        return not narrow and rowW - DOCK_W >= DOCK_ROOM;
     }
     def refitIfUntouched {
         last: any = lastFitRef.current;
@@ -1404,6 +1436,51 @@ impl page -> JsxPage {
         } elif k == " " and tag != "button" and tag != "a" {
             e.preventDefault();
             spaceRef.current = True;
+        }
+    }
+    async def placeSteps(places: dict[str, list[float]], ids: list[str]) -> bool {
+        kept = True;
+        saving = True;
+        live = places;
+        try {
+            for sid in ids {
+                await (root spawn MoveStep(step_id=sid, x=places[sid][0], y=places[sid][1]));
+            }
+        } except Exception as err {
+            kept = False;
+            toast.error("Failed to save the layout");
+        }
+        forgetWorkspace();
+        await reload(projectId);
+        live = {};
+        saving = False;
+        fitTick = float(new(Date).getTime());
+        return kept;
+    }
+    async def tidyLine {
+        if saving {
+            return;
+        }
+        places = tidyLayout(steps);
+        moving = movedBy(steps, places);
+        if len(moving) == 0 {
+            toast("The line is already tidy");
+            return;
+        }
+        wasAt: dict[str, list[float]] = {};
+        for wasStep in steps {
+            wasAt[wasStep.id] = [wasStep.x, wasStep.y];
+        }
+        if await placeSteps(places, moving) {
+            toast(
+                "Line tidied",
+                {
+                    "action": {
+                        "label": "Undo",
+                        "onClick": lambda { launch(placeSteps(wasAt, moving)); },
+                    },
+                },
+            );
         }
     }
     def swallowed -> bool {
@@ -1884,6 +1961,7 @@ impl page -> JsxPage {
 
     showFailed = not loading and failed and len(steps) == 0;
     showPicker = not loading and not failed and len(steps) == 0 and not scratch;
+    peekBeside = not editing and docksPanel();
     canvasH = "max(20rem, calc(100dvh - 17rem))"
         if narrow
         else "max(24rem, calc(100dvh - 12.75rem))";
@@ -1909,6 +1987,7 @@ impl page -> JsxPage {
             }}
             onTemplates={openTemplates}
             onAdd={addStep}
+            onTidy={tidyLine}
             onRename={startRename}
             onWipe={askWipe}
         />;
@@ -1962,6 +2041,7 @@ impl page -> JsxPage {
                                 } else {
                                     <div
                                         key="canvasrow"
+                                        ref={rowRef}
                                         className="flex min-w-0 flex-col sm:flex-row"
                                     >
                                         <div
@@ -2041,7 +2121,11 @@ impl page -> JsxPage {
                                                 }
                                             }
                                             {
-                                                if not editing and not narrow and len(peeked) > 0 {
+                                                if not editing
+                                                    and not narrow
+                                                    and not peekBeside
+                                                    and len(peeked) > 0
+                                                {
                                                     <div
                                                         key="peekdock"
                                                         className="absolute inset-y-0 right-0 z-40 flex w-[27.5rem] max-w-full flex-col overflow-hidden border-l shadow-lg"
@@ -2065,6 +2149,32 @@ impl page -> JsxPage {
                                                 }
                                             }
                                         </div>
+                                        {
+                                            if peekBeside and len(peeked) > 0 {
+                                                <div
+                                                    key="peekside"
+                                                    data-dock="step"
+                                                    className="flex min-h-0 w-96 shrink-0 flex-col overflow-hidden border-l"
+                                                    style={{"height": canvasH}}
+                                                >
+                                                    <StepTasksPanel
+                                                        className="h-full"
+                                                        step={peeked[0]}
+                                                        place={placeOf[peeked[0].id] if peeked[0].id in placeOf else ""}
+                                                        tasks={peekTasks}
+                                                        loading={peekLoading}
+                                                        total={peekTotal}
+                                                        hasMore={peekMore}
+                                                        loadingMore={peekLoadingMore}
+                                                        onMore={morePeek}
+                                                        scope={peekScope}
+                                                        onOpenTask={openTask}
+                                                        onEdit={lambda { editStep(peeked[0].id) }}
+                                                        onClose={closePeek}
+                                                    />
+                                                </div>
+                                            }
+                                        }
                                         {
                                             if editing {
                                                 <div
