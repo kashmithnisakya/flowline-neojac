@@ -611,34 +611,6 @@
         border: 1px dashed var(--ai);
         background: var(--ai-wash);
     }
-    /* The line bar: steps joined by one line. The setup wizard's progress
-       and the landing page's product picture draw it. */
-    .line-bar {
-        display: flex;
-        align-items: center;
-        overflow-x: auto;
-    }
-    .line-step {
-        display: flex;
-        flex: 1 1 0;
-        align-items: center;
-        min-width: max-content;
-    }
-    .line-step::after {
-        content: "";
-        flex: 1;
-        height: 2px;
-        min-width: 24px;
-        margin-inline: 6px;
-        border-radius: 1px;
-        background: var(--border-strong);
-    }
-    .line-step:last-child {
-        flex: 0 0 auto;
-    }
-    .line-step:last-child::after {
-        display: none;
-    }
     /* The step line: a project's steps under its header, pinned while the
        page scrolls (under the phone's header below lg). The tracks side by
        side are the line; each fills with its share of the busiest step. */
@@ -772,25 +744,17 @@
     .landing-wrap {
         @apply mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20;
     }
-    /* ---- The public landing page: one 1200px column, Geist headlines, and
-       its spine, one line through the numbered sections. A section draws its
-       own stretch, so the line stays one line across the full-bleed AI band. */
+    /* ---- The public landing page: one 1200px column, a Geist headline at
+       display size, and the sections on hairlines. */
     .lp-wrap {
         @apply mx-auto w-full max-w-[1200px] px-4 sm:px-8;
     }
-    .lp-h1,
-    .lp-h2 {
+    .lp-hero {
+        font-size: clamp(36px, 3.6vw, 52px);
         font-weight: 700;
-        letter-spacing: -0.035em;
-        line-height: 1.04;
-        text-wrap: balance;
-    }
-    .lp-h1 {
-        font-size: clamp(40px, 5.2vw, 76px);
-    }
-    .lp-h2 {
-        font-size: clamp(34px, 3.4vw, 46px);
         letter-spacing: -0.03em;
+        line-height: 1.08;
+        text-wrap: balance;
     }
     .lp-lead {
         max-width: 60ch;
@@ -798,239 +762,25 @@
         line-height: 1.5;
         color: var(--text-secondary);
     }
-    .lp-body {
-        max-width: 52ch;
-        font-size: 17px;
-        line-height: 1.55;
-        color: var(--text-secondary);
-    }
-    .lp-eyebrow {
-        font-size: 13px;
-        color: var(--text-tertiary);
-    }
-    .lp-facts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 24px;
-        font-size: 13px;
-        color: var(--text-secondary);
-    }
-    .lp-link {
-        color: var(--text-primary);
-        text-decoration: underline;
-        text-decoration-color: var(--border-strong);
-        text-underline-offset: 3px;
-    }
-    a.lp-link:hover {
-        text-decoration-color: currentColor;
-    }
-    .lp-panel {
-        --kind-knockout: var(--bg-elevated);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        background: var(--bg-elevated);
-    }
-    .lp-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 44px;
-        padding: 8px 16px;
-        border-bottom: 1px solid var(--border-subtle);
-    }
-    .lp-row:last-child {
-        border-bottom: 0;
-    }
-    /* The spine. A node sits on the line; the first section starts the line
-       at its node and the last ends it there, on a filled node. */
-    .lp-step {
-        --node-top: 84px;
-        position: relative;
-        padding: 80px 0 80px 56px;
-    }
-    .lp-step::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 11px;
-        border-left: 2px solid var(--accent);
-    }
-    .lp-node {
-        position: absolute;
-        top: var(--node-top);
-        left: 0;
-        width: 24px;
-        height: 24px;
-        border: 2px solid var(--accent);
-        border-radius: 9999px;
-        background: var(--background);
-    }
-    .lp-step-first::before {
-        top: calc(var(--node-top) + 12px);
-    }
-    .lp-step-ai::before {
-        border-left: 2px dashed var(--ai);
-    }
-    .lp-step-ai .lp-node {
-        border: 2px dashed var(--ai);
-        background: var(--bg-sidebar);
-    }
-    .lp-step-end {
-        padding-bottom: 96px;
-    }
-    .lp-step-end::before {
-        bottom: auto;
-        height: var(--node-top);
-    }
-    .lp-step-end .lp-node {
-        background: var(--accent);
-    }
-    .lp-step-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-        gap: 40px 64px;
-        align-items: center;
-    }
-    /* Step 1's small flow line: four nodes, joined, with Review's way back to
-       Doing drawn from the middle of one to the middle of the other. */
-    .lp-draw {
-        --mini-gap: 12px;
-    }
-    .lp-mini {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--mini-gap);
-    }
-    .lp-mini-node {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        height: 44px;
-        border: 1px solid var(--border-strong);
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 550;
-    }
-    .lp-mini-node::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        left: 100%;
-        width: var(--mini-gap);
-        height: 2px;
-        margin-top: -1px;
-        background: var(--border-strong);
-    }
-    .lp-mini-node:last-child::after {
-        display: none;
-    }
-    .lp-mini-loop {
-        width: calc(25% + var(--mini-gap) / 4 + 2px);
-        height: 26px;
-        margin-left: calc(37.5% - var(--mini-gap) / 8 - 1px);
-        border: 2px solid var(--border-strong);
-        border-top: 0;
-        border-radius: 0 0 10px 10px;
-    }
-    /* Step 2's travel: a dot per move on a thin line, a dashed ring for AI. */
-    .lp-travel li {
-        position: relative;
-        display: flex;
-        gap: 10px;
-        padding: 0 0 12px 18px;
-        font-size: 13px;
-    }
-    .lp-travel li::before {
-        content: "";
-        position: absolute;
-        top: 6px;
-        left: 4px;
-        width: 7px;
-        height: 7px;
-        border-radius: 9999px;
-        background: var(--text-tertiary);
-    }
-    .lp-travel li::after {
-        content: "";
-        position: absolute;
-        top: 14px;
-        bottom: -5px;
-        left: 7px;
-        width: 1.5px;
-        background: var(--border);
-    }
-    .lp-travel li:last-child::after {
-        display: none;
-    }
-    .lp-travel li.lp-travel-ai::before {
-        top: 4px;
-        left: 2px;
-        width: 11px;
-        height: 11px;
-        border: 1.5px dashed var(--ai);
-        background: transparent;
-    }
-    /* The product picture, from md up (below it PhoneShot draws its own). Its
-       text scale steps with the viewport while its layout stays fluid: `zoom`
-       scales lengths but a percentage still fills the frame, so the board
-       never clips sideways or leaves a gap. */
+    /* The product pictures: the board in the hero (md up) and a phone's
+       board below md. A picture floats above the page, so it casts a shadow. */
+    .lp-board,
     .lp-shot {
         position: relative;
-        aspect-ratio: 1136 / 640;
         overflow: hidden;
         border: 1px solid var(--border);
         border-radius: 12px;
-        background: var(--bg-canvas);
         box-shadow: 0 24px 60px rgb(20 20 19 / 0.12);
     }
+    .lp-board {
+        background: var(--bg-elevated);
+    }
+    .lp-shot {
+        background: var(--bg-canvas);
+    }
+    .dark .lp-board,
     .dark .lp-shot {
         box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
-    }
-    .lp-shot-in {
-        --kind-knockout: var(--bg-canvas);
-        position: absolute;
-        inset: 0;
-        font-size: 13px;
-        line-height: 1.45;
-        pointer-events: none;
-    }
-    .lp-shot-row {
-        display: grid;
-        grid-template-columns: 20px minmax(0, 1fr) 64px 68px 88px 132px;
-        column-gap: 12px;
-        align-items: center;
-        padding-inline: 24px;
-    }
-    @media (max-width: 1199.98px) {
-        .lp-shot-in {
-            zoom: 0.85;
-        }
-    }
-    @media (max-width: 999.98px) {
-        .lp-shot-in {
-            zoom: 0.7;
-        }
-    }
-    @media (max-width: 639.98px) {
-        .lp-step {
-            --node-top: 60px;
-            padding: 56px 0 56px 36px;
-        }
-        .lp-step-end {
-            padding-bottom: 72px;
-        }
-        .lp-draw {
-            --mini-gap: 8px;
-        }
-        .lp-mini-node {
-            flex-direction: column;
-            gap: 2px;
-            height: 56px;
-            font-size: 12px;
-        }
     }
 }
 

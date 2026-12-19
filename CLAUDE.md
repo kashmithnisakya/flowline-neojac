@@ -847,6 +847,11 @@ File-based routing, one file a route, flat under `pages/`:
 | `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/agent`, `/workspace`, `/setup` | `pages/<name>.jac` | signed in: the layout sends anyone else to `/login` |
 | `/github` | `pages/github.jac` | the GitHub App's callback and setup URL: renders the Workspace page on its GitHub section |
 
+- **`/` sells only what ships** (#199): `components/landing/` draws the hero beside a
+  picture of the board (`BoardShot` from md up, `PhoneShot` below, both from
+  `shotData`), three promises (`FeatureCards`, `#product`), How it works (`#how`) and
+  the questions (`Faq`, `#faq`); the header's `SECTIONS` name those three. A new
+  capability changes the copy when it lands, never before.
 - **`pages/layout.jac` is path-aware**: app chrome renders only for
   authenticated, non-public paths (`PUBLIC_PATHS`), otherwise the landing page
   would show two navs. The chrome lives in `components/chrome/`:
@@ -976,8 +981,7 @@ File-based routing, one file a route, flat under `pages/`:
   `dueTone`, `dueLabel`): the board row, the step header and the overview
   all derive "overdue" from it, so change it there or nowhere.
 - **`components/common/`** holds the shared bits: `Avatar.jac` (initials
-  avatars on eight fixed fills hashed from the name; `AvatarStack` is left
-  only for the landing page's picture until item 9), `KindGlyph.jac` (a step kind as a glyph), `StepName.jac` (a
+  avatars on eight fixed fills hashed from the name, for the account card), `KindGlyph.jac` (a step kind as a glyph), `StepName.jac` (a
   step's swatch plus name), `StepBadge.jac` (a step as a solid pill, plus
   `stepWash` / `stepInk` / `stepSolid` class helpers), `ProjectLine.jac`
   (the project picker above a scoped page's title), `CommandPalette.jac`
@@ -1434,8 +1438,10 @@ server with no sandbox host, so it starts the server again with
 `FLOWLINE_SANDBOX=fake` through `FLOWLINE_GATE_RESTART` and puts the plain one back;
 `FLOWLINE_BRIDGE` names the bridge, and a run's two tokens are read from its `job.json`)
 and `browser_gate.py` (Playwright:
-the landing page as a visitor (a footer of links only, no stand-in text, and on a
-phone one filled button on its first screen and a phone's own picture of the board),
+the landing page as a visitor (its three sections, each a header link that lands, the
+questions saying Flowline sets the line, a dashed edge only on the chip of a row an agent
+works, a footer of links only, no stand-in text, and on a phone one filled button on its
+first screen and a phone's own picture of the board),
 sign up, finish setup's one centred card, which names the seven steps it gives
 every workspace (`SETUP_TEMPLATE`, the Software team), create a task
 and see its row survive a reload, the board's GitHub and AI columns away

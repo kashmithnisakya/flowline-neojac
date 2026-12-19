@@ -72,7 +72,7 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 -   :material-notebook-edit-outline:{ .lg } **Task events write the log**
 
     Creating a task and every move land in the log with timestamps, issue and
-    PR links and who was involved. A task's sheet shows its travel so far, and
+    PR links and the role that owns the step. A task's sheet shows its travel so far, and
     the Overview counts the week.
 
     [:octicons-arrow-right-24: The activity log](concepts/activity-log.md)

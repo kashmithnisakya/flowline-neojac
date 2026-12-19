@@ -1,4 +1,4 @@
-"""Initials avatars on eight fixed fills hashed from the name, and a stack of them for the landing page's picture."""
+"""Initials avatars on eight fixed fills hashed from the name: the account card's."""
 
 glob HUES: list[str] = [
          "bg-avatar-1 text-white",
@@ -31,4 +31,3 @@ def:pub dotFor(name: str) -> str;
 def:pub initials(name: str) -> str;
 
 def:pub Avatar(name: str, size: str = "sm", className: str = "", color: str = "") -> JsxElement;
-def:pub AvatarStack(names: list[str], max: int = 3, size: str = "xs") -> JsxElement;

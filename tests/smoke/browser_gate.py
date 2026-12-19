@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Playwright smoke against a running server: read the landing page's footer
-as a visitor (links only, no stand-in text), sign up, finish setup's one
+"""Playwright smoke against a running server: read the landing page as a
+visitor (its three sections, the line Flowline's, a footer of links only, no
+stand-in text), sign up, finish setup's one
 centred card, which gives every workspace the Software team flow line, land
 on the board with the create dialog open, create a task from the board's New task button and see its card survive
 a reload, see the GitHub and AI columns stay away until each can fill
@@ -198,6 +199,7 @@ def run(page, tag: str) -> list[str]:
     landing_footer_once(page)
     landing_primary_once(page)
     landing_picture_once(page)
+    landing_sections_once(page)
     step("signed out: an app page goes to sign-in")
     page.goto(f"{BASE}/board")
     page.wait_for_url("**/login")
@@ -636,7 +638,29 @@ def landing_picture_once(page) -> None:
     expect(picture).to_have_attribute("aria-label", re.compile("on a phone"))
     page.set_viewport_size({"width": 1280, "height": 900})
     expect(picture).to_have_count(1)
-    expect(picture).to_have_attribute("aria-label", re.compile("a line of five steps"))
+    expect(picture).to_have_attribute("aria-label", re.compile("five of the line's steps"))
+
+
+def landing_sections_once(page) -> None:
+    # #199: the page sells only what ships. Its sections are the three the
+    # header names, the line is Flowline's, and the only dashed edge is the
+    # role chip of the row an agent is working.
+    step("signed out: the landing page is Product, How it works and FAQ, each a link that lands")
+    page.goto(f"{BASE}/")
+    nav = page.get_by_role("navigation", name="Page sections")
+    expect(nav.get_by_role("link").first).to_be_visible()
+    names = [n.strip() for n in nav.get_by_role("link").all_inner_texts()]
+    assert names == ["Product", "How it works", "FAQ", "Docs"], f"the header's sections are {names}"
+    for href in nav.locator("a[href^='#']").evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+        expect(page.locator(href)).to_have_count(1)
+    expect(page.locator("#product h3")).to_have_count(3)
+    expect(page.locator("#how li")).to_have_count(3)
+    step("signed out: the questions say the line is Flowline's, and only an agent's chip is dashed")
+    question = page.locator("#faq details").filter(has_text="Can I change the steps?")
+    question.locator("summary").click()
+    expect(question).to_contain_text("Flowline sets the line")
+    found = page.evaluate(DASHED, "main")
+    assert found == ["Model Pilot Engineer"], f"the landing page's dashed edges are {found}"
 
 
 def delete_task_once(page, tag: str, kept: str) -> None:
