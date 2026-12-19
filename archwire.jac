@@ -2141,4 +2141,5 @@ graph import {
     components.landing.shotData ++> components.landing.BoardShot { SHOT_STEPS, SHOT_ROWS }
     components.board.TaskCells ++> components.landing.BoardShot { RoleChip }
     components.common.StepBadge ++> components.landing.BoardShot { StepIcon }
+    models ++> services.retire { Members, Member, Roles, Role, Responsibility }
 }

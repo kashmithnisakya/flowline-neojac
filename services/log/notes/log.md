@@ -74,8 +74,8 @@ The log day for a date, made on first write.
 
 Board moves write the log now: append one denormalized row describing a
 task event to today's bucket. Called from the task walkers. A line names no
-person since #194 (`member_name` stays empty); a move names the step's owner
-role in its text instead. Old lines keep the names they stored.
+person since #194 (its `member_name` field went in #199); a move names the
+step's owner role in its text instead.
 
 ## log_imports
 

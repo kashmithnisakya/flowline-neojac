@@ -120,8 +120,6 @@ node Task {
         notes: str = "",
         issue_link: str = "",
         pr_link: str = "",
-        reviewer_id: str = "",
-        reviewer_name: str = "",
         review_due: str = "",
         created_at: str = "",
         updated_at: str = "",
@@ -150,11 +148,7 @@ node Task {
         start_date: str = "",
         ai_state: str = "",
         ai_queued_at: str = "",
-        ai_outcome: str = "",
-        ai_comments: int = 0,
-        ai_blocking: int = 0,
         project_id: str = "",
-        assignee_ids: list[str] = [],
         row_key: str = "",
         title_key: str = "",
         category_key: str = "",
@@ -175,7 +169,6 @@ def checklist_counts(items: list[CheckItem]) -> list[int];
 node LogDay {
     has date: str,
         entry_total: int = -1,
-        member_counts: dict[str, int] = {},
         tallied: bool = False;
 }
 
@@ -191,7 +184,6 @@ node LogEntry {
         pr_link: str = "",
         status: str = "",
         notes: str = "",
-        member_name: str = "",
         tags: str = "",
         project_name: str = "",
         sort_key: str = "",

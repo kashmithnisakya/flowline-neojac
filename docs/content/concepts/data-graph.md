@@ -42,7 +42,7 @@ flowchart LR
 | --- | --- |
 | `root ++> Projects ++> Project ++> Task` | A task's project **is** its container. Every task has exactly one project, and moving a task to another project re-homes it. |
 | `root ++> Roles ++> Role` | Org-level roles. A step names the one that owns it, and a task's role is its step's owner. |
-| `Role ++> Responsibility` | An AI responsibility the role once carried, such as code review. Nothing reads or writes one since [#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195) removed them; the archetype stays declared so stored rows still load. |
+| `Role ++> Responsibility` | An AI responsibility the role once carried, such as code review. Nothing reads or writes one since [#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195); the server removes the stored ones as it starts ([below](#leaving-the-graph)). |
 | `root ++> AgentRuns ++> AgentRun` | One run of an agent on a task: its status and result, what the task sheet shows. A review run from before #195 stays as history. The box also carries the workspace's AI switch, off until someone turns it on. |
 | `AgentRuns ++> ChatSession ++> RunEvent` | One [chat](../api/chat.md): its messages (`asks`), how many are answered, and its session's state. Its events are a coding run's kind, plus a `turn` that ends each answer. A workspace keeps its 20 newest. |
 | `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. The [run API](../api/run-api.md) writes them. Only a server with a [sandbox host](../get-started/sandbox-host.md) has [coding runs](coding-runs.md). |
@@ -135,18 +135,17 @@ returns. A lease is the exception: taking and releasing one commits at once.
 
 See [GitHub sync](github-sync.md).
 
-## Stored, read by nothing
+## Leaving the graph
 
-A workspace tracks no people since #194, but the people's archetypes stay
-declared so a workspace's stored rows still load. No walker reads or writes
-them, and item 9 (#199) removes them:
+A workspace tracks no people since #194 and runs no review since #195.
+What held them leaves in two releases (#199), because a node or edge type
+the program no longer declares stops the server from starting while rows
+of it are kept:
 
-| Declared | What it held |
+| Release | What it does |
 | --- | --- |
-| `root ++> Members ++> Member` | The roster. |
-| `AssignedTo`, `By`, `OnProject`, `HasRole` | A task's people, a log entry's people, a member's projects and roles. |
-| `Task.assignee_ids`, `reviewer_id`, `reviewer_name` | The task's people and who was asked to review. |
-| `LogEntry.member_name`, `LogDay.member_counts` | The people a log line named, and a day's entries per person. An old entry still reports its `member_name`. |
+| This one | As the server starts, `services/retire` removes every `Member`, the `Members` box and every role's `Responsibility` from each workspace. Removing a member takes its `AssignedTo`, `By`, `OnProject` and `HasRole` edges with it. The fields `Task.assignee_ids`, `reviewer_id`, `reviewer_name`, `ai_outcome`, `ai_comments`, `ai_blocking`, `LogEntry.member_name` and `LogDay.member_counts` are gone already: a row that still holds one loads, and loses it when next written. |
+| The next | Drops the declarations and the sweep. Run this release once on a server's data before that one. |
 
 ## Nodes
 

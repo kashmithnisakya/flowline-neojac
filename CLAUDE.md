@@ -232,9 +232,7 @@ setup writes. The app asks for no personal name and tracks no people
   the days in a date range, filtered in the store's query) and
   `root ++> FilterSets ++> FilterSet` (named filter sets;
   the box also holds the board's own filters) and
-  `root ++> Roles ++> Role ++> Responsibility` (declared only so stored rows
-  load: nothing reads or writes one since #195, and item 9 of #190 drops it)
-  and `root ++> AgentRuns ++> AgentRun`
+  `root ++> AgentRuns ++> AgentRun`
   (one run of an agent on a task, naming both by jid; readers
   `runs_of_task`, `run_by_key`), and under a run its
   `RunEvent` rows (`events_of`, read by `ListRunEvents`; a rewritten row takes
@@ -242,11 +240,14 @@ setup writes. The app asks for no personal name and tracks no people
   `GithubConnection` hang off the root directly.
   The one typed edge in use is `HasRepo`. A name finds its role through
   `role_named` in `services/util.jac`, in any case; only `SeedWorkspace`
-  makes a role (#193). **People are stored but read by nothing** (#194):
-  `Members` / `Member`, the edges `AssignedTo`, `OnProject`, `HasRole` and
-  `By`, `Task.assignee_ids`, `reviewer_id`, `reviewer_name`,
-  `LogEntry.member_name` and `LogDay.member_counts` stay declared so stored
-  rows load, until item 9 (#199) removes them. No walker reads or writes them.
+  makes a role (#193). **The people and review archetypes are on their way
+  out** (#199): `Members` / `Member`, `Responsibility` and the edges
+  `AssignedTo`, `OnProject`, `HasRole` and `By` are still declared, read by
+  nothing, because a type the program drops stops the server from starting
+  while rows of it are kept. `services/retire` removes those rows from every
+  workspace as the server starts; the release after drops the declarations
+  and the sweep. Their fields went at once: a removed field is ignored on a
+  row that still holds it, and dropped when the row is next written.
   There is no edge between steps: a step keeps its outgoing transitions in
   its own `transitions` field (`{to, label, carries, trigger, github_label,
   keep_label}`; arrows saved before Sep 27 2026 said `trigger_label`, and
@@ -277,9 +278,7 @@ setup writes. The app asks for no personal name and tracks no people
   review; `FLOWLINE_AGENTS_PAUSED=1` stops the coding lane claiming;
   `Task.ai_state` (queued or coding, the row's AI chip) is kept by `settle_ai`
   at every write point that moves a run (queue, claim, settle, `RetryRun`,
-  `CancelRun`), so a new one must call it too; `Task.ai_outcome`,
-  `ai_comments` and `ai_blocking` are stored still but read by nothing, and
-  `TaskRow` no longer carries them;
+  `CancelRun`), so a new one must call it too;
   `ListAgentRuns` pages the workspace's runs for the AI page, and
   `WorkspaceView.ai_open` is how many are open, for the sidebar;
   `metrics.jac` counts runs with plain `prometheus_client` counters on
@@ -1150,9 +1149,9 @@ File-based routing, one file a route, flat under `pages/`:
   reduced motion. The time and the curves are the motion tokens in
   `styles/global.css` (`--motion-*`, `--ease-*`), which nothing else reads yet
   (#94). A new way to move a task goes through `moveTo`, or it jumps.
-- **A log entry's `member_name` is an old entry's people**, comma-joined; an
-  entry written since #194 names none, and a move line names the step's owner
-  role instead (`owner_tail`: `Moved to Ready · Product Engineer`).
+- **A log line names no person** (#194, the field went in #199): a move line
+  names the step's owner role instead (`owner_tail`: `Moved to Ready ·
+  Product Engineer`).
 - **`brand/logo.jac`** generates every logo variant into `assets/brand/` and
   **`brand/social.jac`** draws `og-image.png` (fonts from `node_modules`, so
   `jac install` first); edit the generators, not their output. Reference brand
