@@ -730,6 +730,64 @@ def filter_sets_suite(project_id, member_id, tag):
           str(sets()))
 
 
+def fitted_weeks(spans):
+    # The fit's rule (services/roadmap): whole weeks with a day to spare at
+    # each end, four at least, grown towards today.
+    today = date.today()
+    first, last = (min(s[0] for s in spans), max(s[1] for s in spans)) if spans else (today, today)
+    first, last = first - timedelta(days=1), last + timedelta(days=1)
+    first, last = first - timedelta(days=first.weekday()), last + timedelta(days=6 - last.weekday())
+    while (last - first).days < 27:
+        if today < first:
+            first -= timedelta(days=7)
+        else:
+            last += timedelta(days=7)
+    return first.isoformat(), last.isoformat()
+
+
+def roadmap_suite(tag):
+    # A roadmap asked for no window is fitted to the project's dated work
+    # (#79), on an account of its own so the other suites' totals stand.
+    global TOKEN
+    home = TOKEN
+    TOKEN = sign_up(f"{tag}r")
+    project = str(find_key(report("SaveProject", {"name": "Fitted"}), "id", "__jid") or "")
+    today = date.today()
+
+    def add(title, start, due, status="Backlog"):
+        days = [d if isinstance(d, str) else (today + timedelta(days=d)).isoformat() for d in (start, due)]
+        return report("CreateTask", {"title": title, "project_id": project, "status": status,
+                                     "start_date": days[0], "due_date": days[1]})
+
+    def road(**window):
+        status, payload, reports = walker("RoadmapSnapshot", {"project_id": project, **window})
+        return reports[0] if reports else {"status": status, "payload": str(payload)[:200]}
+
+    def fits(label, spans, rows, outside):
+        got = road()
+        want = (*fitted_weeks([(today + timedelta(days=a), today + timedelta(days=b)) for a, b in spans]), rows, outside)
+        seen = (got.get("from_date"), got.get("to_date"), len(got.get("rows", [])), got.get("outside"))
+        check(f"roadmap: {label}", seen == want, f"{seen} vs {want} {got.get('payload', '')}")
+
+    fits("with nothing dated it opens on four weeks from this one", [], 0, 0)
+    add("Shipped", -3, -2, "Done")
+    fits("with no open work it is fitted to what was just done", [(-3, -2)], 1, 0)
+    add("Overdue", -40, -35)
+    fits("late work alone is fitted, not called unscheduled", [(-40, -35)], 1, 0)
+    add("Ahead", 10, 20)
+    fits("it runs from the first open task to the last", [(-40, 20)], 3, 0)
+    add("Forgotten", -420, -415)
+    fits("a ticket from last year does not stretch it, and is counted", [(-40, 20)], 3, 1)
+    add("Never", "9999-12-31", "9999-12-31")
+    fits("nor does a date out of any calendar", [(-40, 20)], 3, 2)
+    asked = {"from_date": (today - timedelta(days=430)).isoformat(), "to_date": (today - timedelta(days=400)).isoformat()}
+    got = road(**asked)
+    check("roadmap: a window that is asked for is answered as asked",
+          {k: got.get(k) for k in asked} == asked and [r.get("title") for r in got.get("rows", [])] == ["Forgotten"]
+          and got.get("outside") == 3, str(got)[:300])
+    TOKEN = home
+
+
 def ai_suite(task_id, tag):
     # AI responsibilities: settings validate, a role holds one of each key,
     # foreign step ids are dropped, the switch flips, deleting a role takes
@@ -1044,6 +1102,7 @@ def main() -> int:
     history_pages_suite(project_id)
     history_store_suite(project_id, member_id)
     filter_sets_suite(project_id, member_id, tag)
+    roadmap_suite(tag)
     ai_suite(task_id, tag)
     role_names_suite(tag)
 

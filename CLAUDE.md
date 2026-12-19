@@ -254,7 +254,9 @@ are roster members.
   `first_name` and `last_name`; `full_name()` is the display name.
 - **`services/`**: the API, one folder per section (`projects`, `roster`,
   `tasks`, `board`, `log`, `flowlines`, `insights`, `assistant`,
-  `roadmap` (`RoadmapSnapshot`, one project's dated tasks; `assistant`'s
+  `roadmap` (`RoadmapSnapshot`, one project's dated tasks; asked for no window it
+  fits one to the open work, `fit_window`, which is how the page opens, and
+  `outside` counts the open dated tasks a window leaves out; `assistant`'s
   `AskOrPropose` is Ask's one input: `read_intent` says new task, move or
   neither, then `draft_task` / `draft_move` fill a draft from the board's own
   lists (`BoardFacts`, under `CHANGE_RULES`, never the snapshot's rules) or
