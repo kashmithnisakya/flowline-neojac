@@ -818,10 +818,6 @@ def project_done_before_in(p: Project, cutoff: str, said: str) -> list[Task];
 
 def project_working(p: Project, cutoff: str) -> list[Task];
 def tasks_on_step(holder: Root, step: str) -> list[Task];
-
-def tasks_on_steps(holder: Root, step_ids: list[str]) -> list[Task];
-
-def mismatched_on_step(holder: Root, step: str, landing: str) -> list[Task];
 def done_in_window(holder: Root, lo: str, hi: str) -> list[Task];
 
 glob LOOKUP_ONE_BY_ONE: int = 8;

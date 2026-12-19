@@ -400,7 +400,7 @@
   user-select: none;
 }
 
-/* The miniature board: the Simple template's four steps stacked top to
+/* The miniature board: four of the Software team's steps stacked top to
    bottom under a flow line strip. As on the real board, a step's header is a
    tinted bar with a solid badge, and its tasks are neutral rows. */
 .fl-board {

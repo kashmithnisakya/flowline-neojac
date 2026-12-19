@@ -1,10 +1,6 @@
-"""The flow line's view pills: View or Edit, List or Diagram on a phone, and Flow or Lanes."""
+"""The flow line's view pills: List or Diagram on a phone, and Flow or Lanes."""
 
-glob MODES: list[dict[str, str]] = [
-         {"value": "view", "label": "View"},
-         {"value": "edit", "label": "Edit"},
-     ],
-     LAYOUTS: list[dict[str, str]] = [
+glob LAYOUTS: list[dict[str, str]] = [
          {"value": "flow", "label": "Flow"},
          {"value": "lanes", "label": "Lanes"},
      ],
@@ -14,12 +10,10 @@ glob MODES: list[dict[str, str]] = [
      ];
 
 def:pub ViewSwitches(
-    editing: bool = False,
     narrow: bool = False,
     showList: bool = False,
     phoneView: str = "list",
     lineView: str = "flow",
-    onMode: Callable[[str], any] = None,
     onPhoneView: Callable[[str], any] = None,
     onView: Callable[[str], any] = None,
 ) -> JsxElement;

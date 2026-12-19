@@ -30,13 +30,14 @@ The project is the scope every page shares (lib/project), not a filter.
 
 Each page a saved filter set can belong to, with its keys.
 
-Prebuilt flows, recommended first. The key persists on the flow line
-(WorkflowSteps.template_key), so rename a template, never re-key it.
+The flow lines Flowline seeds; there is one since #192 (Simple went with
+the editor). The key persists on the flow line (WorkflowSteps.template_key),
+so rename a template, never re-key it.
 Roles, link_labels and link_carries are optional per template.
 
 A review wanting changes takes this arrow, a person's or AI's.
 
-The four roles. ApplyTemplate seeds these as Role nodes
+The four roles. SeedWorkspace seeds these as Role nodes
 (editable org data from then on); colors match the step each
 role owns so the Roles tab echoes the canvas.
 

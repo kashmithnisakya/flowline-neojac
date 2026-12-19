@@ -24,10 +24,10 @@ and a proposed move moves its task, make an MCP
 access token on the Workspace page and see it answer until revoked, land
 on GitHub's install redirect and check the page finishes it with exactly one
 callback, save two filter sets on the board, rename one and read both back,
-read the flow line's count of roles beside its key, be refused a role name
-that exists in another case with the reason under the field, add a step and read it
-last on the canvas, the board, the roadmap and the phone's list, read a
-step's number off the task sheet as its place on the board, see the roadmap
+read the flow line's count of roles beside its key, find the flow line set by
+Flowline with nothing to edit and a step that opens its work and a row the
+task sheet, be refused a role name that exists in another case with the
+reason under the field, see the roadmap
 open on the weeks that hold its work with people on its bars and today's line
 behind them, change its size and fit it again from an empty window, open the
 Overview with a task waiting on review and a blocked one, press its standup
@@ -62,7 +62,6 @@ MODULES = {
     "BoardSnapshot": "services.board.board",
     "CompleteGithubInstall": "services.github.github",
     "CreateTask": "services.tasks.tasks",
-    "DeleteStep": "services.flowlines.flowlines",
     "DeleteTask": "services.tasks.tasks",
     "DrainGithubEvents": "services.github.events",
     "GetFlowLine": "services.flowlines.flowlines",
@@ -72,13 +71,12 @@ MODULES = {
     "ListProjects": "services.projects.projects",
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
-    "MoveStep": "services.flowlines.flowlines",
     "MoveTask": "services.tasks.tasks",
     "SaveAgent": "services.agents.crew",
     "SaveMember": "services.roster.roster",
     "SaveProject": "services.projects.projects",
+    "SaveResponsibility": "services.agents.agents",
     "SaveRole": "services.roster.roster",
-    "SaveStep": "services.flowlines.flowlines",
     "SetChecklistItem": "services.tasks.tasks",
     "StartGithubInstall": "services.github.github",
     "SyncGithub": "services.github.github",
@@ -553,9 +551,8 @@ def run(page, tag: str) -> list[str]:
     ai_roles_table_once(page)
     flow_roles_once(page)
     flow_fit_once(page)
+    flow_view_only_once(page)
     role_names_once(page)
-    new_step_once(page)
-    step_number_once(page)
     roadmap_fit_once(page)
     roadmap_agenda_once(page)
     overview_worklist_once(page)
@@ -1086,42 +1083,39 @@ def ai_roles_table_once(page) -> None:
     # it owns and a switch named for the role, with the roles that own no step
     # behind a line.
     step("ai: one table of roles, each control named for its role, step-less roles behind a line")
-    # The two roles flow_roles_once makes next, made here first: one owns the
-    # first step, one owns nothing, and neither has AI of its own.
-    for name in ("Gate owner", "Gate idler"):
-        api(page, "SaveRole", {"name": name, "color": "sky"})
-    first = api(page, "GetFlowLine", {"with_counts": False})[0]
-    api(page, "SaveStep", {"step_id": first["id"], "owner": "Gate owner"})
+    # The seeded line's owners are fixed (#192): its four roles own every step,
+    # and Reviewer (code review above) and this one own none.
+    api(page, "SaveRole", {"name": "Gate idler", "color": "sky"})
     page.goto(f"{BASE}/ai?tab=runs")
     panel = page.get_by_role("region", name="Responsibilities", exact=True)
     expect(panel.get_by_role("table")).to_have_count(1)
-    # Setup's four roles own the other steps, and Reviewer owns In review.
     rows = panel.locator("[data-role]")
+    # Reviewer holds a responsibility with no step, so the line opens on its own.
     expect(rows).to_have_count(6)
-    expect(panel.locator("[data-role='Gate owner']")).to_contain_text(first["name"])
-    expect(panel.locator("[data-role='Reviewer']")).to_contain_text("In review")
-    expect(panel.get_by_role("switch", name="Code review for Reviewer", exact=True)).to_have_attribute("aria-checked", "true")
-    expect(panel.get_by_role("switch", name="Code review for Gate owner", exact=True)).to_have_attribute("aria-checked", "false")
+    expect(panel.locator("[data-role='Product Engineer']")).to_contain_text("In review")
+    expect(panel.get_by_role("switch", name="Code review for Product Engineer", exact=True)).to_have_attribute("aria-checked", "true")
+    expect(panel.get_by_role("switch", name="Code review for Architect", exact=True)).to_have_attribute("aria-checked", "false")
     names = panel.evaluate("""el => [...el.querySelectorAll('button, a[href], [role=switch]')].filter(e => e.checkVisibility())
         .map(e => (e.getAttribute('aria-label') || e.innerText).trim())""")
     twice = sorted({n for n in names if names.count(n) > 1})
     assert not twice, f"controls in the table that share a name: {twice}"
 
     more = panel.locator("[data-more-roles]")
-    expect(more).to_contain_text("1 more role owns no step yet, so a responsibility would never run.")
-    show = more.get_by_role("button", name="Show it: the role with no step", exact=True)
-    expect(show).to_have_attribute("aria-expanded", "false")
+    expect(more).to_contain_text("2 roles own no step yet, so a responsibility would never run.")
+    hide = more.get_by_role("button", name="Hide them: roles with no step", exact=True)
+    expect(hide).to_have_attribute("aria-expanded", "true")
     top = "el => Math.round(el.getBoundingClientRect().top + scrollY)"
-    at = show.evaluate(top)
-    show.click()
+    at = hide.evaluate(top)
     idler = panel.locator("[data-role='Gate idler']")
     expect(idler).to_contain_text("No step yet")
-    hide = more.get_by_role("button", name="Hide it: the role with no step", exact=True)
-    expect(hide).to_have_attribute("aria-expanded", "true")
-    assert hide.evaluate(top) == at, "the button moved when it showed the roles behind it"
     assert idler.evaluate(top) > at, "the roles with no step are drawn above the line they sit behind"
     hide.click()
     expect(idler).to_have_count(0)
+    expect(rows).to_have_count(4)
+    expect(more).to_contain_text("2 more roles own no step yet")
+    show = more.get_by_role("button", name="Show them: roles with no step", exact=True)
+    expect(show).to_have_attribute("aria-expanded", "false")
+    assert show.evaluate(top) == at, "the button moved when it hid the roles behind it"
 
 
 def ai_agent_dialog_once(page) -> None:
@@ -1847,9 +1841,6 @@ def control_heights_once(page) -> None:
     page.get_by_role("button", name="Close Ask", exact=True).click()
     opened("/flowlines")
     measure("/flowlines", page)
-    page.get_by_role("button", name="Edit", exact=True).click()
-    expect(page.get_by_role("button", name="Add step", exact=True)).to_be_visible()
-    measure("the flow line, editing", page)
     for path in ("/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=models",
                  "/workspace?tab=organization", "/workspace?tab=people", "/workspace?tab=projects",
                  "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp", "/workspace?tab=preferences"):
@@ -2333,10 +2324,11 @@ def coding_run_once(page, task_id: str) -> None:
 
 
 def ai_run_once(page) -> None:
-    # The task sheet's AI runs: Reviewer (given code review above) owns
-    # In review, a task with a linked PR lands there, and the sheet follows the
-    # run from the queue to the review on its own (the runner's fake model).
-    step("ai: In review is the Reviewer's, and a task with a PR lands there")
+    # The task sheet's AI runs: Product Engineer owns In review on the seeded
+    # line and is given code review there, a task with a linked PR lands there,
+    # and the sheet follows the run from the queue to the review on its own
+    # (the runner's fake model).
+    step("ai: code review on In review, and a task with a PR lands there")
     repo = "stub-org/ai-repo"
     body = json.dumps({"pulls": [{"repo": repo, "number": 5, "head_sha": "sha-5"}]}).encode()
     req = urllib.request.Request(f"{STUB}/_stub/pulls", data=body, method="POST",
@@ -2344,7 +2336,8 @@ def ai_run_once(page) -> None:
     with urllib.request.urlopen(req, timeout=30) as resp:
         assert resp.status == 200, f"stub pulls {resp.status}"
     steps = {st["name"]: st for st in api(page, "GetFlowLine", {"with_counts": False})}
-    api(page, "SaveStep", {"step_id": steps["In review"]["id"], "owner": "Reviewer"})
+    engineer = next(r for r in api(page, "ListRoles", {}) if r["name"] == "Product Engineer")
+    api(page, "SaveResponsibility", {"role_id": engineer["id"], "on_steps": [steps["In review"]["id"]]})
     first = (api(page, "ListProjects", {}) or [{}])[0]
     project_id = first.get("__jid", "")
     made = api(page, "CreateTask", {"title": "Reviewed by AI", "project_id": project_id,
@@ -2390,11 +2383,7 @@ def flow_roles_once(page) -> None:
     # diagram every role, both as a bare number of roles. The header says how
     # many of the workspace's roles own a step, so the two agree.
     step("flow line: the header says how many of the workspace's roles own a step")
-    # Two roles with no AI of their own: one owns the first step, one nothing.
-    for name in ("Gate owner", "Gate idler"):
-        api(page, "SaveRole", {"name": name, "color": "sky"})
-    first = api(page, "GetFlowLine", {"with_counts": False})[0]
-    api(page, "SaveStep", {"step_id": first["id"], "owner": "Gate owner"})
+    # The seeded roles own steps; Reviewer and Gate idler (made above) own none.
     names = [r["name"] for r in api(page, "ListRoles", {})]
     owners = {st["owner"] for st in api(page, "GetFlowLine", {"with_counts": False})}
     owning = sum(1 for name in names if name in owners)
@@ -2403,7 +2392,6 @@ def flow_roles_once(page) -> None:
     page.goto(f"{BASE}/flowlines")
     settle(page, "/flowlines", "Flow line")
     expect(page.get_by_text(said, exact=False).first).to_be_visible()
-    expect(page.get_by_role("button", name=re.compile(r"^Roles"))).to_have_text(re.compile(rf"^Roles\s*{len(names)}$"))
 
 
 FLOW_SHAPE = """() => {
@@ -2441,7 +2429,7 @@ def flow_fit_once(page) -> None:
     # The line once fitted 24 px from its frame and kept its zoom when the
     # frame changed, a label sat beside its arrow with three facts on it, and
     # an open step covered the steps under it (#80).
-    step("flow line: fitted with room, each label on its arrow, a step opened beside the line, and Tidy")
+    step("flow line: fitted with room, each label on its arrow, and a step opened beside the line")
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(f"{BASE}/flowlines")
     settle(page, "/flowlines", "Flow line")
@@ -2494,41 +2482,30 @@ def flow_fit_once(page) -> None:
     canvas.locator("[data-step] button").first.click()
     expect(page.locator("[data-panel=step-tasks]")).to_have_count(0)
 
-    # In Edit at a small zoom every name is whole (#21).
-    page.set_viewport_size({"width": 1280, "height": 900})
-    page.get_by_role("button", name="Edit", exact=True).click()
-    expect(page.get_by_role("button", name="Add step", exact=True)).to_be_visible()
-    page.wait_for_timeout(600)
-    cut = [n["name"] for n in page.evaluate(FLOW_SHAPE)["nodes"] if n["cut"]]
-    assert not cut, f"Edit cuts the names {cut}"
 
-    # Tidy puts a step that was dragged off back in line, keeps the board's
-    # order, and Undo gives the dragged place back.
-    def places() -> list[dict]:
-        steps = api(page, "GetFlowLine", {"with_counts": False})
-        return sorted(sorted(steps, key=lambda s: s["sort_order"]), key=lambda s: s["x"])
-
-    before = places()
-    moved = before[1]
-    api(page, "MoveStep", {"step_id": moved["id"], "x": moved["x"], "y": moved["y"] + 180.0})
+def flow_view_only_once(page) -> None:
+    # #192: the line is given. The page offers no way to change it, and a step
+    # still opens its work, and a row the task sheet.
+    step("flow line: set by Flowline, nothing to edit, and a step opens its work")
     page.goto(f"{BASE}/flowlines")
     settle(page, "/flowlines", "Flow line")
-    page.get_by_role("button", name="Edit", exact=True).click()
-    page.get_by_role("button", name="Tidy", exact=True).click()
-    toast = page.locator("[data-sonner-toast]").filter(has_text="Line tidied")
-    expect(toast).to_be_visible()
-    after = places()
-    assert [s["name"] for s in after] == [s["name"] for s in before], "Tidy changed the board's order"
-    assert [(s["x"], s["y"]) for s in after] == [(s["x"], s["y"]) for s in before], \
-        f"Tidy left {[(s['name'], s['x'], s['y']) for s in after]}"
-    toast.get_by_role("button", name="Undo", exact=True).click()
-    for _ in range(40):
-        if [s["y"] for s in places() if s["id"] == moved["id"]] == [moved["y"] + 180.0]:
-            break
-        page.wait_for_timeout(250)
-    else:
-        raise AssertionError("Undo did not put the step back where it was dragged")
-    api(page, "MoveStep", {"step_id": moved["id"], "x": moved["x"], "y": moved["y"]})
+    expect(page.locator("[data-set-by=flowline]")).to_have_text("Set by Flowline")
+    main = page.locator("main")
+    for word in ("Edit", "Add step", "Templates", "Tidy", "Edit step"):
+        expect(main.get_by_role("button", name=word, exact=True)).to_have_count(0)
+    steps = {st["name"]: st for st in api(page, "GetFlowLine", {"with_counts": False})}
+    page.locator(f"[data-canvas=flow] [data-step='{steps['In review']['id']}'] button").first.click()
+    panel = page.locator("[data-panel=step-tasks]")
+    expect(panel).to_be_visible()
+    expect(panel.get_by_role("button", name="Edit step", exact=True)).to_have_count(0)
+    row = panel.get_by_role("button", name=re.compile("Reviewed by AI"))
+    expect(row).to_be_visible()
+    row.click()
+    sheet = page.locator("[role=dialog][data-state=open]")
+    expect(sheet).to_be_visible()
+    expect(sheet.get_by_label("Title", exact=True)).to_have_value("Reviewed by AI")
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
 
 
 def role_names_once(page) -> None:
@@ -2557,90 +2534,15 @@ def role_names_once(page) -> None:
     expect(field).to_have_count(0)
 
     step("roles: a rename onto another role is refused the same way")
-    row = page.get_by_role("listitem").filter(has=page.get_by_text("Gate owner", exact=True)).last
+    row = page.get_by_role("listitem").filter(has=page.get_by_text("Reviewer", exact=True)).last
     row.get_by_role("button", name=re.compile("options|actions|more", re.I)).last.click()
     page.get_by_role("menuitem", name=re.compile("Rename|Edit")).click()
-    expect(field).to_have_value("Gate owner")
+    expect(field).to_have_value("Reviewer")
     field.fill("gate idler")
     field.press("Enter")
     expect(taken).to_be_visible()
     page.get_by_role("button", name="Cancel", exact=True).click()
     expect(taken).to_have_count(0)
-
-
-def step_groups(page, path: str, title: str) -> list[str]:
-    """The step groups a page stacks, top to bottom, once the named task shows."""
-    page.goto(f"{BASE}{path}")
-    expect(page.get_by_text(title, exact=True).filter(visible=True).first).to_be_visible()
-    return page.locator("main [data-step][aria-label]").evaluate_all(
-        "els => els.map(e => e.getAttribute('aria-label'))")
-
-
-def tasks_on(page, titles: dict) -> list[str]:
-    """One dated task on each named step, so the roadmap draws its group; their ids."""
-    steps = {st["name"]: st["id"] for st in api(page, "GetFlowLine", {"with_counts": False})}
-    project = (api(page, "ListProjects", {}) or [{}])[0].get("__jid", "")
-    today = page.evaluate("() => new Date().toLocaleDateString('en-CA')")
-    return [api(page, "CreateTask", {"title": title, "project_id": project, "step_id": steps[name],
-                                     "start_date": today, "due_date": today})["id"]
-            for name, title in titles.items()]
-
-
-def new_step_once(page) -> None:
-    # The canvas once dropped a new card at its left edge, and the board and
-    # the roadmap read the canvas left to right, so a new step came first.
-    step("flow line: a step added by hand is the last one, on every page that lists steps")
-    names = [st["name"] for st in api(page, "GetFlowLine", {"with_counts": False})] + ["Waiting"]
-    page.goto(f"{BASE}/flowlines")
-    settle(page, "/flowlines", "Flow line")
-    page.get_by_role("button", name="Edit", exact=True).click()
-    page.get_by_role("button", name="Add step", exact=True).click()
-    page.get_by_label("Step name").fill("Waiting")
-    page.get_by_role("button", name="Add to canvas", exact=True).click()
-    place = page.get_by_text(re.compile(rf"^step \d+ of {len(names)}$"))
-    expect(place).to_have_text(f"step {len(names)} of {len(names)}")
-    titles = {names[0]: "Sits on the first step", "Waiting": "Sits on the new step"}
-    made = tasks_on(page, titles)
-    for path, listed in (("/board", names), ("/roadmap", [n for n in names if n in titles])):
-        groups = step_groups(page, path, titles["Waiting"])
-        groups = groups if path == "/board" else [g for g in groups if g in titles]
-        assert groups == listed, f"{path} stacks {groups}, expected {listed}"
-    page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(f"{BASE}/flowlines")
-    rows = page.get_by_role("list", name="Steps in order").locator("> li")
-    expect(rows).to_have_count(len(names))
-    expect(rows.last).to_contain_text("Waiting")
-    page.set_viewport_size({"width": 1280, "height": 900})
-    clear_step(page, "Waiting", made)
-
-
-def step_number_once(page) -> None:
-    # The sheet once counted the steps in the order they were made. A step at
-    # the canvas's left edge, where a drag can leave one, is the board's first
-    # and the last made, so it tells the two orders apart.
-    step("task sheet: a step's number is its place on the board")
-    was_first = api(page, "GetFlowLine", {"with_counts": False})[0]["name"]
-    api(page, "SaveStep", {"name": "Triage", "kind": "start", "x": 0.0, "y": 400.0})
-    titles = {"Triage": "Sits on the moved step", was_first: "Sits on the next step"}
-    made = tasks_on(page, titles)
-    groups = step_groups(page, "/board", titles["Triage"])
-    assert groups[:2] == list(titles), f"the board stacks {groups}, expected {list(titles)} first"
-    for name, title in titles.items():
-        page.locator("[data-task-open]").filter(has_text=title).click()
-        sheet = page.locator("[role=dialog][data-state=open]")
-        expect(sheet.get_by_text(re.compile(r"^step \d+ of \d+"))).to_have_text(
-            re.compile(rf"^step {groups.index(name) + 1} of {len(groups)}\b"))
-        page.keyboard.press("Escape")
-        expect(sheet).to_be_hidden()
-    clear_step(page, "Triage", made)
-
-
-def clear_step(page, name: str, task_ids: list[str]) -> None:
-    """Take a step and its tasks off again, so later steps read the line they expect."""
-    for task_id in task_ids:
-        api(page, "DeleteTask", {"task_id": task_id})
-    steps = {st["name"]: st["id"] for st in api(page, "GetFlowLine", {"with_counts": False})}
-    api(page, "DeleteStep", {"step_id": steps[name]})
 
 
 # What the roadmap draws: its week labels, each bar with the weeks it lies in,
@@ -2830,15 +2732,21 @@ def overview_worklist_once(page) -> None:
     # review queue and blocked list. The page once typed both as dicts and
     # failed on the first row of either, while its heading still rendered.
     step("overview: loads with a task waiting on review and a blocked one, and lists both")
-    steps = {st["kind"]: st for st in api(page, "GetFlowLine", {"with_counts": False})}
-    stuck = api(page, "SaveStep", {"name": "Blocked", "kind": "blocked", "color": "rose", "x": 500.0, "y": 260.0})
+    # The seeded line has no blocked step (#192), so the blocked task is one with
+    # no step, which keeps its status: the fallback old rows rely on.
+    handoff = next(st for st in api(page, "GetFlowLine", {"with_counts": False})
+                   if st["kind"] == "handoff" and not st["needs_pr"])
     first = (api(page, "ListProjects", {}) or [{}])[0]
-    wanted = {"Waiting on review": ("Waits on a reviewer", steps["handoff"]["id"]),
-              "Blocked": ("Stuck on a vendor", stuck["id"])}
+    wanted = {"Waiting on review": ("Waits on a reviewer", handoff["id"]),
+              "Blocked": ("Stuck on a vendor", "")}
     for title, step_id in wanted.values():
-        made = api(page, "CreateTask", {"title": title, "project_id": first.get("__jid", "")})
-        landed = api(page, "MoveTask", {"task_id": made["id"], "step_id": step_id})
-        assert landed.get("step_id") == step_id, f"{title}: the move reported {landed.get('refused')!r}"
+        made = api(page, "CreateTask", {"title": title, "project_id": first.get("__jid", ""),
+                                        "status": "Blocked" if not step_id else "Backlog"})
+        if step_id:
+            landed = api(page, "MoveTask", {"task_id": made["id"], "step_id": step_id})
+            assert landed.get("step_id") == step_id, f"{title}: the move reported {landed.get('refused')!r}"
+        else:
+            assert made.get("status") == "Blocked" and not made.get("step_id"), f"{title}: made {made!r}"
     page.goto(f"{BASE}/overview")
     settle(page, "/overview", "Overview")
     for label, (title, _) in wanted.items():
@@ -3285,8 +3193,6 @@ def touch_targets_once(page) -> None:
     measure("Ask", over)
     opened("/flowlines")
     measure("flow line")
-    press("Edit")
-    measure("flow line, editing")
     for path in ("/roadmap", "/overview", "/ai?tab=agents", "/ai?tab=models", "/ai?tab=runs", "/workspace",
                  "/workspace?tab=projects", "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp",
                  "/workspace?tab=preferences", "/workspace?tab=people"):

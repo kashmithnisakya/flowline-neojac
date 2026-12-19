@@ -24,6 +24,6 @@ the board. Anything less shows the card, filled with what exists.
 
 ## SetupPage.submit
 
-The app header shows the name; tell it without a reload. `ApplyTemplate` hands
+The app header shows the name; tell it without a reload. `SeedWorkspace` hands
 back a flow line that exists unchanged, so a second click (or a setup left
 halfway) still lands on the same board.

@@ -102,7 +102,7 @@ impl page -> JsxPage {
                 projectId = jid(saved);
                 savedProject = project;
             }
-            applied = await (root spawn ApplyTemplate(template_key=SETUP_TEMPLATE));
+            applied = await (root spawn SeedWorkspace());
             fresh = applied.reports[0] if applied.reports else [];
             if len(fresh) > 0 {
                 forgetWorkspace();

@@ -37,9 +37,6 @@ One neutral count badge; the step colour no longer tints counts.
 What a transition carries: an issue (no code yet) or a PR (code, waiting on
 a person). Shown as a quiet word before the label, never as a tinted chip.
 
-The triggers a transition can carry (constants.TRANSITION_TRIGGERS),
-as the edge editor offers them.
-
 ## triggerNote
 
 What moves a task across on its own, in words; "" for a hand-only arrow.

@@ -50,9 +50,9 @@ hide:
 
 ## What flowline does
 
-Most tools hand every team the same stages. In flowline a team draws the
-steps it really uses, connects them however work moves (loops and branches
-included), and **the board becomes those steps**: one project's work, stacked
+In flowline a workspace runs on one flow line, the steps a software team's
+work really takes (loops and branches included), and **the board becomes
+those steps**: one project's work, stacked
 step by step down the page. Every move lands in the task's activity log, so
 the standup note is already there. Dated tasks are followed on a roadmap.
 
@@ -60,11 +60,12 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 
 <div class="grid cards fl-features" markdown>
 
--   :material-transit-connection-variant:{ .lg } **A flow line per organization**
+-   :material-transit-connection-variant:{ .lg } **One flow line, set by Flowline**
 
-    Start from Simple, the Software team template or a blank canvas. Each
-    step carries a *kind* (start, active, handoff, blocked, done) behind the
-    name you chose, so renaming a step never changes how anything behaves.
+    Every workspace runs on the Software team line: seven steps from a new
+    GitHub issue to Done, with a role on each. Each step carries a *kind*
+    (start, active, handoff, blocked, done) behind its name, and the app
+    keys behaviour on the kind.
 
     [:octicons-arrow-right-24: Flow lines](concepts/flow-lines.md)
 

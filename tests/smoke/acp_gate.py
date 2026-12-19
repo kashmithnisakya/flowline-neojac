@@ -101,9 +101,11 @@ def kill_bridges(folder):
 
 def workspace(label):
     w = SimpleNamespace(session=wg.login(label), pid=wg.project())
-    w.role = walker("SaveRole", {"name": "Engineer"}).get("role", {}).get("id", "")
-    w.back = walker("SaveStep", {"name": "Backlog", "kind": "start"}).get("id", "")
-    w.step = walker("SaveStep", {"name": "Building", "kind": "active", "owner": "Engineer"}).get("id", "")
+    line = ag.seeded()
+    # Building's owner: a role's code review runs only on the steps it owns.
+    w.role = walker("SaveRole", {"name": "Model Pilot Engineer"}).get("role", {}).get("id", "")
+    w.back = line.get("Incoming", {}).get("id", "")
+    w.step = line.get("Building", {}).get("id", "")
     w.setup = {**CODER, "role_id": w.role, "steps": [w.step]}
     walker("SetAiEnabled", {"enabled": True})
     walker("SaveProviderKey", {"provider": "anthropic", "api_key": KEY})

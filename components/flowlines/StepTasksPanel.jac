@@ -1,4 +1,4 @@
-"""The sheet over the flow line for one step in view mode: the work sitting there, then its AI, settings and rules."""
+"""The sheet over the flow line for one step: the work sitting there, then its AI, settings and rules."""
 
 import from "@jac/runtime" { Link }
 
@@ -15,6 +15,5 @@ def:pub StepTasksPanel(
     closable: bool = True,
     onMore: Callable[[], any] = None,
     onOpenTask: Callable[[str], any] = None,
-    onEdit: Callable[[], any] = None,
     onClose: Callable[[], any] = None,
 ) -> JsxElement;
