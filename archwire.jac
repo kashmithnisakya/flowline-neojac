@@ -698,6 +698,7 @@ graph import {
     services.filters.filters ++> components.common.FilterSets { SaveFilterSet, DeleteFilterSet }
     components.common.LineStep ++> components.common.LineBar { LineStep }
     components.common.StepStrip ++> components.common.LineBar { StepStrip }
+    lib.strip ++> components.common.LineBar { watchStrip, showItem }
     components.common.AiMark ++> components.common.LineStep { AiMark }
     components.common.StepBadge ++> components.common.LineStep { StepIcon }
     components.common.glyphs ++> components.common.LoadFailed { WarnIcon, OfflineIcon, Spinner }
@@ -1396,6 +1397,7 @@ graph import {
     components.workspace.icons ++> components.workspace.RowActions { IconMore }
     components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
     lib.run ++> components.workspace.WorkspaceRail { launch }
+    lib.strip ++> components.workspace.WorkspaceRail { watchStrip, showItem }
     components.ui.button ++> components.workspace.roles.AddResponsibility { Button }
     components.workspace.icons ++> components.workspace.roles.AddResponsibility { IconPlus }
     components.workspace.roles.AddResponsibility ++> components.workspace.roles.Responsibilities {

@@ -959,6 +959,10 @@ File-based routing, one file a route, flat under `pages/`:
   `stepWash` / `stepInk` / `stepSolid` class helpers), `ProjectLine.jac`
   (the project picker above a scoped page's title), `CommandPalette.jac`
   (⌘K), `ErrorNote`, `LoadFailed`, `glyphs`, `Markdown`.
+- **A strip that scrolls sideways is a `.scroll-strip`** (`styles/global.css`)
+  watched by `lib/strip`: `watchStrip` writes `data-more` for the sides that
+  hold more, which the CSS fades, and `showItem` brings an item clear of the
+  fade. The step line and the Workspace tabs on a phone are the two (#102).
 - **A failed load says which kind of failure it was.** A page's load
   handler keeps `failureOf(e)` (`lib/failure.jac`: `offline`, `unreachable`,
   `server`, `refused`, `page`, read off the runtime's `RemoteError` class)
