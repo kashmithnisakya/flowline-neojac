@@ -15,7 +15,7 @@ impl TaskMetaLine(
     rest = " · ".join(parts);
     return <div
         data-row-facts="true"
-        className="flex h-[22px] min-w-0 items-center gap-1.5 text-ui text-muted-foreground max-lg:col-start-1 max-lg:row-start-2 max-lg:pl-7 lg:hidden"
+        className="flex h-[22px] min-w-0 items-center gap-2 text-ui text-muted-foreground max-lg:col-start-1 max-lg:row-start-2 max-lg:pl-7 lg:hidden"
     >
         <span className={"truncate " + ("shrink-0" if merged else "min-w-0 flex-1")}>
             <span

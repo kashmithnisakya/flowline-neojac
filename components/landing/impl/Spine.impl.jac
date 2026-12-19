@@ -6,7 +6,7 @@ impl SpineStep(anchor: str, tone: str = "", children: any = None) -> JsxElement 
 }
 
 impl StepCopy(label: str, body: str = "", children: any = None) -> JsxElement {
-    return <div className="flex flex-col gap-3.5">
+    return <div className="flex flex-col gap-4">
         <p className="lp-eyebrow">{label}</p>
         <h2 className="lp-h2">{children}</h2>
         {

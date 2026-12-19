@@ -102,7 +102,7 @@ impl ChecklistEditor(
                         for item in rows {
                             <li
                                 key={item["id"]}
-                                className="group flex items-center gap-2.5 max-lg:gap-3.5 border-b py-1 max-lg:py-0"
+                                className="group flex items-center gap-2.5 max-lg:gap-4 border-b py-1 max-lg:py-0"
                             >
                                 <Checkbox
                                     checked={bool(item["done"])}

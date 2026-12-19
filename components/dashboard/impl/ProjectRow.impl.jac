@@ -29,7 +29,7 @@ impl ProjectRow(row: dict[str, any]) -> JsxElement {
 }
 
 impl ProjectLegend -> JsxElement {
-    return <div className="mt-4 flex flex-wrap gap-x-3.5 gap-y-1 text-meta text-muted-foreground">
+    return <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted-foreground">
         {
             for p in PARTS {
                 <span key={p[0]} className="inline-flex items-center gap-1.5">

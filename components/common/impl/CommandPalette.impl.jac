@@ -405,7 +405,7 @@ impl CommandPalette(
             showCloseButton={False}
         >
             <DialogTitle className="sr-only">Search or jump</DialogTitle>
-            <div className="flex items-center gap-2.5 border-b px-3.5">
+            <div className="flex items-center gap-2.5 border-b px-4">
                 <PageIcon name="search" className="text-muted-foreground" />
                 <input
                     autoFocus={True}
@@ -636,7 +636,7 @@ impl CommandPalette(
                 }
             </div>
             <div
-                className="hidden items-center gap-3 border-t px-3.5 py-2 text-meta text-muted-foreground sm:flex"
+                className="hidden items-center gap-3 border-t px-4 py-2 text-meta text-muted-foreground sm:flex"
             >
                 <span className="flex items-center gap-1.5"><span className="kbd">↑↓</span>
                         move

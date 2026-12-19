@@ -1,6 +1,6 @@
 impl FilteredEmpty(hidden: int, onClear: Callable[[], any]) -> JsxElement {
     return <div
-        className="flex flex-col items-center gap-3 rounded-md border border-border-subtle px-6 py-14 text-center"
+        className="flex flex-col items-center gap-3 rounded-md border border-border-subtle px-6 py-12 text-center"
     >
         <p className="text-ui font-medium">No tasks match these filters</p>
         {

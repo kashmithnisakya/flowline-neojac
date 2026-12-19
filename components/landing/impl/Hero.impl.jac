@@ -1,5 +1,5 @@
 impl Hero(loggedIn: bool) -> JsxElement {
-    return <section className="lp-wrap flex flex-col gap-6 pt-12 pb-10 sm:pt-[72px] sm:pb-12">
+    return <section className="lp-wrap flex flex-col gap-6 pt-12 pb-12 sm:pt-[72px] sm:pb-12">
         <h1 className="lp-h1">
                 Draw how your team works.{" "}<span
                 className="block text-text-tertiary"

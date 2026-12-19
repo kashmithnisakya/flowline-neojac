@@ -3,7 +3,7 @@ impl ConnectCard(starting: bool, missing: list[str], onInstall: Callable[[], any
     return <div
         className="surface grid gap-8 p-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-0 md:p-0"
     >
-        <div className="flex flex-col items-start gap-4 md:p-7">
+        <div className="flex flex-col items-start gap-4 md:p-6">
             <IconGithub size={28} className="text-foreground" />
             <h2 className="font-display text-page leading-snug font-bold">
                     Keep the board in step with GitHub
@@ -38,7 +38,7 @@ impl ConnectCard(starting: bool, missing: list[str], onInstall: Callable[[], any
                     </span>
             </div>
         </div>
-        <div className="border-t pt-6 md:border-t-0 md:border-l md:p-7">
+        <div className="border-t pt-6 md:border-t-0 md:border-l md:p-6">
             <h3 className="text-ui font-semibold">
                     What Flowline will be able to do
                 </h3>

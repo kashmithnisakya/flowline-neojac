@@ -1,6 +1,6 @@
 impl AuthBand -> JsxElement {
     return <aside
-        className="dark hidden min-w-0 flex-1 flex-col justify-center gap-10 border-l bg-bg-sidebar p-12 text-foreground lg:flex"
+        className="dark hidden min-w-0 flex-1 flex-col justify-center gap-8 border-l bg-bg-sidebar p-12 text-foreground lg:flex"
     >
         <div aria-hidden="true" className="flex items-center">
             <span className={NODE + "border-primary"} />

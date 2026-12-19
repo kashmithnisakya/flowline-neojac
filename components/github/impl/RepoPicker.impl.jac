@@ -76,7 +76,7 @@ impl RepoPicker(
                                 if len(rows) == 0 {
                                     <div
                                         key="empty"
-                                        className="flex flex-col items-center gap-1.5 px-6 py-10 text-center"
+                                        className="flex flex-col items-center gap-1.5 px-6 py-12 text-center"
                                     >
                                         <p className="text-reading font-semibold">
                                         Nothing here to add

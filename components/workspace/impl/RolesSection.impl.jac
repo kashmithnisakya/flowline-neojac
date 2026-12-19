@@ -207,7 +207,7 @@ impl RolesSection(
                     if len(cards) == 0 and not adding {
                         <p
                             key="empty"
-                            className="px-3 py-10 text-center text-reading text-muted-foreground"
+                            className="px-3 py-12 text-center text-reading text-muted-foreground"
                         >
                             No roles yet. Add one, or apply a flow line template that brings its own.
                         </p>
