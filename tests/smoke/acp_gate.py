@@ -4,10 +4,11 @@ a move queues it, the real bridge runs as a subprocess, clones from
 github_stub.py and drives fake_agent.py, and its plan and steps come back. Also
 what stops a run from being queued, the two run tokens' scopes, the limit on
 runs at once, cancelling, a killed sandbox, the time limit, a restart of the
-server and two workspaces kept apart. The server it is given has no sandbox
-host, as the other gates need, so it starts that server again with one
-(FLOWLINE_GATE_RESTART) and puts the plain one back at the end. FLOWLINE_BRIDGE
-names the built bridge. Usage: acp_gate.py [base_url] [stub_url]"""
+server, a fresh commit that queues nothing and two workspaces kept apart. The
+server it is given has no sandbox host, as the other gates need, so it starts
+that server again with one (FLOWLINE_GATE_RESTART) and puts the plain one back
+at the end. FLOWLINE_BRIDGE names the built bridge. Usage: acp_gate.py
+[base_url] [stub_url]"""
 import hashlib
 import json
 import os
@@ -102,7 +103,7 @@ def kill_bridges(folder):
 def workspace(label):
     w = SimpleNamespace(session=wg.login(label), pid=wg.project())
     line = ag.seeded()
-    # Building's owner: a role's code review runs only on the steps it owns.
+    # Building's owner, the role a coding agent plays there.
     w.role = ag.seeded_role("Model Pilot Engineer").get("id", "")
     w.back = line.get("Incoming", {}).get("id", "")
     w.step = line.get("Building", {}).get("id", "")
@@ -128,7 +129,7 @@ def land(w, title, scenario, project_id=""):
 
 
 def coding(task_id):
-    """The task's newest coding run, beside which it can have a review."""
+    """The task's newest coding run."""
     return next((r for r in ag.runs(task_id) if r.get("kind") == "implement"), {})
 
 
@@ -225,7 +226,7 @@ def main_suite(a, b):
           and run.get("cost_usd") == 0.05 and walker("ListAiKeys").get("tokens_today") == before + 4330, run)
     check("run: the log says what it came to", logged(tid, "AI coding run · nothing changed"), ag.task_log(tid))
     row = walker("GetTask", {"task_id": tid})
-    check("  and the task's row is clear, with no review made up", row.get("ai_state") == "" and row.get("ai_outcome") == ""
+    check("  and the task's row is clear", row.get("ai_state") == "" and "ai_outcome" not in row
           and row.get("step_id") == a.step, row)
     check("run: its sandbox is gone", gone(run), sandbox(run))
     heads = subprocess.run(["git", "ls-remote", f"{wg.STUB}/{REPO}.git"], capture_output=True, text=True).stdout
@@ -303,13 +304,9 @@ def skip_suite(b):
           and run.get("attempts") == 0, run)
 
 
-def review_suite(a):
-    """A review and a coding run on one task: each its own run, and a fresh commit is only reviewed."""
+def commit_suite(a):
+    """A pull request's fresh commit queues nothing: only a move queues a run, and reviews are gone (#195)."""
     wg.TOKEN = a.session
-    walker("SaveResponsibility", {"role_id": a.role, "on_steps": [a.step]})
-    t = land(a, "No pull request yet", "plan-and-read")
-    check("review: it still needs a pull request, the coding run does not",
-          logged(t, "Queued AI coding run · AI code review skipped: no linked pull request"), ag.task_log(t))
 
     def pr_event(action, head):
         ag.stub("/_stub/pulls", {"pulls": [{"repo": REPO, "number": 31, "head_sha": head}]})
@@ -323,16 +320,16 @@ def review_suite(a):
     walker("SyncGithub", {})
     both = next((r["id"] for r in wg.tasks_all() if r.get("gh_issue_number") == 30), "")
     pr_event("opened", "sha-31a")
+    check("commit: the imported issue's task links its pull request",
+          walker("GetTask", {"task_id": both}).get("pr_number") == 31)
     ag.move(both, a.step)
-    rows = ag.settle(both, 2)
-    check("review: both run on one task", sorted((r.get("key"), r.get("status")) for r in rows)
-          == [("code_review", "done"), ("implement", "done")], rows)
+    rows = ag.settle(both, 1)
+    check("commit: a move onto the agent's step runs the coding run alone",
+          [(r.get("kind"), r.get("status")) for r in rows] == [("implement", "done")], rows)
     time.sleep(1)  # a delivery is dropped unless it is newer than the last one, to the second
     pr_event("synchronize", "sha-31b")
-    rows = ag.settle(both, 3)
-    check("review: a fresh commit is reviewed and queues no coding run", [r.get("key") for r in rows].count("implement") == 1
-          and [r.get("key") for r in rows].count("code_review") == 2, rows)
-    ended(t)
+    check("commit: a fresh commit queues nothing", len(ag.runs(both)) == 1
+          and not any("New commits" in x for x in ag.task_log(both)), (ag.runs(both), ag.task_log(both)))
 
 
 def token_suite(a, b, run, tid, mate):
@@ -476,7 +473,7 @@ def main() -> int:
             main_suite(a, b)
             agent_suite(a)
             skip_suite(b)
-            review_suite(a)
+            commit_suite(a)
             restart_suite(a, slots_suite(a, b))
     finally:
         kill_bridges(RIG)

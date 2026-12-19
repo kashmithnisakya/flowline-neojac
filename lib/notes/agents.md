@@ -1,17 +1,18 @@
 # agents
 
-Agent setup on the client: a blank draft, what a responsibility template fills
+Agent setup on the client: a blank draft, what a duty template fills
 in, the status a row shows and the node graph an agent starts on its canvas.
 Pure data, no walker calls and nothing from the browser.
 
 ## draftOf
 
-A saved agent as an editable draft.
+A saved agent as an editable draft, without a tool or duty that no longer
+exists (toolKind answers "" for one).
 
 ## offeredTools
 
-The tools the pages offer: every one but those that need a sandbox, which no
-page can set up yet. `offeredDuties` is the same for responsibilities.
+The tools the pages offer: every one but those that need a sandbox, unless this
+server has a sandbox host. `offeredDuties` is the same for duties.
 
 ## covers
 
@@ -21,10 +22,10 @@ Does this access cover tools of this kind?
 
 Does a role already have an agent?
 
-## dutiesFor
+## dutyKnown
 
-The responsibilities a role usually takes, by its name. A role this does not
-know starts with none.
+Is this one of AGENT_DUTIES? A saved agent can hold a duty that went with the
+review runner (#195); its draft drops it, so the next save keeps none.
 
 ## stepOfKind
 
@@ -32,7 +33,7 @@ The earliest step of a kind on this flow line, or "".
 
 ## applyDuties
 
-The draft after its responsibilities changed: their tools and prompts are
+The draft after its duties changed: their tools and prompts are
 gathered, the access they need is switched on, and an empty trigger takes the
 first one's usual step or event.
 
@@ -42,7 +43,8 @@ The draft with one access kind switched, and any tool it no longer covers droppe
 
 ## seedFor
 
-A starting agent for a role, from the responsibilities that role usually takes.
+A starting agent for a role: its name and rules only. The duties a role took
+went with the review runner (#195), and #196 gives each role its own agent.
 
 ## whenText
 

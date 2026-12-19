@@ -87,12 +87,12 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        team template's steps, entry rules and triggers, a step's rule turning
        a manual move away, and GitHub labels, a linked PR, a review and a
        merge moving one issue down the line.
-    8. **Agents gate** (`tests/smoke/agents_gate.py`): a move onto a role's
-       step queues the role's responsibilities, each skip writes its log
-       line, the scheduled runner reviews a queued run (with
-       `FLOWLINE_FAKE_LLM=1`), retries and failures land as they should, and
-       a run is taken back after the server is killed mid review and started
-       again.
+    8. **Agents gate** (`tests/smoke/agents_gate.py`): the AI switch, the
+       workspace's own Anthropic key (sealed, never reported, the only
+       provider), an agent's setup checks (the retired review tools refused,
+       a coding agent refused with no sandbox host), an agent that does not
+       code marking no step and queuing nothing, two workspaces kept apart,
+       and the run API refusing every caller without a run token.
     9. **MCP gate** (`tests/smoke/mcp_gate.py`): a workspace makes, lists and
        revokes access tokens, `/mcp` answers both protocol shapes and refuses
        what it should, every tool does what its walker does, a read-only
@@ -138,8 +138,7 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        that the Workspace page's title sits at one
        height in every section and that a strip that is cut fades on that
        side, turn on
-       AI from its state card and give a seeded role code review in the one
-       table of roles, create an agent (one Create agent button while there is
+       AI from its state card, create an agent (one Create agent button while there is
        none, the app's own dropdown in the dialog) and see its canvas
        draw, save and read back, check a proposal from Ask is drawn
        dashed on its step until it is applied and a proposed move moves its
@@ -159,10 +158,10 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        press its standup button and see the wait count and Stop
        drop the answer that comes late, and
        land on GitHub's install redirect against the stub and check the
-       page completes it with exactly one callback, open a review and a
-       coding run on the task sheet and see the run's plan and steps arrive
-       (the run's replies are stood in, since this server runs no coding
-       agents), and last add a second project and see a page opened before
+       page completes it with exactly one callback, see a row's AI chip
+       catch up when its sheet finds the run ended, open a coding run on the
+       task sheet and see the run's plan and steps arrive (the run's replies
+       are stood in, since this server runs no coding agents), and last add a second project and see a page opened before
        one is picked draw and the board's New task open. A failure uploads a
        screenshot.
     13. Prints the tail of the server's and the stubs' logs, pass or fail.

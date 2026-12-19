@@ -81,7 +81,7 @@ the Docker of its own machine.
 
 4.  **Make an agent.** In the app, open **AI**, then **Models and keys**, and
     save a key for Anthropic. Turn AI on, and connect a public repository under
-    **Workspace**, **GitHub**. Then create an agent with the responsibility
+    **Workspace**, **GitHub**. Then create an agent with the duty
     **Implement the task**, pick the coding agent under **Runs on**, and switch
     the agent on in the list: a new agent is off.
 

@@ -9,9 +9,9 @@ impl ConsentDialog(
         <DialogContent className="bg-popover sm:max-w-[500px]" onCloseAutoFocus={onClosed}>
             <DialogHeader>
                 <AiMark large={True} className="mb-1" />
-                <DialogTitle>Turn on AI responsibilities?</DialogTitle>
+                <DialogTitle>Turn on AI agents?</DialogTitle>
                 <DialogDescription>
-                        A role's responsibilities start running when a task moves onto its step. Turning this off again pauses them and keeps their settings.
+                        An agent starts running when a task moves onto its step. Turning this off again pauses them and keeps their settings.
                     </DialogDescription>
             </DialogHeader>
             <WhatIsSent />

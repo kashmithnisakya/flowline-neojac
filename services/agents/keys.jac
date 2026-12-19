@@ -4,9 +4,7 @@ import os;
 import base64;
 import hashlib;
 import logging;
-import ipaddress;
 import requests;
-import from urllib.parse { urlparse }
 import from cryptography.fernet { Fernet }
 
 glob log: logging.Logger = logging.getLogger("flowline.keys"),
@@ -26,7 +24,6 @@ def sealer -> any;
 
 def seal(text: str) -> str;
 def unseal(token: str) -> str;
-def base_problem(url: str) -> str;
 
 def is_connected(p: AiProvider) -> bool;
 
@@ -48,9 +45,7 @@ walker:prot ListAiKeys {
 
 walker:prot SaveProviderKey {
     has provider: str = "",
-        api_key: str = "",
-        base_url: str = "",
-        custom_model: str = "";
+        api_key: str = "";
 
     can start with Root entry;
 

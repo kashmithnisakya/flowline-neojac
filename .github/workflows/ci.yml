@@ -138,20 +138,16 @@ jobs:
             # Below the workspaces the gate binds, so a pass really caps and
             # the gate sees the next pass carry the rest.
             echo "FLOWLINE_SYNC_MAX_WORKSPACES=2"
-            # The AI runner: the fixed fake review instead of a model, a pass
-            # every 5 s, retries 2 s apart and a claim that lapses in 8 s, so
-            # the agents gate sees its retries in a minute.
-            echo "FLOWLINE_FAKE_LLM=1"
-            echo "FLOWLINE_AI_INTERVAL_SECONDS=5"
-            echo "FLOWLINE_AI_BACKOFF_SECONDS=2"
-            echo "FLOWLINE_AI_LEASE_SECONDS=8"
+            # A coding run whose sandbox was lost is tried again 2 s later, so
+            # the ACP gate sees its retries in a minute.
+            echo "FLOWLINE_RUN_BACKOFF_SECONDS=2"
             # Seals the model keys the agents gate saves.
             echo "FLOWLINE_SECRETS_KEY=ci-secrets-key"
-            # /metrics answers basic auth with this password; the agents gate
+            # /metrics answers basic auth with this password; the ACP gate
             # reads the AI counters there.
             echo "GRAFANA_ADMIN_PASSWORD=ci-grafana"
-            # The agents gate kills the server mid review and starts it again
-            # with this.
+            # The ACP gate starts the server again with a sandbox host, then
+            # puts the plain one back, with this.
             echo "FLOWLINE_GATE_RESTART=bash tests/smoke/serve.sh"
           } >> "$GITHUB_ENV"
 
@@ -176,7 +172,7 @@ jobs:
       - name: Automation gate (entry rules, label, merge and review triggers, PR linking)
         run: python3 tests/smoke/automation_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
-      - name: Agents gate (AI responsibilities queued on a move, the runner, a server killed mid review)
+      - name: Agents gate (the AI switch, agents and keys, review agents gone, the run API's refusals)
         run: python3 tests/smoke/agents_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
       - name: MCP gate (access tokens, both protocol shapes, every tool, a read-only token, two workspaces kept apart)

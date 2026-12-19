@@ -1,14 +1,13 @@
 impl whatRuns(sandbox: bool, coding: bool) -> str {
     if sandbox {
-        return "A review agent (reads a pull request, comments on it) and a coding agent "
-            + "(Implement the task) run today. The others are saved and run soon.";
+        return "Only a coding agent (Implement the task) runs. Another agent is saved but does "
+            + "not run.";
     }
     if coding {
         return "This server is not set up to run coding agents. Take Implement the task and the "
             + "repository tools off to save this agent.";
     }
-    return "A review agent (reads a pull request, comments on it) runs today. The others are "
-        + "saved and run soon.";
+    return "This server is not set up to run coding agents, so an agent saved here does not run.";
 }
 
 impl StepTools(
@@ -22,7 +21,7 @@ impl StepTools(
     access: dict[str, bool] = draft["access"];
     return <div className="flex flex-col gap-5">
         <div className="grid gap-2">
-            <Label>Responsibilities, start from a template</Label>
+            <Label>Duties, start from a template</Label>
             <div className="flex flex-wrap gap-2 max-lg:gap-y-4">
                 {
                     for d in offeredDuties(draft["duties"], sandbox) {
@@ -50,7 +49,7 @@ impl StepTools(
                 <PickChip
                     label="Write"
                     on={bool(access["write"])}
-                    hint="Comment, append notes, send a task back"
+                    hint="Change files, run checks, open a pull request"
                     onClick={lambda { onAccess("write", not bool(access["write"])) }}
                 />
             </div>

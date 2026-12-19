@@ -17,7 +17,7 @@ impl aiColumn(rows: list[TaskRow], steps: list[StepView]) -> bool {
         }
     }
     for t in rows {
-        if t.ai_state != "" or t.ai_outcome != "" {
+        if t.ai_state != "" {
             return True;
         }
     }

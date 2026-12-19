@@ -2,38 +2,40 @@
 
 An agent is an AI teammate that plays one of the workspace's roles. It wakes
 when a task lands on the steps it names, uses only the tools its access allows,
-and runs on the workspace's **own** model key. Sources:
+and runs on the workspace's **own** Anthropic key. Sources:
 `services/agents/crew.jac` (agents) and `services/agents/keys.jac` (keys).
 { .fl-lede }
 
 !!! info "What runs today"
 
     Any agent can be saved, drawn on its canvas and switched on, but only a
-    **review agent** (it holds `read_pr` and `comment_on_pr`) runs: when a task
-    lands on one of its steps (in one of its projects) with a linked pull
-    request, a run is queued as for a responsibility, and the runner reviews the
-    pull request with the workspace's key. Its runs are recorded under
-    `code_review` and show on the AI page. An agent's canvas is its design: the
-    runner follows the agent's setup, not the drawn graph.
+    **coding agent** (it holds `read_repo` and `edit_repo`) runs: on a server
+    with a [sandbox host](../get-started/sandbox-host.md), a task that lands
+    on one of its steps (in one of its projects) queues a
+    [coding run](../concepts/coding-runs.md), which needs a repository and no
+    pull request. For now a coding run cannot change the repository. It plans,
+    reads the code and says what it would change. An agent's canvas is its
+    design: the run follows the agent's setup, not the drawn graph.
 
     An agent that works in a repository cannot be saved on a server with no
     sandbox host. Its tools (`read_repo`, `edit_repo`, `run_commands`,
-    `open_pr`) and its `implement` responsibility are in the registries, the
-    pages leave them out, and `SaveAgent` refuses them there. On a server with
-    a [sandbox host](../get-started/sandbox-host.md), a task that lands on
-    the step of an agent with `read_repo` and `edit_repo` queues a
-    [coding run](../concepts/coding-runs.md), which needs a repository and no
-    pull request. For now a coding run cannot change the repository. It plans,
-    reads the code and says what it would change.
+    `open_pr`) and its `implement` duty are in the registries, the pages leave
+    them out, and `SaveAgent` refuses them there.
+
+    Review agents, and the tools only they used (`read_pr`, `comment_on_pr`,
+    `search_tasks`, `suggest_fields`, `add_checklist`, `write_note`,
+    `move_task`), were removed in
+    [#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195).
+    One saved before is still listed, never queues, and its retired tools drop
+    from its setup when it is opened; `SaveAgent` refuses them as `bad_tool`.
 
 !!! warning "Bring your own key"
 
-    Agent runs never use Flowline's `OPENAI_API_KEY`. The runner opens the
-    workspace's key, passes it with the call to the review engine, and the
-    engine holds it for that call only. A key is sealed with
-    `FLOWLINE_SECRETS_KEY` before it is stored, is never reported (only its last
-    four characters are), and never appears on a run. Tokens used count against
-    the workspace's daily token budget.
+    Agent runs never use a key of Flowline's own. A coding run takes the
+    workspace's Anthropic key into its sandbox for that run only. A key is
+    sealed with `FLOWLINE_SECRETS_KEY` before it is stored, is never reported
+    (only its last four characters are), and never appears on a run. Tokens
+    used count against the workspace's daily token budget.
 
 Every refusal is `{"ok": false, "error": <code>, "message": <text>}`.
 
@@ -110,13 +112,13 @@ server can run a coding agent: the pages offer one only then. Never a key.
 
 ::: walker SaveProviderKey h3
 
-Saves or replaces a provider's key. The custom provider also names an
-OpenAI-compatible address and a model; the address must be public `https`
-(no credentials in it, no loopback, private or link-local host), because the
-web app calls it.
+Saves or replaces a provider's key. Anthropic is the only provider since
+[#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195): a key
+saved before for OpenAI or a custom address stays sealed and unused, and
+`RemoveProviderKey` still forgets it.
 
 **Reports** `{"ok": true}`. **Refuses** `unknown_provider`, `no_secrets`,
-`bad_key`, `bad_base`, `bad_model`.
+`bad_key`.
 
 ::: walker RemoveProviderKey h3
 
@@ -130,8 +132,8 @@ it is cleared.
 Asks the provider for its model list with the saved key. It reports only
 whether the provider answered, never the key or the provider's own error text.
 
-**Reports** `{"ok": true}`. **Refuses** `no_key`, `unreadable`, `bad_base`,
-`refused`, `unexpected`, `unreachable`.
+**Reports** `{"ok": true}`. **Refuses** `no_key`, `unreadable`, `refused`,
+`unexpected`, `unreachable`.
 
 ::: walker SaveAiLimits h3
 

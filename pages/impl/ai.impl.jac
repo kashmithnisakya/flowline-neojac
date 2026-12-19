@@ -11,19 +11,13 @@ impl tabFromAddress -> str {
 }
 
 impl keptShape -> dict[str, any] {
-    shape: dict[str, any] = {"known": False, "on": False, "quiet": True, "rows": 4, "tall": 0};
+    shape: dict[str, any] = {"known": False, "on": False, "quiet": True};
     try {
-        parts = (localStorage.getItem(AI_SHAPE_KEY) or "").split(":");
-        if len(parts) == 3 and parts[0] in ["on", "off", "quiet"] {
+        word = (localStorage.getItem(AI_SHAPE_KEY) or "").split(":")[0];
+        if word in ["on", "off", "quiet"] {
             shape["known"] = True;
-            shape["on"] = parts[0] == "on";
-            shape["quiet"] = parts[0] == "quiet";
-            count = int(parts[1]);
-            tall = int(parts[2]);
-            if count >= 1 and count <= 12 and tall >= 0 and tall <= 2000 {
-                shape["rows"] = count;
-                shape["tall"] = tall;
-            }
+            shape["on"] = word == "on";
+            shape["quiet"] = word == "quiet";
         }
     } except Exception as e {
         return shape;
@@ -31,9 +25,9 @@ impl keptShape -> dict[str, any] {
     return shape;
 }
 
-impl keepShape(word: str, count: int, tall: int) {
+impl keepShape(word: str) {
     try {
-        localStorage.setItem(AI_SHAPE_KEY, word + ":" + str(count) + ":" + str(tall));
+        localStorage.setItem(AI_SHAPE_KEY, word);
     } except Exception as e {
         return;
     }
@@ -51,9 +45,6 @@ impl anyLive(rows: list[AgentRunLine]) -> bool {
 impl page -> JsxPage {
     has enabled: bool = False,
         enabledAt: str = "",
-        items: list[ResponsibilityView] = [],
-        roles: list[RoleView] = [],
-        steps: list[StepView] = [],
         rows: list[AgentRunLine] = [],
         hasMore: bool = False,
         hasRuns: bool = False,
@@ -91,13 +82,7 @@ impl page -> JsxPage {
         lambda -> any {
             timer: any = 0;
             if ready and not failed {
-                table: any = document.querySelector("[data-role-table]");
-                drawn = document.querySelectorAll("[data-role], [data-more-roles]").length;
-                keepShape(
-                    "on" if enabled else ("off" if hasRuns else "quiet"),
-                    drawn if table else shape["rows"],
-                    int(table.offsetHeight) if table else shape["tall"],
-                );
+                keepShape("on" if enabled else ("off" if hasRuns else "quiet"));
             }
             return lambda {
                 if timer {
@@ -105,14 +90,13 @@ impl page -> JsxPage {
                 }
             };
         },
-        [ready, failed, enabled, hasRuns, roles, items, tab],
+        [ready, failed, enabled, hasRuns],
     );
 
     async def loadAll {
         loading = True;
         failed = False;
-        w: any = window;
-        await together([loadShared(), loadSettings(), fetchRuns(attention, 1)]);
+        await together([loadSettings(), fetchRuns(attention, 1)]);
         loading = False;
         ready = True;
     }
@@ -178,23 +162,13 @@ impl page -> JsxPage {
         await fetchRuns(wanted, 1);
         loading = False;
     }
-    async def loadShared {
-        shared = await loadWorkspace();
-        roles = shared["roles"];
-        steps = shared["steps"];
-        if not shared["ok"] {
-            failed = True;
-            failKind = shared["why"];
-        }
-    }
     async def loadSettings -> bool {
         try {
-            result = await (root spawn ListResponsibilities());
+            result = await (root spawn GetAiSettings());
             settings: AiSettings | None = result.reports[0] if result.reports else None;
             if settings {
                 enabled = settings.enabled;
                 enabledAt = settings.enabled_at;
-                items = settings.responsibilities;
             }
         } except Exception as e {
             failed = True;
@@ -210,7 +184,7 @@ impl page -> JsxPage {
         w.history.replaceState(blank, "", "/ai?tab=" + wanted);
     }
 
-    if failed and len(rows) == 0 and len(items) == 0 {
+    if failed and len(rows) == 0 {
         return <LoadFailed
             title="Could not load AI"
             kind={failKind}
@@ -272,19 +246,7 @@ impl page -> JsxPage {
                 >
                     <div className="min-w-0 flex-[3_1_560px]">{sent if quiet else runs}</div>
                     <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-4">
-                        <RolePanel
-                            key="roles"
-                            roles={roles}
-                            steps={steps}
-                            items={items}
-                            aiEnabled={on}
-                            loading={not ready}
-                            rowsHint={shape["rows"]}
-                            tallHint={shape["tall"]}
-                            onChanged={reloadSettings}
-                        />
                         {runs if quiet else sent}
-                        <AiStatus key="status" />
                     </div>
                 </div>
             }

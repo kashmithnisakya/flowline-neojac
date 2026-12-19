@@ -154,15 +154,6 @@ glob STATUSES: list[str] = [
              "link_keep_labels": [True, False, False, False, False, False, False, False],
          },
      ],
-     AI_RESPONSIBILITIES: list[dict[str, any]] = [
-         {
-             "key": "code_review",
-             "name": "Code review",
-             "blurb": "Reviews the linked pull request and leaves inline comments.",
-             "needs": "pr",
-             "modes": ["comment", "request_changes"],
-         },
-     ],
      AGENT_RUN_STATUSES: list[str] = [
          "queued",
          "running",
@@ -172,25 +163,9 @@ glob STATUSES: list[str] = [
          "skipped",
          "cancelled",
      ],
-     AGENT_LIMITS: dict[str, int] = {
-         "daily_runs": 50,
-         "max_files": 60,
-         "max_changed_lines": 3000,
-         "max_input_tokens": 200000,
-         "files_in_flight": 4,
-         "max_comments": 20,
-         "max_instructions": 2000,
-         "max_attempts": 3,
-     },
+     AGENT_LIMITS: dict[str, int] = {"daily_runs": 50, "max_attempts": 3},
      AGENT_TOOLS: list[dict[str, str]] = [
          {"key": "read_task", "kind": "read", "does": "Title, notes, checklist and step"},
-         {"key": "read_pr", "kind": "read", "does": "Linked pull request files and diff"},
-         {"key": "search_tasks", "kind": "read", "does": "Similar tasks in the project"},
-         {"key": "suggest_fields", "kind": "suggest", "does": "Category, priority, due date"},
-         {"key": "add_checklist", "kind": "suggest", "does": "Draft checklist items"},
-         {"key": "comment_on_pr", "kind": "write", "does": "Post inline review comments"},
-         {"key": "write_note", "kind": "write", "does": "Append to the task's notes"},
-         {"key": "move_task", "kind": "write", "does": "Send the task back"},
          {
              "key": "read_repo",
              "kind": "read",
@@ -218,58 +193,6 @@ glob STATUSES: list[str] = [
      ],
      AGENT_DUTIES: list[dict[str, any]] = [
          {
-             "key": "review",
-             "name": "Review pull requests",
-             "tools": ["read_pr", "comment_on_pr"],
-             "kind": "handoff",
-             "event": "",
-             "prompt": "Review only the lines the pull request changed. Report bugs and security "
-                 "problems, not style.",
-         },
-         {
-             "key": "notes",
-             "name": "Write hand-off notes",
-             "tools": ["read_pr", "write_note"],
-             "kind": "",
-             "event": "pr_merged",
-             "prompt": "Write a two sentence completion note from the merged pull request, then "
-                 "one changelog line.",
-         },
-         {
-             "key": "writer",
-             "name": "Draft checklist and notes",
-             "tools": ["read_task", "add_checklist"],
-             "kind": "start",
-             "event": "",
-             "prompt": "Draft notes and a short, testable checklist for {task.title}.",
-         },
-         {
-             "key": "triage",
-             "name": "Triage new tasks",
-             "tools": ["read_task", "search_tasks", "suggest_fields"],
-             "kind": "",
-             "event": "created",
-             "prompt": "Suggest category, priority and due date. Only fill fields that are empty.",
-         },
-         {
-             "key": "watch",
-             "name": "Find stuck tasks",
-             "tools": ["read_task", "search_tasks"],
-             "kind": "",
-             "event": "schedule",
-             "prompt": "List tasks that sat in {step.name} too long, or are Blocked without a "
-                 "reason, with one line on why.",
-         },
-         {
-             "key": "testplan",
-             "name": "Draft a test plan",
-             "tools": ["read_task", "read_pr", "add_checklist"],
-             "kind": "handoff",
-             "event": "",
-             "prompt": "Draft a test plan from the task and the pull request. Cover the happy path "
-                 "and two edge cases.",
-         },
-         {
              "key": "implement",
              "name": "Implement the task",
              "tools": ["read_task", "read_repo", "edit_repo", "run_commands", "open_pr"],
@@ -296,7 +219,7 @@ glob STATUSES: list[str] = [
              },
          },
      ],
-     RUN_NAMES: dict[str, str] = {"implement": "Coding run"},
+     RUN_NAMES: dict[str, str] = {"implement": "Coding run", "code_review": "Code review"},
      RUN_LIMITS: dict[str, int] = {
          "sandboxes_at_once": 2,
          "minutes": 30,
@@ -330,25 +253,10 @@ glob STATUSES: list[str] = [
      },
      AI_PROVIDERS: list[dict[str, any]] = [
          {
-             "key": "openai",
-             "name": "OpenAI",
-             "models": ["gpt-4o-mini", "gpt-4o"],
-             "prefix": "",
-             "base": "https://api.openai.com/v1",
-         },
-         {
              "key": "anthropic",
              "name": "Anthropic",
              "models": ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
-             "prefix": "anthropic/",
              "base": "https://api.anthropic.com/v1",
-         },
-         {
-             "key": "custom",
-             "name": "Custom, OpenAI compatible",
-             "models": [],
-             "prefix": "openai/",
-             "base": "",
          },
      ],
      KIND_STATUS: dict[str, str] = {

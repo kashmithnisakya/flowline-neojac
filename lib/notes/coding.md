@@ -10,7 +10,7 @@ The step each of the server's refusals belongs to, by its error.
 
 ## codes
 
-Does this draft work in a repository: the Implement responsibility, or any of
+Does this draft work in a repository: the Implement duty, or any of
 the repository tools? The same test as `needs_sandbox` on the server.
 
 ## dialogSteps

@@ -52,26 +52,20 @@ TRANSITION_TRIGGERS). `link_github_labels` is each arrow's GitHub
 label: what a label trigger waits for, and what crossing the
 arrow writes for a repo with label sync; only `validated` stays.
 
-What a role's AI can be responsible for. `needs` is what a task must
-carry for a run ("pr": a linked pull request), `modes` how far the
-result may go (comment only, or send the task back).
-
-Caps on what one workspace's AI may do: runs per day, what one review
-reads (files, changed lines, input tokens, file calls in flight), the
-comments it posts and the length of a team's instructions.
+Caps on what one workspace's AI may do: runs per day, and tries at one run.
 
 `waiting` is a run that asked a person something. Nothing sets it yet.
 
 What an agent may be given. A tool's kind is the access it needs: read
 always, suggest and write only when the agent's access allows them. A row
-(a tool or a responsibility) whose `needs` is "sandbox" works in a checkout
+(a tool or a duty) whose `needs` is "sandbox" works in a checkout
 of a repository: it is refused while the server has no sandbox host, and the
 pages leave it out (`offeredTools` and `offeredDuties` in lib/agents).
 
-Responsibility templates an agent starts from. `kind` names the flow line
-step kind it usually wakes on; the page resolves it to this workspace's
-steps. Two kinds of agent run: a review (read_pr plus comment_on_pr), and one that
-writes code (read_repo plus edit_repo).
+Duty templates an agent starts from. `kind` names the flow line step kind it
+usually wakes on; the page resolves it to this workspace's steps. Only an agent
+that writes code (read_repo plus edit_repo) runs: the review duties and tools went
+with the review runner (#195).
 
 The coding agents a sandbox can start, each over the Agent Client Protocol:
 the command, the provider whose key it runs on and the variable it reads that
@@ -88,7 +82,7 @@ then does not load a CLAUDE.md either, so a run's prompt tells it to read one.
 would refuse; "flowline" is the name `bridge/run` gives that server. What those tools
 may do is up to the run's token (services/mcp/server).
 
-What a run is called where it is no responsibility, as the log line says it.
+What a run is called, by its kind, as the log line says it.
 
 Caps on one coding run: sandboxes at once a workspace, minutes of work,
 minutes an ask waits for a person, seconds without a sync before the sandbox
@@ -97,9 +91,8 @@ memory, processors and processes of its container.
 
 Bounds on what an agent's setup and canvas may hold.
 
-Where an agent's model comes from: the workspace's own account with a
-provider. `prefix` is what the model library needs before the model name;
-the custom provider is any OpenAI-compatible endpoint the workspace names.
+Where an agent's model comes from: the workspace's own Anthropic account, the
+only provider since #195. A key stored for another is left sealed and unused.
 
 Kind -> legacy status. A move writes both, so insights, GitHub sync
 and the assistant never have to learn what a step is.

@@ -1,54 +1,34 @@
-# AI responsibilities
+# AI switch and runs
 
-A role can carry AI responsibilities, such as code review, that run when a
-task enters one of the role's steps. These walkers manage the responsibilities,
-the workspace's AI switch and a task's runs, those of the
-[AI agents](ai-agents.md) included. Source:
+The workspace's AI switch and the runs of its [AI agents](ai-agents.md): a
+task's, the AI page's, and a retry or a cancel. Source:
 `services/agents/agents.jac`.
 { .fl-lede }
 
-!!! info "How a review starts"
+!!! info "How a run starts"
 
-    A move that lands a task on one of a role's steps queues a run for each
-    of the role's enabled responsibilities (`services/agents/runs.jac`): one
-    active run per task and responsibility, only while the workspace's AI is
-    on, only for a task with a linked pull request, within
-    `AGENT_LIMITS.daily_runs`. The move's log line says what was queued or
-    why nothing was.
+    A move that lands a task on a step queues a
+    [coding run](../concepts/coding-runs.md) for each switched-on coding agent
+    that wakes on that step and project (`services/agents/runs.jac`): one
+    active run per task and agent, only while the workspace's AI is on, only
+    on a server with a sandbox host and a repository for the task, within
+    `AGENT_LIMITS.daily_runs`. The move's log line says what was queued or why
+    nothing was. A pull request's new commits queue nothing.
 
-    The runner (`services/agents/runner.jac`, a scheduled function) then
-    claims due runs for each workspace with queued work, asks the review
-    engine (`review/`) for them, and writes the result on the run and the
-    task's log. A GitHub 5xx or a review engine that does not answer is retried with
-    backoff, up to `AGENT_LIMITS.max_attempts`; a 403 or a closed PR is not.
-    A commit already reviewed by the same responsibility is skipped.
-
-    The review is posted on the pull request as one GitHub review on the
-    reviewed commit, with inline comments on the lines the findings name. In
-    request-changes mode, a review with a blocking finding is posted as
-    `REQUEST_CHANGES` and sends the task back along its step's "changes
-    requested" arrow, if the task is still on the step the run was queued for.
-
-    New commits on the linked pull request (a `synchronize` delivery) queue
-    the task's responsibilities again while it stays on the step. A queued run
-    reads the newest commit when it runs; one already running on the commit
-    before gets a new run queued behind it; a commit already reviewed is
-    skipped. The PR must be linked to the task the way the GitHub sync links
-    one (the PR's body closes the task's issue).
-
-    The other kind of run is an agent's
-    [coding run](../concepts/coding-runs.md), which needs a repository and no
-    pull request.
+    Flowline no longer reviews pull requests itself: AI responsibilities, the
+    review runner and the review engine were removed in
+    [#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195).
+    A review run from before stays listed as history; the first pass of the
+    coding lane cancels one that was still open, with "Reviews no longer run."
 
 Every refusal is `{"ok": false, "error": <code>, "message": <text>}`.
 
 ## Settings
 
-::: walker ListResponsibilities h3
+::: walker GetAiSettings h3
 
-**Reports** one [`AiSettings`](types.md#aisettings): the switch and every
-role's responsibilities. With no roles, an empty list. Cached by the browser
-for up to 60 s.
+**Reports** one [`AiSettings`](types.md#aisettings): whether AI is on and
+since when.
 
 ::: walker SetAiEnabled h3
 
@@ -56,33 +36,6 @@ The switch is off in a new workspace. Turning it on stamps `enabled_at`;
 turning it off keeps the last stamp.
 
 **Reports** `{"ok": true, "enabled", "enabled_at"}`.
-
-## Responsibilities
-
-::: walker SaveResponsibility h3
-
-With an empty `responsibility_id`, saves the role's responsibility with this
-`key`, creating it if the role has none, so a role holds one of each.
-Otherwise updates the addressed responsibility, whose key cannot change.
-`on_steps` keeps each id that names a step of this workspace, once; anything
-else is dropped.
-
-**Reports** `{"ok": true, "responsibility": `[`ResponsibilityView`](types.md#responsibilityview)`}`.
-**Refuses** `unknown_key` (not in `AI_RESPONSIBILITIES`), `bad_mode` (not
-one of the key's modes), `too_long` (instructions over
-`AGENT_LIMITS.max_instructions`), `bad_model`, `key_fixed`, or `not_found`
-for an unknown or foreign role or responsibility.
-
-!!! warning "Send the whole responsibility"
-
-    A save writes every field it is sent, like `UpdateTask`, so omitting
-    `on_steps` or `instructions` clears them.
-
-::: walker DeleteResponsibility h3
-
-Past runs of the responsibility stay, as history.
-
-**Reports** `{"ok": true, "deleted": <id>}`. **Refuses** `not_found`.
 
 ## Runs
 
@@ -108,20 +61,21 @@ What a coding run did, in order, a page at a time: the events numbered after
 `after` (0 for the start), up to `page_size` of them (100, at most 500). Ask
 next after the `last_seq` it reports. A plan or a step that changes takes a new
 `seq`, so the same row comes again; its `first_seq` stays, and is the order to
-show. The [run API](run-api.md#events) writes them and lists their kinds. A
-review has none, so it reads empty.
+show. The [run API](run-api.md#events) writes them and lists their kinds. An
+old review has none, so it reads empty.
 
 **Reports** one [`RunEventPage`](types.md#runeventpage). **Refuses** `not_found`
 for an unknown or foreign run. Never cached.
 
 ::: walker RetryRun h3
 
-Queues a `failed`, `skipped` or `cancelled` run again, clearing its error. A
-review counts its attempts from zero again. A coding run goes on counting, so the
-events of its earlier attempts stay apart, and gets three new tries.
+Queues a `failed`, `skipped` or `cancelled` coding run again, clearing its
+error. It goes on counting its attempts, so the events of its earlier attempts
+stay apart, and gets three new tries.
 
 **Reports** `{"ok": true, "run": `[`AgentRunView`](types.md#agentrunview)`}`.
-**Refuses** `not_retryable`, `ai_off` while the switch is off, or `not_found`.
+**Refuses** `not_retryable` (a run that is not over, or an old review),
+`ai_off` while the switch is off, or `not_found`.
 
 ::: walker CancelRun h3
 
@@ -131,14 +85,3 @@ rule and about 90 when the sandbox no longer answers.
 
 **Reports** `{"ok": true, "run": `[`AgentRunView`](types.md#agentrunview)`}`.
 **Refuses** `not_cancellable` or `not_found`.
-
-## Review service
-
-::: walker CheckReviewService h3
-
-Asks the review engine (`review/`, part of the server's own program) whether
-it answers.
-
-**Reports** `{"ok": true, "ms"}` when it answers. **Refuses** `unavailable`
-when it does not (still starting, or down); the reason goes to the server
-log only.

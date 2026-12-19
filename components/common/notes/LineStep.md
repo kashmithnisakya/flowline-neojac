@@ -5,7 +5,7 @@ One step on the step line: its status icon, name and count as a button, over a
 step's (`peak`), so the tracks side by side say where the work is piled up.
 
 The step in view is the selected pill (`aria-current="location"`), a step with
-no task is muted, and a step an AI responsibility runs on carries the AI mark.
+no task is muted, and a step an AI agent runs on carries the AI mark.
 The fill is neutral: a step's colour stays on its status icon.
 
 ## LOAD_FLOOR

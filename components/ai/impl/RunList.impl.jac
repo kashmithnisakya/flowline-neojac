@@ -15,10 +15,9 @@ impl RunList(
         "Nothing needs a look right now."
             if attention
             else (
-                "No runs yet. Give a role an AI responsibility, then move a task with a linked "
-                "pull request onto its step."
+                "No runs yet. Set up an agent, then move a task onto its step."
                     if aiEnabled
-                    else "No runs yet. Turn AI on, then give a role a responsibility."
+                    else "No runs yet. Turn AI on, then set up an agent."
             )
     );
     return <section className="surface bg-bg-elevated" aria-label="AI activity">

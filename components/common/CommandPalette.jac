@@ -16,7 +16,7 @@ glob:pub NAV_PAGES: list[dict[str, str]] = [
         "label": "AI",
         "to": "/ai",
         "group": "home",
-        "keywords": "code review responsibilities runs agents model",
+        "keywords": "agents runs coding model keys",
     },
     {
         "key": "board",

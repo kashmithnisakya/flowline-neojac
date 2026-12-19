@@ -10,9 +10,9 @@ Checking a running deployment, reading its signals, and changing it safely.
     the earlier deployment's. A neojac build has no `/healthz/*` (ask
     `GET /__jac/auth/` whether it is up), serves `/metrics` behind basic auth
     with `GRAFANA_ADMIN_PASSWORD`, and runs the scheduled GitHub sync and the
-    AI runner inside the one program
+    coding lane inside the one program
     ([The reconcile poll](../concepts/github-sync.md#the-reconcile-poll),
-    [AI responsibilities](../concepts/ai-responsibilities.md#where-it-runs)).
+    [Coding runs](../concepts/coding-runs.md#where-it-runs)).
 
     What is verified for neojac: the app is one program, built with
     `neojac build flowline`, configured by environment
@@ -97,31 +97,29 @@ interval (the CI serve job sets 30 to observe a pass) and
 sets 2, below the workspaces its gate binds, so a tick really caps); a
 deployment leaves both unset.
 
-## AI responsibilities
+## AI runs
 
-The runner (`services/agents/runner.jac`) is a scheduled function, like the
-GitHub sync: every 30 seconds it claims queued AI runs and calls the PR
-review service, its own pod (`pr-review`).
+The coding lane (`services/agents/coding.jac`) is a scheduled function, like
+the GitHub sync: every 5 seconds it settles, claims and starts
+[coding runs](../concepts/coding-runs.md), each in a sandbox. Flowline's own
+pull request reviews, their runner and the review service were removed in
+[#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195).
 
 | Signal | Where |
 | --- | --- |
-| One line per settled attempt | `flowline.agents`: `ai run workspace=… run=… key=… attempt=… outcome=done\|retry\|failed\|skipped ms=… tokens=… cost_usd=…`. No pull request content is ever logged. |
+| One line per settled run | `flowline.agents`: `coding run workspace=… run=… attempt=… outcome=done\|failed\|skipped\|cancelled tokens=… cost_usd=…`. No repository content is ever logged. |
 | `flowline_ai_runs_total{key, outcome}` | Runs settled, by outcome. |
-| `flowline_ai_run_seconds{key}` | Time the review service took, a histogram. |
+| `flowline_ai_run_seconds{key}` | Time one run took, from its claim to its end, a histogram. |
 | `flowline_ai_tokens_total{direction}` | Model tokens, `in` and `out`. |
 | `flowline_ai_cost_usd_total{workspace}` | Model cost per workspace. |
 
-The `flowline_ai_*` series sit on the app's `/metrics` when
-`[scale.monitoring]` is on and the app serves more than one worker: the
-endpoint merges all workers' metric files. With the switch off, the log
-line above is the record of a run. A single-worker
-`jac run` shows Jac's own series only.
+The `flowline_ai_*` series sit on the app's `/metrics`, which answers only while
+`GRAFANA_ADMIN_PASSWORD` is set.
 
-**Kill switch.** Set `FLOWLINE_AGENTS_PAUSED=1` in the deployment's
-environment and deploy:
-the runner claims nothing and logs that it is paused, moves keep queuing,
-and every queued run waits until the variable is removed. To stop new runs
-for one workspace, its owner turns AI off under Workspace, Organization.
+**Kill switch.** Set `FLOWLINE_AGENTS_PAUSED=1` in the program's environment and
+start it again: the coding lane claims nothing, moves keep queuing, and every
+queued run waits until the variable is removed. To stop new runs for one
+workspace, its owner turns AI off on the AI page.
 
 ## Changing a running deployment
 

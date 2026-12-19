@@ -7,12 +7,10 @@ import os;
 import from prometheus_client { Counter, Histogram, generate_latest }
 import from stdjac { Request, Response }
 
-glob RUNS: any = Counter(
-         "flowline_ai_runs", "AI responsibility runs settled, by outcome.", ["key", "outcome"]
-     ),
+glob RUNS: any = Counter("flowline_ai_runs", "AI runs settled, by outcome.", ["key", "outcome"]),
      SECONDS: any = Histogram(
          "flowline_ai_run_seconds",
-         "Time the review service took for one run.",
+         "Time one AI run took, from its claim to its end.",
          ["key"],
          buckets=[1, 5, 15, 30, 60, 120, 300],
      ),

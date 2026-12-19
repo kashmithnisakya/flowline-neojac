@@ -140,7 +140,7 @@ impl setup_problem(holder: Root, f: dict[str, any]) -> dict[str, any] {
         if not info or not name_ or len(name_) > 100 {
             return refusal("bad_model", "Pick a model from the list.");
         }
-        if pk != "custom" and name_ not in info["models"] {
+        if name_ not in info["models"] {
             return refusal("bad_model", "Pick a model from the list.");
         }
     }

@@ -74,9 +74,10 @@ is why renaming a step never changes how anything behaves.
   for Nadia on the docs site" into a suggestion you confirm before anything is
   written. A proposed task is drawn dashed on the board until you apply it. It
   docks as a column on wide screens
-- **AI responsibilities**, off until you turn them on: give a role code review
-  and it runs when a task with a linked pull request lands on that role's step.
-  The AI page lists every run, what each responsibility may do and what is sent
+- **AI agents**, off until you turn them on: a coding agent works on a task in
+  its own copy of the repository, in a sandbox, when the task lands on the
+  agent's step, on your workspace's own Anthropic key. The AI page lists every
+  run and what is sent
 - **Light and dark**, chosen under Workspace, Preferences (or the account menu)
   or followed from your device
 

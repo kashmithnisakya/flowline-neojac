@@ -177,7 +177,6 @@ nav:
       - The activity log: concepts/activity-log.md
       - Tenancy and security: concepts/security.md
       - GitHub sync: concepts/github-sync.md
-      - AI responsibilities: concepts/ai-responsibilities.md
       - Coding runs: concepts/coding-runs.md
   - API reference:
       - api/index.md
@@ -192,7 +191,7 @@ nav:
       - Flow lines: api/flow-lines.md
       - Insights: api/insights.md
       - Assistant: api/assistant.md
-      - AI responsibilities: api/agents.md
+      - AI switch and runs: api/agents.md
       - AI agents: api/ai-agents.md
       - Run API: api/run-api.md
       - GitHub: api/github.md

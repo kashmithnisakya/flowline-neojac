@@ -173,9 +173,6 @@ impl Task.row_with(project_id: str, project_name: str) -> TaskRow {
         checklist_done=counts[0],
         checklist_total=counts[1],
         ai_state=self.ai_state,
-        ai_outcome=self.ai_outcome,
-        ai_comments=self.ai_comments,
-        ai_blocking=self.ai_blocking,
     );
 }
 
@@ -223,10 +220,6 @@ impl filter_set_view(s: FilterSet) -> FilterSetView {
     return FilterSetView(id=jid(s), name=s.name, page=s.page, filters=dict(s.filters));
 }
 
-impl agent_reviews(a: Agent) -> bool {
-    return "read_pr" in a.tools and "comment_on_pr" in a.tools;
-}
-
 impl agent_implements(a: Agent) -> bool {
     return "read_repo" in a.tools and "edit_repo" in a.tools;
 }
@@ -247,31 +240,12 @@ impl agent_view(a: Agent) -> AgentView {
         rules=a.rules,
         model=a.model,
         enabled=a.enabled,
-        runs=agent_reviews(a) or agent_implements(a),
+        runs=agent_implements(a),
         canvas=a.canvas,
         updated_at=a.updated_at,
         runner=a.runner,
         commands=list(a.commands),
         repo_id=a.repo_id,
-    );
-}
-
-impl responsibility_view(r: Responsibility, role_id: str = "") -> ResponsibilityView {
-    owner = role_id;
-    if not owner {
-        owners = [r <-- [?:Role]];
-        owner = jid(owners[0]) if owners else "";
-    }
-    return ResponsibilityView(
-        id=jid(r),
-        role_id=owner,
-        key=r.key,
-        enabled=r.enabled,
-        on_steps=list(r.on_steps),
-        instructions=r.instructions,
-        mode=r.mode,
-        model=r.model,
-        updated_at=r.updated_at,
     );
 }
 
@@ -395,28 +369,12 @@ impl steps_of(holder: Root) -> list[WorkflowStep] {
     return out;
 }
 
-impl responsibilities_on_step(holder: Root, step: WorkflowStep) -> list[Responsibility] {
-    role = step.owner.strip() if step.owner else "";
-    out: list[Responsibility] = [];
-    if not role or role == "anyone" {
-        return out;
-    }
-    for box in [holder --> [?:Roles]] {
-        for r in [box --> [?:Role, name == role] --> [?:Responsibility]] {
-            if r.enabled and (not r.on_steps or jid(step) in r.on_steps) {
-                out.append(r);
-            }
-        }
-    }
-    return out;
-}
-
 impl agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[Agent] {
     out: list[Agent] = [];
     for box in [holder --> [?:Agents]] {
         for a in [box --> [?:Agent]] {
             if a.enabled
-                and (agent_reviews(a) or agent_implements(a))
+                and agent_implements(a)
                 and jid(step) in a.steps
                 and (not a.projects or not project_id or project_id in a.projects)
             {
@@ -479,20 +437,6 @@ impl settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str) {
             t.ai_state = state;
             break;
         }
-    }
-}
-
-impl note_ai_outcome(t: Task, run: AgentRun) {
-    if run.kind {
-        return;
-    }
-    t.ai_outcome = "";
-    if run.status == "failed" {
-        t.ai_outcome = "failed";
-    } elif run.status == "done" {
-        t.ai_outcome = "changes" if run.verdict == "request_changes" else "reviewed";
-        t.ai_comments = run.comments;
-        t.ai_blocking = run.blocking;
     }
 }
 

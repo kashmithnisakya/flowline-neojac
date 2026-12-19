@@ -39,10 +39,9 @@ neojac run flowline
 
 | Variable | Needed for | If empty or missing |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | The [assistant](../api/assistant.md), and the reviews [AI responsibilities](../concepts/ai-responsibilities.md) ask for (an AI agent's review uses its workspace's own key) | The app runs; the assistant answers "not available right now" and the server log says why. |
-| `JAC_LLM_MODEL` | Another model than the one `jac.toml` names, for the assistant and those reviews | `gpt-4o-mini` |
+| `OPENAI_API_KEY` | The [assistant](../api/assistant.md) (an AI agent runs on its workspace's own Anthropic key) | The app runs; the assistant answers "not available right now" and the server log says why. |
+| `JAC_LLM_MODEL` | Another model than the one `jac.toml` names, for the assistant | `gpt-4o-mini` |
 | `JAC_LLM_ADDRESS` | An OpenAI-compatible server other than OpenAI's | `https://api.openai.com/v1` |
-| `LLM_MODEL` | The model name a review reports when its responsibility names none. It does not choose the model that answers; `JAC_LLM_MODEL` does | `gpt-4o-mini` |
 | `SSO_GOOGLE_CLIENT_ID`, `SSO_GOOGLE_CLIENT_SECRET` | [Google sign-in](sso.md), together with `JAC_AUTH_ORIGIN` | The sign-in page shows no Google button. |
 | `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | [GitHub sign-in](sso.md) (an OAuth app, not the GitHub App) | The sign-in page shows no GitHub button. |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` | The [GitHub integration](github-app.md) | The GitHub page says GitHub is not set up on this server instead of failing; `GithubStatus` names the missing ones. |
@@ -72,14 +71,11 @@ pass within a minute.
 | --- | --- | --- |
 | `FLOWLINE_SYNC_INTERVAL_SECONDS` | `300` | Seconds between passes of the scheduled GitHub sync, never under 10 |
 | `FLOWLINE_SYNC_MAX_WORKSPACES` | `20` | Workspaces one pass takes; `0` means every bound workspace |
-| `FLOWLINE_AI_INTERVAL_SECONDS` | `30` | Seconds between passes of the AI reviews' runner, never under 5. Coding runs are looked at every 5 seconds |
-| `FLOWLINE_AI_BACKOFF_SECONDS` | `30` | The base wait before a failed review, or a coding run whose sandbox was lost, is tried again |
-| `FLOWLINE_AI_LEASE_SECONDS` | `360` | How long a claimed review is held before another pass may take it back |
+| `FLOWLINE_RUN_BACKOFF_SECONDS` | `30` | The base wait before a coding run whose sandbox was lost is tried again. Coding runs are looked at every 5 seconds |
 | `FLOWLINE_RUN_SECONDS` | `1800` | How long one attempt of a coding run may take |
 | `FLOWLINE_RUN_LEASE_SECONDS` | `90` | How long a coding run may go without a word from its sandbox before it counts as lost, never under 4 |
-| `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the server claiming AI runs, reviews and coding runs both |
+| `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the server claiming coding runs |
 | `FLOWLINE_SANDBOX=fake`, `FLOWLINE_BRIDGE` | unset | Runs a coding run as a plain process, with the bridge at that path. **It isolates nothing** |
-| `FLOWLINE_FAKE_LLM` | unset | `1` swaps the review's model for a fixed reviewer |
 | `GITHUB_API_BASE`, `GITHUB_WEB_BASE` | `https://api.github.com`, `https://github.com` | Pointing the integration at a stand-in (the CI stub) |
 
 ??? example "The full `.env.example` template"
@@ -141,7 +137,7 @@ The project's architecture is one file at its root.
 
 `graph spaces`
 :   Three spaces and two apps. `space api: native` holds `models`, every
-    `services.*` module and the review engine (`review.*`): the server.
+    `services.*` module: the server.
     `space site: browser` holds `pages.*`, `components.*` and `lib.*`, with
     `main` as its entry: the client. `app flowline { run api; serve site; }`
     is the one program that runs the first and serves the second.

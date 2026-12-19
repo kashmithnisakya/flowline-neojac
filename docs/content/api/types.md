@@ -48,15 +48,12 @@ write.
 
 ::: obj StepView h3
 
-## AI responsibilities
+## AI switch and runs
 
-A role's AI responsibilities and their runs. The catalogue of what a
-responsibility can be is `AI_RESPONSIBILITIES` in `constants.jac`, and
-`AGENT_LIMITS` caps what one workspace's AI may do.
+The workspace's AI switch and its agents' runs. `AGENT_LIMITS` caps what one
+workspace's AI may do, and `RUN_NAMES` names a run's kind on the pages.
 
 ::: obj AiSettings h3
-
-::: obj ResponsibilityView h3
 
 ::: obj AgentRunView h3
 
@@ -70,9 +67,9 @@ responsibility can be is `AI_RESPONSIBILITIES` in `constants.jac`, and
 
 ## AI agents
 
-An agent plays one role and runs on the workspace's own model key. The tools an
-agent may be given, the responsibility templates it starts from and the
-providers it can use are `AGENT_TOOLS`, `AGENT_DUTIES` and `AI_PROVIDERS` in
+An agent plays one role and runs on the workspace's own Anthropic key. The tools
+an agent may be given, the duty templates it starts from and the providers it
+can use are `AGENT_TOOLS`, `AGENT_DUTIES` and `AI_PROVIDERS` in
 `constants.jac`. A tool or a template with `needs` set to `sandbox` is offered
 only on a server with a [sandbox host](../get-started/sandbox-host.md).
 
@@ -82,9 +79,9 @@ only on a server with a [sandbox host](../get-started/sandbox-host.md).
 
 ::: obj AiKeys h3
 
-::: glob AI_RESPONSIBILITIES
-
 ::: glob AGENT_LIMITS
+
+::: glob RUN_NAMES
 
 ### Coding runs
 

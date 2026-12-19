@@ -431,12 +431,6 @@ to the task would roll state back.
 Who is waiting on whom rides the PR event: the request is a fact about
 the PR, and its answer arrives later as a review of its own.
 
-## rereview
-
-New commits on a linked PR while its task sits on a step with AI
-responsibilities: queue them again. The runner reviews the newest commit and
-skips one it already reviewed, so a commit is reviewed once.
-
 ## apply_review
 
 A review submitted on the linked PR. Only a verdict is recorded: a

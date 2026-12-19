@@ -1,5 +1,3 @@
-"""A board row's AI chip: what an open run is doing, or what the last review came to."""
-
-def plural(n: int, word: str) -> str;
+"""A board row's AI chip: a coding run queued or at work on the task."""
 
 def:pub AiChip(task: TaskRow) -> JsxElement;

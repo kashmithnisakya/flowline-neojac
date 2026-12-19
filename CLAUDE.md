@@ -66,12 +66,12 @@ about the runtime is replaced by this list wherever the two disagree:
 
 - **Layout.** `archwire.jac` holds every import between the project's own
   modules as a wire (`provider ++> consumer { names }`) and the spaces:
-  `api` (native: `models`, `services.*`, `review.*`) and `site` (browser:
+  `api` (native: `models`, `services.*`) and `site` (browser:
   `main`, `pages.*`, `components.*`, `lib.*`), joined by `app flowline`, and
   `sandbox` (native: `bridge.*`), which is `app bridge`, a program of its own. Its
   `graph layers` puts every module in one of four layers, each with a
-  docstring: `shared` (`models`, `constants`), `api` (`services.*`,
-  `review.*`), `site` (`pages.*`, `components.*`, `lib.*`) and `sandbox`
+  docstring: `shared` (`models`, `constants`), `api` (`services.*`),
+  `site` (`pages.*`, `components.*`, `lib.*`) and `sandbox`
   (`bridge.*`, wired to no other layer), with `main` beside them; the edge
   rules `Shared` and `Api` say `shared` feeds `api` and `site`, and `api`
   feeds `site`, so a wire the other way is E2099. A
@@ -123,13 +123,14 @@ about the runtime is replaced by this list wherever the two disagree:
   (`services/sharedindex`).
 - **The webhook** is a `@restspec` route that checks GitHub's signature
   itself (`services/github/events`).
-- **Background work** (the GitHub sync, the AI runner) is `@schedule`
+- **Background work** (the GitHub sync, the coding lane) is `@schedule`
   functions. A scheduled function runs on the thread that accepts requests,
   so a tick only claims or writes and hands waiting work (GitHub, a model)
   to a thread of its own. One process: there are no worker counts.
-- **The review engine** asks a workspace's own model through `review/model`,
-  since `by llm()` speaks to one model per deployment (the project names it:
-  `[llm] plugin = "openai"` in `jac.toml`).
+- **Flowline reviews no pull request itself** (#195): AI responsibilities,
+  review agents, the review runner and `review/` are gone, and only coding
+  runs run. `by llm()` is left to Ask, on the one model the deployment names
+  (`[llm] plugin = "openai"` in `jac.toml`).
 - **`/metrics`** is served by the server behind basic auth with
   `GRAFANA_ADMIN_PASSWORD`, and is not found while that is unset.
 - **Pages** are flat under `pages/` (no route groups); `pages/layout.jac`
@@ -223,10 +224,11 @@ setup writes. The app asks for no personal name and tracks no people
   the days in a date range, filtered in the store's query) and
   `root ++> FilterSets ++> FilterSet` (named filter sets;
   the box also holds the board's own filters) and
-  `root ++> Roles ++> Role ++> Responsibility` (a role's AI responsibilities,
-  an `AI_RESPONSIBILITIES` key each) and `root ++> AgentRuns ++> AgentRun`
-  (one run of a responsibility on a task, naming both by jid; readers
-  `responsibilities_on_step`, `runs_of_task`, `run_by_key`), and under a run its
+  `root ++> Roles ++> Role ++> Responsibility` (declared only so stored rows
+  load: nothing reads or writes one since #195, and item 9 of #190 drops it)
+  and `root ++> AgentRuns ++> AgentRun`
+  (one run of an agent on a task, naming both by jid; readers
+  `runs_of_task`, `run_by_key`), and under a run its
   `RunEvent` rows (`events_of`, read by `ListRunEvents`; a rewritten row takes
   the run's newest `seq` and keeps its `first_seq`; `store_events` is the only writer); `Repo` and
   `GithubConnection` hang off the root directly.
@@ -262,36 +264,24 @@ setup writes. The app asks for no personal name and tracks no people
   `answer_question` answers from the snapshot; `task_proposal` /
   `move_proposal` look every name up themselves, resolve the step and the
   task to ids, check the entry rules and answer what cannot be proposed with
-  a sentence of their own, and it writes nothing), `agents` (a
-  role's AI responsibilities, the workspace's AI switch on the `AgentRuns`
-  box, off by default, and a task's runs; `ListResponsibilities` is a
-  declared reader, `ListRuns` never cached; `runs.jac` queues a role's
-  responsibilities from `landing_tail`, so every kind of move queues, and
-  notes the workspace in the `ai_queue` docs-store index; `runner.jac` is a
-  `@schedule` function like the GitHub sync that, per workspace under the
-  `ai:<root>` lease, claims due runs in the workspace's pushed context and
-  commits, awaits `review_pr` on the review service outside any context, then
-  applies each answer in a fresh context only if the run is still on the
-  attempt that asked (a run whose `lease_until` lapsed is reclaimed, which
-  since 0.38 only follows a dead pod, so the agents gate's `worker_death_suite`
-  kills the workers mid-review to see it: the scheduler holds a scheduled
-  function across the service, so one tick runs at a time and a slow review
-  also holds up every other workspace's); the
-  installation token rides in the call because the review service may not
-  read the graph; `FLOWLINE_FAKE_LLM`, `FLOWLINE_AI_INTERVAL_SECONDS`,
-  `_BACKOFF_SECONDS` and `_LEASE_SECONDS` are the gates' knobs;
-  `FLOWLINE_AGENTS_PAUSED=1` stops it claiming; `Task.ai_state`
-  (queued, running or coding, the row's AI chip) is kept by `settle_ai` at every
-  write point that moves a run (queue, claim, apply, `RetryRun`,
-  `CancelRun`), so a new one must call it too; `note_ai_outcome` keeps what the
-  last settled review came to on the task (`ai_outcome`, `ai_comments`,
-  `ai_blocking`, the row's chip after a run) wherever a run settles;
+  a sentence of their own, and it writes nothing), `agents` (the
+  workspace's AI switch on the `AgentRuns` box, off by default, read by
+  `GetAiSettings`, and a task's runs, `ListRuns` never cached; `runs.jac`
+  queues each coding agent on the step from `landing_tail` (`queue_agents`), so
+  every kind of move queues, and notes the workspace in the `ai_queue`
+  docs-store index; `coding.jac` runs them (see AI agents below) and, once per
+  workspace, cancels a review run left open from before #195
+  (`retire_reviews`, "Reviews no longer run."); `RetryRun` refuses an old
+  review; `FLOWLINE_AGENTS_PAUSED=1` stops the coding lane claiming;
+  `Task.ai_state` (queued or coding, the row's AI chip) is kept by `settle_ai`
+  at every write point that moves a run (queue, claim, settle, `RetryRun`,
+  `CancelRun`), so a new one must call it too; `Task.ai_outcome`,
+  `ai_comments` and `ai_blocking` are stored still but read by nothing, and
+  `TaskRow` no longer carries them;
   `ListAgentRuns` pages the workspace's runs for the AI page, and
   `WorkspaceView.ai_open` is how many are open, for the sidebar;
-  `metrics.jac` counts runs
-  with plain `prometheus_client` counters, which `/metrics` serves only when
-  `[scale.monitoring]` is on (CI turns it on; it is off for jachammer) and
-  it merges several workers' files),
+  `metrics.jac` counts runs with plain `prometheus_client` counters on
+  `/metrics`),
   `filters` (the
   saved-filter writers),
   `workspace` (`GetWorkspace`: the roster, projects, flow line, repos,
@@ -425,7 +415,7 @@ setup writes. The app asks for no personal name and tracks no people
   `jaclang/lib/effects.jac`, so do not move it; delete it and restore the
   import once a release carries jaseci-labs/jac#10447. Declared: `GetWorkspace`,
   `ListProjects`, `ListRoles`, `GetFlowLine`, `GetFlowLineMeta`,
-  `ListRepos`, `GithubStatus`, `ListResponsibilities`. Never
+  `ListRepos`, `GithubStatus`. Never
   declare a task list (`BoardSnapshot`, `ListTasks`, `OverviewSnapshot`,
   `ListLogEntries`, `TaskCounts`, `TaskHistory`, `RoadmapSnapshot`,
   `ListStepTasks`): a colleague's move, a webhook drain applied on the
@@ -517,16 +507,16 @@ setup writes. The app asks for no personal name and tracks no people
 - **AI agents** (`services/agents/crew.jac`, `keys.jac`; `root ++> Agents ++> Agent`
   and `root ++> AiProviders ++> AiProvider`): an agent plays one `Role` (`role_id`),
   wakes on `steps` (jids) in its `projects` (empty means all) and runs on the
-  workspace's own model (`model` is `provider:name`). `AGENT_TOOLS`, `AGENT_DUTIES`
-  and `AI_PROVIDERS` in `constants.jac` are the registries. **Two kinds of agent
-  run:** a review agent (`agent_reviews`: `read_pr` plus `comment_on_pr`) and an
-  implementing one (`agent_implements`). `queue_responsibilities`
-  adds `agents_on_step` to the role's responsibilities, and
-  an `AgentRun.responsibility_id` names a `Responsibility` or an `Agent`. A review is
-  recorded under `code_review`; a coding run under `implement`, with `kind` set (a
-  review's is empty), its repository in `pr_repo` and a `pr_number` of 0. Other agents
-  are saved, drawn and switched on but
-  never queue. **An agent that works in a repository (#117) only reads it so far, and
+  workspace's own Anthropic key (`model` is `provider:name`; `AI_PROVIDERS` holds
+  `anthropic` only since #195). `AGENT_TOOLS`, `AGENT_DUTIES` (`implement` only)
+  and `AI_PROVIDERS` in `constants.jac` are the registries. **Only an implementing
+  agent runs** (`agent_implements`): `queue_agents` queues `agents_on_step`, and
+  `AgentRun.responsibility_id` names the `Agent`. A coding run is recorded under
+  `implement`, with `kind` set, its repository in `pr_repo` and a `pr_number` of 0;
+  a review run from before #195 has an empty `kind` and is history. Other agents
+  are saved, drawn and switched on but never queue, and a review agent saved
+  before keeps its row; its retired tools drop from the draft when it is opened
+  (`draftOf`), and `SaveAgent` refuses them (`bad_tool`). **An agent that works in a repository (#117) only reads it so far, and
   cannot be saved on a server with no sandbox host:** a tool or duty row with `needs: "sandbox"` is refused by
   `setup_problem` while `FLOWLINE_SANDBOX` is unset, and the pages draw
   `offeredTools` / `offeredDuties` (`lib/agents`), never the registries. They read
@@ -538,16 +528,16 @@ setup writes. The app asks for no personal name and tracks no people
   `make_run_tokens` deletes the run's old pair first. The agent's one opens `/mcp`
   (`caller_of` in `services/mcp/server`): every reading tool, and the writing tools on
   the run's own task only, without `NOT_IN_A_RUN`. **Coding runs have a lane of
-  their own**, `services/agents/coding`: a `@schedule` function beside the runner's, with
+  their own**, `services/agents/coding`: a `@schedule` function, with
   its own rows in the queue (`QueuedWorkspace.lane`) and no lease (the store refuses the
   second of two claims). A tick (`tend`) settles a stored result, loses a run whose
   lease lapsed (three tries, counted from `AgentRun.tries_from`), claims what there is
   room for, commits, and only then starts and stops sandboxes, on threads. A quiet tick
-  writes nothing. `runner.jac` sees only runs with no `kind`. `CancelRun` on a running
+  writes nothing. `CancelRun` on a running
   coding run sets `cancel` and the run ends when its bridge does; `RetryRun` keeps
-  `attempts`, since events are numbered by attempt. A coding run never writes
-  `Task.ai_outcome`, and a fresh commit never queues one. The gates' knobs are
-  `FLOWLINE_RUN_SECONDS` and `FLOWLINE_RUN_LEASE_SECONDS`. **A repository's own agent
+  `attempts`, since events are numbered by attempt. A fresh commit queues nothing.
+  The gates' knobs are `FLOWLINE_RUN_SECONDS`, `FLOWLINE_RUN_LEASE_SECONDS` and
+  `FLOWLINE_RUN_BACKOFF_SECONDS`. **A repository's own agent
   settings must stay off** (`session_meta` in `ACP_AGENTS`): without it a repository
   runs its own hooks, key helper and tool server and picks the model, and the bridge is
   never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. The same
@@ -577,15 +567,13 @@ setup writes. The app asks for no personal name and tracks no people
   changes them. Never write that a run "runs no command": the Claude Agent SDK runs
   read-only ones (`ls`, `cat`) without asking. **The canvas is a design:**
   `Agent.canvas` is cleaned by
-  `clean_canvas` and the runner follows the agent's setup, never the graph.
+  `clean_canvas` and a run follows the agent's setup, never the graph.
   **Agents never use the platform's key.** A key is sealed with
   `FLOWLINE_SECRETS_KEY` (`seal` / `unseal`, Fernet), never reported (only
-  `key_last`), opened in the runner's tenant context by `provider_credentials`, passed
-  in `review_pr(api_key, api_base)` and held by the review thread for that call: the
-  engine's `reviewer()` builds an uncached `Model` for it, because the per-thread
-  model cache is keyed by name and would hand one workspace's key to the next. A
-  custom OpenAI-compatible address must be public https (`base_problem`), since
-  the web app calls it. Tokens count against `AiProviders.day_tokens`
+  `key_last`), opened in the coding lane's tenant context by `provider_credentials`
+  and handed to that run's sandbox only. A key saved before #195 for OpenAI or a
+  custom address stays sealed and unused; `RemoveProviderKey` still forgets it.
+  Tokens count against `AiProviders.day_tokens`
   (`tokens_left`, `note_tokens`). Setup is checked server-side (`setup_problem`):
   a tool needing suggest or write access the agent lacks is refused, so a prompt can
   never widen access.
@@ -593,7 +581,7 @@ setup writes. The app asks for no personal name and tracks no people
   `KIND_STATUS`, `STATUS_KIND` and `FLOW_LINE_TEMPLATES` as `glob`s shared by
   client dropdowns and server validation.
 - **`main.jac`**: the site's entry (`app`, and the stylesheet import). It
-  lists no walkers: `archwire.jac` puts `models`, `services.*` and `review.*`
+  lists no walkers: `archwire.jac` puts `models` and `services.*`
   in the `api` space, and a module names another only through a wire there.
 
 ### The flow line drives the board
@@ -881,13 +869,10 @@ File-based routing, one file a route, flat under `pages/`:
   card above its tabs (`AiState`: whether AI is on, what that means, and the switch,
   `AiSwitch`, `SetAiEnabled`; turning it on asks first through `ConsentDialog`,
   and `WhatIsSent` says what leaves the server, including that Ask does not
-  depend on this switch), the workspace's runs (`ListAgentRuns`, polled while
-  one is open), each role's responsibilities (`RolePanel`: one table, a row a role
-  with the steps it owns and, for each entry of `AI_RESPONSIBILITIES`, a switch
-  named for the role; the roles that own no step sit behind a line; the line under
-  a role's name opens the editor dialog from `components/workspace/roles/`) and the
-  review service's status. While AI is off and nothing has run, "What is sent" has
-  the main column and Activity the side one.
+  depend on this switch), then its tabs (below). The roles' AI responsibilities,
+  their table and the review service's status went with #195. While AI is off and
+  nothing has run, the Runs tab gives "What is sent" the main column and Activity
+  the side one.
   A section is a `SectionPanel`: its title and one line of help above one white
   group of rows, and what adds a row is the group's last row, `AddRow` (#81).
   The page loads one `GetWorkspace` and hands the Projects and Roles
@@ -903,7 +888,8 @@ File-based routing, one file a route, flat under `pages/`:
   with "Runs on" for a coding agent: `dialogSteps` in `lib/coding`, whose `REFUSED_AT` says
   which step shows a refusal, so a new code in `setup_problem` needs a row there; `lib/agents`
   for drafts and statuses), Models and keys (`KeysPanel`,
-  `ProviderCard`, `LimitsCard`) and the runs and responsibilities the page was before.
+  `ProviderCard` for Anthropic alone, `LimitsCard`) and Runs (`RunList`, the
+  workspace's runs from `ListAgentRuns`, polled while one is open, beside `WhatIsSent`).
   **`/agent?id=`** (`pages/(auth)/agent.jac`, `components/agents/canvas/`) is one
   agent's canvas: nodes dragged by their header with pointer capture, connected by
   clicking a right port then a left port, edited in `NodeInspector`, saved with
@@ -1352,11 +1338,9 @@ one.
   the task sheet and the repo picker); keep a sentinel only where an item
   carries it.
 - **Put a `by llm()` function's rules in the function's own `sem`.** A
-  field-level `sem` (`sem Finding.severity = ...`) shaped the answer when
-  `review/engine.jac` ran on its own, but not once the same module ran as part
-  of the `pr_review` service app: the model ignored the severity definitions
-  until they moved into `sem review_file`. Keep field `sem`s too; they cost
-  nothing.
+  field-level `sem` shaped the answer when a module ran on its own, but not once
+  it ran inside a service app (met on the review engine, gone since #195; Ask and
+  insights still call `by llm()`). Keep field `sem`s too; they cost nothing.
 - Client-side: `is None` misses `undefined`; `params["id"]`, never `.get()`;
   rebind state rather than mutating.
 
@@ -1406,8 +1390,8 @@ from the workflow, no secrets) and drives it: `tests/smoke/api_gate.py`
 filter sets, the AI settings, a concurrent burst), `webhook_gate.py` (the connect round trip, the back-fill, signed
 deliveries queued by the receiver and applied by the drain, three workspaces
 kept apart, the scheduled pass), `automation_gate.py` (entry rules and the
-label, merge and review triggers), `agents_gate.py` (AI responsibilities,
-the runner, a server killed mid review), `mcp_gate.py` (access tokens, both
+label, merge and review triggers), `agents_gate.py` (the AI switch, the
+Anthropic key, an agent's setup checks, the run API's refusals), `mcp_gate.py` (access tokens, both
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart), `ask_gate.py`
 (Ask's server route with the model stood in by `tests/smoke/model_stub.py`,
@@ -1447,10 +1431,10 @@ revoked on the Workspace page, no dashed edge on anything that is not AI's work,
 GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, two filter sets
 saved on the board and one renamed, the Filter popover (every facet with its counts, Role first,
-the keyboard, Due kept on the account, a facet typed into search), a review on the
-task sheet and a
+the keyboard, Due kept on the account, a facet typed into search), a row's AI chip
+catching up when its sheet finds the run ended and a
 coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
-the AI page's one table of roles, the flow line fitted with each label on its arrow, a
+the flow line fitted with each label on its arrow, a
 step opened beside the line, the flow line page view only (Set by Flowline, no
 editor, and a step that opens its work and a row that opens the task sheet),
 the Workspace page's Roles read only beside the steps each owns and People's old

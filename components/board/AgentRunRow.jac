@@ -1,4 +1,4 @@
-"""One AI run in the task sheet as a card: a review drawn here, dashed while open, or a coding run's own card."""
+"""One AI run in the task sheet as a card: a coding run's own card, or an old review drawn here as history."""
 
 def plural(n: int, word: str) -> str;
 def:pub runStatus(run: AgentRunView) -> str;

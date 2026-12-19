@@ -19,9 +19,7 @@ impl AiSwitch(
                 asking = False;
                 await onChanged();
                 toast.success(
-                    "AI responsibilities turned on"
-                        if wanted
-                        else "AI responsibilities paused. Every setting is kept.",
+                    "AI agents turned on" if wanted else "AI agents paused. Every setting is kept."
                 );
             } else {
                 toast.error("Could not change the AI setting");
@@ -44,7 +42,7 @@ impl AiSwitch(
     }
     return <div className="flex shrink-0 items-center">
         <Switch
-            aria-label="AI responsibilities"
+            aria-label="AI agents"
             aria-describedby={describedBy}
             tabIndex={0}
             checked={target if saving else enabled}

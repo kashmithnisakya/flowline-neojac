@@ -2,52 +2,6 @@ impl refusal(error: str, message: str) -> dict[str, any] {
     return {"ok": False, "error": error, "message": message};
 }
 
-impl catalogue_entry(key: str) -> dict[str, any] {
-    for item in AI_RESPONSIBILITIES {
-        if item["key"] == key {
-            return item;
-        }
-    }
-    return {};
-}
-
-impl settings_problem(key: str, mode: str, instructions: str, model: str) -> dict[str, any] {
-    known = catalogue_entry(key);
-    if not known {
-        return refusal("unknown_key", "There is no AI responsibility called " + key + ".");
-    }
-    if mode not in known["modes"] {
-        return refusal("bad_mode", known["name"] + " cannot run in " + mode + " mode.");
-    }
-    if len(instructions.strip()) > AGENT_LIMITS["max_instructions"] {
-        return refusal(
-            "too_long",
-            "Instructions are limited to " + str(AGENT_LIMITS["max_instructions"]) + " characters.",
-        );
-    }
-    named = model.strip();
-    if len(named) > MODEL_NAME_MAX {
-        return refusal("bad_model", "That model name is too long.");
-    }
-    for ch in named {
-        if not (ch.isalnum() or ch in "-_.:/@") {
-            return refusal("bad_model", "That model name has characters a model name never has.");
-        }
-    }
-    return {};
-}
-
-impl kept_steps(holder: Root, ids: list[str]) -> list[str] {
-    out: list[str] = [];
-    for sid in ids {
-        target = resolve(sid);
-        if isinstance(target, WorkflowStep) and owned(holder, target) and jid(target) not in out {
-            out.append(jid(target));
-        }
-    }
-    return out;
-}
-
 impl read_ai(holder: Root) -> AiSettings {
     enabled = False;
     enabled_at = "";
@@ -57,18 +11,10 @@ impl read_ai(holder: Root) -> AiSettings {
             enabled_at = box.enabled_at;
         }
     }
-    rows: list[ResponsibilityView] = [];
-    for roles in [holder --> [?:Roles]] {
-        for r in [roles --> [?:Role]] {
-            for x in [r --> [?:Responsibility]] {
-                rows.append(responsibility_view(x, jid(r)));
-            }
-        }
-    }
-    return AiSettings(enabled=enabled, enabled_at=enabled_at, responsibilities=rows);
+    return AiSettings(enabled=enabled, enabled_at=enabled_at);
 }
 
-impl ListResponsibilities.start with Root entry {
+impl GetAiSettings.start with Root entry {
     report read_ai(here);
 }
 
@@ -82,73 +28,6 @@ impl SetAiEnabled.turn with AgentRuns entry {
     }
     here.enabled = self.enabled;
     report {"ok": True, "enabled": here.enabled, "enabled_at": here.enabled_at};
-}
-
-impl SaveResponsibility.start with Root entry {
-    problem = settings_problem(self.key, self.mode, self.instructions, self.model);
-    if problem {
-        report problem;
-        disengage;
-    }
-    target = resolve(self.responsibility_id or self.role_id);
-    if self.responsibility_id and isinstance(target, Responsibility) and owned(here, target) {
-        chosen: Responsibility = target;
-        visit [chosen];
-    } elif not self.responsibility_id and isinstance(target, Role) and owned(here, target) {
-        role: Role = target;
-        visit [role];
-    } else {
-        report refusal("not_found", "Unknown role or responsibility.");
-    }
-}
-
-impl SaveResponsibility.create with Role entry {
-    same = [here --> [?:Responsibility, key == self.key]];
-    target: Responsibility | None = same[0] if same else None;
-    if target is None {
-        target = here ++> Responsibility(key=self.key, created_at=now_iso());
-        on_attached(root, target);
-    }
-    self.apply(root, target);
-    report {"ok": True, "responsibility": encode(responsibility_view(target, jid(here)))};
-    disengage;
-}
-
-impl SaveResponsibility.update with Responsibility entry {
-    if here.key != self.key {
-        report refusal("key_fixed", "A responsibility keeps its key.");
-        disengage;
-    }
-    self.apply(root, here);
-    report {"ok": True, "responsibility": encode(responsibility_view(here))};
-    disengage;
-}
-
-impl SaveResponsibility.apply(holder: Root, r: Responsibility) {
-    r.enabled = self.enabled;
-    r.on_steps = kept_steps(holder, self.on_steps);
-    r.instructions = self.instructions.strip();
-    r.mode = self.mode;
-    r.model = self.model.strip();
-    r.updated_at = now_iso();
-}
-
-impl DeleteResponsibility.start with Root entry {
-    target = resolve(self.responsibility_id);
-    if isinstance(target, Responsibility) and owned(here, target) {
-        chosen: Responsibility = target;
-        visit [chosen];
-    } else {
-        report refusal("not_found", "Unknown responsibility.");
-    }
-}
-
-impl DeleteResponsibility.remove with Responsibility entry {
-    gone = jid(here);
-    doomed = here;
-    del doomed;
-    report {"ok": True, "deleted": gone};
-    disengage;
 }
 
 impl ListRuns.start with Root entry {
@@ -223,7 +102,6 @@ impl find_run.locate with Root entry {
 impl settle_run_task(holder: Root, run: AgentRun, stamp: str) {
     t = resolve(run.task_id);
     if isinstance(t, Task) and owned(holder, t) {
-        note_ai_outcome(t, run);
         settle_ai(holder, t, {jid(run): run.status}, stamp);
     }
 }
@@ -231,6 +109,10 @@ impl settle_run_task(holder: Root, run: AgentRun, stamp: str) {
 impl RetryRun.retry with AgentRun entry {
     if here.status not in ["failed", "skipped", "cancelled"] {
         report refusal("not_retryable", "Only a failed, skipped or cancelled run can run again.");
+        disengage;
+    }
+    if here.kind != CODING {
+        report refusal("not_retryable", "Reviews no longer run, so this one cannot run again.");
         disengage;
     }
     if not ai_enabled(root) {
@@ -243,13 +125,9 @@ impl RetryRun.retry with AgentRun entry {
     here.queued_at = stamp;
     here.next_try_at = stamp;
     here.lease_until = "";
-    if here.kind == CODING {
-        here.tries_from = here.attempts;
-        here.cancel = False;
-        here.result = RunResult();
-    } else {
-        here.attempts = 0;
-    }
+    here.tries_from = here.attempts;
+    here.cancel = False;
+    here.result = RunResult();
     here.started_at = "";
     here.finished_at = "";
     settle_run_task(root, here, stamp);
@@ -276,15 +154,4 @@ impl CancelRun.cancel with AgentRun entry {
     settle_run_task(root, here, stamp);
     report {"ok": True, "run": encode(agent_run_view(here))};
     disengage;
-}
-
-impl CheckReviewService.check with Root entry {
-    started = time.monotonic();
-    try {
-        answer = review_ping();
-        report {"ok": answer.ok, "ms": int((time.monotonic() - started) * 1000)};
-    } except RemoteError as e {
-        log.warning("review service unavailable: " + str(e));
-        report refusal("unavailable", "The review service is not answering.");
-    }
 }

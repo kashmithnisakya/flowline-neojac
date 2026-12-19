@@ -1,13 +1,5 @@
 impl runName(key: str) -> str {
-    if key in RUN_NAMES {
-        return RUN_NAMES[key];
-    }
-    for known in AI_RESPONSIBILITIES {
-        if known["key"] == key {
-            return known["name"];
-        }
-    }
-    return key;
+    return RUN_NAMES[key] if key in RUN_NAMES else key;
 }
 
 impl anyOpen(list_: list[AgentRunView]) -> bool {
