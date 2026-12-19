@@ -1,6 +1,6 @@
 # FilterPanel
 
-The facets side by side. The popover has three columns (People; Priority, Due
+The facets side by side. The popover has three columns (Role; Priority, Due
 and Estimate; Category and Tag), each scrolling by itself when it is long. The
 phone's sheet has two (the short lists on the right), so all six are on one
 screen and the sheet scrolls as a whole. A column with no facet is not drawn.

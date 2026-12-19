@@ -294,9 +294,7 @@ impl AssistantDock(
                     return;
                 }
             } else {
-                mResult = await (root spawn ListMembers());
                 pResult = await (root spawn ListProjects());
-                people = mResult.reports[0] if mResult.reports else [];
                 projects = pResult.reports[0] if pResult.reports else [];
                 projectId = "";
                 for pr in projects {
@@ -318,12 +316,6 @@ impl AssistantDock(
                     busy = False;
                     return;
                 }
-                assignees: list[str] = [];
-                for m in people {
-                    if m.name == p.assignee {
-                        assignees = [m.id];
-                    }
-                }
                 made = await (
                     root spawn CreateTask(
                         title=p.title,
@@ -333,7 +325,6 @@ impl AssistantDock(
                         step_id=str(p.step_id or ""),
                         due_date=p.due_date,
                         notes=p.note,
-                        assignee_ids=assignees,
                         project_id=projectId,
                     )
                 );
@@ -509,7 +500,7 @@ impl AssistantDock(
             if len(rows) == 0 {
                 <div key="empty" className="space-y-3">
                     <div className="space-y-1 text-muted-foreground">
-                        <p>Answers come from your board, projects, people and log.</p>
+                        <p>Answers come from your board, projects and log.</p>
                         <p>A change comes back as a proposal you apply.</p>
                     </div>
                     <div className="divide-y border-y">
@@ -791,9 +782,6 @@ impl ProposalCard(
     facts: list[dict[str, str]] = [];
     if proposal.project {
         facts.append({"k": "Project", "v": proposal.project});
-    }
-    if proposal.assignee {
-        facts.append({"k": "Assignee", "v": proposal.assignee});
     }
     if proposal.step or proposal.status {
         facts.append({"k": "Step", "v": proposal.step or proposal.status});

@@ -17,8 +17,8 @@ the root, read by [`GetOrganization`](../api/authentication.md#getorganization)
 and written by [`SaveOrganization`](../api/authentication.md#saveorganization).
 An account itself keeps no profile.
 
-The people a workspace tracks are **roster members**, not accounts. Members
-never sign in; the assistant always writes about them in the third person.
+A workspace tracks no people (#194): a task's role is the owner of its flow
+line step, one of the four roles every workspace has.
 
 ## A request, end to end
 
@@ -82,44 +82,44 @@ A **box-scoped walker visits; it does not read from the root.** Its root
 ability only decides where to go, and the work happens on arrival:
 
 ```jac title="services/roster/roster.jac"
-walker:prot ListMembers {
-    has reports: list[list[MemberView]] = [];
+walker:prot ListRoles {
+    has reports: list[list[RoleView]] = [];
     can start with Root entry;
-    can gather with Members entry;
+    can gather with Roles entry;
 }
 ```
 
 ```jac title="services/roster/impl/roster.impl.jac"
-impl ListMembers.start with Root entry {
-    visit [here --> [?:Members]] else {
+impl ListRoles.start with Root entry {
+    visit [here --> [?:Roles]] else {
         report [];
     }
 }
 
-impl ListMembers.gather with Members entry {
-    report read_members(here);
+impl ListRoles.gather with Roles entry {
+    report read_roles(here);
 }
 ```
 
-A read never makes the box: no box, no members. The rows are built in a local
-(inside `read_members`) and reported once; a `has` field that gathered them
+A read never makes the box: no box, no roles. The rows are built in a local
+(inside `read_roles`) and reported once; a `has` field that gathered them
 would send them a second time, since a walker's fields come back with its
 reports.
 
 - A read looks its box up and reports an empty result when there is none, so
   a `GET`-style call never writes.
-- A write visits `members_box(here)`, which creates the box on first use.
+- A write visits `projects_box(here)`, which creates the box on first use.
 - A jid-addressed walker resolves the id, checks `owned`, then visits the row.
-  The lookup bases `find_task`, `find_step`, `find_project` and
-  `find_member` do exactly that.
+  The lookup bases `find_task`, `find_step` and `find_project` do exactly
+  that.
 - Only aggregators that page or sort across kinds (`BoardSnapshot`,
   `OverviewSnapshot`, `TaskCounts`, `ListTasks` without a project,
   `SyncGithub`) stay on the root and use the `*_of` readers.
 
 !!! note "An ability's body restates its event"
 
-    The declaration says `can gather with Members entry;` and the annex
-    `impl ListMembers.gather with Members entry { ... }`. An `impl` that
+    The declaration says `can gather with Roles entry;` and the annex
+    `impl ListRoles.gather with Roles entry { ... }`. An `impl` that
     leaves the event out is refused.
 
 ### Lists page, and rows go out once
@@ -138,9 +138,9 @@ and `total`. Two performance rules shaped every list walker:
   (`done_in_window`), one GitHub page's numbers (`tasks_by_issue`). The
   all-time totals come from tallies kept on every task write
   (`Project.task_total`, `done_total`, `seeded_done_total`,
-  `Projects.categories`), and a task carries its `project_id` and
-  `assignee_ids` so a list row never hops an edge (`hydrate_rows` reads
-  those fields and resolves names from the roster). The history scopes of
+  `Projects.categories`), and a task carries its `project_id` so a list
+  row never hops an edge (`hydrate_rows` reads it and names the project).
+  The history scopes of
   `ListTasks` (`older`, `done`, `all`) are answered by
   `services/tasks/history.jac`: neojac's store has no query language, so the
   scope, the filters and the sort are applied by the program to the tasks

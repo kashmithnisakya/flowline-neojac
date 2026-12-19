@@ -61,8 +61,8 @@ they sort and page here in the range's order.
 ## log_totals
 
 The Overview's log numbers: entries per week for the four weeks ending in
-`monday`'s week (oldest first), per weekday of that week, and which days each
-person logged on. Reads the days' tallies, never their entries.
+`monday`'s week (oldest first) and per weekday of that week. Reads the days'
+tallies, never their entries. No count per person since #194.
 
 Week bounds up front, for the same reason as task_totals.
 
@@ -73,7 +73,9 @@ The log day for a date, made on first write.
 ## record_task_event
 
 Board moves write the log now: append one denormalized row describing a
-task event to today's bucket. Called from the task walkers.
+task event to today's bucket. Called from the task walkers. A line names no
+person since #194 (`member_name` stays empty); a move names the step's owner
+role in its text instead. Old lines keep the names they stored.
 
 ## log_imports
 

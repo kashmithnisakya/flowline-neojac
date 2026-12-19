@@ -13,7 +13,6 @@ def:pub FilterSetMenu(
     sets: list[FilterSetView],
     activeId: str,
     filters: dict[str, str],
-    members: list[MemberView],
     onApply: Callable[[FilterSetView], any],
     onAll: Callable[[], any],
     onSaved: Callable[[FilterSetView], any],

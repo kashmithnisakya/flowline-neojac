@@ -53,7 +53,6 @@ impl _blocked_items(
                 task_id=jid(t),
                 title=t.title,
                 project=names.project_of(t),
-                assignees=names.named(t),
                 reason=reason or t.notes,
                 since=since[:10] if since else t.updated_at[:10],
             ),
@@ -73,7 +72,6 @@ impl _review_items(open: list[Task], names: TaskNames, today: str) -> list[Revie
                 task_id=jid(t),
                 title=t.title,
                 project=names.project_of(t),
-                reviewer=t.reviewer_name,
                 review_due=t.review_due,
                 pr_link=t.pr_link,
                 waiting_days=_days_between(t.updated_at[:10], today),
@@ -95,7 +93,6 @@ impl _aging_items(open: list[Task], names: TaskNames, today: str) -> list[AgingI
                     title=t.title,
                     project=names.project_of(t),
                     status=t.status,
-                    assignees=names.named(t),
                     idle_days=idle,
                 ),
             );
@@ -113,11 +110,7 @@ impl _overdue_items(open: list[Task], names: TaskNames, today: str) -> list[Over
         }
         rows.append(
             OverdueItem(
-                title=t.title,
-                project=names.project_of(t),
-                assignees=names.named(t),
-                due_date=t.due_date,
-                status=t.status,
+                title=t.title, project=names.project_of(t), due_date=t.due_date, status=t.status
             ),
         );
     }
@@ -133,43 +126,17 @@ impl build_snapshot(holder: Root, from_date: str, to_date: str) -> Snapshot {
         for t in done_since(holder, from_date)
         if moved_to_done(t) and done_day(t) >= from_date
     ];
-    members = [m for m in members_of(holder) if m.active];
     projects = [p for p in projects_of(holder) if p.active];
     days = days_newest_first(holder, from_date, to_date);
     entries = range_rows(days, 0, ACTIVITY_LINES);
     entries.reverse();
     logged = range_total(days);
-    logged_by: dict[str, int] = {};
-    for day in days {
-        for name in day.member_counts {
-            logged_by[name] = (logged_by[name] if name in logged_by else 0)
-                + day.member_counts[name];
-        }
-    }
     names = task_names(holder);
 
     blocked = _blocked_items(open, names, _reasons_between(holder, open, from_date, to_date));
     review_queue = _review_items(open, names, today);
     aging = _aging_items(open, names, today);
     overdue = _overdue_items(open, names, today);
-
-    people: list[PersonStat] = [];
-    for m in members {
-        shown = m.full_name();
-        mid = jid(m);
-        mine_open = [t for t in open if mid in t.assignee_ids];
-        people.append(
-            PersonStat(
-                name=shown,
-                roles=", ".join(member_roles(m)),
-                tags=", ".join(m.tags),
-                open_tasks=len(mine_open),
-                done_in_period=len([t for t in done_period if mid in t.assignee_ids]),
-                log_entries=logged_by[shown] if shown in logged_by else 0,
-                blocked=len([t for t in mine_open if t.status == "Blocked"]),
-            ),
-        );
-    }
 
     project_stats: list[ProjectStat] = [];
     for p in projects {
@@ -189,13 +156,7 @@ impl build_snapshot(holder: Root, from_date: str, to_date: str) -> Snapshot {
     activity: list[ActivityLine] = [];
     for e in entries {
         activity.append(
-            ActivityLine(
-                date=e.date,
-                who=e.member_name,
-                what=e.activity,
-                task=e.task_title,
-                project=e.project_name,
-            ),
+            ActivityLine(date=e.date, what=e.activity, task=e.task_title, project=e.project_name)
         );
     }
 
@@ -203,7 +164,6 @@ impl build_snapshot(holder: Root, from_date: str, to_date: str) -> Snapshot {
         generated_at=now_iso(),
         period_from=from_date,
         period_to=to_date,
-        org_members=len(members),
         active_projects=len(projects),
         open_tasks=len(open),
         done_in_period=len(done_period),
@@ -212,7 +172,6 @@ impl build_snapshot(holder: Root, from_date: str, to_date: str) -> Snapshot {
         review_queue=review_queue,
         aging=aging,
         overdue=overdue,
-        people=people,
         projects=project_stats,
         activity=activity,
     );
@@ -228,20 +187,14 @@ impl OverviewSnapshot.build with Root entry {
     flagged = [t for t in open if needs_attention(t, today)];
     flagged.sort(key=lambda (t: Task) { jid(t) });
     order_attention(flagged);
-    members: list[MemberView] = [];
-    for m in members_of(here) {
-        members.append(member_view(m));
-    }
-    members.sort(key=lambda (m: MemberView) { m.name });
     projects = projects_of(here);
     projects.sort(key=lambda (p: Project) { p.name });
     cap = self.attention_size;
     report OverviewData(
-        counts=task_totals(here, open, week_done, names, self.monday),
+        counts=task_totals(here, open, week_done, self.monday),
         logs=log_totals(here, self.monday),
         attention=rows_from(names, flagged[:cap]),
         attention_total=len(flagged),
-        members=members,
         projects=projects,
         review_queue=_review_items(open, names, today)[:cap],
         aging=_aging_items(open, names, today)[:cap],

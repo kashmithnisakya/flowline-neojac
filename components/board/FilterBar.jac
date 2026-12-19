@@ -6,12 +6,11 @@ glob PRIORITY_ROWS: list[list[str]] = [["High", "High"], ["Medium", "Medium"], [
 def countText(openCount: int, doneCount: int, hiddenCount: int) -> str;
 
 def:pub FilterBar(
-    members: list[MemberView],
-    project: str,
-    assignee: str,
+    roles: list[str],
+    role: str,
     category: str,
     hideDone: bool,
-    onAssignee: Callable[[str], any],
+    onRole: Callable[[str], any],
     onCategory: Callable[[str], any],
     onHideDone: Callable[[], any],
     categories: list[str] = [],

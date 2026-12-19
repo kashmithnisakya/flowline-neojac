@@ -11,13 +11,13 @@ make a token, and give the client the address and the token.
 
 | With a `Read only` token | With a `Read and write` token, also |
 | --- | --- |
-| Read the projects, people and flow line (`get_workspace`, `get_flow_line`) | Add a task (`create_task`) |
+| Read the projects and the flow line (`get_workspace`, `get_flow_line`) | Add a task (`create_task`) |
 | Read a project's board (`get_board`) | Change a task's fields (`update_task`) |
 | Search and page tasks (`list_tasks`) | Move a task to another step (`move_task`) |
 | Read one task in full (`get_task`) | Add, tick and reword checklist items (`add_checklist_item`, `set_checklist_item`) |
 
-A client cannot delete anything, and cannot change people, projects, the flow
-line or settings. What it does goes through the same rules as the app: a step
+A client cannot delete anything, and cannot change projects, the flow line or
+settings. What it does goes through the same rules as the app: a step
 that needs a due date refuses a move without one and says so, and every move
 is in the activity log.
 

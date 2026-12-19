@@ -155,12 +155,8 @@ node Task {
     def keep_keys;
     def set_status(status: str, stamp: str);
     def to_view -> TaskView;
-    def row_with(
-        assignee_ids: list[str], assignee_names: list[str], project_id: str, project_name: str
-    ) -> TaskRow;
-    def view_with(
-        assignee_ids: list[str], assignee_names: list[str], project_id: str, project_name: str
-    ) -> TaskView;
+    def row_with(project_id: str, project_name: str) -> TaskRow;
+    def view_with(project_id: str, project_name: str) -> TaskView;
 }
 
 glob NOTE_LEAD_MAX: int = 200;
@@ -390,12 +386,8 @@ obj TaskRow {
         created_at: str,
         updated_at: str,
         sort_order: float,
-        assignee_ids: list[str],
-        assignee_names: list[str],
         issue_link: str,
         pr_link: str,
-        reviewer_id: str,
-        reviewer_name: str,
         review_due: str,
         project_id: str,
         project_name: str,
@@ -470,12 +462,6 @@ obj ProjectTally {
         active: int = 0;
 }
 
-obj MemberTally {
-    has member_id: str,
-        open: int = 0,
-        done_in_week: int = 0;
-}
-
 obj TaskTotals {
     has open: int = 0,
         overdue: int = 0,
@@ -483,35 +469,12 @@ obj TaskTotals {
         done_by_week: list[int] = [],
         done_by_day: list[int] = [],
         projects: list[ProjectTally] = [],
-        members: list[MemberTally] = [],
         categories: list[str] = [];
-}
-
-obj MemberDays {
-    has name: str,
-        by_day: list[int] = [],
-        total: int = 0;
 }
 
 obj LogTotals {
     has by_week: list[int] = [],
-        by_day: list[int] = [],
-        members: list[MemberDays] = [];
-}
-
-obj MemberView {
-    has id: str,
-        name: str,
-        first_name: str,
-        last_name: str,
-        roles: list[str],
-        email: str,
-        github_username: str,
-        tags: list[str],
-        color: str,
-        active: bool,
-        project_ids: list[str],
-        project_names: list[str];
+        by_day: list[int] = [];
 }
 
 obj RepoView {
@@ -734,7 +697,6 @@ obj GhIssueRow {
         title: str,
         state: str,
         labels: list[str] = [],
-        assignee: str = "",
         html_url: str = "",
         already_imported: bool = False,
         imported_task_id: str = "";
@@ -754,8 +716,6 @@ def repo_view(r: Repo) -> RepoView;
 
 def projects_of(holder: Root) -> list[Project];
 def default_project(holder: Root) -> Project | None;
-
-def members_of(holder: Root) -> list[Member];
 
 def roles_of(holder: Root) -> list[Role];
 
@@ -782,7 +742,6 @@ def day_import_lines(day: LogDay, full_name: str) -> list[LogEntry];
 def task_entries_between(holder: Root, tid: str, since: str, until: str) -> list[LogEntry];
 def blocked_lines(holder: Root, tid: str, since: str, until: str) -> list[LogEntry];
 def entry_key(at: str, date: str, id: str) -> str;
-def entry_people(member_name: str) -> list[str];
 def tally_entry(day: LogDay, row: LogEntry, delta: int);
 def note_entry(day: LogDay, row: LogEntry);
 def forget_entry(row: LogEntry);
@@ -864,8 +823,6 @@ def forget_category(holder: Root, said: str, except_id: str);
 def rehome_task(task: Task, target: Project);
 def projects_box(holder: Root) -> Projects;
 
-def members_box(holder: Root) -> Members;
-
 def roles_box(holder: Root) -> Roles;
 
 def filter_sets_box(holder: Root) -> FilterSets;
@@ -881,12 +838,7 @@ def agents_box(holder: Root) -> Agents;
 def ai_providers_box(holder: Root) -> AiProviders;
 
 obj TaskNames {
-    has members: dict[str, str] = {},
-        projects: dict[str, str] = {};
-    def ids_of(t: Task) -> list[str];
-
-    def names_of(t: Task) -> list[str];
-    def named(t: Task) -> str;
+    has projects: dict[str, str] = {};
     def project_of(t: Task) -> str;
 }
 
@@ -894,6 +846,3 @@ def task_names(holder: Root) -> TaskNames;
 def rows_from(names: TaskNames, tasks: list[Task]) -> list[TaskRow];
 def hydrate_rows(holder: Root, tasks: list[Task]) -> list[TaskRow];
 def step_view(s: WorkflowStep, steps: list[WorkflowStep]) -> StepView;
-def member_roles(m: Member) -> list[str];
-
-def member_view(m: Member) -> MemberView;

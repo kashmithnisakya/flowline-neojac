@@ -1,48 +1,4 @@
-"""The roster walkers: members, roles and the repositories a workspace reads."""
-
-def link_roles(m: Member, names: list[str], rbox: Roles);
-def read_members(box: Members) -> list[MemberView];
-
-walker:prot ListMembers {
-    has reports: list[list[MemberView]] = [];
-    can start with Root entry;
-    can gather with Members entry;
-}
-
-walker find_member {
-    has member_id: str = "";
-
-    can locate with Root entry;
-}
-
-walker:prot SaveMember {
-    has member_id: str = "",
-        first_name: str = "",
-        last_name: str = "",
-        roles: list[str] = [],
-        email: str = "",
-        github_username: str = "",
-        tags: list[str] = [],
-        color: str = "",
-        reports: list[MemberView] = [];
-
-    can start with Root entry;
-
-    can create with Members entry;
-
-    can update with Member entry;
-}
-
-walker:prot SetMemberRoles(find_member) {
-    has roles: list[str] = [],
-        reports: list[MemberView] = [];
-
-    can set_roles with Member entry;
-}
-
-walker:prot ArchiveMember(find_member) {
-    can archive with Member entry;
-}
+"""The roster walkers: the roles and the repositories a workspace reads."""
 
 def read_roles(box: Roles) -> list[RoleView];
 

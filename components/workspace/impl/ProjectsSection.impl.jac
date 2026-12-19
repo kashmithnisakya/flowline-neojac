@@ -16,7 +16,6 @@ impl normalizeRepoInput(raw: str) -> str {
 }
 
 impl ProjectsSection(
-    members: list[MemberView] = [],
     projects: list[Project] = [],
     repos: list[RepoView] = [],
     loading: bool = False,
@@ -156,7 +155,6 @@ impl ProjectsSection(
         return <ProjectTable
             projects={[]}
             repos={[]}
-            members={[]}
             openCounts={{}}
             countsReady={False}
             onEdit={openEdit}
@@ -177,7 +175,6 @@ impl ProjectsSection(
                 <ProjectTable
                     projects={active}
                     repos={repos}
-                    members={members}
                     openCounts={openCounts}
                     countsReady={not loading}
                     onEdit={openEdit}

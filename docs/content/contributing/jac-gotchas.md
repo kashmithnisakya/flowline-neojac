@@ -61,8 +61,8 @@ and serves the pages.
 - **An `impl` of an ability restates its event**:
 
     ```jac
-    impl ListMembers.gather with Members entry {
-        report read_members(here);
+    impl ListRoles.gather with Roles entry {
+        report read_roles(here);
     }
     ```
 

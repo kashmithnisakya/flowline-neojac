@@ -47,9 +47,8 @@ def update(t, **changes):
     """UpdateTask overwrites every field, so a save carries the task's own."""
     body = {k: t.get(k, "") for k in ("title", "category", "priority", "status", "step_id",
                                       "due_date", "start_date", "notes", "issue_link",
-                                      "pr_link", "reviewer_id", "review_due", "project_id")}
-    body.update({"task_id": t["id"], "tags": t.get("tags", []), "estimate": t.get("estimate", 0.0),
-                 "assignee_ids": t.get("assignee_ids", [])})
+                                      "pr_link", "review_due", "project_id")}
+    body.update({"task_id": t["id"], "tags": t.get("tags", []), "estimate": t.get("estimate", 0.0)})
     body.update(changes)
     return walker("UpdateTask", body)
 
@@ -107,7 +106,8 @@ def main() -> int:
           moved.get("refused") == "Ready needs a due date" and moved.get("step_id") == by["Incoming"]["id"], moved)
     saved = update(t10, step_id=by["Ready"]["id"], due_date="2026-10-01")
     check("  a save that brings the due date moves it", saved.get("step_id") == by["Ready"]["id"] and not saved.get("refused"), saved)
-    check("  and the log names the step", any(r.get("activity") == "Moved to Ready" for r in wg.log_rows()))
+    check("  and the log names the step and its role",
+          any(r.get("activity") == "Moved to Ready · Product Engineer" for r in wg.log_rows()))
     made = walker("CreateTask", {"title": "Straight to review", "project_id": pid, "step_id": by["In review"]["id"]})
     check("CreateTask on a step that needs a PR creates nothing", not made.get("id"), made)
     moved = walker("MoveTask", {"task_id": t10["id"], "step_id": by["In review"]["id"]})
@@ -144,9 +144,10 @@ def main() -> int:
           t.get("step_id") == by["Final check"]["id"] and t.get("status") == "Review" and t.get("pr_state") == "merged",
           (t.get("step_id"), t.get("status")))
     check("  every move is logged with its reason", all(any(r.get("activity") == a for r in wg.log_rows()) for a in (
-        "Moved to Ready · labelled validated", f"Linked PR {REPO} #20",
-        "Moved to In review · labelled Ready-To-Review", "Moved to Building · changes requested",
-        "Moved to Final check · PR merged")), [r.get("activity") for r in wg.log_rows()][:12])
+        "Moved to Ready · labelled validated · Product Engineer", f"Linked PR {REPO} #20",
+        "Moved to In review · labelled Ready-To-Review · Product Engineer",
+        "Moved to Building · changes requested · Model Pilot Engineer",
+        "Moved to Final check · PR merged · Model Oversight Engineer")), [r.get("activity") for r in wg.log_rows()][:12])
     moved = walker("MoveTask", {"task_id": t["id"], "step_id": by["Done"]["id"]})
     check("oversight marks it Done by hand", moved.get("status") == "Done", moved)
 
@@ -170,7 +171,7 @@ def main() -> int:
     walker("MoveTask", {"task_id": t12["id"], "step_id": by["Ready"]["id"]})
     check("a move into Ready adds validated to the issue", labels(12) == ["validated"], labels(12))
     check("  and the log line says so",
-          any(r.get("activity") == "Moved to Ready · labelled validated on GitHub" for r in wg.log_rows()),
+          any(r.get("activity") == "Moved to Ready · Product Engineer · labelled validated on GitHub" for r in wg.log_rows()),
           [r.get("activity") for r in wg.log_rows() if "Ready" in r.get("activity", "")])
     walker("MoveTask", {"task_id": t12["id"], "step_id": by["Building"]["id"]})
     check("  moving on keeps validated (the arrow keeps it)", labels(12) == ["validated"], labels(12))

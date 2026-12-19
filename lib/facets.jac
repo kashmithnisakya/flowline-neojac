@@ -6,9 +6,7 @@ glob DUE_CHOICES: list[list[str]] = [
          ["none", "No date"],
      ],
      TYPED_KEYS: dict[str, str] = {
-         "person": "assignee",
-         "people": "assignee",
-         "assignee": "assignee",
+         "role": "role",
          "priority": "priority",
          "due": "due",
          "category": "category",
@@ -23,12 +21,11 @@ glob DUE_CHOICES: list[list[str]] = [
          ["today", "today"],
          ["none", "none"],
          ["no-date", "none"],
-     ],
-     NOBODY_WORDS: list[str] = ["nobody", "none", "unassigned"];
+     ];
 
 def begins(word: str, said: str) -> bool;
-def typedOne(t: TaskRow, key: str, said: str, today: str) -> bool;
+def typedOne(t: TaskRow, key: str, said: str, today: str, role: str) -> bool;
 def:pub dueIs(t: TaskRow, due: str, today: str) -> bool;
-def:pub rowHas(t: TaskRow, key: str, value: str, today: str) -> bool;
+def:pub rowHas(t: TaskRow, key: str, value: str, today: str, role: str = "") -> bool;
 def:pub readQuery(query: str) -> dict[str, any];
-def:pub typedHit(t: TaskRow, typed: list[list[str]], today: str) -> bool;
+def:pub typedHit(t: TaskRow, typed: list[list[str]], today: str, role: str = "") -> bool;

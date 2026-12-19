@@ -15,7 +15,6 @@ obj ProposedAction {
     has kind: str,
         title: str,
         project: str,
-        assignee: str,
         status: str,
         priority: str,
         category: str,
@@ -41,7 +40,6 @@ obj AskIntent {
 obj TaskDraft {
     has title: str,
         project: str,
-        assignee: str,
         step: str,
         priority: str,
         category: str,
@@ -73,16 +71,14 @@ obj BoardFacts {
         days: list[DayName],
         steps: list[str],
         projects: list[str],
-        people: list[str],
         categories: list[str],
         tasks: list[BoardTask];
 }
 
 glob ASSISTANT_RULES: str = "You are the assistant inside Flowline, a kanban and daily-log tool "
          "for small teams. Answer ONLY from the workspace snapshot you are given. Never invent "
-         "tasks, people, projects or dates: if the snapshot does not contain the answer, say so "
-         "plainly. Team members do not have accounts, so always write about them in the third "
-         "person. Be terse and concrete.",
+         "tasks, projects or dates: if the snapshot does not contain the answer, say so plainly. "
+         "Be terse and concrete.",
      CHANGE_RULES: str = "You are the assistant inside Flowline, a kanban tool for small teams. "
          "The user typed one message into its Ask box. You never change the board yourself: you "
          "fill in a form, the app checks it against the board, and a person confirms it before "
@@ -124,15 +120,13 @@ sem answer_question = "Answer the user's question about their standup workspace 
     "plainly, for example 'Add a task to fix the login page'.";
 
 sem answer_question.question = "The user's question, in their own words.";
-sem answer_question.workspace = "The current workspace: tasks, people, projects and recent "
-    "activity.";
+sem answer_question.workspace = "The current workspace: tasks, projects and recent activity.";
 
 sem write_standup = "Write the standup note a team lead would post. Ground every line in the\n"
-    "snapshot: name the people and tasks. Say nothing about work that is not present. Leave a "
-    "list\n"
+    "snapshot: name the tasks. Say nothing about work that is not present. Leave a list\n"
     "empty rather than padding it.";
 
-sem write_standup.workspace = "The current workspace: tasks, people, projects and recent activity.";
+sem write_standup.workspace = "The current workspace: tasks, projects and recent activity.";
 sem write_standup.period = "The period the note covers, e.g. 'today' or 'this week'.";
 
 sem StandupNote = "A standup note, ready to paste into a team channel.";
@@ -160,19 +154,18 @@ sem AskIntent.move_task = "True when the message tells you to move an existing t
 
 sem draft_task = "The user asked to add a task: fill in the task they described. It is a new task, "
     "so nothing on the board has to mention it. The title is a short phrase for the work itself, "
-    "without the person, the date or the words 'add a task'. Take the project, the assignee, the "
-    "step and the category from the lists in board, spelled exactly as they are there, and leave a "
-    "field empty when the user named none or the name is in no list. Take a due date from "
-    "board.days: 'Friday' is the first Friday there, 'tomorrow' the day after board.today.";
+    "without the date or the words 'add a task'. Take the project, the step and the category from "
+    "the lists in board, spelled exactly as they are there, and leave a field empty when the user "
+    "named none or the name is in no list. Take a due date from board.days: 'Friday' is the first "
+    "Friday there, 'tomorrow' the day after board.today.";
 
 sem draft_task.instruction = "What the user typed, in their own words.";
 sem draft_task.board = "The board as it stands: today's date, the days ahead, and the steps, "
-    "projects, people and categories that exist.";
+    "projects and categories that exist.";
 
 sem TaskDraft = "A new task, awaiting the app's check and a person's confirmation.";
 sem TaskDraft.title = "A short title for the new task, for example 'Fix the login page'.";
 sem TaskDraft.project = "A name from board.projects, or empty.";
-sem TaskDraft.assignee = "A name from board.people, or empty.";
 sem TaskDraft.step = "A name from board.steps when the user said where the task starts, else empty.";
 sem TaskDraft.priority = "High, Medium or Low when the user said how urgent it is, else empty.";
 sem TaskDraft.category = "A name from board.categories, or empty.";
@@ -206,7 +199,6 @@ sem BoardFacts.days = "Today and the days after it, each with its weekday, for r
     "or 'tomorrow'.";
 sem BoardFacts.steps = "The board's steps, first to last.";
 sem BoardFacts.projects = "The active projects. The first is the one the user is looking at.";
-sem BoardFacts.people = "The people tasks can be assigned to.";
 sem BoardFacts.categories = "The categories tasks already use.";
 sem BoardFacts.tasks = "The tasks on the board, for a move; empty for a new task.";
 

@@ -100,7 +100,6 @@ impl board_facts(holder: Root, scope_id: str, today: str, moving: bool) -> Board
         days=[] if moving else calendar(today),
         steps=step_names(steps),
         projects=[p.name for p in projects],
-        people=[] if moving else [m.full_name() for m in members_of(holder) if m.active],
         categories=categories,
         tasks=tasks,
     );
@@ -147,9 +146,6 @@ impl task_proposal(holder: Root, scope_id: str, draft: TaskDraft) -> AssistantRe
             kind="create_task",
             title=title,
             project=same_name(draft.project, [p.name for p in projects]) or projects[0].name,
-            assignee=same_name(
-                draft.assignee, [m.full_name() for m in members_of(holder) if m.active]
-            ),
             status=(
                 (KIND_STATUS[chosen.kind] if chosen.kind in KIND_STATUS else "In Progress")
                     if chosen is not None
@@ -214,7 +210,6 @@ impl move_proposal(holder: Root, draft: MoveDraft) -> AssistantReply {
             kind="move_task",
             title=task.title,
             project=homes[task.project_id] if task.project_id in homes else "",
-            assignee="",
             status=(
                 (KIND_STATUS[chosen.kind] if chosen.kind in KIND_STATUS else "In Progress")
                     if chosen is not None
@@ -303,7 +298,6 @@ impl ProposeAction.suggest with Root entry {
             kind="none",
             title="",
             project="",
-            assignee="",
             status="",
             priority="",
             category="",

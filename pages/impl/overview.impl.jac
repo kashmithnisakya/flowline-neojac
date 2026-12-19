@@ -11,7 +11,7 @@ impl clampInt(v: any, low: int, high: int, fallback: int) -> int {
 }
 
 impl cachedShape -> dict[str, any] {
-    fallback: dict[str, any] = {"chart": False, "groups": [4], "projects": 3, "people": 5};
+    fallback: dict[str, any] = {"chart": False, "groups": [4], "projects": 3};
     try {
         raw = localStorage.getItem(OVERVIEW_SHAPE_KEY) or "";
         if not raw {
@@ -28,7 +28,6 @@ impl cachedShape -> dict[str, any] {
             "chart": bool(parsed["chart"]),
             "groups": groups if len(groups) > 0 else [4],
             "projects": clampInt(parsed["projects"], 1, 8, 3),
-            "people": clampInt(parsed["people"], 1, 12, 5),
         };
     } except Exception as e {
         return fallback;
@@ -60,7 +59,6 @@ impl lastOf(xs: list[any], n: int) -> list[any] {
 impl page -> JsxPage {
     has attention: list[TaskRow] = [],
         attentionTotal: int = 0,
-        members: list[MemberView] = [],
         projects: list[Project] = [],
         counts: TaskTotals | None = None,
         logs: LogTotals | None = None,
@@ -146,7 +144,6 @@ impl page -> JsxPage {
             logs = data.logs if data else None;
             attention = data.attention if data else [];
             attentionTotal = data.attention_total if data else 0;
-            members = data.members if data else [];
             projects = data.projects if data else [];
             reviewQueue = data.review_queue if data else [];
             stale: list[AgingItem] = [];
@@ -254,7 +251,6 @@ impl page -> JsxPage {
     monday = mondayOf(today);
     todayIdx = daysUntil(today, monday);
     sunday = shiftDay(monday, 6);
-    activeMembers = [m for m in members if m.active];
     activeProjects = [p for p in projects if p.active];
     doneSpark = counts.done_by_week if counts and len(counts.done_by_week) == 4 else [0, 0, 0, 0];
     openCount = counts.open if counts else 0;
@@ -286,7 +282,7 @@ impl page -> JsxPage {
             info: BlockedItem | None = blockedInfo[t.id] if t.id in blockedInfo else None;
             blockedRows.append(
                 withBlocked(
-                    workRow(t.id, t.title, t.project_name, t.assignee_names, "", False, t.status),
+                    workRow(t.id, t.title, t.project_name, "", False, t.status),
                     t.due_date,
                     today,
                     info,
@@ -317,7 +313,7 @@ impl page -> JsxPage {
         held = byId[bid] if bid in byId else None;
         blockedRows.append(
             withBlocked(
-                workRow(bid, b.title, b.project, splitNames(b.assignees), "", False, "Blocked"),
+                workRow(bid, b.title, b.project, "", False, "Blocked"),
                 held.due_date if held else "",
                 today,
                 b,
@@ -369,7 +365,6 @@ impl page -> JsxPage {
                 r.task_id,
                 r.title,
                 r.project,
-                held.assignee_names if held else [],
                 relDay(due, today)
                     if dated
                     else ("waiting " + plural(waited, "day", "days") if waited > 0 else ""),
@@ -409,7 +404,6 @@ impl page -> JsxPage {
                 q.task_id,
                 q.title,
                 q.project,
-                splitNames(q.assignees),
                 plural(q.idle_days, "day", "days") + " idle",
                 False,
                 q.status,
@@ -507,49 +501,6 @@ impl page -> JsxPage {
             "total": tally["total"],
         });
     }
-    personOpen: dict[str, int] = {};
-    personDone: dict[str, int] = {};
-    for mt in (counts.members if counts else []) {
-        personOpen[mt.member_id] = mt.open;
-        personDone[mt.member_id] = mt.done_in_week;
-    }
-    personDays: dict[str, list[int]] = {};
-    for md in (logs.members if logs else []) {
-        personDays[md.name] = md.by_day;
-    }
-    personLate: dict[str, int] = {};
-    for t in dueRows {
-        if t.status != "Done" and len(t.due_date) >= 10 and t.due_date < today {
-            for aid in t.assignee_ids {
-                personLate[aid] = (personLate[aid] if aid in personLate else 0) + 1;
-            }
-        }
-    }
-    lateCut = dueHasMore and len(lastDue) >= 10 and lastDue < today;
-    peopleRows = [
-        {
-            "id": m.id,
-            "name": m.name,
-            "color": m.color,
-            "open": personOpen[m.id] if m.id in personOpen else 0,
-            "done": personDone[m.id] if m.id in personDone else 0,
-            "late": (
-                "-"
-                    if dueFailed
-                    else (
-                        str(personLate[m.id] if m.id in personLate else 0)
-                        + ("+" if lateCut else "")
-                    )
-            )
-                if dueLoaded
-                else "",
-            "lateAlarm": m.id in personLate,
-            "byDay": personDays[m.name]
-                if m.name in personDays and len(personDays[m.name]) == 7
-                else [0, 0, 0, 0, 0, 0, 0],
-        }
-        for m in activeMembers
-    ];
     shapeReady = not loading and not failed and dueLoaded;
     groupRows: list[int] = [];
     for g in groups {
@@ -559,9 +510,7 @@ impl page -> JsxPage {
         + "|"
         + ",".join([str(n) for n in groupRows])
         + "|"
-        + str(len(activeProjects))
-        + "|"
-        + str(len(activeMembers));
+        + str(len(activeProjects));
     useEffect(
         lambda -> any {
             if shapeReady {
@@ -572,7 +521,6 @@ impl page -> JsxPage {
                             "chart": chartState == "chart",
                             "groups": groupRows,
                             "projects": len(activeProjects),
-                            "people": len(activeMembers),
                         }),
                     );
                 } except Exception as e {
@@ -672,13 +620,6 @@ impl page -> JsxPage {
                 chartNote={"" if pending else chartNote}
                 placeholder={pending}
             />
-            <PeopleUpdates
-                rows={[] if pending else peopleRows}
-                dayNames={DAY_LABELS}
-                todayIndex={todayIdx}
-                placeholder={pending}
-                placeholderRows={shape["people"]}
-            />
         </OverTime>;
     }
 
@@ -689,7 +630,6 @@ impl page -> JsxPage {
                 <NeedsYou groups={[]} placeholder={True} placeholderRows={shape["groups"]} />
                 <div className={side}>
                     <ThroughputChart labels={[]} finished={[]} added={[]} pending={True} />
-                    <PeopleTable rows={[]} placeholder={True} placeholderRows={shape["people"]} />
                 </div>
             </div>
             {overTime(True)}
@@ -771,7 +711,6 @@ impl page -> JsxPage {
                                     failed={not doneWeeks and historyFailed}
                                     onRetry={loadHistory}
                                 />
-                                <PeopleTable rows={peopleRows} />
                             </div>
                         </div>
                         {overTime(False)}

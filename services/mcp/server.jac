@@ -17,9 +17,9 @@ glob log: logging.Logger = logging.getLogger("flowline.mcp"),
      CALLS_PER_MINUTE: int = 120,
      LIST_TTL_MS: int = 300000,
      INSTRUCTIONS: str = "Flowline is a team's flow line and task tracker. Call get_workspace "
-         "first: it gives the projects, people and flow line steps, and the ids the other tools "
-         "take. A task sits on one step of its project's flow line; move_task moves it and a "
-         "step's entry rules can refuse the move.";
+         "first: it gives the projects and flow line steps, and the ids the other tools take. A "
+         "task sits on one step of its project's flow line; move_task moves it and a step's entry "
+         "rules can refuse the move.";
 
 obj Caller {
     has holder: Root,

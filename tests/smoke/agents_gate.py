@@ -66,9 +66,8 @@ def update(t, **changes):
     """UpdateTask overwrites every field, so a save carries the task's own."""
     body = {k: t.get(k, "") for k in ("title", "category", "priority", "status", "step_id",
                                       "due_date", "start_date", "notes", "issue_link",
-                                      "pr_link", "reviewer_id", "review_due", "project_id")}
-    body.update({"task_id": t["id"], "tags": t.get("tags", []), "estimate": t.get("estimate", 0.0),
-                 "assignee_ids": t.get("assignee_ids", [])})
+                                      "pr_link", "review_due", "project_id")}
+    body.update({"task_id": t["id"], "tags": t.get("tags", []), "estimate": t.get("estimate", 0.0)})
     body.update(changes)
     return walker("UpdateTask", body)
 

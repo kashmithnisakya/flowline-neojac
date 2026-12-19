@@ -172,8 +172,7 @@ the step the arrow leaves:
 | `changes_requested` | A review on the linked PR requests changes |
 
 A triggered move lands like a drag: the end of the target column, the step's
-owner takes the task when exactly one person holds that role on the project,
-and the log reads `Moved to <step> · <why>`. When the target's entry rule
+owner role on the log line, and the log reads `Moved to <step> · <why>`. When the target's entry rule
 turns it away the task stays and the log reads `Stayed on <step> · <reason>`.
 A PR is linked to its task when its body closes the issue (`Closes #12`,
 `fixes org/repo#12`); see [GitHub sync](github-sync.md).
@@ -220,13 +219,12 @@ carry an empty `step_id`. Both fallbacks below are load-bearing.
 
 ## Handoffs follow roles
 
-A step's `owner` is a role name such as `Model Pilot Engineer`. When `MoveTask` moves a task
-**onto a different step**, it looks for the one active member who holds that
-role **and** is on the task's project. If there is exactly one, the task's
-assignees are replaced by that person and the log line names them
-(`Moved to Building · Priya Raman`). With no owner, `anyone`, no project, or
-zero or several holders, the assignees are left alone. Reordering a task
-within its own step is never a handoff.
+A step's `owner` is a role name such as `Model Pilot Engineer`, and a task's
+role is the owner of the step it is on: the board shows it in the Role column
+and filters by it. A task has no people (#194). When `MoveTask` moves a task
+**onto a different step** with an owner, the log line names the role
+(`Moved to Building · Model Pilot Engineer`); a step whose owner is `anyone`
+names none. Reordering a task within its own step is never a handoff.
 
 ## What can still change
 

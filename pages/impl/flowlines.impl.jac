@@ -85,7 +85,6 @@ impl page -> JsxPage {
     has steps: list[StepView] = [],
         projects: list[Project] = cachedProjects(),
         roleRows: list[RoleView] = [],
-        roleMembers: list[MemberView] = [],
         lineView: str = "flow",
         projectId: str = currentProject(),
         pickedRef: Ref[str] = Ref(currentProject()),
@@ -106,7 +105,6 @@ impl page -> JsxPage {
         taskOpen: bool = False,
         editTaskId: str = "",
         taskForm: dict[str, str] = BLANK_TASK,
-        taskAssignees: list[str] = [],
         taskSaving: bool = False,
         zoom: float = 1.0,
         panX: float = 0.0,
@@ -269,7 +267,6 @@ impl page -> JsxPage {
         rows: list[Project] = ws["projects"];
         projects = rows;
         roleRows = ws["roles"];
-        roleMembers = ws["members"];
         if ws["ok"] and ws["flow_name"] {
             lineName = ws["flow_name"];
         }
@@ -472,10 +469,8 @@ impl page -> JsxPage {
             "notes": "",
             "issue": peekTask.issue_link,
             "pr": peekTask.pr_link,
-            "reviewer": peekTask.reviewer_id or "none",
             "review_due": peekTask.review_due,
         };
-        taskAssignees = peekTask.assignee_ids;
         taskOpen = True;
     }
     def replacePeekRow(view: TaskView) {
@@ -494,13 +489,6 @@ impl page -> JsxPage {
         updated[key] = value;
         taskForm = updated;
     }
-    def toggleTaskAssignee(memberId: str) {
-        if memberId in taskAssignees {
-            taskAssignees = [a for a in taskAssignees if a != memberId];
-        } else {
-            taskAssignees = taskAssignees + [memberId];
-        }
-    }
     async def saveTask {
         title = taskForm["title"].strip();
         if not title or not editTaskId {
@@ -512,7 +500,6 @@ impl page -> JsxPage {
             return;
         }
         taskSaving = True;
-        reviewer = taskForm["reviewer"] if taskForm["reviewer"] != "none" else "";
         landing = taskForm["status"];
         fromStep = peekId;
         landedName = stepName(landing);
@@ -524,25 +511,6 @@ impl page -> JsxPage {
             return;
         }
         try {
-            if project {
-                added = 0;
-                for aid in taskAssignees {
-                    onProject = False;
-                    for m in roleMembers {
-                        if m.id == aid and project in m.project_ids {
-                            onProject = True;
-                        }
-                    }
-                    if not onProject {
-                        await (root spawn AssignToProject(member_id=aid, project_id=project));
-                        added = added + 1;
-                        forgetWorkspace();
-                    }
-                }
-                if added > 0 {
-                    toast.success("Added " + str(added) + " assignee(s) to the project");
-                }
-            }
             saved = await (
                 root spawn UpdateTask(
                     task_id=editTaskId,
@@ -558,9 +526,7 @@ impl page -> JsxPage {
                     notes=taskForm["notes"],
                     issue_link=taskForm["issue"].strip(),
                     pr_link=taskForm["pr"].strip(),
-                    reviewer_id=reviewer,
                     review_due=taskForm["review_due"],
-                    assignee_ids=taskAssignees,
                     project_id=project,
                 )
             );
@@ -622,7 +588,7 @@ impl page -> JsxPage {
             return {"positions": {}, "lanes": [], "laneOf": {}, "colOf": {}};
         }
         hint = float(laneFitRef.current) if laneFitRef.current else 0.0;
-        return laneLayout(steps, roleRows, roleMembers, boxW, boxH, laneLabelW() + 40.0, hint);
+        return laneLayout(steps, roleRows, boxW, boxH, laneLabelW() + 40.0, hint);
     }
     def laneLabelW -> float {
         return LANE_LABEL_NARROW if narrow else LANE_LABEL_W;
@@ -852,7 +818,7 @@ impl page -> JsxPage {
         h = float(view.clientHeight);
         laid: any = layoutRef.current;
         if lanes {
-            natural = laneLayout(steps, roleRows, roleMembers);
+            natural = laneLayout(steps, roleRows);
             low: dict[str, float] = laid["needLow"] if laid else {};
             mid: dict[str, float] = laid["needLane"] if laid else {};
             zw = laneWidthZoom(
@@ -1141,7 +1107,6 @@ impl page -> JsxPage {
     peeked = [s for s in steps if s.id == peekId];
     noMoves: dict[str, list[float]] = {};
     activeProjects = [p for p in projects if p.active];
-    activeMembers = [m for m in roleMembers if m.active];
     showList = narrow and phoneView == "list";
     laneMode = lineView == "lanes";
     plan: dict[str, any] = lanePlan();
@@ -1149,9 +1114,7 @@ impl page -> JsxPage {
     laneBands: list[dict[str, any]] = plan["lanes"];
     laneOfStep: dict[str, str] = plan["laneOf"] if "laneOf" in plan else {};
     laneColOf: dict[str, int] = plan["colOf"] if "colOf" in plan else {};
-    listPlan: dict[str, any] = laneLayout(steps, roleRows, roleMembers)
-        if showList
-        else {"colOf": {}};
+    listPlan: dict[str, any] = laneLayout(steps, roleRows) if showList else {"colOf": {}};
     listCols: dict[str, int] = listPlan["colOf"];
     ownerNames: list[str] = [];
     for s in steps {
@@ -1525,7 +1488,6 @@ impl page -> JsxPage {
             editing={True}
             form={taskForm}
             projects={activeProjects}
-            members={activeMembers}
             saving={taskSaving}
             onField={setTaskField}
             onOpenChange={lambda (o: bool) { taskOpen = o; }}
@@ -1535,8 +1497,6 @@ impl page -> JsxPage {
             columnKeys={colKeys}
             columnLabels={colLabels}
             handoffKeys={handoffKeys}
-            assignees={taskAssignees}
-            onToggleAssignee={toggleTaskAssignee}
             steps={steps}
             roles={roleRows}
             taskId={editTaskId}

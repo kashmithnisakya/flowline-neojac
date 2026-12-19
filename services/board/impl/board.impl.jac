@@ -29,7 +29,6 @@ impl BoardSnapshot.gather with Root entry {
     }
     picked.sort(key=lambda (t: Task) { jid(t) });
     order_working(picked);
-    members: list[MemberView] = [];
     projects: list[Project] = [];
     steps: list[StepView] = [];
     repos: list[RepoView] = [];
@@ -46,7 +45,6 @@ impl BoardSnapshot.gather with Root entry {
     ai_open = 0;
     if self.with_workspace {
         ws = workspace_view(here);
-        members = ws.members;
         projects = ws.projects;
         steps = ws.steps;
         repos = ws.repos;
@@ -70,7 +68,6 @@ impl BoardSnapshot.gather with Root entry {
         older=older,
         project_id=jid(scoped) if scoped is not None else "",
         categories=categories_of(here),
-        members=members,
         projects=projects,
         steps=steps,
         repos=repos,

@@ -76,8 +76,8 @@ impl find_task.locate with Root entry {
 `DeleteTask.remove` then runs on the task itself, and never runs at all for an
 id the caller does not own.
 
-The same pattern covers `find_project`, `find_member` and `find_step`. A walker that takes a second id (an assignee, a reviewer, a
-target project) resolves and checks that one too.
+The same pattern covers `find_project` and `find_step`. A walker that takes a
+second id (a target step or project) resolves and checks that one too.
 
 !!! info "A foreign id is a silent no-op"
 
@@ -89,7 +89,7 @@ target project) resolves and checks that one too.
 
     Inside a `Task` or `LogDay` entry ability, `here` is the task or day. The
     caller's root is `root`. Passing `here` to `owned` or a box helper there
-    silently drops assignee and project links instead of raising.
+    silently drops project links instead of raising.
 
 ## Webhooks never touch a tenant graph
 
@@ -190,10 +190,10 @@ Before merging a change to walkers or `owned()`, run an API gate that signs up
 **two** accounts and asserts:
 
 - cross-account reads return nothing;
-- foreign-jid `UpdateTask`, `MoveTask`, `DeleteTask`, `AssignToProject`,
-  `SaveProject`, `ArchiveMember`, `SaveFilterSet` and
-  `DeleteFilterSet` are no-ops, and `SetBoardFilters` stores no foreign set;
-- every list filter (`project_id`, `assignee_id`, `step_id`, `task_id`) yields
+- foreign-jid `UpdateTask`, `MoveTask`, `DeleteTask`, `SaveProject`,
+  `SaveFilterSet` and `DeleteFilterSet` are no-ops, and `SetBoardFilters`
+  stores no foreign set;
+- every list filter (`project_id`, `step_id`, `task_id`) yields
   nothing for a foreign id, and `RoadmapSnapshot` with a foreign project reads
   empty.
 

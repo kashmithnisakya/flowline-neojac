@@ -239,8 +239,8 @@ out PRs and existing (gh_repo, gh_issue_number) tasks.
 GitHub's own dates: a closed issue then lands in the week it was closed
 and ages out of the board's recent-done window like any other task.
 
-Map GitHub assignees onto roster members by username. Anyone without
-a match is simply left off; we never invent people.
+GitHub's assignee logins are kept as GitHub's own data (`gh_assignees`);
+since #194 nobody in Flowline is linked to a task by them.
 
 ## ImportIssues.repo_id
 
@@ -393,8 +393,7 @@ A closed issue is terminal on GitHub's side, so an opted-in repo
 moves the card from any open status.
 
 GitHub's assignees ride every issue item, so assigned and unassigned
-need no action of their own. The card's own assignees are the
-roster's: the workspace sets those, and a sync never rewrites them.
+need no action of their own: the logins are refreshed as GitHub's data.
 
 A label newly on the issue can move the task along the flow line.
 

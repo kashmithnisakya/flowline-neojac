@@ -22,7 +22,7 @@ glob STATUSES: list[str] = [
      CARRY_KINDS: list[str] = ["issue", "pr"],
      TRANSITION_TRIGGERS: list[str] = ["", "label", "pr_merged", "changes_requested"],
      BOARD_FILTERS: list[list[str]] = [
-         ["assignee", "All"],
+         ["role", "All"],
          ["priority", "All"],
          ["category", "All"],
          ["tag", "All"],
@@ -186,11 +186,7 @@ glob STATUSES: list[str] = [
          {"key": "read_task", "kind": "read", "does": "Title, notes, checklist and step"},
          {"key": "read_pr", "kind": "read", "does": "Linked pull request files and diff"},
          {"key": "search_tasks", "kind": "read", "does": "Similar tasks in the project"},
-         {
-             "key": "suggest_fields",
-             "kind": "suggest",
-             "does": "Category, priority, assignee, due date",
-         },
+         {"key": "suggest_fields", "kind": "suggest", "does": "Category, priority, due date"},
          {"key": "add_checklist", "kind": "suggest", "does": "Draft checklist items"},
          {"key": "comment_on_pr", "kind": "write", "does": "Post inline review comments"},
          {"key": "write_note", "kind": "write", "does": "Append to the task's notes"},
@@ -253,8 +249,7 @@ glob STATUSES: list[str] = [
              "tools": ["read_task", "search_tasks", "suggest_fields"],
              "kind": "",
              "event": "created",
-             "prompt": "Suggest category, priority, assignee and due date. Only fill fields that "
-                 "are empty.",
+             "prompt": "Suggest category, priority and due date. Only fill fields that are empty.",
          },
          {
              "key": "watch",

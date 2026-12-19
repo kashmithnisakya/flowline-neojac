@@ -25,10 +25,4 @@ Solid fill, for a small identity dot next to a name.
 ## AvatarStack
 
 Overlapping avatars with a "+n" tail; the full name list lives in the title.
-
-## EmptyAvatar
-
-Nobody assigned, where a row has a slot for people: an avatar's circle with no
-fill and no initials, so the column keeps its shape and no word stands in for a
-face. The ring is 3:1 against the page in both themes. Solid on purpose: a
-dashed outline means AI.
+Only the landing page's picture of the board draws it now; item 9 redraws that.

@@ -26,8 +26,6 @@ write.
 
 ::: obj ProjectTally h3
 
-::: obj MemberTally h3
-
 ## Board
 
 ::: obj BoardData h3
@@ -41,8 +39,6 @@ write.
 ::: obj RoadmapData h3
 
 ## Roster
-
-::: obj MemberView h3
 
 ::: obj RoleView h3
 
@@ -107,8 +103,6 @@ built, and nothing uses them yet.
 
 ::: obj LogTotals h3
 
-::: obj MemberDays h3
-
 ## Insights
 
 ::: obj OverviewData h3
@@ -123,7 +117,6 @@ built, and nothing uses them yet.
 
 ::: obj OverdueItem h3
 
-::: obj PersonStat h3
 
 ::: obj ProjectStat h3
 

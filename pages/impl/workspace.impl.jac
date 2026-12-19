@@ -1,6 +1,5 @@
 impl page -> JsxPage {
-    has members: list[MemberView] = [],
-        projects: list[Project] = [],
+    has projects: list[Project] = [],
         roles: list[RoleView] = [],
         repos: list[RepoView] = [],
         steps: list[StepView] = [],
@@ -46,7 +45,6 @@ impl page -> JsxPage {
         try {
             ws = await loadWorkspace();
             if ws["ok"] {
-                members = ws["members"];
                 projects = ws["projects"];
                 roles = ws["roles"];
                 repos = ws["repos"];
@@ -72,8 +70,6 @@ impl page -> JsxPage {
         }
     }
 
-    active = [m for m in members if m.active];
-
     return <div className="w-full">
         <div
             className="flex flex-col gap-4 md:grid md:grid-cols-[160px_minmax(0,1fr)] md:items-start md:gap-6"
@@ -92,7 +88,6 @@ impl page -> JsxPage {
                     if current == "projects" {
                         <ProjectsSection
                             key="projects"
-                            members={active}
                             projects={projects}
                             repos={repos}
                             loading={loading}

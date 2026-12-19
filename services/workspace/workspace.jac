@@ -1,10 +1,9 @@
-"""The workspace read: roster, projects, flow line, repos, roles and filter sets in one call. Also the organization."""
+"""The workspace read: projects, flow line, repos, roles and filter sets in one call. Also the organization."""
 
 glob ORG_NAME_MAX: int = 120;
 
 obj WorkspaceView {
-    has members: list[MemberView],
-        projects: list[Project],
+    has projects: list[Project],
         steps: list[StepView],
         repos: list[RepoView],
         roles: list[RoleView],

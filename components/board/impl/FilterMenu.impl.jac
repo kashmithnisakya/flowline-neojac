@@ -18,8 +18,8 @@ impl FilterMenu(
 ) -> JsxElement {
     typed = "priority:high due:overdue";
     for f in facets {
-        if f["key"] == "assignee" and len(f["options"]) > 0 {
-            typed = "person:" + str(f["options"][0][1]).split(" ")[0].lower() + " due:overdue";
+        if f["key"] == "role" and len(f["options"]) > 0 {
+            typed = "role:" + str(f["options"][0][1]).split(" ")[0].lower() + " due:overdue";
         }
     }
     return <Popover open={open} onOpenChange={onOpenChange}>

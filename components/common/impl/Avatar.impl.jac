@@ -54,13 +54,3 @@ impl AvatarStack(names: list[str], max: int = 3, size: str = "xs") -> JsxElement
         }
     </span>;
 }
-
-impl EmptyAvatar(label: str = "Unassigned", size: str = "sm") -> JsxElement {
-    return <span
-        className={"inline-flex shrink-0 rounded-full border border-text-tertiary/80 " + SIZES.get(size, SIZES["sm"])}
-        title={label}
-        aria-label={label}
-        role="img"
-        data-nobody="true"
-    />;
-}

@@ -32,10 +32,10 @@ curl -X POST $API/services.log.log/ListLogEntries -H "Authorization: Bearer $TOK
     "rows": [
       {
         "__jid": "<entry-id>", "date": "2026-09-14", "at": "2026-09-14T09:41:07.512004Z",
-        "activity": "Moved to Review & merge · Priya Raman", "task_id": "<task-id>",
+        "activity": "Moved to In review · Product Engineer", "task_id": "<task-id>",
         "task_title": "Write the migration plan", "category": "Docs", "repo": "",
         "issue_link": "", "pr_link": "https://github.com/acme/docs/pull/42",
-        "status": "Review", "notes": "", "member_name": "Priya Raman",
+        "status": "Review", "notes": "", "member_name": "",
         "tags": "backend", "project_name": "Docs site"
       }
     ],
@@ -44,6 +44,9 @@ curl -X POST $API/services.log.log/ListLogEntries -H "Authorization: Bearer $TOK
 ]
 ```
 
-The Overview's log numbers (entries per week, per weekday and per person)
+`member_name` is empty on an entry written since #194, when tasks lost their
+people; an older entry keeps the names it was written with.
+
+The Overview's log numbers (entries per week and per weekday)
 come from `logs` inside [`OverviewSnapshot`](insights.md#overviewsnapshot),
 which reads the days' tallies rather than the entries.

@@ -316,17 +316,11 @@ impl linked_pulls(holder: Root, full_name: str, items: list[any]) -> dict[int, s
 impl issue_row(item: dict[str, any], linked: dict[int, str], full_name: str) -> GhIssueRow {
     number = int(item.get("number") or 0);
     labels = label_names(item);
-    assignee = "";
-    who = item.get("assignee") or {};
-    if isinstance(who, dict) {
-        assignee = str(who.get("login") or "");
-    }
     return GhIssueRow(
         number=number,
         title=str(item.get("title") or ""),
         state=str(item.get("state") or ""),
         labels=labels,
-        assignee=assignee,
         html_url=str(item.get("html_url") or ""),
         already_imported=number in linked,
         imported_task_id=linked[number] if number in linked else "",
@@ -404,14 +398,11 @@ impl fetch_repo_page(
 }
 
 impl trim_issue(item: dict[str, any]) -> dict[str, any] {
-    who = item.get("assignee") or {};
-    login = str(who.get("login") or "") if isinstance(who, dict) else "";
     return {
         "number": int(item.get("number") or 0),
         "title": str(item.get("title") or ""),
         "state": str(item.get("state") or ""),
         "labels": [{"name": n} for n in label_names(item)],
-        "assignee": {"login": login},
         "html_url": str(item.get("html_url") or ""),
     };
 }
@@ -750,7 +741,6 @@ impl file_issue_item(
     full_name: str,
     number: int,
     target_project: Project,
-    members: list[Member],
     col: str,
     step: str,
     done_step: str,
@@ -796,16 +786,7 @@ impl file_issue_item(
     on_attached(holder, fresh);
     fresh.keep_keys();
     count_task(target_project, fresh, 1);
-    logins = assignee_logins(item);
-    fresh.gh_assignees = logins;
-    linked: list[str] = [];
-    for m in members {
-        if m.github_username and m.github_username.lower() in logins {
-            fresh +>:AssignedTo():+> m;
-            linked.append(jid(m));
-        }
-    }
-    fresh.assignee_ids = linked;
+    fresh.gh_assignees = assignee_logins(item);
     return fresh;
 }
 
@@ -848,7 +829,6 @@ impl ImportIssues.pull with Root entry {
         };
         disengage;
     }
-    members = members_of(here);
     wanted = self.numbers[:IMPORT_CAP];
     held: dict[int, bool] = {};
     for t in tasks_by_issue(here, full_name, wanted) {
@@ -884,7 +864,7 @@ impl ImportIssues.pull with Root entry {
             continue;
         }
         fresh = file_issue_item(
-            here, item, full_name, number, homes[0], members, col, step, done_step, peaks
+            here, item, full_name, number, homes[0], col, step, done_step, peaks
         );
         if fresh.gh_labels {
             follow_trigger(
@@ -1036,7 +1016,6 @@ impl sync_context(holder: Root, c: any, token: str, stamp: str) -> SyncContext {
             ctx.done_name = st.name;
         }
     }
-    ctx.members = members_of(holder);
     return ctx;
 }
 
@@ -1219,7 +1198,6 @@ impl apply_issue_item(
                 full_name,
                 number,
                 repo_project,
-                ctx.members,
                 ctx.landing[0],
                 ctx.landing[1],
                 ctx.done_step,
@@ -1885,7 +1863,6 @@ impl issue_row_json(r: GhIssueRow) -> dict[str, any] {
         "title": r.title,
         "state": r.state,
         "labels": r.labels,
-        "assignee": r.assignee,
         "html_url": r.html_url,
         "already_imported": r.already_imported,
         "imported_task_id": r.imported_task_id,

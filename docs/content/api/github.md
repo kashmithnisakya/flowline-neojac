@@ -133,8 +133,8 @@ or `{"ok": false, "error": "not_found" | "project_required" | "not_connected", .
 - The task goes under `project_id` if given, otherwise the repo's project.
 - Open issues land on `step_id` (or `status`, default `Backlog`); closed issues
   land on the done step.
-- Title, body (first 2,000 characters), labels as tags, and assignees matched
-  to members by `github_username` are copied. The log records
+- Title, body (first 2,000 characters) and labels as tags are copied, and
+  GitHub's assignees are kept as `gh_assignees`. The log records
   `Imported from GitHub org/repo #n` for a single issue, or grows the day's
   `Imported N issues from org/repo` line for more.
 - `skipped` numbers are already held by a task; `failed` ones errored or are
@@ -217,7 +217,7 @@ schedule stays out of the way.
 | Field | Meaning |
 | --- | --- |
 | `linked` | Linked tasks the pass looked at: issues and PRs on the pages it read and in the deliveries it drained (it looks tasks up per page, never the whole workspace) |
-| `refreshed` | State, assignee and PR changes applied |
+| `refreshed` | State, GitHub assignee and PR changes applied |
 | `auto_added` | Issues filed as new tasks (`auto_sync` repos) |
 | `auto_done` | Cards moved to done |
 | `scanned`, `pages` | GitHub items read and list requests made |

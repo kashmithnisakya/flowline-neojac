@@ -1,7 +1,6 @@
 impl ProjectTable(
     projects: list[Project],
     repos: list[RepoView],
-    members: list[MemberView],
     openCounts: dict[str, int],
     countsReady: bool,
     onEdit: Callable[[Project], any],
@@ -20,11 +19,10 @@ impl ProjectTable(
 
     return <div className="surface" aria-busy={placeholder > 0}>
         <div
-            className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground md:grid"
+            className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground md:grid"
         >
             <span>Project</span>
             <span>Repository</span>
-            <span>People</span>
             <span className="text-right">Open</span>
             <span />
         </div>
@@ -33,7 +31,7 @@ impl ProjectTable(
                 for i in range(placeholder) {
                     <li
                         key={"ph" + str(i)}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] md:py-2"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] md:py-2"
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
                             <div className="flex h-5 items-center">
@@ -49,19 +47,12 @@ impl ProjectTable(
                             <div className="min-w-0 md:col-start-2">
                                 <Skeleton className="h-3 w-28" />
                             </div>
-                            <div className="md:col-start-3">
-                                <span className="inline-flex items-center -space-x-px">
-                                    <Skeleton className="size-6 rounded-full ring-2 ring-card" />
-                                    <Skeleton className="size-6 rounded-full ring-2 ring-card" />
-                                    <Skeleton className="size-6 rounded-full ring-2 ring-card" />
-                                </span>
-                            </div>
-                            <div className="md:col-start-4 md:justify-self-end">
+                            <div className="md:col-start-3 md:justify-self-end">
                                 <Skeleton className="h-3 w-12" />
                             </div>
                         </div>
                         <div
-                            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-5 md:row-span-1"
+                            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-4 md:row-span-1"
                         />
                     </li>
                 }
@@ -70,7 +61,7 @@ impl ProjectTable(
                 for p in projects {
                     <li
                         key={jid(p)}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 transition-colors duration-150 hover:bg-accent md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] md:py-2"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 transition-colors duration-150 hover:bg-accent md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] md:py-2"
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
                             <div className="truncate text-ui font-medium">{p.name}</div>
@@ -111,14 +102,8 @@ impl ProjectTable(
                                     }
                                 }
                             </div>
-                            <div className="md:col-start-3">
-                                <AvatarStack
-                                    names={[m.name for m in members if jid(p) in m.project_ids]}
-                                    max={3}
-                                />
-                            </div>
                             <div
-                                className="text-meta text-muted-foreground md:col-start-4 md:text-right md:text-ui"
+                                className="text-meta text-muted-foreground md:col-start-3 md:text-right md:text-ui"
                             >
                                 {
                                     if countsReady {
@@ -137,7 +122,7 @@ impl ProjectTable(
                             </div>
                         </div>
                         <div
-                            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-5 md:row-span-1"
+                            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-4 md:row-span-1"
                         >
                             <RowActions
                                 label={"Actions for " + p.name}

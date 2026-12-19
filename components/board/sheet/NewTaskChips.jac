@@ -1,4 +1,4 @@
-"""The new-task dialog's row of chips: project, step, people, due date, priority, and More."""
+"""The new-task dialog's row of chips: project, step, due date, priority, and More."""
 
 glob CHIP: str = "h-7! w-auto gap-1.5 rounded-md border border-border bg-transparent px-2 text-ui "
          "font-normal shadow-none hover:bg-bg-hover",
@@ -10,13 +10,10 @@ glob CHIP: str = "h-7! w-auto gap-1.5 rounded-md border border-border bg-transpa
 def:pub NewTaskChips(
     form: dict[str, str],
     projects: list[Project],
-    members: list[MemberView],
     columnKeys: list[str],
     columnLabels: list[str],
     colors: list[str],
-    assignees: list[str],
     moreOpen: bool,
     onField: Callable[[str, str], any],
-    onToggleAssignee: Callable[[str], any],
     onMore: Callable[[], any],
 ) -> JsxElement;

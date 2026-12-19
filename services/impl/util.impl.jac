@@ -101,16 +101,6 @@ impl ensure_tallies(holder: Root) {
     if not pending {
         return;
     }
-    assigned: dict[str, list[str]] = {};
-    for m in members_of(holder) {
-        for t in [m <-:AssignedTo:<- [?:Task]] {
-            key = jid(t);
-            if key not in assigned {
-                assigned[key] = [];
-            }
-            assigned[key].append(jid(m));
-        }
-    }
     stamp = now_iso();
     cats: list[str] = [];
     for p in pending {
@@ -131,10 +121,6 @@ impl ensure_tallies(holder: Root) {
             }
             if t.project_id != pid {
                 t.project_id = pid;
-            }
-            ids = assigned[jid(t)] if jid(t) in assigned else [];
-            if t.assignee_ids != ids {
-                t.assignee_ids = ids;
             }
             if t.category and t.category not in cats {
                 cats.append(t.category);

@@ -14,13 +14,12 @@ impl RoadmapRow(
     dates = prettyDay(first) if first == last else prettyDay(first) + " to " + prettyDay(last);
     stuck = blocked and t.status != "Done";
     flags = (", " + lateWords if late else "") + (", blocked" if stuck else "");
-    people = ", ".join(t.assignee_names) or "nobody assigned";
     return <button
         type="button"
         data-task-card={t.id}
         className="group relative flex h-10 max-lg:h-[45px] w-full items-center border-b border-border-subtle text-left outline-none"
-        title={t.title + ": " + dates + flags + ", " + people}
-        aria-label={"Open " + t.title + ", " + dates + flags + ", " + people}
+        title={t.title + ": " + dates + flags}
+        aria-label={"Open " + t.title + ", " + dates + flags}
         onClick={lambda { onOpen(t.id) }}
     >
         <span
@@ -43,7 +42,6 @@ impl RoadmapRow(
                 first={first}
                 last={last}
                 win={win}
-                names={t.assignee_names}
                 late={late}
                 done={t.status == "Done"}
                 blocked={blocked}

@@ -19,7 +19,7 @@ A hidden field's chip: [field, label]. A row shows once it has a value.
 
 DOCK_MIN is the narrowest `<main>` the sheet docks beside: a 1280 px window
 less the sidebar. Under it the list would keep too little room for a title
-and People.
+and Role.
 
 ## docksBeside
 
@@ -66,8 +66,7 @@ unsaved edits through switchLabel. `onDock(True)` asks the page to keep
 The page wants to open something else over unsaved edits: the footer
 asks, onSwitch(True) saves first, onSwitch(False) discards, onStay keeps.
 
-The page's own record of the task as saved (the board's baseForm and
-baseAssignees), for a page that writes to the task while the sheet is
+The page's own record of the task as saved (the board's baseForm), for a page that writes to the task while the sheet is
 open: a move's hand-off, the hand-off dialog. Without them the sheet
 compares with the form as it opened.
 

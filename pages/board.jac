@@ -16,10 +16,9 @@ glob BLANK_TASK: dict[str, str] = {
          "notes": "",
          "issue": "",
          "pr": "",
-         "reviewer": "none",
          "review_due": "",
      },
-     BLANK_MOVE: dict[str, str] = {"reviewer": "none", "review_due": "", "pr": "", "note": ""},
+     BLANK_MOVE: dict[str, str] = {"review_due": "", "pr": "", "note": ""},
      HANDOFF_KINDS: list[str] = ["handoff", "blocked"],
      FORM_KEYS: list[str] = [
          "title",
@@ -34,7 +33,6 @@ glob BLANK_TASK: dict[str, str] = {
          "notes",
          "issue",
          "pr",
-         "reviewer",
          "review_due",
      ],
      NO_SWITCH: dict[str, str] = {"kind": "", "id": "", "key": "", "title": ""};

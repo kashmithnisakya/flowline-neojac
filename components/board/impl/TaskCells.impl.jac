@@ -24,16 +24,24 @@ impl aiColumn(rows: list[TaskRow], steps: list[StepView]) -> bool {
     return False;
 }
 
-impl TaskCells(task: TaskRow, today: str) -> JsxElement {
+impl roleOf(owner: str) -> str {
+    return "" if owner == "anyone" else owner;
+}
+
+impl RoleChip(role: str) -> JsxElement {
+    return <span data-role-chip={role} className="role-chip" title={role}>
+        <span className="truncate">{role}</span>
+    </span>;
+}
+
+impl TaskCells(task: TaskRow, today: str, role: str) -> JsxElement {
     num = ghNumber(task);
     due = dueWords(task.due_date, task.status, today);
     return <>
         <span data-col="0" className="flex min-w-0 items-center">
             {
-                if len(task.assignee_names) > 0 {
-                    <AvatarStack key="who" names={task.assignee_names} />
-                } else {
-                    <EmptyAvatar key="none" />
+                if role {
+                    <RoleChip key="role" role={role} />
                 }
             }
         </span>

@@ -134,7 +134,7 @@ content is written to the logs.
 
 Ask does not depend on the switch. Each time you use it, it sends a summary of
 the workspace to the same provider: its counts, blocked, overdue, aging and in-review
-tasks, people, projects and recent log lines.
+tasks, projects and recent log lines.
 
 ## Where it runs
 

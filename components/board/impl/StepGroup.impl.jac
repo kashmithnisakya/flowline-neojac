@@ -77,6 +77,7 @@ impl StepGroup(
                                             selected={t.id == selectedId}
                                             columnKey={columnKey}
                                             doneKey={doneKey}
+                                            role={roleOf(owner)}
                                             route={route}
                                             onOpen={onOpen}
                                             onMove={onMove}

@@ -140,7 +140,7 @@ server is set up to send mail; flowline's UI offers none of them today, and
 the routes refuse with `this app mails no links` until mail is configured.
 `neojac docs apps/server` describes them.
 
-!!! note "Members are not accounts"
+!!! note "The account is the organization"
 
-    The people on the roster never sign in. Only the organization's account
-    holds credentials; the roster is data in its graph.
+    Only the organization's account holds credentials. A workspace tracks no
+    people of its own: a task's role is its flow line step's owner.

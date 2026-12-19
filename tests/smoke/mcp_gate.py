@@ -219,13 +219,13 @@ def legacy_suite(token):
     check("  and so is an unknown tool", status == 200 and (said.get("error") or {}).get("code") == -32602, (status, said))
 
 
-def tools_suite(token, pid, mid):
+def tools_suite(token, pid):
     bad, ws = tool(token, "get_workspace")
     steps = (ws.get("flow_line") or {}).get("steps") or [] if not bad else []
     by = {s["name"]: s["id"] for s in steps}
-    check("get_workspace gives the project, the member and the steps in order",
+    check("get_workspace gives the project and the steps in order, and no people",
           not bad and ws.get("default_project_id") == pid and [p["id"] for p in ws["projects"]] == [pid]
-          and [m["id"] for m in ws["members"]] == [mid] and [s["name"] for s in steps] == STEPS, ws)
+          and "members" not in ws and [s["name"] for s in steps] == STEPS, ws)
     bad, line = tool(token, "get_flow_line")
     ready = next((s for s in line.get("steps", []) if s["name"] == "Ready"), {}) if not bad else {}
     check("get_flow_line gives each step's rules and where it leads",
@@ -241,16 +241,16 @@ def tools_suite(token, pid, mid):
     bad, why = tool(token, "create_task", {"title": "Straight to Ready", "step_id": by["Ready"]})
     check("create_task says why a step's rule refuses it", bad and "Ready needs a due date" in why, why)
     bad, made = tool(token, "create_task", {"title": "Dated", "step_id": by["Ready"], "due_date": "2027-01-15",
-                                            "priority": "High", "tags": ["api"], "assignee_ids": [mid],
+                                            "priority": "High", "tags": ["api"],
                                             "notes": "First line\n\nMore.", "estimate": 3})
     dated = made.get("task") or {} if not bad else {}
     check("  and creates it with the date, on that step, with every field",
           not bad and dated.get("step") == "Ready" and dated.get("due_date") == "2027-01-15" and dated.get("priority") == "High"
-          and dated.get("tags") == ["api"] and dated.get("assignee_ids") == [mid] and dated.get("estimate") == 3
+          and dated.get("tags") == ["api"] and "assignee_ids" not in dated and dated.get("estimate") == 3
           and dated.get("notes") == "First line\n\nMore.", made)
     for args, what in (({"title": " "}, "a blank title"), ({"title": "x", "due_date": "next week"}, "a date that is none"),
                        ({"title": "x", "priority": "Urgent"}, "an unknown priority"), ({"title": "x", "colour": "red"}, "an unknown argument"),
-                       ({"title": "x", "assignee_ids": ["nobody"]}, "an unknown member"), ({"title": 7}, "a title that is no string"),
+                       ({"title": "x", "assignee_ids": ["someone"]}, "a person to assign"), ({"title": 7}, "a title that is no string"),
                        ({}, "no title")):
         bad, why = tool(token, "create_task", args)
         check(f"create_task refuses {what}", bad and why and not why.startswith("400"), why)
@@ -260,10 +260,10 @@ def tools_suite(token, pid, mid):
     check("update_task changes the fields given and keeps every other",
           not bad and seen.get("notes") == "Rewritten" and seen.get("priority") == "Low" and seen.get("title") == "Dated"
           and seen.get("due_date") == "2027-01-15" and seen.get("step_id") == by["Ready"] and seen.get("tags") == ["api"]
-          and seen.get("assignee_ids") == [mid] and seen.get("estimate") == 3 and seen.get("project_id") == pid, seen)
-    bad, changed = tool(token, "update_task", {"task_id": tid, "tags": [], "assignee_ids": [], "title": "Renamed"})
+          and seen.get("estimate") == 3 and seen.get("project_id") == pid, seen)
+    bad, changed = tool(token, "update_task", {"task_id": tid, "tags": [], "title": "Renamed"})
     seen = walker("GetTask", {"task_id": tid})
-    check("  an empty value clears a field", not bad and seen.get("title") == "Renamed" and seen.get("tags") == [] and seen.get("assignee_ids") == [], seen)
+    check("  an empty value clears a field", not bad and seen.get("title") == "Renamed" and seen.get("tags") == [], seen)
     bad, why = tool(token, "update_task", {"task_id": tid, "pr_link": "not a link"})
     check("update_task refuses text that is no pull request link", bad and "pull request" in why, why)
     bad, why = tool(token, "update_task", {"task_id": tid, "title": ""})
@@ -275,7 +275,7 @@ def tools_suite(token, pid, mid):
     bad, moved = tool(token, "move_task", {"task_id": tid, "step_id": by["Building"]})
     check("move_task moves it, and the log has the move",
           not bad and moved["task"]["step"] == "Building" and walker("GetTask", {"task_id": tid}).get("step_id") == by["Building"]
-          and any(r.get("activity") == "Moved to Building" for r in wg.log_rows()), moved)
+          and any(r.get("activity") == "Moved to Building · Model Pilot Engineer" for r in wg.log_rows()), moved)
     check("move_task refuses a step that is none", tool(token, "move_task", {"task_id": tid, "step_id": "nowhere"})[0])
 
     bad, listed = tool(token, "add_checklist_item", {"task_id": tid, "text": "Write the tests"})
@@ -330,17 +330,16 @@ def isolation_suite(a_token, a_token_id, a_tid, a_pid, a_by):
     wg.login("mcp-b")
     b_pid = project("Other project")
     walker("SeedWorkspace")
-    b_mid = walker("SaveMember", {"first_name": "Bea", "last_name": "Other"}).get("id", "")
     b_step = next(s["id"] for s in (wg.spawn("GetFlowLine", {"project_id": b_pid})[1] or [[]])[0] if s["name"] == "Building")
     b_tid = walker("CreateTask", {"title": "Theirs alone", "project_id": b_pid}).get("id", "")
     b_token, _, _ = make_token("b write", "write")
-    check("the second workspace has a task and a token of its own", bool(b_tid and b_token and b_mid and b_step))
+    check("the second workspace has a task and a token of its own", bool(b_tid and b_token and b_step))
     check("  and is not listed the first's tokens", [t.get("name") for t in tokens()] == ["b write"], tokens())
     check("  and cannot revoke one of them", walker("RevokeAccessToken", {"token_id": a_token_id}).get("ok") is False)
 
     bad, ws = tool(a_token, "get_workspace")
     check("the first token still works, and its workspace names nothing of the second",
-          not bad and "Other project" not in json.dumps(ws) and "Bea" not in json.dumps(ws), ws)
+          not bad and "Other project" not in json.dumps(ws), ws)
     for name, args in (("get_task", {"task_id": b_tid}), ("update_task", {"task_id": b_tid, "title": "Taken"}),
                        ("move_task", {"task_id": b_tid, "step_id": a_by["Building"]}),
                        ("move_task", {"task_id": a_tid, "step_id": b_step}),
@@ -348,12 +347,10 @@ def isolation_suite(a_token, a_token_id, a_tid, a_pid, a_by):
                        ("set_checklist_item", {"task_id": b_tid, "item_id": "x", "done": True}),
                        ("create_task", {"title": "Planted", "project_id": b_pid}),
                        ("create_task", {"title": "Planted", "step_id": b_step}),
-                       ("create_task", {"title": "Planted", "assignee_ids": [b_mid]}),
-                       ("update_task", {"task_id": a_tid, "assignee_ids": [b_mid]}),
                        ("list_tasks", {"project_id": b_pid})):
         bad, why = tool(a_token, name, args)
         check(f"  {name} {sorted(args)} reaches nothing of the second", bad and "Theirs" not in str(why), why)
-    for args in ({"assignee_id": b_mid, "scope": "all"}, {"step_id": b_step, "scope": "all"}, {"q": "Theirs", "scope": "all"}):
+    for args in ({"step_id": b_step, "scope": "all"}, {"q": "Theirs", "scope": "all"}):
         bad, found = tool(a_token, "list_tasks", args)
         check(f"  list_tasks {sorted(args)} finds nothing of the second", not bad and found["tasks"] == [], found)
     bad, board = tool(a_token, "get_board", {"project_id": b_pid})
@@ -373,15 +370,14 @@ def main() -> int:
     session = wg.login("mcp-a")
     pid = project("MCP project")
     walker("SeedWorkspace")
-    mid = walker("SaveMember", {"first_name": "Ada", "last_name": "Agent"}).get("id", "")
-    check("a workspace with a project, a flow line and a member", bool(pid and mid), (pid, mid))
+    check("a workspace with a project and a flow line", bool(pid))
 
     write, write_id, read, read_id = tokens_suite()
     protocol, _, _ = make_token("gate protocol", "write")
     access_suite(protocol, session)
     protocol_suite(protocol)
     legacy_suite(protocol)
-    tid, by = tools_suite(write, pid, mid)
+    tid, by = tools_suite(write, pid)
     read_only_suite(read, tid, by)
     used = {t.get("name"): t.get("last_used_at") for t in tokens()}
     check("a token's last use is stamped", bool(used.get("gate write")) and bool(used.get("gate read")), used)

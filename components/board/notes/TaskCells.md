@@ -1,8 +1,19 @@
 # TaskCells
 
-A board row's data cells from lg up: people, due date, the GitHub number and
-the AI chip, on the same grid as the column heads. A task nobody holds shows
-`EmptyAvatar` in the people cell.
+A board row's data cells from lg up: the role, due date, the GitHub number and
+the AI chip, on the same grid as the column heads. The role is the owner of the
+row's step, which every row of a step group shares; a step anyone may own
+leaves the cell empty.
+
+## roleOf
+
+The role a step's owner names: "" for `anyone`, so the cell stays empty.
+
+## RoleChip
+
+The role as a solid chip, cut with an ellipsis where the column is narrow,
+with the whole name as its title. Item 6 draws it dashed while the role's
+agent works on the task.
 
 ## githubColumn
 

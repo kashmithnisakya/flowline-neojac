@@ -9,10 +9,9 @@ def:pub plural(n: int, one: str, many: str) -> str;
 
 def:pub countAll(xs: list[int]) -> int;
 
-def:pub splitNames(joined: str) -> list[str];
 def:pub stepChip(steps: list[StepView], stepId: str, status: str) -> dict[str, str];
 def:pub workRow(
-    id: str, title: str, meta: str, names: list[str], time: str, late: bool, status: str
+    id: str, title: str, meta: str, time: str, late: bool, status: str
 ) -> dict[str, any];
 
 def:pub dueRow(t: TaskRow, today: str) -> dict[str, any];

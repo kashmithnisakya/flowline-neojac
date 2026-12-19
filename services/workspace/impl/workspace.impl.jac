@@ -1,9 +1,4 @@
 impl workspace_view(holder: Root) -> WorkspaceView {
-    members: list[MemberView] = [];
-    for m in members_of(holder) {
-        members.append(member_view(m));
-    }
-    members.sort(key=lambda (m: MemberView) { m.name });
     projects = projects_of(holder);
     projects.sort(key=lambda (pr: Project) { pr.name });
     steps: list[StepView] = [];
@@ -43,7 +38,6 @@ impl workspace_view(holder: Root) -> WorkspaceView {
     ensure_bound(holder, c);
     github = connection_view(c);
     return WorkspaceView(
-        members=members,
         projects=projects,
         steps=steps,
         repos=repos,

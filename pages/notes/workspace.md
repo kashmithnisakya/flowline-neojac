@@ -26,10 +26,9 @@ section and sets `askNew`, which the section answers by opening its dialog.
 
 ## WorkspacePage.loadAll
 
-One read for the roster, projects, repos, the roles and the steps the Roles
-section names. There is no People section (#193): nobody is added, edited or
-archived here, and the roles are Flowline's, read only. The members are still
-read for the Projects section's counts until item 4 (#194) takes people out.
+One read for the projects, repos, the roles and the steps the Roles section
+names. There is no People section (#193): the roles are Flowline's, read only,
+and no page shows a person (#194).
 
 ## WorkspacePage.selectSection
 

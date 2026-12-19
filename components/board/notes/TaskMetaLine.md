@@ -14,5 +14,3 @@ from lg up that prompt has a line of its own under the row. Its button is the
 line's one control: it takes its 44px downwards, over the padding of the row
 under it (`[data-row-facts] button` in `styles/global.css`), so a press on the
 title above it still opens the task.
-
-The people are not on this line: TaskLine draws them beside both lines.

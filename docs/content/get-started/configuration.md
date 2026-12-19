@@ -121,7 +121,7 @@ pass within a minute.
 :   The assistant's model: the `openai` plugin and `model = "gpt-4o-mini"`.
     The key is never written here: it is `OPENAI_API_KEY` where the program
     runs. The assistant's own rules (answer only from the snapshot, never
-    invent people or dates) are `ASSISTANT_RULES` in
+    invent tasks or dates) are `ASSISTANT_RULES` in
     `services/assistant/assistant.jac`.
 
 `[dependencies.pypi]`

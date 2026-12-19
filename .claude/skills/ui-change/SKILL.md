@@ -34,14 +34,14 @@ A change is a number that moves, so get the number on unchanged `dev`.
   it should.
 - Measure at 390, 1440 and 1920 px, and in the rooms that squeeze the page
   (Ask docked, the task pane docked).
-- If the awkward data is missing from the seed (a checklist, nobody assigned,
+- If the awkward data is missing from the seed (a checklist, a step anyone holds,
   an empty project), add it through the walkers and say so in the PR.
 
 ## 3. Decide against the rules
 
 - Where the mockup breaks a rule, follow the rule: the audit's mockups colour
   bars and rings that the colour rule keeps neutral.
-- Prefer what exists (`EmptyAvatar`, `ChecklistCount`, `EmptyStep`,
+- Prefer what exists (`RoleChip`, `ChecklistCount`, `EmptyStep`,
   `LoadFailed`, `Reveal`, `StepIcon`) to a new shape for the same meaning.
 - A value from `scale.md` only. A new token goes in `styles/global.css` for
   both themes.

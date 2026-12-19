@@ -10,12 +10,11 @@ impl countText(openCount: int, doneCount: int, hiddenCount: int) -> str {
 }
 
 impl FilterBar(
-    members: list[MemberView],
-    project: str,
-    assignee: str,
+    roles: list[str],
+    role: str,
     category: str,
     hideDone: bool,
-    onAssignee: Callable[[str], any],
+    onRole: Callable[[str], any],
     onCategory: Callable[[str], any],
     onHideDone: Callable[[], any],
     categories: list[str] = [],
@@ -48,13 +47,13 @@ impl FilterBar(
         menuOpen: bool = False;
 
     counting = tally if menuOpen or sheetOpen else None;
-    people = [[m.id, m.name] for m in members if not project or project in m.project_ids];
+    roleRows = [[r, r] for r in roles];
     cats = [[c, c] for c in categories];
     tagRows = [[tg, tg] for tg in tags];
     facets: list[dict[str, any]] = [
         f
         for f in [
-            facetOf("assignee", "People", assignee, people, onAssignee, 0, counting),
+            facetOf("role", "Role", role, roleRows, onRole, 0, counting),
             facetOf("priority", "Priority", priority, PRIORITY_ROWS, onPriority, 1, counting),
             facetOf("due", "Due", due, DUE_CHOICES, onDue, 1, counting),
             facetOf("estimate", "Estimate", estimate, ESTIMATE_ROWS, onEstimate, 1, counting),

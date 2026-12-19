@@ -14,15 +14,14 @@ or a standup, the board's own lists for a change. Source:
   nothing else. There is no tool use and no browsing.
 - **The system prompt** for those is `ASSISTANT_RULES` in
   `services/assistant/assistant.jac`. It tells the model to answer only from
-  the snapshot, never invent tasks, people, projects or dates, say plainly
-  when the snapshot lacks the answer, and write about members in the third
-  person.
+  the snapshot, never invent tasks, projects or dates, and say plainly when
+  the snapshot lacks the answer.
 - **A change is drafted from the board's lists, then checked.** An instruction
   to add or move a task runs under `CHANGE_RULES` instead, since a new task is
   by definition not in the snapshot. The model is given the steps, the
-  projects, the people, the categories and a two-week calendar (for a move,
+  projects, the categories and a two-week calendar (for a move,
   the tasks with the step each is on) and fills in a draft. The server then
-  looks every name up itself: a project, person, step, priority, category or
+  looks every name up itself: a project, step, priority, category or
   date the board does not have is dropped, a task and a step are resolved to
   their ids, and the step's entry rules are checked. What it cannot propose it
   answers with a sentence of its own, never with the model's.
@@ -57,7 +56,7 @@ with `text`, or `change` with `proposal`. A blank `message` reports nothing.
 | The message | The reply |
 | --- | --- |
 | A question | `answer`: the model's answer from the snapshot |
-| Add a task | `change`: a `create_task` proposal with `project`, `assignee`, `step`, `step_id`, `status` and `due_date` as the board has them |
+| Add a task | `change`: a `create_task` proposal with `project`, `step`, `step_id`, `status` and `due_date` as the board has them |
 | Move a task | `change`: a `move_task` proposal with the task's `title` and `task_id` and the step's `step`, `step_id` and `status` |
 | A new task with no title, or no project in the workspace | `answer`: a sentence saying what is missing |
 | A move whose task is not on the board, or matches several | `answer`: a sentence naming what was asked, or the tasks that match |
@@ -83,12 +82,12 @@ curl -X POST $API/services.assistant.assistant/AskAssistant -H "Authorization: B
 
 **Reports** one [`StandupNote`](types.md#standupnote) with a headline and four
 lists: `shipped`, `in_flight`, `blocked` and `needs_attention`, each line naming
-the person. `period` is free text for the model ("today", "this week"); the
+a task. `period` is free text for the model ("today", "this week"); the
 snapshot window comes from `from_date` and `to_date`.
 
 ::: walker ProposeAction
 
-Turns an instruction such as *"add a task for Nadia on the docs site"* into
+Turns an instruction such as *"add a task on the docs site"* into
 **one proposed change**, by the same two calls and the same checks as
 `AskOrPropose`. It writes nothing.
 
@@ -97,7 +96,7 @@ Turns an instruction such as *"add a task for Nadia on the docs site"* into
 
 | `kind` | The client, after the user confirms |
 | --- | --- |
-| `create_task` | Resolves `project` and `assignee` by name, then calls [`CreateTask`](tasks.md#createtask) with the proposal's `step_id` |
+| `create_task` | Resolves `project` by name, then calls [`CreateTask`](tasks.md#createtask) with the proposal's `step_id` |
 | `move_task` | Calls [`MoveTask`](tasks.md#movetask) with the proposal's `task_id` and `step_id` |
 | `none` | Shows the server's `note`: the message asked for no change, or for one that cannot be proposed |
 

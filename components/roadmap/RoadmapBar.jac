@@ -8,7 +8,6 @@ def:pub RoadmapBar(
     first: str,
     last: str,
     win: dict[str, any],
-    names: list[str],
     late: bool = False,
     done: bool = False,
     blocked: bool = False,

@@ -89,4 +89,4 @@ A computed key does not survive a dict-literal spread.
 
 ## RoadmapPage.saveTask
 
-Assigning people who are not on the task's project pulls them in.
+The entry rules are checked here first, as on the board.

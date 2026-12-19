@@ -1,7 +1,7 @@
 """The board's column widths, kept in this browser and applied as the variable every row lays out on."""
 
-glob:pub COLUMN_WIDTHS_KEY: str = "flowline-board-columns-v2",
-         DEFAULT_WIDTHS: list[int] = [0, 88, 84, 84, 132],
+glob:pub COLUMN_WIDTHS_KEY: str = "flowline-board-columns-v3",
+         DEFAULT_WIDTHS: list[int] = [0, 176, 84, 84, 132],
          GITHUB_COLUMN: int = 3,
          AI_COLUMN: int = 4,
          MIN_WIDTH: int = 48,

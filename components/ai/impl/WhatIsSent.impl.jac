@@ -14,7 +14,7 @@ impl WhatIsSent(roomy: bool = False) -> JsxElement {
         </ul>
         <p className="font-medium">For Ask, each time you use it:</p>
         <p>
-                A summary of the workspace: its counts, blocked, overdue, aging and in-review tasks, people, projects and recent log lines.
+                A summary of the workspace: its counts, blocked, overdue, aging and in-review tasks, projects and recent log lines.
             </p>
         <p className="max-w-[66ch] text-meta text-text-tertiary">
                 Both go to the AI model provider this Flowline server is set up with. Ask does not depend on the AI responsibilities switch.
