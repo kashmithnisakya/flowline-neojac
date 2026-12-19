@@ -1614,7 +1614,11 @@ def card_surfaces_once(page) -> None:
 
 def page_scroll_once(page) -> None:
     # A page change opens at the top rather than keeping the last page's scroll;
-    # a link to a section on the new page opens that section, and only it.
+    # a link to a section on the new page opens that section, and only it. The
+    # window is short, so the Overview scrolls with no setup checklist on it.
+    was = page.viewport_size
+    page.set_viewport_size({"width": 1280, "height": 560})
+
     def scrolled_overview() -> None:
         page.goto(f"{BASE}/overview")
         settle(page, "/overview", "Overview")
@@ -1648,6 +1652,7 @@ def page_scroll_once(page) -> None:
     expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
+    page.set_viewport_size(was)
 
 
 # Every size text is drawn at, with one example each: HTML only (a chart's SVG
