@@ -146,6 +146,66 @@ def act(page, fn, tries: int = 3):
             page.wait_for_timeout(1500)
 
 
+SETUP_ROOM = """() => {
+    const box = e => { const b = e.getBoundingClientRect(); return {x: b.left, y: b.top, right: b.right, bottom: b.bottom, width: b.width}; };
+    const go = [...document.querySelectorAll('main button')].filter(b => b.innerText.trim() === 'Continue')[0];
+    return {field: box(document.getElementById('setup-org')), go: box(go), shown: box(document.querySelector('[data-setup-preview]')),
+            sideways: document.documentElement.scrollWidth - innerWidth, height: innerHeight};
+}"""
+
+
+def setup_split_once(page) -> None:
+    # Issue #83: setup was a 680 px form pinned to the top of a blank page.
+    # The form is 400 px beside a picture of what the answers make, which
+    # takes each name as it is typed and goes under the form below lg.
+    step("setup wizard: the form sits beside a preview that takes the names typed")
+    shown = page.locator("[data-setup-preview]")
+    expect(shown, "setup draws no preview of what it makes").to_be_visible()
+    expect(shown.locator("[data-preview=org]")).to_have_text("CI Org")
+    expect(shown.locator("[data-preview=project]")).to_have_text("CI Project")
+    expect(shown.locator("[data-preview=people]")).to_have_text("No people yet")
+    expect(shown.locator("[data-preview=steps]")).to_have_count(0)
+    room = page.evaluate(SETUP_ROOM)
+    assert room["field"]["width"] <= 400, f"a setup field is {room['field']['width']:.0f} px wide"
+    assert room["shown"]["x"] >= room["field"]["right"] and room["shown"]["bottom"] <= room["height"], (
+        f"at 1280 px the preview is not beside the form and in view: {room}")
+
+    step("setup wizard: on a phone the preview is under the form, with Continue above the fold")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(300)
+    room = page.evaluate(SETUP_ROOM)
+    assert room["sideways"] <= 0 and room["go"]["bottom"] <= room["height"] and room["shown"]["y"] >= room["go"]["bottom"], (
+        f"at 390 px the form, its button and the preview are {room}")
+    short = page.evaluate(SHORT_TARGETS, None)
+    assert short["seen"] >= 4 and not short["short"], f"setup's controls on a phone: {short}"
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def setup_people_once(page) -> None:
+    step("setup wizard: the preview draws who was added, and nobody who was removed")
+    faces = page.locator("[data-setup-preview] [data-preview=people]")
+    expect(faces.locator("[role=img]")).to_have_attribute("aria-label", "Priya Ramanathan")
+    expect(faces).to_contain_text("1 person")
+
+
+def setup_steps_once(page) -> None:
+    # The two templates differed by a count of dots (#83): each names its
+    # steps now, and the preview lists the steps of the one chosen.
+    step("setup wizard: each template names its steps, and the preview follows the choice")
+    simple = ["To do", "Doing", "Review", "Done"]
+    team = ["Incoming", "Ready", "Building", "Design", "In review", "Final check", "Done"]
+    expect(page.locator("#tpl-simple [data-template-steps]"), "a template names no step").to_have_text(", ".join(simple))
+    expect(page.locator("#tpl-jaseci [data-template-steps]")).to_have_text(", ".join(team))
+    rows = page.locator("[data-setup-preview] [data-preview=steps] > *")
+    expect(rows).to_have_text(simple)
+    page.get_by_role("radio", name="Simple").press("ArrowDown")
+    expect(page.get_by_role("radio", name="Software team")).to_have_attribute("aria-checked", "true")
+    expect(rows).to_have_text(team)
+    page.get_by_role("radio", name="Software team").press("ArrowUp")
+    expect(rows).to_have_text(simple)
+    expect(page.get_by_role("radio", name="Simple")).to_have_attribute("aria-checked", "true")
+
+
 def run(page, tag: str) -> list[str]:
     email = f"ui-{tag}@flowline-ci.invalid"
     password = f"Pw-{tag}-Xy7!"
@@ -170,6 +230,7 @@ def run(page, tag: str) -> list[str]:
     act(page, lambda: page.get_by_placeholder("Acme Robotics").fill("CI Org"))
     expect(page.get_by_text("Your name", exact=True)).to_have_count(0)
     page.get_by_placeholder("Website redesign").fill("CI Project")
+    setup_split_once(page)
     page.get_by_placeholder("Website redesign").press("Enter")
 
     step("setup wizard: add a person by first and last name")
@@ -189,11 +250,13 @@ def run(page, tag: str) -> list[str]:
     page.get_by_placeholder("Last name").fill("Ramanathan")
     page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_role("button", name="Edit Priya Ramanathan", exact=True)).to_be_visible()
+    setup_people_once(page)
     page.get_by_role("button", name="Continue", exact=True).click()
 
     step("setup wizard: how work moves, Simple preselected")
     expect(page.get_by_role("heading", name="How does work move?")).to_be_visible()
     expect(page.get_by_role("radio", name="Simple")).to_have_attribute("aria-checked", "true")
+    setup_steps_once(page)
     page.get_by_role("button", name="Open the board", exact=True).click()
 
     step("board: opens with the create dialog on the template's steps")
