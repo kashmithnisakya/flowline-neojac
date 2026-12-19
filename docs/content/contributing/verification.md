@@ -112,21 +112,40 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        task, a killed sandbox, the time limit and a restart of the server
        end as they should; and a second workspace sees none of it. It puts
        the server back as it was.
-    12. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): sign up,
-       finish the three-step setup on the Simple template, land on the board
+    12. **Browser gate** (`tests/smoke/browser_gate.py`, Playwright): read
+       the landing page as a visitor (a footer of links only, and on a phone
+       one filled button on the first screen and a phone's own picture of
+       the board), sign up,
+       finish the three-step setup on the Simple template beside a preview
+       that takes the names typed, the people added and the template
+       chosen, land on the board
        with the new-task dialog open, create a task from the board and see
-       it survive a reload, save two filter sets on the board and rename
-       one, check the pages read the account once, turn on
-       AI and give a role code review, create an agent and see its canvas
+       it survive a reload, see a moved row travel to its new place and
+       stay put under reduced motion, see a phone's rows keep one shape,
+       64 px and two lines, save two filter sets on the board and rename
+       one, filter from the Filter popover (every facet with its counts,
+       the keyboard, Due kept on the account, a facet typed into search),
+       check the pages read the account once, that a card is the raised
+       surface in both themes, that the Workspace page's title sits at one
+       height in every section and that a strip that is cut fades on that
+       side, turn on
+       AI from its state card and give a role code review in the one table
+       of roles, create an agent (one Create agent button while there is
+       none, the app's own dropdown in the dialog) and see its canvas
        draw, save and read back, check a proposal from Ask is drawn
        dashed on its step until it is applied and a proposed move moves its
-       task, add a step and read it last on the canvas, the board, the
+       task, and that nothing but AI's work wears a dashed edge, see the
+       flow line fitted with each label on its arrow, a step opened beside
+       the line and Tidy, add a step and read it last on the canvas, the
+       board, the
        roadmap and the phone's list, read a step's number off the task sheet
        as its place on the board, see the roadmap open on the weeks that hold
-       its work, with people on its bars and today's line behind them, and fit
-       it again from an empty window, make an MCP access token on the
+       its work, with people on its bars and today's line behind them, fit
+       it again from an empty window, and read it on a phone as a list by
+       week, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then
-       press the Overview's standup button and see the wait count and Stop
+       read the Overview's figures with how each moved on last week,
+       press its standup button and see the wait count and Stop
        drop the answer that comes late, and
        land on GitHub's install redirect against the stub and check the
        page completes it with exactly one callback, open a review and a

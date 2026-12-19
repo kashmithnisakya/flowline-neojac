@@ -1415,24 +1415,38 @@ server with no sandbox host, so it starts the server again with
 `FLOWLINE_SANDBOX=fake` through `FLOWLINE_GATE_RESTART` and puts the plain one back;
 `FLOWLINE_BRIDGE` names the bridge, and a run's two tokens are read from its `job.json`)
 and `browser_gate.py` (Playwright:
-the landing page's footer as a visitor (links only, no stand-in text),
-sign up, finish the three-step setup on the Simple template, create a task
+the landing page as a visitor (a footer of links only, no stand-in text, and on a
+phone one filled button on its first screen and a phone's own picture of the board),
+sign up, finish the three-step setup on the Simple template beside a preview that
+takes the names typed, the people added and the template chosen, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
-drop, the step line pinned while the board scrolls, marking the step in view
+drop, a moved row travelling to its new place and still under reduced motion, the step
+line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
-header, and every control on every page answering for 44 by 44 px), the task sheet docked beside the list, the
+header, every row 64 px and two lines, and every control on every page answering for
+44 by 44 px), the task sheet docked beside the list, the
 flow line, roadmap and overview, the
-workspace cache, the AI switch, an agent created, its canvas edited, saved and
+workspace cache, a card as the raised surface in both themes, the Workspace page's
+title at one height in every section, a cut strip fading on its cut side (the step
+line, a phone's Workspace tabs), the AI page's state card and switch, one Create agent
+while there is none, an agent created, the app's own dropdown in its dialog, its canvas
+edited, saved and
 read back, an Ask proposal drawn on its step and a
-proposed move applied by id (the server's reply stood in), two filter sets
-saved on the board and one renamed, an MCP token made and
-revoked on the Workspace page, then GitHub's install redirect against the
-stub with exactly one `CompleteGithubInstall`, a review on the task sheet and a
+proposed move applied by id (the server's reply stood in), an MCP token made and
+revoked on the Workspace page, no dashed edge on anything that is not AI's work, then
+GitHub's install redirect against the
+stub with exactly one `CompleteGithubInstall`, two filter sets
+saved on the board and one renamed, the Filter popover (every facet with its counts,
+the keyboard, Due kept on the account, a facet typed into search), a review on the
+task sheet and a
 coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
+the AI page's one table of roles, the flow line fitted with each label on its arrow, a
+step opened beside the line and Tidy,
 a step added last on every page that lists steps and its number on the task sheet,
-the Overview's standup
+the roadmap opened on the weeks that hold its work and, on a phone, as a list by week,
+the Overview's figures with how each moved on last week, its standup
 button with its wait counted and stopped, the board drawn in a browser without
 speech recognition (Safari has only its prefixed name), and last a second project: a page
 opened before one is picked, and the board's New task). Each
