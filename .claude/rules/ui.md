@@ -131,7 +131,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Nothing renders under 12 px, labels are sentence case, and only floating
   layers cast a shadow.**
 - **One surface per role**: canvas for the page, one card surface, the well
-  for table heads and selected rows (#89).
+  for table heads and selected rows (#89). A card is `bg-card` or `.surface`,
+  which is `--bg-elevated`; `bg-bg-surface` and `bg-muted` are the well's and
+  never fill a card, a panel or a dialog.
 
 ## Work for every hand and eye
 

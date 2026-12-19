@@ -62,7 +62,7 @@ neither.
 | Surface | Token | Use |
 | --- | --- | --- |
 | Canvas | `--bg-canvas` | The page |
-| Card | `--bg-elevated` | Cards, tables and panels, with a hairline (the target of #89) |
+| Card | `--bg-elevated` | Cards, tables and panels, with a hairline: `bg-card`, `.surface` (#89) |
 | Well | `--bg-surface` | Table heads, selected rows, inset groups |
 | Sidebar | `--bg-sidebar` | Navigation only |
 | Floating | `--bg-elevated` and a shadow | Menus, dialogs, toasts |
