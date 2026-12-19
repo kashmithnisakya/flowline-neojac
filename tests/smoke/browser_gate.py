@@ -494,6 +494,7 @@ def run(page, tag: str) -> list[str]:
     mcp_token_once(page)
     github_install_once(page)
     filter_sets_once(page)
+    filter_panel_once(page)
     ai_run_once(page)
     flow_roles_once(page)
     role_names_once(page)
@@ -602,10 +603,12 @@ def filter_sets_once(page) -> None:
 
     def priority(value: str) -> None:
         page.get_by_role("button", name=re.compile(r"^Filter( \d+)?$")).filter(visible=True).first.click()
-        page.get_by_role("menuitem", name="Priority").click()
-        page.get_by_role("menuitemradio", name=value, exact=True).click()
-        # A menu opened while this one is still closing is dismissed with it.
-        expect(page.get_by_role("menu")).to_have_count(0)
+        panel = page.locator("[data-filter-panel]")
+        panel.get_by_role("listbox", name="Priority", exact=True).get_by_role(
+            "option", name=re.compile(f"^{value} ")).click()
+        # The popover stays open for the next pick; a menu opened over it would be dismissed with it.
+        page.keyboard.press("Escape")
+        expect(panel).to_have_count(0)
 
     def name_it(item: str, name: str) -> None:
         trigger.click()
@@ -637,6 +640,124 @@ def filter_sets_once(page) -> None:
     with page.expect_response(lambda r: called(r.url, "SetBoardFilters")):
         page.get_by_role("menuitemradio", name="All tasks").click()
     expect(trigger).to_have_attribute("aria-label", "Saved filters: All tasks")
+
+
+def filter_panel_once(page) -> None:
+    # Issue #93: a filter was a menu trip a facet (six clicks for a person and a
+    # priority), no value said how many tasks it had, Due was no facet and
+    # "person:priya" typed into search matched nothing. One popover holds every
+    # facet now, and a value's count is what picking it leaves on the board.
+    step("board: the Filter popover lists every facet with counts, and a pick leaves that many")
+    project_id = ((api(page, "ListProjects", {}) or [{}])[0]).get("__jid", "")
+    priya = [m for m in api(page, "GetWorkspace", {})["members"] if m["name"].startswith("Priya")][0]
+    late = time.strftime("%Y-%m-%d", time.localtime(time.time() - 3 * 86400))
+    made = [api(page, "CreateTask", {"title": title, "project_id": project_id, "assignee_ids": [priya["id"]], **more})
+            for title, more in (("Facet late and high", {"due_date": late, "priority": "High"}),
+                                ("Facet undated", {}))]
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    opener = page.get_by_role("button", name=re.compile(r"^Filter( \d+)?$")).filter(visible=True).first
+    panel = page.locator("[data-filter-panel]")
+    count = page.locator("[data-board-count]").filter(visible=True)
+    chips = page.locator("button.toolbar-filter[aria-label^='Clear the']").filter(visible=True)
+    row = lambda title: page.locator("[data-task-open]").filter(has_text=title).filter(visible=True)
+
+    def value(facet: str, name: str):
+        return panel.get_by_role("listbox", name=facet, exact=True).get_by_role("option", name=re.compile(f"^{name} "))
+
+    def said(option) -> int:
+        return int(option.locator("[data-facet-count]").inner_text())
+
+    def leaves(wanted: int) -> None:
+        # "3 open, 1 done, 9 hidden": the tasks on the board are the first two.
+        deadline = time.time() + 15
+        while True:
+            shown = sum(int(n) for n in re.findall(r"(\d+) (?:open|done)", count.inner_text()))
+            if shown == wanted:
+                return
+            assert time.time() < deadline, f"the value said {wanted} tasks, the board shows {count.inner_text()!r}"
+            page.wait_for_timeout(100)
+
+    opener.click()
+    for facet in ("People", "Priority", "Due", "Estimate"):
+        expect(panel.get_by_role("listbox", name=facet, exact=True)).to_be_visible()
+    expect(panel.get_by_role("listbox", name="Due", exact=True).get_by_role("option")).to_have_text(
+        [re.compile("^Overdue"), re.compile("^This week"), re.compile("^No date")])
+    options = panel.get_by_role("option")
+    assert options.count() == panel.locator("[role=option] [data-facet-count]").count() >= 9, \
+        f"{options.count()} values, {panel.locator('[role=option] [data-facet-count]').count()} of them counted"
+    # Three clicks for a person and a priority: the popover stays open between picks.
+    for facet, name in (("People", "Priya"), ("Priority", "High")):
+        option = value(facet, name)
+        wanted = said(option)
+        assert wanted >= 1, f"{facet} {name} counts {wanted} tasks, and one was made for it"
+        option.click()
+        expect(option).to_have_attribute("aria-selected", "true")
+        expect(panel).to_be_visible()
+        leaves(wanted)
+    expect(row("Facet late and high")).to_be_visible()
+    expect(row("Facet undated")).to_have_count(0)
+    expect(chips).to_have_count(2)
+    page.keyboard.press("Escape")
+    expect(panel).to_have_count(0)
+    expect(opener).to_be_focused()
+
+    step("board: the popover works from the keyboard, and picking the held value lets it go")
+    opener.focus()
+    page.keyboard.press("Enter")
+    expect(panel).to_be_visible()
+    focused = lambda: page.evaluate("""() => { const a = document.activeElement, box = a.closest('[role=listbox]');
+        return [a.getAttribute('role'), box && box.getAttribute('aria-label'), a.getAttribute('aria-selected')]; }""")
+    assert focused() == ["option", "People", "true"], f"the popover opened with the focus on {focused()}"
+    page.keyboard.press("Space")
+    expect(value("People", "Priya")).to_have_attribute("aria-selected", "false")
+    page.keyboard.press("Tab")
+    assert focused() == ["option", "Priority", "true"], f"Tab went to {focused()}"
+    page.keyboard.press("End")
+    assert focused() == ["option", "Priority", "false"], f"End went to {focused()}"
+    page.keyboard.press("Home")
+    page.keyboard.press("Enter")
+    expect(value("Priority", "High")).to_have_attribute("aria-selected", "false")
+    expect(chips).to_have_count(0)
+
+    step("board: Due is a filter the account keeps")
+    overdue = value("Due", "Overdue")
+    wanted = said(overdue)
+    kept = lambda r: called(r.url, "SetBoardFilters") and "overdue" in (r.request.post_data or "")
+    with page.expect_response(kept):
+        overdue.click()
+        leaves(wanted)
+    page.reload()
+    settle(page, "/board", "Board")
+    expect(page.get_by_role("button", name="Clear the due filter", exact=True)).to_be_visible()
+    expect(row("Facet late and high")).to_be_visible()
+    expect(row("Facet undated")).to_have_count(0)
+    let_go = lambda r: called(r.url, "SetBoardFilters") and "overdue" not in (r.request.post_data or "")
+    with page.expect_response(let_go):
+        page.get_by_role("button", name="Clear the due filter", exact=True).click()
+    expect(row("Facet undated")).to_be_visible()
+
+    step("board: a facet typed into search filters, and is not saved")
+    saves: list[str] = []
+    listen = lambda r: saves.append(r.url) if called(r.url, "SetBoardFilters") else None
+    page.on("request", listen)
+    search = page.locator("[data-board-search]").filter(visible=True).first
+    for typed, shown, hidden in (("person:priya priority:high", "Facet late and high", "Facet undated"),
+                                 ("due:none person:\"priya r\"", "Facet undated", "Facet late and high"),
+                                 ("due:overdue facet", "Facet late and high", "Facet undated")):
+        search.fill(typed)
+        expect(row(shown)).to_be_visible()
+        expect(row(hidden)).to_have_count(0)
+    search.fill("person:")
+    expect(row("Facet undated")).to_be_visible()
+    expect(row("Facet late and high")).to_be_visible()
+    expect(chips).to_have_count(0)
+    page.wait_for_timeout(1500)
+    page.remove_listener("request", listen)
+    assert not saves, f"typing a facet saved the board's filters {len(saves)} times"
+    search.fill("")
+    for task in made:
+        api(page, "DeleteTask", {"task_id": task["id"]})
 
 
 def roadmap_open(page) -> None:
@@ -1844,6 +1965,10 @@ def touch_targets_once(page) -> None:
     measure("board")
     press("Search and filters")
     measure("board, search open")
+    press("Filters")
+    measure("filters", "[data-filter-panel]")
+    press("Show tasks", "[data-filter-panel]")
+    expect(page.locator("[data-filter-panel]")).to_have_count(0)
     press("Search and filters")
     page.locator("[data-step-strip]").click()
     measure("step menu", menu)

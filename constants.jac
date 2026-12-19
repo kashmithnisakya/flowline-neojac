@@ -27,6 +27,7 @@ glob STATUSES: list[str] = [
          ["category", "All"],
          ["tag", "All"],
          ["estimate", "All"],
+         ["due", "All"],
          ["done", "show"],
      ],
      FILTER_TABLES: dict[str, list[list[str]]] = {"board": BOARD_FILTERS},

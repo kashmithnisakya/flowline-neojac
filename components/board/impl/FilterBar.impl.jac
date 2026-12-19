@@ -19,6 +19,7 @@ impl FilterBar(
     onCategory: Callable[[str], any],
     onHideDone: Callable[[], any],
     categories: list[str] = [],
+    spareCategories: list[str] = [],
     tags: list[str] = [],
     tag: str = "All",
     estimate: str = "All",
@@ -26,6 +27,9 @@ impl FilterBar(
     onEstimate: Callable[[str], any] = None,
     priority: str = "All",
     onPriority: Callable[[str], any] = None,
+    due: str = "All",
+    onDue: Callable[[str], any] = None,
+    tally: Callable[[str, list[str]], list[int]] = None,
     query: str = "",
     onQuery: Callable[[str], any] = None,
     onClear: Callable[[], any] = None,
@@ -40,43 +44,26 @@ impl FilterBar(
     onCollapseAll: Callable[[], any] = None,
     sets: any = None,
 ) -> JsxElement {
-    has sheetOpen: bool = False;
+    has sheetOpen: bool = False,
+        menuOpen: bool = False;
 
-    people: list[list[str]] = [["All", "Everyone"]];
-    for m in members {
-        if not project or project in m.project_ids {
-            people.append([m.id, m.name]);
-        }
-    }
-    cats: list[list[str]] = [["All", "All categories"]];
-    for c in categories {
-        cats.append([c, c]);
-    }
-    tagRows: list[list[str]] = [["All", "All tags"]];
-    for tg in tags {
-        tagRows.append([tg, tg]);
-    }
+    counting = tally if menuOpen or sheetOpen else None;
+    people = [[m.id, m.name] for m in members if not project or project in m.project_ids];
+    cats = [[c, c] for c in categories];
+    tagRows = [[tg, tg] for tg in tags];
     facets: list[dict[str, any]] = [
-        {"label": "People", "value": assignee, "options": people, "onChange": onAssignee},
-        {
-            "label": "Priority",
-            "value": priority,
-            "options": [
-                ["All", "Any priority"],
-                ["High", "High"],
-                ["Medium", "Medium"],
-                ["Low", "Low"],
-            ],
-            "onChange": onPriority,
-        },
-        {"label": "Category", "value": category, "options": cats, "onChange": onCategory},
-        {"label": "Tag", "value": tag, "options": tagRows, "onChange": onTag},
-        {
-            "label": "Estimate",
-            "value": estimate,
-            "options": [["All", "Any estimate"], ["yes", "Estimated"], ["no", "Unestimated"]],
-            "onChange": onEstimate,
-        },
+        f
+        for f in [
+            facetOf("assignee", "People", assignee, people, onAssignee, 0, counting),
+            facetOf("priority", "Priority", priority, PRIORITY_ROWS, onPriority, 1, counting),
+            facetOf("due", "Due", due, DUE_CHOICES, onDue, 1, counting),
+            facetOf("estimate", "Estimate", estimate, ESTIMATE_ROWS, onEstimate, 1, counting),
+            facetOf(
+                "category", "Category", category, cats, onCategory, 2, counting, spareCategories
+            ),
+            facetOf("tag", "Tag", tag, tagRows, onTag, 2, counting),
+        ]
+        if len(f["options"]) > 0 or len(f["rest"]) > 0
     ];
     active = [f for f in facets if f["value"] != "All"];
     picked = len(active);
@@ -89,7 +76,15 @@ impl FilterBar(
 
     return <div className="min-w-0 flex-1">
         <div className="hidden flex-wrap items-center gap-2 md:flex">
-            <FilterMenu facets={facets} picked={picked} anything={anything} onClear={onClear} />
+            <FilterMenu
+                facets={facets}
+                picked={picked}
+                anything={anything}
+                countLabel={countLabel}
+                open={menuOpen}
+                onOpenChange={lambda (o: bool) { menuOpen = o; }}
+                onClear={onClear}
+            />
             {sets}
             {
                 for f in active {

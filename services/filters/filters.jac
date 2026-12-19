@@ -7,6 +7,7 @@ glob FILTER_SET_MAX: int = 50,
      FILTER_CHOICES: dict[str, list[str]] = {
          "priority": PRIORITIES,
          "estimate": ["yes", "no"],
+         "due": ["overdue", "week", "none"],
          "done": ["hide"],
      };
 def clean_filters(page: str, raw: dict[str, str]) -> dict[str, str];

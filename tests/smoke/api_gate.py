@@ -681,6 +681,13 @@ def filter_sets_suite(project_id, member_id, tag):
     check("filters: a set keeps the board's keys set away from their default, trimmed name",
           mine.get("ok") and mine["set"].get("name") == "Mine" and mine["set"].get("page") == "board"
           and mine["set"].get("filters") == {"priority": "High", "done": "hide"}, str(mine))
+    late = report("SaveFilterSet", {"name": "Late", "filters": {"due": "overdue"}})
+    soon = report("SaveFilterSet", {"name": "Soon", "filters": {"due": "tomorrow", "priority": "Low"}})
+    check("filters: a set keeps a Due value the board knows and drops one it does not",
+          (late.get("set") or {}).get("filters") == {"due": "overdue"}
+          and (soon.get("set") or {}).get("filters") == {"priority": "Low"}, f"{late} {soon}")
+    for dated in (late, soon):
+        report("DeleteFilterSet", {"set_id": (dated.get("set") or {}).get("id", "")})
     dup = report("SaveFilterSet", {"name": "MINE", "filters": {"priority": "Low"}})
     check("filters: a name is unique on its page ignoring case", dup.get("error") == "duplicate", str(dup))
     other = report("SaveFilterSet", {"name": "Z" * 80, "filters": {"assignee": member_id}})

@@ -31,6 +31,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A number carries its noun, and two numbers for one thing agree**: "16
   open", "4 of 8 roles own a step", a checklist count beside its ring
   (`ChecklistCount`) (#72, #78).
+- **A count beside a choice is what choosing it leaves.** Count a facet's
+  values among the rows every other filter passes, from the rows on screen
+  (`tally`, `rowHas`), so the number and the list after the pick agree (#93).
 - **Steps have one order, the board's**: the canvas left to right, a tie by
   `sort_order` (`columnKeys`). Groups and every "step 3 of 8" follow it; only
   the lanes view and the phone's step list follow the arrows (#19, #41).
@@ -81,6 +84,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 
 - **What a person steers by stays on screen**, marks where they are
   (`aria-current`) and takes them there on a click (#77).
+- **Choices made together stay open together.** A filter's facets sit side
+  by side in one panel that stays open between picks; a menu that closes on
+  each pick makes every facet a trip (#93).
 - **A jump lands flush under what is pinned.** The target's
   `scroll-margin-top` is the height of the pinned bars, so a new pinned bar is
   added to it (`StepDrop`, `RoadmapGroup`) (#77).
@@ -110,6 +116,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Anything a mouse can do, the keyboard can.** A control that appears on
   hover appears on focus, focus goes back where it came from when a menu or
   dialog closes, and a row's shortcut works on the focused row (#78).
+- **A control that goes dead while it holds the focus stays focusable**
+  (`aria-disabled`, and its handler checks). `disabled` drops the focus to the
+  page in every engine, so the next Tab leaves the panel (#93).
 - **Below lg, design for a thumb**: no hover-only affordance, a row shape that
   does not change with its text (#101), and a 44 px target for every control
   (#96). `styles/global.css` gives a button, a link and a summary that target

@@ -1051,14 +1051,18 @@ File-based routing, one file a route, flat under `pages/`:
   there plus a line in `boardFilters`, `adoptFilters` and `filterSummary`
   (`lib/filters.jac`), or it neither saves nor restores. `lib/filters` also
   keeps this browser's copy for the first frame. The board's title search
-  is never saved.
+  is never saved, and neither is a facet typed into it (`person:tomas`,
+  `readQuery` in `lib/facets`). What a row counts as under a facet is
+  `rowHas` there: the row filter and the Filter popover's counts both ask
+  it, so a new filter needs a case in it, its listed words in
+  `FILTER_CHOICES` (`services/filters`) and a facet in `FilterBar`.
 - **Named filter sets are the board's.** `components/common/FilterSets.jac`
   is the menu beside the board's filters; `FILTER_SET_PAGES` is
   `["board"]`, a set's keys come from `FILTER_TABLES` in `constants.jac`,
   and the server drops any other key.
 - **The board is the flow line's steps, stacked.** `components/board/`:
-  `FilterBar` (one Filter menu, active filters as chips, then search and
-  Display), `StepGroup` (a `StepHeader`, then its rows; a drop
+  `FilterBar` (one Filter popover, every facet a list with counts, active
+  filters as chips, then search and Display), `StepGroup` (a `StepHeader`, then its rows; a drop
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
   and sticks under the step line and the column heads (below lg under the step strip,
