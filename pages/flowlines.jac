@@ -16,7 +16,6 @@ glob BLANK_TASK: dict[str, str] = {
          "notes": "",
          "issue": "",
          "pr": "",
-         "reviewer": "none",
          "review_due": "",
      },
      HANDOFF_KINDS: list[str] = ["handoff", "blocked"],

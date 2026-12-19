@@ -115,8 +115,8 @@ event's own time.
 !!! note "What does not sync"
 
     - Editing an issue's title, body or labels does not rewrite the task.
-    - GitHub's assignees are recorded as `gh_assignees`; the card's own
-      assignees (roster members) stay the workspace's to set.
+    - GitHub's assignees are recorded as `gh_assignees`, GitHub's own data.
+      A task has no people of its own (#194).
     - Pull request events never create tasks. Link a PR by pasting its URL
       into the task or through an imported issue.
 

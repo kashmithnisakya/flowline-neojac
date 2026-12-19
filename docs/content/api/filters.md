@@ -17,7 +17,7 @@ defaults are a glob, shared by the client and the server's validation:
 
 | Key | Value |
 | --- | --- |
-| `assignee` | A member id |
+| `role` | A role's name: the board keeps the tasks on the steps that role owns |
 | `priority` | `High`, `Medium` or `Low` |
 | `category`, `tag` | The category or tag text |
 | `estimate` | `yes` (estimated) or `no` (unestimated) |
@@ -28,10 +28,11 @@ The pages a set can belong to are `FILTER_SET_PAGES`, today only `board`.
 
 A key the board does not know (a stored `project` included), a value equal to
 the default, or a value outside the listed words is dropped, and every value is
-trimmed and capped at 200 characters. Ids are not checked: an id that names
-nothing filters out every task, and the board drops a member that is no longer
-there when it opens. The title search is never stored, and neither is a filter
-typed into it (`person:tomas`, `due:overdue`).
+trimmed and capped at 200 characters. The server does not check a role: a name
+no step's owner has filters out every task, and the board drops a name that is
+no role when it opens. The
+title search is never stored, and neither is a filter typed into it
+(`role:architect`, `due:overdue`).
 
 The sets ride on [`GetWorkspace`](board.md#getworkspace) as `filter_sets`, and
 [`BoardSnapshot`](board.md#boardsnapshot) with `with_workspace` also carries
@@ -51,7 +52,7 @@ account's board sets; anything else stores `""`.
 ```bash
 curl -X POST $API/services.filters.filters/SetBoardFilters -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"fields": {"filters": {"assignee": "<member-id>", "priority": "High"}, "set_id": ""}}'
+  -d '{"fields": {"filters": {"role": "Architect", "priority": "High"}, "set_id": ""}}'
 ```
 
 ::: walker SaveFilterSet

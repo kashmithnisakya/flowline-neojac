@@ -19,13 +19,11 @@ impl page -> JsxPage {
         failKind: str = "server",
         projects: list[Project] = cachedProjects(),
         shared: bool = False,
-        members: list[MemberView] = [],
         steps: list[StepView] = [],
         roleRows: list[RoleView] = [],
         taskOpen: bool = False,
         editTaskId: str = "",
         taskForm: dict[str, str] = BLANK_TASK,
-        taskAssignees: list[str] = [],
         taskSaving: bool = False,
         reqRef: Ref[any] = Ref();
 
@@ -61,7 +59,6 @@ impl page -> JsxPage {
         ws = await loadWorkspace();
         rows: list[Project] = ws["projects"];
         projects = rows;
-        members = ws["members"];
         steps = ws["steps"];
         roleRows = ws["roles"];
         shared = True;
@@ -239,10 +236,8 @@ impl page -> JsxPage {
                     "notes": "",
                     "issue": t.issue_link,
                     "pr": t.pr_link,
-                    "reviewer": t.reviewer_id or "none",
                     "review_due": t.review_due,
                 };
-                taskAssignees = t.assignee_ids;
                 taskOpen = True;
             }
         }
@@ -281,13 +276,6 @@ impl page -> JsxPage {
         updated[key] = value;
         taskForm = updated;
     }
-    def toggleTaskAssignee(memberId: str) {
-        if memberId in taskAssignees {
-            taskAssignees = [a for a in taskAssignees if a != memberId];
-        } else {
-            taskAssignees = taskAssignees + [memberId];
-        }
-    }
     async def saveTask {
         title = taskForm["title"].strip();
         if not title or not editTaskId {
@@ -316,27 +304,7 @@ impl page -> JsxPage {
             return;
         }
         taskSaving = True;
-        reviewer = taskForm["reviewer"] if taskForm["reviewer"] != "none" else "";
         try {
-            added = 0;
-            for aid in taskAssignees {
-                onProject = False;
-                for m in members {
-                    if m.id == aid and project in m.project_ids {
-                        onProject = True;
-                    }
-                }
-                if not onProject {
-                    await (root spawn AssignToProject(member_id=aid, project_id=project));
-                    added = added + 1;
-                    forgetWorkspace();
-                }
-            }
-            if added > 0 {
-                toast.success("Added " + str(added) + " assignee(s) to the project");
-                mResult = await (root spawn ListMembers());
-                members = mResult.reports[0] if mResult.reports else members;
-            }
             saved = await (
                 root spawn UpdateTask(
                     task_id=editTaskId,
@@ -352,9 +320,7 @@ impl page -> JsxPage {
                     notes=taskForm["notes"],
                     issue_link=taskForm["issue"].strip(),
                     pr_link=taskForm["pr"].strip(),
-                    reviewer_id=reviewer,
                     review_due=taskForm["review_due"],
-                    assignee_ids=taskAssignees,
                     project_id=project,
                 )
             );
@@ -414,7 +380,6 @@ impl page -> JsxPage {
         summary = summary + ", " + str(outside) + " outside these weeks";
     }
     activeProjects = [p for p in projects if p.active];
-    activeMembers = [m for m in members if m.active];
     projectName = "";
     for p in activeProjects {
         if jid(p) == fProject {
@@ -564,7 +529,6 @@ impl page -> JsxPage {
             editing={True}
             form={taskForm}
             projects={activeProjects}
-            members={activeMembers}
             saving={taskSaving}
             onField={setTaskField}
             onOpenChange={closeTask}
@@ -573,8 +537,6 @@ impl page -> JsxPage {
             columnKeys={colKeys}
             columnLabels={colLabels}
             handoffKeys={handoffKeys}
-            assignees={taskAssignees}
-            onToggleAssignee={toggleTaskAssignee}
             steps={steps}
             roles={roleRows}
             taskId={editTaskId}

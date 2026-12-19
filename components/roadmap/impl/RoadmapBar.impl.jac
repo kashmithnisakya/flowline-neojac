@@ -2,7 +2,6 @@ impl RoadmapBar(
     first: str,
     last: str,
     win: dict[str, any],
-    names: list[str],
     late: bool = False,
     done: bool = False,
     blocked: bool = False,
@@ -17,9 +16,9 @@ impl RoadmapBar(
     edges = ("rounded-l-md " if first >= win["fromDate"] else "")
         + ("rounded-r-md " if last <= win["lastDay"] else "");
     return <span
-        className={"@container pointer-events-none absolute top-1.5 max-lg:top-2 flex h-7 items-center border bg-bg-surface px-px " + edges + ("border-danger" if late else "border-text-tertiary/80")}
+        className={"pointer-events-none absolute top-1.5 max-lg:top-2 h-7 border bg-bg-surface " + edges + ("border-danger" if late else "border-text-tertiary/80")}
         style={css}
         data-roadmap-bar={tone}
         aria-hidden="true"
-    ><BarPeople names={names} /></span>;
+    />;
 }

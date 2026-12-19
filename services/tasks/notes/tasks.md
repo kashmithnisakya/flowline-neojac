@@ -9,17 +9,16 @@ the app keeps reading `status` and never has to know about steps.
 
 ---------------------------------------------------------------- checklist
 
-## handoff_target
+## owner_tail
 
-The step's owner role is a hand-off: moving a task onto a step hands it to
-whoever holds that role ON THE TASK'S PROJECT. Returns that one member, or
-an empty list when the answer is ambiguous: no owner, "anyone", no project,
-or any count of holders but one. The caller leaves assignees alone on empty.
+The log names the role that owns the step a task lands on (" · Architect"),
+where it once named the person the move handed the task to (#194). Nothing
+for no owner or "anyone".
 
 ## landing_tail
 
-What a move onto a step does beyond the step: the step's owner takes the
-task (`handed`, from handoff_target), a move across Done writes the issue
+What a move onto a step does beyond the step: the log names the step's
+owner role (only when the step changed), a move across Done writes the issue
 state back, the arrow crossed writes its GitHub labels (not `moved_by`, the
 label that moved it), and the step's AI responsibilities are queued.
 
@@ -121,8 +120,7 @@ counts its parts; with no filter the tallies answer.
 ## ListTasks.history_base
 
 Where the store's query starts and what every row must meet: the
-scope and the filters. An assignee starts from the member, back over
-AssignedTo; a foreign or unknown one, or no projects box, is None.
+scope and the filters. No projects box is None.
 
 ## ListTasks.store_order
 
@@ -167,11 +165,6 @@ search rank: the table user asked for this order.
 The scope's count with no filter on: the pool when it is the whole
 scope, else a tally, or one more pushed read for the live scopes (a
 project or category filter narrowed the pool in the query).
-
-## ListTasks.assigned_to
-
-The assignee filter, read off the rows' link field. A foreign or
-unknown id matches nothing.
 
 ## week_of
 
@@ -222,11 +215,6 @@ A step's entry rule holds from the first write: a new task has no
 PR, so a step that needs one is never where work starts.
 
 The end of the column: its top card, one bounded query.
-
-## link_assignees
-
-Point the task at exactly these members: the AssignedTo edges and the
-link field together. Unknown or foreign ids are skipped, never invented.
 
 ## find_task.task_id
 
@@ -281,11 +269,11 @@ line with the progress; nothing else does.
 
 Drop one item from the task's checklist; an unknown id removes nothing.
 
-## SetMoveInfo.reviewer_id
+## SetMoveInfo.review_due
 
-The move handoff, all fields optional. Review gets a reviewer, an
-ETA and a PR link; Blocked and Changes Requested get a note. Partial
-by design; anything left empty stays untouched.
+The move handoff, all fields optional. Review gets an ETA and a PR
+link; Blocked and Changes Requested get a note. Partial by design;
+anything left empty stays untouched. No reviewer: a person (#194).
 
 ## SetMoveInfo.apply
 
@@ -299,7 +287,7 @@ The drag-drop / arrow-move endpoint. Server-authoritative: a move
 appends to the end of the target column, unless `before_id`/`after_id`
 asks for the spot beside that card there (a stale anchor appends). A
 positioned drop in the card's own column is a pure reorder: no status
-write, no hand-off, no log row, no updated_at bump. `step_id` is the
+write, no log row, no updated_at bump. `step_id` is the
 flow line column and its mapped status is written too; without it, the
 legacy status-only move.
 
@@ -310,16 +298,11 @@ legacy status-only move.
 Read before step_id is rewritten below: a positioned drop in the
 card's own column stays a reorder for the writes further down.
 
-Who the move hands the task to: one member, or empty. A list, not
-an Optional: the checker does not narrow `Member | None` through
-`if`, so the connect and the `.name` read would not type.
-
 An unknown or foreign step id is a no-op, not a silent move to
 a blank column.
 
-Only a CHANGE of step is a hand-off, and only a change meets
-the step's entry rule. Re-dropping a card in its own column (a
-reorder) must not reassign it.
+Only a CHANGE of step meets the step's entry rule. Re-dropping a
+card in its own column (a reorder) is not a move.
 
 The log names the step itself; status_for_step checked it.
 
@@ -328,9 +311,8 @@ flow line) must drop whatever step the task was on, or the board
 keeps drawing it in the old column while the status says
 otherwise.
 
-A hand-off replaces the assignees: the card changes hands, it does
-not gain a hand. The tail names who it went to and any write-back
-a move across Done made, on the move's own log line.
+The tail names the step's owner role and any write-back a move
+across Done made, on the move's own log line.
 
 ## MoveTask.landing_sort
 

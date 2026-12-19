@@ -11,8 +11,8 @@ glob FAQS: list[QA] = [
         a="A responsibility, only while AI is on and only for a task it runs on, sees the changed "
             "files of its linked pull request, the task's title and first note line, and your "
             "team's instructions. Ask, when you use it, sees a summary of the workspace: counts, "
-            "blocked, overdue, aging and in-review tasks, people, projects and recent log lines. "
-            "Both go to the model provider your server is set up with.",
+            "blocked, overdue, aging and in-review tasks, projects and recent log lines. Both go "
+            "to the model provider your server is set up with.",
     ),
     QA(
         q="Where does my data live?",
@@ -21,7 +21,8 @@ glob FAQS: list[QA] = [
     ),
     QA(
         q="Do my teammates need their own accounts?",
-        a="No. One account runs the workspace. Teammates are people you add and assign tasks to.",
+        a="No. One account runs the workspace, and Flowline tracks no people: a task's role is the "
+            "owner of the step it is on.",
     ),
     QA(
         q="Can two people manage the same workspace?",

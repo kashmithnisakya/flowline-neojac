@@ -22,7 +22,6 @@ obj QPred {
 obj HistoryBase {
     has via: str,
         preds: list[QPred],
-        member: Member | None = None,
         project: Project | None = None,
         box: Projects | None = None;
 }

@@ -8,9 +8,8 @@ count is always what picking that value leaves.
 calendar week, Monday to Sunday, the week the Overview counts by, so a task due
 earlier this week and still open is both overdue and due this week.
 
-`TYPED_KEYS` maps a typed word to a facet (`person`, `people` and `assignee`
-are one), `DUE_WORDS` the words `due:` takes (`today` is typed only) and
-`NOBODY_WORDS` the words `person:` reads as nobody assigned.
+`TYPED_KEYS` maps a typed word to a facet and `DUE_WORDS` the words `due:`
+takes (`today` is typed only).
 
 ## begins
 
@@ -26,18 +25,20 @@ task is never overdue. The weekday comes from the date at local midnight, like
 ## rowHas
 
 One stored value of one facet against a row. A key it does not know passes.
+A row's role is the owner of the step it sits in, which the page reads off its
+flow line and hands in, so a moved row counts under its new role at once.
 
 ## readQuery
 
 The search text split into title words and typed facets. A value in quotes
-keeps its spaces (`person:"tomas reyes"`), a known key with no value yet is
+keeps its spaces (`role:"product engineer"`), a known key with no value yet is
 dropped, so the board does not blank while it is being typed, and a word with
 an unknown key stays title text. With nothing typed as a facet the text comes
 back as it was.
 
 ## typedOne
 
-A typed value is looser than a picked one: a name, category or tag that
+A typed value is looser than a picked one: a role, category or tag that
 contains it, a priority or Due word it starts.
 
 ## typedHit

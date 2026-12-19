@@ -2,7 +2,6 @@ impl emptyWorkspace(why: str = "server") -> dict[str, any] {
     return {
         "ok": False,
         "why": why,
-        "members": [],
         "projects": [],
         "steps": [],
         "repos": [],
@@ -21,7 +20,6 @@ impl shapeOf(view: any) -> dict[str, any] {
     return {
         "ok": True,
         "why": "",
-        "members": view.members,
         "projects": view.projects,
         "steps": view.steps,
         "repos": view.repos,

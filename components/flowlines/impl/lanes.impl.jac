@@ -1,19 +1,6 @@
-impl shortHolders(names: list[str]) -> str {
-    firsts: list[str] = [];
-    for n in names {
-        parts = n.strip().split(" ");
-        if len(firsts) < 3 {
-            firsts.append(parts[0] if len(parts) > 0 else n);
-        }
-    }
-    extra = len(names) - len(firsts);
-    return ", ".join(firsts) + (" +" + str(extra) if extra > 0 else "");
-}
-
 impl laneLayout(
     steps: list[StepView],
     roles: list[RoleView],
-    members: list[MemberView],
     boxW: float = 0.0,
     boxH: float = 0.0,
     gutterPx: float = -1.0,
@@ -59,17 +46,9 @@ impl laneLayout(
     }
     roleNames: list[str] = [];
     colorOf: dict[str, str] = {};
-    holdersOf: dict[str, list[str]] = {};
     for r in roles {
         roleNames.append(r.name);
         colorOf[r.name] = r.color or "slate";
-        held: list[str] = [];
-        for m in members {
-            if m.active and r.name in m.roles {
-                held.append(m.name);
-            }
-        }
-        holdersOf[r.name] = held;
     }
     seenOwners: list[str] = [];
     hasUnowned = False;
@@ -136,19 +115,9 @@ impl laneLayout(
         isRole = key in roleNames;
         sub = "";
         short = "";
-        warn = False;
         if key == "__unowned" {
             sub = "Set an owner in the designer";
             short = sub;
-        } elif isRole {
-            if len(holdersOf[key]) > 0 {
-                sub = ", ".join(holdersOf[key]);
-                short = shortHolders(holdersOf[key]);
-            } else {
-                sub = "No one yet";
-                short = sub;
-                warn = True;
-            }
         } elif key == "anyone" {
             sub = "Any role";
             short = sub;
@@ -166,7 +135,7 @@ impl laneLayout(
             "label": label,
             "sub": sub,
             "short": short,
-            "warn": warn,
+            "warn": False,
             "totals": str(len(mine)) + stepNoun + " · " + str(taskTotal) + taskNoun,
             "manage": isRole,
             "color": colorOf[key] if isRole else "slate",

@@ -207,8 +207,8 @@ about the runtime is replaced by this list wherever the two disagree:
 Multi-tenant flow line and task tracker. **The account is the organization**:
 its name is the `Organization` node under the account's root
 (`GetOrganization`, `SaveOrganization` in `services/workspace`), which
-setup writes. The app asks for no personal name; the people it tracks
-are roster members.
+setup writes. The app asks for no personal name and tracks no people
+(#194): a task's role is the owner of the step it is on.
 
 ### Server
 
@@ -216,7 +216,7 @@ are roster members.
   Archetype identity includes the module path, so **moving a declaration
   orphans persisted data**. It must also stay free of Python imports (see
   gotchas). The graph is boxed: `root ++> Projects ++> Project ++> Task`,
-  `root ++> Members ++> Member`, `root ++> Roles ++> Role` and
+  `root ++> Roles ++> Role` and
   `root ++> WorkflowSteps ++> WorkflowStep` (that box also carries the flow
   line's name and template key) and `root ++> Logs ++> LogDay ++> LogEntry`
   (an entry hangs under its day; `days_between(root, since, until)` reads
@@ -230,12 +230,13 @@ are roster members.
   `RunEvent` rows (`events_of`, read by `ListRunEvents`; a rewritten row takes
   the run's newest `seq` and keeps its `first_seq`; `store_events` is the only writer); `Repo` and
   `GithubConnection` hang off the root directly.
-  Typed edges: `AssignedTo`, `OnProject`, `HasRole` (a member's roles are
-  edges to `Role` nodes; `MemberView.roles` and the `SaveMember` /
-  `SetMemberRoles` inputs are still names, and a typed name finds its role
-  through `role_named` in `services/util.jac`, in any case; a name no role
-  has is dropped, since only `SeedWorkspace` makes a role, #193),
-  `HasRepo`, `By` (a log entry to its member).
+  The one typed edge in use is `HasRepo`. A name finds its role through
+  `role_named` in `services/util.jac`, in any case; only `SeedWorkspace`
+  makes a role (#193). **People are stored but read by nothing** (#194):
+  `Members` / `Member`, the edges `AssignedTo`, `OnProject`, `HasRole` and
+  `By`, `Task.assignee_ids`, `reviewer_id`, `reviewer_name`,
+  `LogEntry.member_name` and `LogDay.member_counts` stay declared so stored
+  rows load, until item 9 (#199) removes them. No walker reads or writes them.
   There is no edge between steps: a step keeps its outgoing transitions in
   its own `transitions` field (`{to, label, carries, trigger, github_label,
   keep_label}`; arrows saved before Sep 27 2026 said `trigger_label`, and
@@ -247,10 +248,9 @@ are roster members.
   without an owned, active one; `AddRepo` needs a project for the same
   reason (the sync files issues under the repo's project). A box is made
   on first write by its get-or-create helper (`projects_box(root)` and
-  friends); the cross-kind readers `projects_of`, `members_of`, `roles_of`
-  and `steps_of` serve the walkers that aggregate from the root, and the
-  task readers below serve every task walker. A `Member` stores
-  `first_name` and `last_name`; `full_name()` is the display name.
+  friends); the cross-kind readers `projects_of`, `roles_of` and `steps_of`
+  serve the walkers that aggregate from the root, and the task readers
+  below serve every task walker.
 - **`services/`**: the API, one folder per section (`projects`, `roster`,
   `tasks`, `board`, `log`, `flowlines`, `insights`, `assistant`,
   `roadmap` (`RoadmapSnapshot`, one project's dated tasks; asked for no window it
@@ -307,11 +307,11 @@ are roster members.
   bases and the scheduled functions stay plain on purpose. Ability bodies sit
   in the module's impl annex, like every other body.
   **A box-scoped walker visits, it does not read from the root.** Its
-  `Root entry` ability only decides where to go: `visit [here-->[?:Members]]
+  `Root entry` ability only decides where to go: `visit [here-->[?:Roles]]
   else { report []; }` for a read (a GET never makes a box), `visit
-  members_box(here)` for a write, `visit [target]` after `resolve` +
+  projects_box(here)` for a write, `visit [target]` after `resolve` +
   `owned` for a jid-addressed row (the `find_task` / `find_step` /
-  `find_project` / `find_member` lookup bases). The work happens in a
+  `find_project` lookup bases). The work happens in a
   `with <Box> entry` or `with <Row> entry` ability, where the traversal from
   the caller's root is the isolation and `root` is the caller's root when a
   sibling box is needed. Only the aggregators that page or sort across
@@ -372,10 +372,9 @@ are roster members.
   `count_task`, `rehome_task` and `Task.set_status` move them; `CreateTask`,
   `DeleteTask`, `UpdateTask` (category, re-parent), `file_issue_item` and
   the sync's date corrections (`reseed`) are the write points. A task
-  carries `project_id` and `assignee_ids` (written wherever an `AssignedTo`
-  edge or the container changes: `link_assignees`, `rehome_task`,
-  `file_issue_item`, `ArchiveMember`), so `hydrate_rows` / `rows_from`
-  build a page from fields plus `task_names` (two roster lists), never a
+  carries `project_id` (written wherever the container changes:
+  `rehome_task`, `file_issue_item`), so `hydrate_rows` / `rows_from`
+  build a page from fields plus `task_names` (the project names), never a
   hop; `to_view()` still hops and is for a single task. **A list reports
   `TaskRow`**, what the board row, the roadmap bar, the step
   panel and the Overview's queues render: the note's first line as
@@ -425,7 +424,7 @@ are roster members.
   honoured because it compiles from source at a path ending in
   `jaclang/lib/effects.jac`, so do not move it; delete it and restore the
   import once a release carries jaseci-labs/jac#10447. Declared: `GetWorkspace`,
-  `ListMembers`, `ListProjects`, `ListRoles`, `GetFlowLine`, `GetFlowLineMeta`,
+  `ListProjects`, `ListRoles`, `GetFlowLine`, `GetFlowLineMeta`,
   `ListRepos`, `GithubStatus`, `ListResponsibilities`. Never
   declare a task list (`BoardSnapshot`, `ListTasks`, `OverviewSnapshot`,
   `ListLogEntries`, `TaskCounts`, `TaskHistory`, `RoadmapSnapshot`,
@@ -441,10 +440,8 @@ are roster members.
   (`BoardData` carries the whole `WorkspaceView`), `forgetWorkspace()`
   drops it and `forgetSession` drops it too. **Every client call site that
   writes roster data calls `forgetWorkspace()` right after the write, before
-  its refetch** (members, projects, the seeded flow line, repos and
-  their switches,
-  the GitHub connection, a sync, an assignment to a project, a saved
-  filter set, the org rename through `patchProfile`); a new writer must do
+  its refetch** (projects, the seeded flow line, repos and their switches,
+  the GitHub connection, a sync, a saved filter set, the org rename through `patchProfile`); a new writer must do
   the same or the next page shows the old roster for a minute. **A task
   write that can change a project's open count calls `recountProjects()`**
   (a board move into or out of Done, a save or delete from the sheet on the
@@ -478,8 +475,8 @@ are roster members.
   reports one page object (`TaskPage`, `LogPage`, or the GitHub dict) with
   `rows`, `has_more` and `total`. The scope and a category filter are
   pushed into the query (`pool_of`), the other filters and the sort run on
-  those rows, and the page alone is hydrated. Roster-sized lists (members,
-  projects, roles, repos, steps) stay whole. `ListTasks` has a `scope`:
+  those rows, and the page alone is hydrated. Roster-sized lists (projects,
+  roles, repos, steps) stay whole. `ListTasks` has a `scope`:
   `working` (open plus Done reached in the last `done_days`, what the board
   renders, `older` counting what the cutoff left out from the tallies, on
   an unfiltered page only), `older`, `done`, `all`; `q` is a server-side
@@ -501,8 +498,7 @@ are roster members.
   repo and status (`item_count`, no task). Task events are the log's only
   writers (`record_task_event`, `log_imports`); nothing writes an entry by
   hand. The log's counts (`log_totals`, the Overview's `logs`) read each
-  day's `entry_total` and `member_counts`, kept by the
-  same helpers; `fill_day` tallies a day written before them, once, and
+  day's `entry_total`, kept by the same helpers; `fill_day` tallies a day written before them, once, and
   folds a backfill of more than `IMPORT_FOLD_MIN` single import lines for
   one repo and status into the day's batch line. The Overview's blocked
   reasons are one pushed query per blocked task (`blocked_lines`), no log
@@ -714,8 +710,8 @@ and `gh_request` in `services/github/util.jac`.
 
 Watch the container variable inside abilities: in a `Task`/`LogDay` entry
 ability `here` is the *task or day*, not the root; the caller's root is
-`root`. Getting this wrong silently drops assignee and project links rather
-than erroring.
+`root`. Getting this wrong silently drops project links rather than
+erroring.
 
 **Webhook deliveries never touch a tenant graph from the receiver.**
 `GithubEvent` (system identity) checks the `installation.id` against the
@@ -960,8 +956,8 @@ File-based routing, one file a route, flat under `pages/`:
   `dueTone`, `dueLabel`): the board row, the step header and the overview
   all derive "overdue" from it, so change it there or nowhere.
 - **`components/common/`** holds the shared bits: `Avatar.jac` (initials
-  avatars on eight fixed fills hashed from the name, `AvatarStack` for
-  assignees), `KindGlyph.jac` (a step kind as a glyph), `StepName.jac` (a
+  avatars on eight fixed fills hashed from the name; `AvatarStack` is left
+  only for the landing page's picture until item 9), `KindGlyph.jac` (a step kind as a glyph), `StepName.jac` (a
   step's swatch plus name), `StepBadge.jac` (a step as a solid pill, plus
   `stepWash` / `stepInk` / `stepSolid` class helpers), `ProjectLine.jac`
   (the project picker above a scoped page's title), `CommandPalette.jac`
@@ -1021,14 +1017,15 @@ File-based routing, one file a route, flat under `pages/`:
 - **One task sheet everywhere.** `components/board/TaskDialog` is a right-side
   sheet for an existing task (route breadcrumb, Move menu, properties, the AI
   runs, notes, checklist, and "Travel so far" from `ListLogEntries` with
-  `task_id`). It shows Step, People, Due and Priority and any field with a value;
+  `task_id`). It shows Step (with the step's owner role beside "step N of M"),
+  Due and Priority and any field with a value;
   an empty one is a chip that reveals its row (`OPTIONAL_FIELDS`), and the foot
   with Save appears only once a field differs from how the sheet opened. A new
   task is `NewTaskDialog`, a short centred dialog the board alone opens; only the
   board passes `beside`: where `<main>` is at least 1056 px wide (`DOCK_MIN`: a 1280 px
   window, or 1640 px with Ask docked) the sheet docks as a full-height pane with no
   scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
-  rows reflow, down to title and People under 620 px of board (`--row-cols-lean`); in
+  rows reflow, down to title and Role under 620 px of board (`--row-cols-lean`); in
   less room it covers the board at full height behind a scrim. Clicking a step on the flow line
   page docks `StepTasksPanel` beside the diagram, or floats it over the diagram where the canvas would keep under 600 px (a bottom sheet on
   phones), and a row opens the sheet on the same form dict and the same
@@ -1076,9 +1073,11 @@ File-based routing, one file a route, flat under `pages/`:
   there plus a line in `boardFilters`, `adoptFilters` and `filterSummary`
   (`lib/filters.jac`), or it neither saves nor restores. `lib/filters` also
   keeps this browser's copy for the first frame. The board's title search
-  is never saved, and neither is a facet typed into it (`person:tomas`,
+  is never saved, and neither is a facet typed into it (`role:architect`,
   `readQuery` in `lib/facets`). What a row counts as under a facet is
-  `rowHas` there: the row filter and the Filter popover's counts both ask
+  `rowHas` there (a row's role is passed in: the page keeps it in `roleOfRow`,
+  the owner of the row's step through `stepRole(columnKeyOf(t))`, so it is
+  never stored and a filter by role is the browser's alone): the row filter and the Filter popover's counts both ask
   it, so a new filter needs a case in it, its listed words in
   `FILTER_CHOICES` (`services/filters`) and a facet in `FilterBar`.
 - **Named filter sets are the board's.** `components/common/FilterSets.jac`
@@ -1099,8 +1098,9 @@ File-based routing, one file a route, flat under `pages/`:
   lg up on the `ROW_COLUMNS` grid under `ColumnHeads`, or `TaskMetaLine`
   below lg (one line of facts under the title: every row there is 64px, #101), and `RowMove`, the step menu, mounted only while open). A row is quiet at rest:
   its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
-  where the pointer cannot hover; a checklist is `ChecklistCount` (the ring beside its count) and
-  a task nobody holds shows `EmptyAvatar` in the People cell.
+  where the pointer cannot hover; a checklist is `ChecklistCount` (the ring beside its count), and
+  the Role cell is `RoleChip`, the step's owner (`roleOf` in `TaskCells` turns `anyone` into
+  no chip).
   Tailwind only sees class names written out whole in source, so a
   responsive variant is its own literal (`ROW_COLUMNS`), never built by
   string replacement. The rows answer the room they have, not the window: under
@@ -1111,11 +1111,11 @@ File-based routing, one file a route, flat under `pages/`:
   the head, the cells and the track together (`--row-cols-plain`, `--row-cols-bare`); a new cell in
   either column needs its `data-col`. The grid's widths are the `--row-cols` variable
   (default in `styles/global.css`); `ColumnHeads` lets the user resize the
-  four data columns (People, Due, GitHub, AI; a High flag and the checklist
+  four data columns (Role, Due, GitHub, AI; a High flag and the checklist
   count sit beside the title) (a double-click fits one to the cells tagged
   `data-col`, the Display menu resets) and keeps them in this browser
-  (`columnWidths.jac`). The title's track stops at `--row-title` (40rem) and the spare room
-  trails the row (the last track is `minmax(40px, 1fr)`), so People and Due stay beside the
+  (`columnWidths.jac`, whose key is `-v3` since Role took People's place at 176 px). The title's track stops at `--row-title` (40rem) and the spare room
+  trails the row (the last track is `minmax(40px, 1fr)`), so Role and Due stay beside the
   title on a wide screen; in a narrow board the title gives way first, as before.
 - **Board deep links**: `/board?task=<id>` opens a task, `/board?new=1` the
   new-task sheet (setup lands there after applying the flow line); an already
@@ -1129,8 +1129,9 @@ File-based routing, one file a route, flat under `pages/`:
   reduced motion. The time and the curves are the motion tokens in
   `styles/global.css` (`--motion-*`, `--ease-*`), which nothing else reads yet
   (#94). A new way to move a task goes through `moveTo`, or it jumps.
-- **A log entry's `member_name` is every assignee comma-joined**, so split
-  it before comparing to a member.
+- **A log entry's `member_name` is an old entry's people**, comma-joined; an
+  entry written since #194 names none, and a move line names the step's owner
+  role instead (`owner_tail`: `Moved to Ready · Product Engineer`).
 - **`brand/logo.jac`** generates every logo variant into `assets/brand/` and
   **`brand/social.jac`** draws `og-image.png` (fonts from `node_modules`, so
   `jac install` first); edit the generators, not their output. Reference brand
@@ -1349,7 +1350,7 @@ one.
   sentinel such as `"none"` with no matching item renders an empty
   trigger and no muted styling. Seed `""` for "nothing picked" (project on
   the task sheet and the repo picker); keep a sentinel only where an item
-  carries it (the reviewer's "No reviewer").
+  carries it.
 - **Put a `by llm()` function's rules in the function's own `sem`.** A
   field-level `sem` (`sem Finding.severity = ...`) shaped the answer when
   `review/engine.jac` ran on its own, but not once the same module ran as part
@@ -1364,13 +1365,12 @@ one.
 **API gates**: the suite lives in the scratchpad, not the repo; it signs up two
 accounts and asserts CRUD plus tenant isolation: cross-account reads return
 nothing, and foreign-jid `UpdateTask` / `MoveTask` / `DeleteTask` /
-`AssignToProject` / `SaveProject` / `ArchiveMember` are all
-no-ops, and every list filter (`project_id`, `assignee_id`, `step_id`,
-`task_id`) yields nothing for a foreign id. Paging gates: pages partition
+`SaveProject` are all no-ops, and every list filter (`project_id`,
+`step_id`, `task_id`) yields nothing for a foreign id. Paging gates: pages partition
 the set with no repeats, `total` is stable across pages, a page past the end
 is empty, `page_size` clamps. Re-run something equivalent after touching
 walkers or `owned()`. The repo's `tests/smoke/api_gate.py` carries the
-tally parity suite: tasks across statuses, projects, members and
+tally parity suite: tasks across statuses, projects and
 categories, some created Done and some moved there, then deletes and a
 re-parent, and `TaskCounts`, `BoardSnapshot`, `TaskHistory`, `GetFlowLine`
 counts (the board and the flow line per project, summed) and `ListTasks`
@@ -1426,7 +1426,8 @@ sign up, finish setup's one centred card, which names the seven steps it gives
 every workspace (`SETUP_TEMPLATE`, the Software team), create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
-drop, a moved row travelling to its new place and still under reduced motion, the step
+drop, a row naming its step's owner role (and none on a step anyone holds), a moved row
+travelling to its new place and still under reduced motion, the step
 line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
@@ -1445,7 +1446,7 @@ proposed move applied by id (the server's reply stood in), an MCP token made and
 revoked on the Workspace page, no dashed edge on anything that is not AI's work, then
 GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, two filter sets
-saved on the board and one renamed, the Filter popover (every facet with its counts,
+saved on the board and one renamed, the Filter popover (every facet with its counts, Role first,
 the keyboard, Due kept on the account, a facet typed into search), a review on the
 task sheet and a
 coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
@@ -1453,7 +1454,8 @@ the AI page's one table of roles, the flow line fitted with each label on its ar
 step opened beside the line, the flow line page view only (Set by Flowline, no
 editor, and a step that opens its work and a row that opens the task sheet),
 the Workspace page's Roles read only beside the steps each owns and People's old
-address on Organization, the roadmap opened on the weeks that hold its work and, on a phone, as a list by week,
+address on Organization, the roadmap opened on the weeks that hold its work with no
+person on a bar and, on a phone, as a list by week,
 the Overview's figures with how each moved on last week, its standup
 button with its wait counted and stopped, the board drawn in a browser without
 speech recognition (Safari has only its prefixed name), and last a second project: a page

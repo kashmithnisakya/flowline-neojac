@@ -15,7 +15,6 @@ These are plain `++>` edges from parent to child.
 flowchart LR
     root(("root"))
     root --> projects["Projects"] --> project["Project"] --> task["Task"]
-    root --> members["Members"] --> member["Member"]
     root --> roles["Roles"] --> role["Role"] --> resp["Responsibility"]
     root --> steps["WorkflowSteps<br/><small>name, template_key</small>"] --> step["WorkflowStep"]
     root --> logs["Logs"] --> day["LogDay"] --> entry["LogEntry"]
@@ -28,25 +27,20 @@ flowchart LR
     root --> org["Organization<br/><small>name</small>"]
 
     classDef box stroke-dasharray:4 3
-    class projects,members,roles,steps,logs,filtersets,runs,agents,providers box
+    class projects,roles,steps,logs,filtersets,runs,agents,providers box
 ```
 
-**Typed edges.** Five edges declared in `models.jac` link rows across boxes.
+**Typed edges.** One edge in use links rows across boxes.
 
 ```mermaid
 flowchart LR
-    task["Task"] -- "AssignedTo" --> member["Member"]
-    entry["LogEntry"] -- "By" --> member
-    member -- "OnProject" --> project["Project"]
-    member -- "HasRole" --> role["Role"]
-    project -- "HasRepo" --> repo["Repo"]
+    project["Project"] -- "HasRepo" --> repo["Repo"]
 ```
 
 | Layout | Meaning |
 | --- | --- |
 | `root ++> Projects ++> Project ++> Task` | A task's project **is** its container. Every task has exactly one project, and moving a task to another project re-homes it. |
-| `root ++> Members ++> Member` | The roster. Members are archived (`active = false`), never deleted. |
-| `root ++> Roles ++> Role` | Org-level roles; a member holds one through a `HasRole` edge. |
+| `root ++> Roles ++> Role` | Org-level roles. A step names the one that owns it, and a task's role is its step's owner. |
 | `Role ++> Responsibility` | An AI responsibility the role carries (an `AI_RESPONSIBILITIES` key, such as code review), run when a task enters one of the role's steps. |
 | `root ++> AgentRuns ++> AgentRun` | One run of a responsibility or an agent on a task: its status and result, what the task sheet shows. The box also carries the workspace's AI switch, off until someone turns it on. |
 | `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. The [run API](../api/run-api.md) writes them. Only a server with a [sandbox host](../get-started/sandbox-host.md) has [coding runs](coding-runs.md). |
@@ -63,11 +57,11 @@ flowchart LR
 ### Boxes, made on first write
 
 One box per kind sits under the root. Writers get or create it through a helper
-(`projects_box(root)`, `members_box`, `roles_box`, `steps_box`, `logs_box`,
+(`projects_box(root)`, `roles_box`, `steps_box`, `logs_box`,
 `filter_sets_box`, `agent_runs_box`);
 reads look it up and return nothing when it is absent, so a read never writes.
 Two overlapping first writes can leave two boxes of one kind, so the cross-kind
-readers (`projects_of`, `members_of`, `roles_of`, `steps_of`,
+readers (`projects_of`, `roles_of`, `steps_of`,
 `filter_sets_of`, the task readers)
 merge every box while writers always take the first.
 
@@ -100,13 +94,12 @@ Some references are stored as jid strings on purpose:
 | Field | Why not an edge |
 | --- | --- |
 | `Task.step_id` | Empty on tasks older than flow lines and on tasks whose step was deleted. The board falls back to `status`. |
-| `Task.project_id`, `assignee_ids` | The container project and the `AssignedTo` targets, kept in step with the edges at every write so a list row needs no hop. The edges stay the truth: `owned` climbs the container edge, `ArchiveMember` finds tasks through `AssignedTo`. |
+| `Task.project_id` | The container project, kept in step with the container edge at every write so a list row needs no hop. The edge stays the truth: `owned` climbs it. |
 | `Task.checklist` | The card's own `{id, text, done}` items, written only by the checklist walkers. |
 | `FilterSets.board_set` | The saved set the board's filters came from, a hint for the menu. `DeleteFilterSet` clears it. |
 | `WorkflowStep.transitions` | A list of `{to, label, carries}`. Cycles are allowed, so a step can point back upstream. Deleting a step strips its id from every other step's list. |
-| `Task.reviewer_id`, `reviewer_name` | A snapshot of who was asked to review. |
 | `Task.gh_parent_repo`, `gh_parent_number` | GitHub sub-issue family. An edge would cost a traversal per row in every list. |
-| `LogEntry.task_id`, `member_name`, `project_name` | The log is history: names are snapshotted when the entry is written. |
+| `LogEntry.task_id`, `project_name` | The log is history: names are snapshotted when the entry is written. |
 | `AgentRun.task_id`, `responsibility_id` | Like a log entry, a run outlives a deleted task, responsibility or agent, and a task's runs are found by `task_id`. `responsibility_id` names the responsibility or the agent. |
 | `Responsibility.on_steps` | The steps of the role it runs on, by jid; empty means all of them. A deleted step's id simply never matches. |
 
@@ -140,6 +133,19 @@ A write here is kept with the rest of the call's graph, when the call
 returns. A lease is the exception: taking and releasing one commits at once.
 
 See [GitHub sync](github-sync.md).
+
+## Stored, read by nothing
+
+A workspace tracks no people since #194, but the people's archetypes stay
+declared so a workspace's stored rows still load. No walker reads or writes
+them, and item 9 (#199) removes them:
+
+| Declared | What it held |
+| --- | --- |
+| `root ++> Members ++> Member` | The roster. |
+| `AssignedTo`, `By`, `OnProject`, `HasRole` | A task's people, a log entry's people, a member's projects and roles. |
+| `Task.assignee_ids`, `reviewer_id`, `reviewer_name` | The task's people and who was asked to review. |
+| `LogEntry.member_name`, `LogDay.member_counts` | The people a log line named, and a day's entries per person. An old entry still reports its `member_name`. |
 
 ## Nodes
 

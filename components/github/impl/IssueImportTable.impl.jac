@@ -77,7 +77,6 @@ impl IssueImportTable(
                         <th className="w-16">Number</th>
                         <th>Title</th>
                         <th className="hidden md:table-cell">Labels</th>
-                        <th className="hidden xl:table-cell">Assignee</th>
                         <th className="w-20">State</th>
                         <th className="relative w-24"><span className="sr-only">Card</span></th>
                     </tr>
@@ -115,9 +114,6 @@ impl IssueImportTable(
                                 <td
                                     className="hidden max-w-40 truncate text-meta text-muted-foreground md:table-cell"
                                 >{", ".join(r.labels)}</td>
-                                <td
-                                    className="num hidden text-meta text-muted-foreground xl:table-cell"
-                                >{("@" + r.assignee) if r.assignee else ""}</td>
                                 <td className="text-muted-foreground">
                                     {"Closed" if r.state == "closed" else "Open"}
                                 </td>

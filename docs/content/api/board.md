@@ -13,7 +13,7 @@ The page calls it two ways:
 
 | Call | `with_workspace` | What comes back |
 | --- | --- | --- |
-| Boot | `true` on the first page | Tasks plus members, projects, steps, repos, roles, the [saved filter sets](filters.md) and the board's stored filters, and whether GitHub is connected |
+| Boot | `true` on the first page | Tasks plus projects, steps, repos, roles, the [saved filter sets](filters.md) and the board's stored filters, and whether GitHub is connected |
 | Poll | `false` | Tasks and categories only; the workspace lists are `[]` and `github_connected` is `false` |
 
 - `project_id` picks the project. An empty, unknown, foreign or archived id

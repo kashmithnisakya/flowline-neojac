@@ -1,7 +1,8 @@
 # MoveDialog
 
-The move handoff dialog, everything optional: Review asks for a reviewer,
-ETA and PR link; Blocked and Changes Requested ask for a note.
+The move handoff dialog, everything optional: Review asks for a review date
+and PR link; Blocked and Changes Requested ask for a note. The step's role
+takes the hand-off, so no person is asked for.
 
 ## MoveDialog
 

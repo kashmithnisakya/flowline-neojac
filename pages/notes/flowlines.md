@@ -17,7 +17,7 @@ piece of the drawing in view whatever the gesture.
 The board's task form, so the dialog opened from the panel is the
 board's dialog with the board's fields, not a second shape of task.
 
-Step kinds whose task dialog offers the reviewer fields, as on the board.
+Step kinds whose task dialog offers the review date, as on the board.
 
 The step sheet sits over the canvas's right side at this width (27.5rem).
 
@@ -25,8 +25,7 @@ How far past a frame edge a pan may carry the drawing's edge, in px.
 
 ## FlowLinePage
 
-The org's roles and roster, for the Lane view's labels and the
-task dialog's people.
+The org's roles, for the Lane view's labels.
 
 Viewer projection: "flow" renders the hand-drawn positions,
 "lanes" a computed swimlane layout (lane = owner role, column =

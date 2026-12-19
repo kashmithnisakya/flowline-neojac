@@ -18,7 +18,6 @@ glob LEAD_WEEKS: int = 2,
          "notes": "",
          "issue": "",
          "pr": "",
-         "reviewer": "none",
          "review_due": "",
      },
      HANDOFF_KINDS: list[str] = ["handoff", "blocked"];

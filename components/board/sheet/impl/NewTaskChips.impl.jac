@@ -1,17 +1,13 @@
 impl NewTaskChips(
     form: dict[str, str],
     projects: list[Project],
-    members: list[MemberView],
     columnKeys: list[str],
     columnLabels: list[str],
     colors: list[str],
-    assignees: list[str],
     moreOpen: bool,
     onField: Callable[[str, str], any],
-    onToggleAssignee: Callable[[str], any],
     onMore: Callable[[], any],
 ) -> JsxElement {
-    names = [m.name for m in members if m.id in assignees];
     return <div className="flex flex-wrap items-center gap-1.5 max-lg:gap-y-4">
         <Select value={form["project"]} onValueChange={lambda (v: str) { onField("project", v) }}>
             <SelectTrigger className={CHIP} aria-label="Project">
@@ -39,17 +35,6 @@ impl NewTaskChips(
                 }
             </SelectContent>
         </Select>
-        <PeoplePicker
-            members={members}
-            project={form["project"]}
-            assignees={assignees}
-            onToggle={onToggleAssignee}
-            triggerClass={ADD}
-        >
-            <span className="max-w-44 truncate">
-                {", ".join(names) if len(names) > 0 else "People"}
-            </span>
-        </PeoplePicker>
         <DatePicker
             value={form["due_date"]}
             placeholder="Due date"

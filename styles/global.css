@@ -182,7 +182,7 @@
 }
 
 /* The board row grid: glyph, title, four data columns, move button; the
-   others drop GitHub (tight), AI (plain), both (bare) or all but People
+   others drop GitHub (tight), AI (plain), both (bare) or all but Role
    (lean). ColumnHeads overrides them with this browser's widths. The title
    stops at --row-title and the spare room trails the row. */
 :root {
@@ -192,11 +192,11 @@
     --phone-bar: 3rem;
     --line-h: 1.25rem;
     --heads-h: 1.75rem;
-    --row-cols: 28px minmax(0, var(--row-title)) 88px 84px 84px 132px minmax(40px, 1fr);
-    --row-cols-tight: 28px minmax(0, var(--row-title)) 88px 84px 132px minmax(40px, 1fr);
-    --row-cols-plain: 28px minmax(0, var(--row-title)) 88px 84px 84px minmax(40px, 1fr);
-    --row-cols-bare: 28px minmax(0, var(--row-title)) 88px 84px minmax(40px, 1fr);
-    --row-cols-lean: 28px minmax(0, var(--row-title)) 88px minmax(40px, 1fr);
+    --row-cols: 28px minmax(0, var(--row-title)) 176px 84px 84px 132px minmax(40px, 1fr);
+    --row-cols-tight: 28px minmax(0, var(--row-title)) 176px 84px 132px minmax(40px, 1fr);
+    --row-cols-plain: 28px minmax(0, var(--row-title)) 176px 84px 84px minmax(40px, 1fr);
+    --row-cols-bare: 28px minmax(0, var(--row-title)) 176px 84px minmax(40px, 1fr);
+    --row-cols-lean: 28px minmax(0, var(--row-title)) 176px minmax(40px, 1fr);
 }
 
 /* Motion, one table for the app (#94): what moves, for how long, on which
@@ -591,6 +591,20 @@
         border: 1px solid var(--border);
         background: transparent;
         color: var(--text-secondary);
+    }
+    /* A step's role on a board row: a solid chip that cuts its name. */
+    .role-chip {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        height: 22px;
+        padding-inline: 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        color: var(--text-secondary);
+        font-size: 12px;
+        white-space: nowrap;
     }
     /* The line bar: steps joined by one line. The setup wizard's progress
        and the landing page's product picture draw it. */
@@ -1086,7 +1100,7 @@
             display: none;
         }
     }
-    /* Beside the docked task pane in a small window: the title and People only. */
+    /* Beside the docked task pane in a small window: the title and Role only. */
     @container (max-width: 619px) {
         .board-rows > *,
         .board-rows[data-github="off"] > *,

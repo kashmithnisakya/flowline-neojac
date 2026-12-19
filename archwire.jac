@@ -288,7 +288,6 @@ graph import {
         WriteStandup,
     }
     services.projects.projects ++> components.assistant.AssistantDock { ListProjects }
-    services.roster.roster ++> components.assistant.AssistantDock { ListMembers }
     services.tasks.tasks ++> components.assistant.AssistantDock {
         ListTaskTitles,
         CreateTask,
@@ -369,7 +368,6 @@ graph import {
     components.board.FilterSheet ++> components.board.FilterBar { FilterSheet }
     components.ui.button ++> components.board.FilterBar { Button }
     lib.facets ++> components.board.FilterBar { DUE_CHOICES }
-    models ++> components.board.FilterBar { MemberView }
     components.board.FilterPanel ++> components.board.FilterMenu { FilterPanel }
     components.ui.popover ++> components.board.FilterMenu {
         Popover,
@@ -407,16 +405,8 @@ graph import {
     }
     components.ui.input ++> components.board.MoveDialog { Input }
     components.ui.label ++> components.board.MoveDialog { Label }
-    components.ui.select ++> components.board.MoveDialog {
-        Select,
-        SelectTrigger,
-        SelectValue,
-        SelectContent,
-        SelectItem,
-    }
     components.ui.textarea ++> components.board.MoveDialog { Textarea }
     constants ++> components.board.MoveDialog { BAD_PR, is_pr_link }
-    models ++> components.board.MoveDialog { MemberView }
     components.ui.dropdown_menu ++> components.board.MoveMenu {
         DropdownMenu,
         DropdownMenuTrigger,
@@ -441,11 +431,10 @@ graph import {
     components.ui.switch ++> components.board.NewTaskDialog { Switch }
     lib.keys ++> components.board.NewTaskDialog { keyHint }
     lib.run ++> components.board.NewTaskDialog { launch }
-    models ++> components.board.NewTaskDialog { Project, MemberView }
+    models ++> components.board.NewTaskDialog { Project }
     components.ui.button ++> components.board.NoFlowLine { Button }
-    components.board.TaskCells ++> components.board.ProposalRow { ROW_COLUMNS }
+    components.board.TaskCells ++> components.board.ProposalRow { ROW_COLUMNS, RoleChip }
     components.common.AiMark ++> components.board.ProposalRow { AiMark }
-    components.common.Avatar ++> components.board.ProposalRow { AvatarStack }
     lib.dates ++> components.board.ProposalRow { prettyDay }
     components.board.MoveMenu ++> components.board.RowMove { MoveMenu }
     lib.keys ++> components.board.RowMove { keyHint }
@@ -457,6 +446,7 @@ graph import {
     components.board.EmptyStep ++> components.board.StepGroup { EmptyStep }
     components.board.StepDrop ++> components.board.StepGroup { StepDrop }
     components.board.StepHeader ++> components.board.StepGroup { StepHeader }
+    components.board.TaskCells ++> components.board.StepGroup { roleOf }
     components.board.TaskLine ++> components.board.StepGroup { TaskLine }
     models ++> components.board.StepGroup { TaskRow }
     components.board.StepAdd ++> components.board.StepHeader { StepAdd }
@@ -465,7 +455,6 @@ graph import {
     components.board.AiChip ++> components.board.TaskCells { AiChip }
     components.board.GitHubChip ++> components.board.TaskCells { ghNumber, ghHref }
     components.board.taskFacts ++> components.board.TaskCells { dueWords, isLate }
-    components.common.Avatar ++> components.board.TaskCells { AvatarStack, EmptyAvatar }
     models ++> components.board.TaskCells { TaskRow, StepView }
     components.board.AgentRuns ++> components.board.TaskDialog { AgentRuns }
     components.board.Checklist ++> components.board.TaskDialog { ChecklistEditor }
@@ -475,7 +464,6 @@ graph import {
     components.board.sheet.DeleteTaskDialog ++> components.board.TaskDialog { DeleteTaskDialog }
     components.board.sheet.IssueMaker ++> components.board.TaskDialog { IssueMaker }
     components.board.sheet.LinkRow ++> components.board.TaskDialog { LinkRow }
-    components.board.sheet.PeoplePicker ++> components.board.TaskDialog { PeoplePicker }
     components.board.sheet.PropRow ++> components.board.TaskDialog {
         PropRow,
         GHOST_SELECT,
@@ -486,7 +474,6 @@ graph import {
     components.board.sheet.SheetFooter ++> components.board.TaskDialog { SheetFooter }
     components.board.sheet.SheetHead ++> components.board.TaskDialog { SheetHead }
     components.board.sheet.SheetNotes ++> components.board.TaskDialog { SheetNotes }
-    components.common.Avatar ++> components.board.TaskDialog { AvatarStack }
     components.common.DatePicker ++> components.board.TaskDialog { DatePicker }
     components.common.PriorityIcon ++> components.board.TaskDialog { PriorityIcon }
     components.common.StepName ++> components.board.TaskDialog { StepName }
@@ -508,7 +495,6 @@ graph import {
     constants ++> components.board.TaskDialog { BAD_PR, is_pr_link }
     models ++> components.board.TaskDialog {
         Project,
-        MemberView,
         RepoView,
         StepView,
         RoleView,
@@ -523,7 +509,6 @@ graph import {
     components.board.TaskMetaLine ++> components.board.TaskLine { TaskMetaLine }
     components.board.TaskTitle ++> components.board.TaskLine { TaskTitle }
     components.board.taskFacts ++> components.board.TaskLine { alertLine }
-    components.common.Avatar ++> components.board.TaskLine { AvatarStack, EmptyAvatar }
     models ++> components.board.TaskLine { TaskRow }
     components.board.AiChip ++> components.board.TaskMetaLine { AiChip }
     components.board.GitHubChip ++> components.board.TaskMetaLine { GitHubChip, ghNumber }
@@ -580,7 +565,6 @@ graph import {
     models ++> components.board.sheet.IssueMaker { RepoView }
     components.board.sheet.PropRow ++> components.board.sheet.LinkRow { PropRow, GHOST_INPUT }
     components.ui.input ++> components.board.sheet.LinkRow { Input }
-    components.board.sheet.PeoplePicker ++> components.board.sheet.NewTaskChips { PeoplePicker }
     components.common.DatePicker ++> components.board.sheet.NewTaskChips { DatePicker }
     components.common.StepName ++> components.board.sheet.NewTaskChips { StepName }
     components.ui.select ++> components.board.sheet.NewTaskChips {
@@ -590,7 +574,7 @@ graph import {
         SelectContent,
         SelectItem,
     }
-    models ++> components.board.sheet.NewTaskChips { Project, MemberView }
+    models ++> components.board.sheet.NewTaskChips { Project }
     components.board.sheet.PropRow ++> components.board.sheet.NewTaskMore {
         PropRow,
         GHOST_INPUT,
@@ -598,16 +582,6 @@ graph import {
     }
     components.common.DatePicker ++> components.board.sheet.NewTaskMore { DatePicker }
     components.ui.input ++> components.board.sheet.NewTaskMore { Input }
-    components.ui.dropdown_menu ++> components.board.sheet.PeoplePicker {
-        DropdownMenu,
-        DropdownMenuTrigger,
-        DropdownMenuContent,
-        DropdownMenuLabel,
-        DropdownMenuSeparator,
-        DropdownMenuCheckboxItem,
-    }
-    lib.run ++> components.board.sheet.PeoplePicker { launch }
-    models ++> components.board.sheet.PeoplePicker { MemberView }
     lib.run ++> components.board.sheet.SheetFamily { launch }
     models ++> components.board.sheet.SheetFamily { TaskRow }
     components.common.glyphs ++> components.board.sheet.SheetFooter { Spinner }
@@ -701,7 +675,6 @@ graph import {
     components.common.glyphs ++> components.chrome.Toasts { WarnIcon }
     components.ui.toaster ++> components.chrome.Toasts { Toaster }
     components.common.glyphs ++> components.common.Busy { Spinner }
-    components.common.Avatar ++> components.common.CommandPalette { AvatarStack }
     components.common.StepName ++> components.common.CommandPalette { StepName }
     components.ui.dialog ++> components.common.CommandPalette { Dialog, DialogContent, DialogTitle }
     constants ++> components.common.CommandPalette { STATUS_KIND }
@@ -746,7 +719,7 @@ graph import {
     lib.filters ++> components.common.FilterSets { filterKey, filterSummary }
     lib.run ++> components.common.FilterSets { launch }
     lib.workspace ++> components.common.FilterSets { forgetWorkspace }
-    models ++> components.common.FilterSets { MemberView, FilterSetView }
+    models ++> components.common.FilterSets { FilterSetView }
     services.filters.filters ++> components.common.FilterSets { SaveFilterSet, DeleteFilterSet }
     components.common.LineStep ++> components.common.LineBar { LineStep }
     components.common.StepStrip ++> components.common.LineBar { StepStrip }
@@ -806,7 +779,6 @@ graph import {
         SelectItem,
     }
     components.dashboard.NeedsRow ++> components.dashboard.NeedsGroup { NeedsRow }
-    components.common.Avatar ++> components.dashboard.NeedsRow { Avatar }
     components.common.StepBadge ++> components.dashboard.NeedsRow { StepIcon }
     components.dashboard.NeedsGroup ++> components.dashboard.NeedsYou { NeedsGroup }
     components.dashboard.Panel ++> components.dashboard.NeedsYou { Panel, PANEL_LINK }
@@ -821,13 +793,6 @@ graph import {
     components.dashboard.Spark ++> components.dashboard.OverviewFigures { Spark }
     components.dashboard.figureRows ++> components.dashboard.OverviewFigures { plainFigure }
     components.ui.skeleton ++> components.dashboard.OverviewFigures { Skeleton }
-    components.dashboard.Panel ++> components.dashboard.PeopleTable { Panel }
-    components.dashboard.PersonRow ++> components.dashboard.PeopleTable { PersonRow }
-    components.ui.skeleton ++> components.dashboard.PeopleTable { Skeleton }
-    components.common.Avatar ++> components.dashboard.PeopleUpdates { Avatar }
-    components.dashboard.Panel ++> components.dashboard.PeopleUpdates { Panel }
-    components.ui.skeleton ++> components.dashboard.PeopleUpdates { Skeleton }
-    components.common.Avatar ++> components.dashboard.PersonRow { Avatar }
     components.dashboard.Panel ++> components.dashboard.ProjectBars { Panel, EmptyLine }
     components.dashboard.ProjectRow ++> components.dashboard.ProjectBars {
         ProjectRow,
@@ -932,7 +897,6 @@ graph import {
     components.ui.skeleton ++> components.flowlines.StepTaskList { Skeleton }
     lib.run ++> components.flowlines.StepTaskList { launch }
     models ++> components.flowlines.StepTaskList { TaskRow }
-    components.common.Avatar ++> components.flowlines.StepTaskRow { AvatarStack }
     components.common.PriorityIcon ++> components.flowlines.StepTaskRow { PriorityIcon }
     lib.dates ++> components.flowlines.StepTaskRow { dueTone, dueLabel, prettyDay }
     lib.run ++> components.flowlines.StepTaskRow { launch }
@@ -961,7 +925,7 @@ graph import {
         nodeHeight,
         polySamples,
     }
-    models ++> components.flowlines.lanes { StepView, RoleView, MemberView }
+    models ++> components.flowlines.lanes { StepView, RoleView }
     components.ui.switch ++> components.github.AutomationRow { Switch }
     components.common.glyphs ++> components.github.ConnectCard { Spinner }
     components.ui.button ++> components.github.ConnectCard { Button }
@@ -1068,11 +1032,9 @@ graph import {
     components.ui.textarea ++> components.projects.ProjectDialog { Textarea }
     lib.run ++> components.projects.ProjectDialog { launch }
     models ++> components.projects.ProjectDialog { RepoView }
-    components.common.Avatar ++> components.projects.ProjectTable { AvatarStack }
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
     components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
-    models ++> components.projects.ProjectTable { Project, RepoView, MemberView }
-    components.common.Avatar ++> components.roadmap.AgendaRow { AvatarStack, EmptyAvatar }
+    models ++> components.projects.ProjectTable { Project, RepoView }
     components.common.StepBadge ++> components.roadmap.AgendaRow { StepIcon }
     components.roadmap.WeekBar ++> components.roadmap.AgendaRow { WeekBar }
     components.roadmap.agenda ++> components.roadmap.AgendaRow { whenOf }
@@ -1082,7 +1044,6 @@ graph import {
     lib.session ++> components.roadmap.AgendaSkeleton { ROADMAP_SHAPE_KEY }
     components.roadmap.AgendaRow ++> components.roadmap.AgendaWeek { AgendaRow }
     components.roadmap.agenda ++> components.roadmap.AgendaWeek { LATE_KEY }
-    components.common.Avatar ++> components.roadmap.BarPeople { Avatar }
     components.roadmap.AgendaSkeleton ++> components.roadmap.RoadmapAgenda { AgendaSkeleton }
     components.roadmap.AgendaWeek ++> components.roadmap.RoadmapAgenda { AgendaWeek }
     components.roadmap.agenda ++> components.roadmap.RoadmapAgenda { partsOf }
@@ -1090,7 +1051,6 @@ graph import {
     components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis { LabelCell, LABEL_OFFSET }
     components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay, ticksOf, pct }
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
-    components.roadmap.BarPeople ++> components.roadmap.RoadmapBar { BarPeople }
     components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle }
     components.ui.button ++> components.roadmap.RoadmapEmpty { Button }
     components.common.StepBadge ++> components.roadmap.RoadmapGroup { StepIcon }
@@ -1291,7 +1251,7 @@ graph import {
     components.workspace.ConfirmDialog ++> components.workspace.ProjectsSection { ConfirmDialog }
     components.workspace.SectionPanel ++> components.workspace.ProjectsSection { SectionPanel }
     lib.workspace ++> components.workspace.ProjectsSection { forgetWorkspace }
-    models ++> components.workspace.ProjectsSection { Project, RepoView, MemberView }
+    models ++> components.workspace.ProjectsSection { Project, RepoView }
     services.projects.projects ++> components.workspace.ProjectsSection {
         SaveProject,
         ArchiveProject,
@@ -1360,7 +1320,7 @@ graph import {
     models ++> lib.facets { TaskRow }
     constants ++> lib.filters { BOARD_FILTERS }
     lib.session ++> lib.filters { BOARD_FILTERS_KEY }
-    models ++> lib.filters { Project, MemberView }
+    models ++> lib.filters { Project }
     constants ++> lib.runs { ACP_AGENTS, RUN_LIMITS }
     models ++> lib.runs { AgentRunView, RunEventView, RunEventPage }
     services.agents.events ++> lib.runs { ListRunEvents }
@@ -1426,7 +1386,7 @@ graph import {
     components.board.OlderDone ++> pages.board { OlderDone }
     components.board.ProposalRow ++> pages.board { ProposalRow }
     components.board.StepGroup ++> pages.board { StepGroup }
-    components.board.TaskCells ++> pages.board { githubColumn, aiColumn }
+    components.board.TaskCells ++> pages.board { githubColumn, aiColumn, roleOf }
     components.board.TaskDialog ++> pages.board { TaskDialog }
     components.common.FilterSets ++> pages.board { FilterSetMenu }
     components.common.LineBar ++> pages.board { LineBar }
@@ -1460,7 +1420,6 @@ graph import {
     }
     models ++> pages.board {
         Project,
-        MemberView,
         TaskRow,
         TaskView,
         StepView,
@@ -1473,7 +1432,6 @@ graph import {
     services.filters.filters ++> pages.board { SetBoardFilters }
     services.github.events ++> pages.board { DrainGithubEvents }
     services.github.github ++> pages.board { SyncGithub, CreateIssueFromTask }
-    services.projects.projects ++> pages.board { AssignToProject }
     services.tasks.tasks ++> pages.board {
         ListTasks,
         GetTask,
@@ -1527,17 +1485,8 @@ graph import {
         cachedProjects,
         recountProjects,
     }
-    models ++> pages.flowlines {
-        Project,
-        StepView,
-        TaskRow,
-        TaskView,
-        MemberView,
-        RoleView,
-        TaskPage,
-    }
+    models ++> pages.flowlines { Project, StepView, TaskRow, TaskView, RoleView, TaskPage }
     services.flowlines.flowlines ++> pages.flowlines { GetFlowLine, ListStepTasks, SeedWorkspace }
-    services.projects.projects ++> pages.flowlines { AssignToProject }
     services.tasks.tasks ++> pages.flowlines { UpdateTask, DeleteTask }
     pages.workspace ++> pages.github { page as WorkspacePage }
     components.landing.ClosingCta ++> pages.index { ClosingCta }
@@ -1595,8 +1544,6 @@ graph import {
     components.dashboard.NeedsYou ++> pages.overview { NeedsYou }
     components.dashboard.OverTime ++> pages.overview { OverTime }
     components.dashboard.OverviewFigures ++> pages.overview { OverviewFigures }
-    components.dashboard.PeopleTable ++> pages.overview { PeopleTable }
-    components.dashboard.PeopleUpdates ++> pages.overview { PeopleUpdates }
     components.dashboard.ProjectBars ++> pages.overview { ProjectBars }
     components.dashboard.StandupButton ++> pages.overview { StandupButton }
     components.dashboard.ThisWeek ++> pages.overview { ThisWeek }
@@ -1607,7 +1554,6 @@ graph import {
         relDay,
         plural,
         countAll,
-        splitNames,
         stepChip,
         workRow,
         dueRow,
@@ -1624,7 +1570,6 @@ graph import {
     lib.workspace ++> pages.overview { loadWorkspace }
     models ++> pages.overview {
         Project,
-        MemberView,
         StepView,
         TaskRow,
         TaskTotals,
@@ -1658,16 +1603,9 @@ graph import {
     lib.filters ++> pages.roadmap { defaultProject }
     lib.project ++> pages.roadmap { currentProject }
     lib.utils ++> pages.roadmap { fmtEstimate, parseEstimate }
-    lib.workspace ++> pages.roadmap {
-        loadWorkspace,
-        forgetWorkspace,
-        cachedProjects,
-        recountProjects,
-    }
-    models ++> pages.roadmap { Project, MemberView, TaskRow, TaskView, StepView, RoleView }
-    services.projects.projects ++> pages.roadmap { AssignToProject }
+    lib.workspace ++> pages.roadmap { loadWorkspace, cachedProjects, recountProjects }
+    models ++> pages.roadmap { Project, TaskRow, TaskView, StepView, RoleView }
     services.roadmap.roadmap ++> pages.roadmap { RoadmapSnapshot }
-    services.roster.roster ++> pages.roadmap { ListMembers }
     services.tasks.tasks ++> pages.roadmap { UpdateTask, DeleteTask }
     components.setup.SetupCard ++> pages.setup { SetupCard }
     components.ui.skeleton ++> pages.setup { Skeleton }
@@ -1685,7 +1623,7 @@ graph import {
     components.workspace.WorkspaceRail ++> pages.workspace { WorkspaceRail }
     components.workspace.sections ++> pages.workspace { SECTIONS, askedSection, currentFromAddress }
     lib.workspace ++> pages.workspace { loadWorkspace }
-    models ++> pages.workspace { Project, MemberView, RoleView, RepoView, StepView }
+    models ++> pages.workspace { Project, RoleView, RepoView, StepView }
     constants ++> review.engine { AGENT_LIMITS }
     review.github ++> review.engine { gh }
     review.model ++> review.engine { Creds, KeyedModel, ProviderRefused, AnswerUnread }
@@ -1911,7 +1849,6 @@ graph import {
         WorkflowStep,
         steps_of,
         projects_of,
-        members_of,
         working_tasks,
         categories_of,
     }
@@ -1927,7 +1864,6 @@ graph import {
         Project,
         Task,
         TaskRow,
-        MemberView,
         RepoView,
         RoleView,
         StepView,
@@ -2018,7 +1954,6 @@ graph import {
     constants ++> services.github.github { STATUSES, MERGE_SUGGEST_STATUSES }
     models ++> services.github.github {
         Project,
-        Member,
         Repo,
         Task,
         TaskView,
@@ -2029,7 +1964,6 @@ graph import {
         GhIssueRow,
         GhPrRow,
         HasRepo,
-        AssignedTo,
         resolve,
         on_attached,
         owned,
@@ -2046,7 +1980,6 @@ graph import {
         seeded_done,
         history_days,
         shift_history,
-        members_of,
         steps_of,
     }
     services.agents.runs ++> services.github.github { queue_responsibilities }
@@ -2114,16 +2047,12 @@ graph import {
         TaskRow,
         TaskTotals,
         LogTotals,
-        MemberView,
         TaskNames,
-        member_view,
-        member_roles,
         task_names,
         rows_from,
         open_tasks,
         done_since,
         projects_of,
-        members_of,
         blocked_lines,
     }
     services.log.log ++> services.insights.insights {
@@ -2152,9 +2081,7 @@ graph import {
         LogEntry,
         LogPage,
         LogTotals,
-        MemberDays,
         Logs,
-        AssignedTo,
         on_attached,
         logs_box,
         days_between,
@@ -2163,7 +2090,6 @@ graph import {
         day_import_lines,
         task_entries_between,
         entry_key,
-        entry_people,
         note_entry,
     }
     services.util ++> services.log.log { today_iso, shift_day, page_bounds }
@@ -2183,7 +2109,6 @@ graph import {
     constants ++> services.mcp.tools { PRIORITIES, STATUS_KIND, BAD_PR, is_pr_link }
     models ++> services.mcp.tools {
         Project,
-        Member,
         WorkflowStep,
         TaskRow,
         TaskView,
@@ -2211,8 +2136,6 @@ graph import {
     models ++> services.projects.projects {
         Project,
         Projects,
-        Member,
-        OnProject,
         resolve,
         on_attached,
         owned,
@@ -2243,40 +2166,22 @@ graph import {
     }
     models ++> services.roster.roster {
         Project,
-        Member,
-        Members,
         Repo,
-        Task,
         Role,
         Roles,
-        MemberView,
         RepoView,
         RoleView,
-        AssignedTo,
         HasRepo,
-        HasRole,
-        member_view,
         repo_view,
         role_view,
         resolve,
         on_attached,
         owned,
         valid_full_name,
-        roles_box,
-        members_box,
     }
     services.sharedindex ++> services.roster.roster { drop_repo_lists }
-    services.util ++> services.roster.roster { role_named }
     constants ++> services.tasks.history { STATUSES, STATUS_KIND }
-    models ++> services.tasks.history {
-        Project,
-        Projects,
-        Member,
-        Task,
-        AssignedTo,
-        WorkflowStep,
-        steps_of,
-    }
+    models ++> services.tasks.history { Project, Projects, Task, WorkflowStep, steps_of }
     constants ++> services.tasks.tasks {
         STATUSES,
         STATUS_KIND,
@@ -2287,7 +2192,6 @@ graph import {
     models ++> services.tasks.tasks {
         Project,
         Projects,
-        Member,
         Task,
         TaskView,
         TaskPage,
@@ -2295,13 +2199,7 @@ graph import {
         TaskTotals,
         WeeklyHistory,
         ProjectTally,
-        MemberTally,
         WorkflowStep,
-        AssignedTo,
-        OnProject,
-        HasRole,
-        TaskNames,
-        task_names,
         hydrate_rows,
         resolve,
         on_attached,
@@ -2340,8 +2238,6 @@ graph import {
         note_category,
         forget_category,
         projects_of,
-        members_of,
-        roles_of,
         steps_of,
         rehome_task,
         week_start,
@@ -2379,12 +2275,10 @@ graph import {
     }
     models ++> services.util {
         Task,
-        AssignedTo,
         WorkflowSteps,
         WorkflowStep,
         Role,
         projects_of,
-        members_of,
         seeded_done,
         note_category,
         history_days,
@@ -2394,7 +2288,6 @@ graph import {
         Project,
         Repo,
         WorkflowSteps,
-        MemberView,
         RepoView,
         RoleView,
         StepView,
@@ -2402,7 +2295,6 @@ graph import {
         GithubConnectionView,
         filter_set_view,
         filter_sets_of,
-        member_view,
         repo_view,
         role_view,
         step_view,
@@ -2411,7 +2303,6 @@ graph import {
         responsibilities_on_step,
         agents_on_step,
         projects_of,
-        members_of,
         roles_of,
         steps_of,
         Organization,

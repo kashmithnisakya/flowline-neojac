@@ -1,5 +1,5 @@
 impl ProposalRow(
-    title: str, assignee: str, due: str, moving: bool, onOpenAsk: Callable[[], any]
+    title: str, role: str, due: str, moving: bool, onOpenAsk: Callable[[], any]
 ) -> JsxElement {
     return <button
         type="button"
@@ -14,10 +14,10 @@ impl ProposalRow(
                 {"Proposed move" if moving else "Proposed by Ask"}
             </span>
         </span>
-        <span className="hidden lg:flex">
+        <span data-col="0" className="hidden min-w-0 lg:flex">
             {
-                if assignee {
-                    <AvatarStack key="who" names={[assignee]} />
+                if role {
+                    <RoleChip key="role" role={role} />
                 }
             }
         </span>

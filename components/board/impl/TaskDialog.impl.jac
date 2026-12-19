@@ -8,7 +8,6 @@ impl TaskDialog(
     editing: bool,
     form: dict[str, str],
     projects: list[Project],
-    members: list[MemberView],
     saving: bool,
     onField: Callable[[str, str], any],
     onOpenChange: Callable[[bool], any],
@@ -18,8 +17,6 @@ impl TaskDialog(
     columnKeys: list[str] = [],
     columnLabels: list[str] = [],
     handoffKeys: list[str] = [],
-    assignees: list[str] = [],
-    onToggleAssignee: Callable[[str], any] = None,
     repos: list[RepoView] = [],
     ghConnected: bool = False,
     ghIssueNumber: int = 0,
@@ -45,7 +42,6 @@ impl TaskDialog(
     onSwitch: Callable[[bool], any] = None,
     onStay: Callable[[], any] = None,
     savedForm: dict[str, str] = None,
-    savedPeople: list[str] = None,
 ) -> JsxElement {
     has repoChoice: str = "",
         notesEditing: bool = False,
@@ -62,8 +58,7 @@ impl TaskDialog(
         loadRef: Ref[any] = Ref(),
         revealed: list[str] = [],
         baseRef: Ref[any] = Ref(),
-        baseNotesRef: Ref[any] = Ref(),
-        basePeopleRef: Ref[any] = Ref();
+        baseNotesRef: Ref[any] = Ref();
     async def loadDetails(tid: str) {
         loadRef.current = tid;
         view: any = None;
@@ -199,7 +194,6 @@ impl TaskDialog(
         revealed = [];
         baseRef.current = {**form};
         baseNotesRef.current = form["notes"];
-        basePeopleRef.current = ",".join(assignees);
         if open {
             w: any = window;
             placeSheet();
@@ -225,14 +219,6 @@ impl TaskDialog(
     hasProject = bool(selectedProject);
     projectNamed = [p.name for p in projects if jid(p) == selectedProject];
     projectName = projectNamed[0] if len(projectNamed) > 0 else "";
-    inProject = [m for m in members if hasProject and selectedProject in m.project_ids];
-    outsideSelected = False;
-    for m in members {
-        if m.id in assignees and hasProject and m not in inProject {
-            outsideSelected = True;
-        }
-    }
-    pickedNames = [m.name for m in members if m.id in assignees];
     projectRepos = [r for r in repos if hasProject and r.project_id == selectedProject];
     chosenRepo = "";
     if len(projectRepos) == 1 {
@@ -289,26 +275,12 @@ impl TaskDialog(
     whereLine = "";
     if len(hereStep) > 0 {
         hereOwner = (hereStep[0].owner or "").strip();
-        held: list[str] = [];
-        pool = inProject if hasProject else members;
-        for m in pool {
-            if hereOwner and hereOwner in m.roles {
-                held.append(m.name);
-            }
-        }
         whereLine = "step " + str(hereIdx + 1) + " of " + str(len(columnKeys));
-        if hereOwner == "anyone" {
-            whereLine = whereLine + " · anyone";
-        } elif hereOwner {
-            whereLine = whereLine
-                + " · "
-                + hereOwner
-                + (" · " + ", ".join(held) if len(held) > 0 else " · no one on this project");
+        if hereOwner {
+            whereLine = whereLine + " · " + hereOwner;
         }
     }
-    showReviewer = (
-        hereKey in handoffKeys or form["reviewer"] != "none" or bool(form["review_due"])
-    );
+    showReviewBy = hereKey in handoffKeys or bool(form["review_due"]);
     datesCrossed = bool(
         form["start_date"] and form["due_date"] and form["start_date"] > form["due_date"]
     );
@@ -326,17 +298,7 @@ impl TaskDialog(
                 return True;
             }
         }
-        if not onMove and form["status"] != base["status"] {
-            return True;
-        }
-        if savedForm {
-            now: list[str] = [a for a in assignees];
-            was_people: list[str] = [a for a in savedPeople];
-            now.sort();
-            was_people.sort();
-            return ",".join(now) != ",".join(was_people);
-        }
-        return ",".join(assignees) != str(basePeopleRef.current or "");
+        return not onMove and form["status"] != base["status"];
     }
 
     def reveal(key: str) {
@@ -543,69 +505,8 @@ impl TaskDialog(
                                     }
                                 }
                             </PropRow>
-                            <PropRow label="People" top={outsideSelected}>
-                                <PeoplePicker
-                                    members={members}
-                                    project={selectedProject if hasProject else ""}
-                                    assignees={assignees}
-                                    onToggle={onToggleAssignee}
-                                    triggerClass="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-ui outline-none hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] data-[state=open]:bg-bg-selected"
-                                >
-                                    {
-                                        if len(pickedNames) > 0 {
-                                            <AvatarStack key="av" names={pickedNames} max={3} />
-                                        }
-                                    }
-                                    <span
-                                        className={"min-w-0 truncate" + ("" if len(pickedNames) > 0 else " text-subtle")}
-                                    >
-                                        {", ".join(pickedNames)
-                                            if len(pickedNames) > 0
-                                            else "Pick people"}
-                                    </span>
-                                </PeoplePicker>
-                                {
-                                    if outsideSelected {
-                                        <p
-                                            key="hint"
-                                            className="px-2 pb-1 text-meta text-muted-foreground"
-                                        >
-                                            Some picks are not on this project yet. Saving adds them to it.
-                                        </p>
-                                    }
-                                }
-                            </PropRow>
                             {
-                                if showReviewer {
-                                    <PropRow key="reviewer" label="Reviewer">
-                                        <Select
-                                            value={form["reviewer"]}
-                                            onValueChange={lambda (v: str) { onField("reviewer", v) }}
-                                        >
-                                            <SelectTrigger
-                                                className={GHOST_SELECT + (" text-subtle" if form["reviewer"] == "none" else "")}
-                                                aria-label="Reviewer"
-                                            >
-                                                <SelectValue placeholder="No reviewer" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="none">
-                                                    No reviewer
-                                                </SelectItem>
-                                                {
-                                                    for m in members {
-                                                        <SelectItem key={m.id} value={m.id}>
-                                                            {m.name}
-                                                        </SelectItem>
-                                                    }
-                                                }
-                                            </SelectContent>
-                                        </Select>
-                                    </PropRow>
-                                }
-                            }
-                            {
-                                if showReviewer {
+                                if showReviewBy {
                                     <PropRow key="reviewby" label="Review by">
                                         <DatePicker
                                             value={form["review_due"]}

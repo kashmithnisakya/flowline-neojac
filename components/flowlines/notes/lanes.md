@@ -17,10 +17,6 @@ the card borders, and the room each trunk in a gap claims. Screen px.
 The zoom range of the lane view, shared by the viewer's fit and the
 band growth below so the bands drawn are the bands fitted.
 
-## shortHolders
-
-First names, "Kasun, Nina, Priya +1", for a lane label that has to fit.
-
 ## laneLayout
 
 `boxW`/`boxH` are the fit's inner box in screen px, 0 when nothing has been
@@ -33,7 +29,7 @@ forward edges by construction, so one relaxation pass in that order
 is exact. A step no arrow touches has no path: it goes in the last column,
 where the board puts a new step too, not beside the first one (#19).
 
-Role lookups: color and holders, for the lane labels.
+Role lookups: the color, for the lane labels.
 
 Lane order: owners that are not managed roles ("anyone", legacy free
 text) first, where work enters; then the org's roles in the Roles
@@ -44,8 +40,8 @@ smaller rendering (the task dialog's) can lay the same grid out.
 
 Two steps in the same lane and column stack; the lane grows.
 
-The sub-line: holders for a role (warning tone when nobody), a
-hint for the two synthetic lanes.
+The sub-line: a hint for the two synthetic lanes. A role's lane has none:
+the role is the one that works its steps.
 
 Pass two places the cards, because a band's height is only known once
 the whole stack has been measured against the box.

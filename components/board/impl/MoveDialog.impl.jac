@@ -3,7 +3,6 @@ impl MoveDialog(
     status: str,
     kind: str = "handoff",
     taskTitle: str,
-    members: list[MemberView],
     form: dict[str, str],
     saving: bool,
     onField: Callable[[str, str], any],
@@ -52,29 +51,6 @@ impl MoveDialog(
                 {
                     if isReview {
                         <div key="review" className="grid gap-4">
-                            <div className="grid gap-1.5">
-                                <Label>Reviewer</Label>
-                                <Select
-                                    value={form["reviewer"]}
-                                    onValueChange={lambda (v: str) { onField("reviewer", v) }}
-                                >
-                                    <SelectTrigger className="w-full max-lg:min-h-11">
-                                        <SelectValue placeholder="Who reviews it?" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">
-                                            No reviewer
-                                        </SelectItem>
-                                        {
-                                            for m in members {
-                                                <SelectItem key={m.id} value={m.id}>
-                                                    {m.name}
-                                                </SelectItem>
-                                            }
-                                        }
-                                    </SelectContent>
-                                </Select>
-                            </div>
                             <div className="grid gap-1.5">
                                 <Label>Review by</Label>
                                 <div>

@@ -30,7 +30,6 @@ def first_step(holder: Root) -> str;
 def task_line(row: TaskRow, names: dict[str, str]) -> dict[str, any];
 def task_detail(view: TaskView, names: dict[str, str]) -> dict[str, any];
 def step_line(s: StepView, names: dict[str, str]) -> dict[str, any];
-def members_problem(holder: Root, ids: list[str]) -> str;
 def text_list(raw: any) -> list[str];
 def tool_get_workspace(holder: Root, args: dict[str, any]) -> dict[str, any];
 def tool_get_flow_line(holder: Root, args: dict[str, any]) -> dict[str, any];

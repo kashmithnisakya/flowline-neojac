@@ -20,4 +20,5 @@ opened (`doneAll`) it counts those too and the `title` is empty.
 
 ## FilterBar
 
-The saved sets menu, which the board owns.
+`roles` are the roles that own a step of the flow line, in the line's order.
+`sets` is the saved sets menu, which the board owns.

@@ -9,7 +9,7 @@ empty step fold to one line that takes a dropped task (the drag is sent as
 drag events, the one step that is not a real click or keystroke), see the
 step line stay pinned while the board scrolls, mark the step in view and jump
 to a step on a click, see a row keep its move arrow for hover and keyboard
-focus, draw its checklist as a ring and nobody as a hollow avatar, see the
+focus, draw its checklist as a ring and name its step's role, see the
 task sheet dock beside the
 list with no column under it and cover the board behind a scrim in a
 smaller window,
@@ -28,7 +28,7 @@ read the flow line's count of roles beside its key, find the flow line set by
 Flowline with nothing to edit and a step that opens its work and a row the
 task sheet, find the Workspace page's roles set by Flowline, each beside the
 steps it owns and none to edit, and People's old address on Organization, see the roadmap
-open on the weeks that hold its work with people on its bars and today's line
+open on the weeks that hold its work with no people on its bars and today's line
 behind them, change its size and fit it again from an empty window, open the
 Overview with a task waiting on review and a blocked one, press its standup
 button and see the wait count and Stop drop the answer that comes late,
@@ -58,7 +58,6 @@ SPACE = "api"
 MODULES = {
     "AddChecklistItem": "services.tasks.tasks",
     "AskOrPropose": "services.assistant.assistant",
-    "AssignToProject": "services.projects.projects",
     "BoardSnapshot": "services.board.board",
     "CompleteGithubInstall": "services.github.github",
     "CreateTask": "services.tasks.tasks",
@@ -67,13 +66,11 @@ MODULES = {
     "GetFlowLine": "services.flowlines.flowlines",
     "GetTask": "services.tasks.tasks",
     "GetWorkspace": "services.workspace.workspace",
-    "ListMembers": "services.roster.roster",
     "ListProjects": "services.projects.projects",
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
     "SaveAgent": "services.agents.crew",
-    "SaveMember": "services.roster.roster",
     "SaveProject": "services.projects.projects",
     "SaveResponsibility": "services.agents.agents",
     "SetChecklistItem": "services.tasks.tasks",
@@ -238,11 +235,6 @@ def run(page, tag: str) -> list[str]:
     assert roles == ["Architect", "Model Oversight Engineer", "Model Pilot Engineer", "Product Engineer"], (
         f"setup made the roles {roles}")
 
-    # Setup adds nobody now; the filter checks below want one person.
-    priya = api(page, "SaveMember", {"first_name": "Priya", "last_name": "Ramanathan", "roles": []})
-    api(page, "AssignToProject", {"member_id": priya["id"],
-                                  "project_id": (api(page, "ListProjects", {}) or [{}])[0].get("__jid", "")})
-
     step("board: open via the project's tabs")
     page.get_by_role("link", name="Board", exact=True).click()
     settle(page, "/board", "Board")
@@ -270,12 +262,14 @@ def run(page, tag: str) -> list[str]:
     step("board: the GitHub and AI columns stay away while neither can fill")
     expect(page.locator("[data-board-heads]").get_by_text("Due", exact=True)).to_be_visible()
     shown = board_columns(page)
-    assert shown == {"People": 0, "Due": 0}, f"the board's data columns are {shown}"
+    assert shown == {"Role": 0, "Due": 0}, f"the board's data columns are {shown}"
 
-    # A wide row's spare room trails it, so People stays beside the title; in
-    # a narrow board the title gives way before any other column does.
+    # A wide row's spare room trails it, so Role stays beside the title; in
+    # a narrow board the title gives way before any other column does. Role
+    # holds a whole role name (176 px), so at 1280 px the title is 24 px short
+    # of its cap.
     step("board: the title column stops at its cap and the spare room trails the row")
-    for width, capped in ((1280, True), (1920, True), (1100, False)):
+    for width, capped in ((1440, True), (1920, True), (1100, False)):
         page.set_viewport_size({"width": width, "height": 900})
         page.wait_for_timeout(300)
         grid = row_tracks(page)
@@ -284,7 +278,7 @@ def run(page, tag: str) -> list[str]:
             assert wide == grid["cap"] and tail > 40, f"at {width} px the row's tracks are {grid}"
         else:
             assert wide < grid["cap"] and tail == 40, f"at {width} px the row's tracks are {grid}"
-        assert grid["people_after_title"] == grid["gap"], f"at {width} px People is not beside the title: {grid}"
+        assert grid["role_after_title"] == grid["gap"], f"at {width} px Role is not beside the title: {grid}"
     page.set_viewport_size({"width": 1280, "height": 900})
 
     # A header is the page's own colour over a hairline and sticks while its
@@ -301,10 +295,13 @@ def run(page, tag: str) -> list[str]:
     expect(doing.get_by_role("button", name=f"Add a task to {WORK}")).to_be_visible()
     drop_on(page, title, WORK)
     expect(doing.get_by_role("button", name=title, exact=True)).to_be_visible()
+    # A row names the role that owns its step, and a step anyone holds names none (#194).
+    expect(doing.locator("[data-role-chip]").filter(visible=True)).to_have_text("Model Pilot Engineer")
     shape = step_shapes(page)
     assert (shape[FIRST]["fold"], shape[WORK]["fold"]) == ("true", "false"), f"after the drop the steps are {shape}"
     drop_on(page, title, FIRST)
     expect(page.locator(f"[data-step][aria-label='{FIRST}']").get_by_role("button", name=title, exact=True)).to_be_visible()
+    expect(page.locator(f"[data-step][aria-label='{FIRST}'] [data-role-chip]")).to_have_count(0)
     expect(doing).to_have_attribute("data-fold", "true")
     move_motion_once(page, title)
 
@@ -343,8 +340,8 @@ def run(page, tag: str) -> list[str]:
 
     # A row is quiet at rest: its move arrow waits for the pointer or for
     # keyboard focus and stays while its menu is open, its checklist is a ring
-    # beside the count, and a task nobody holds shows a hollow avatar.
-    step("board: a row's arrow waits for hover or focus, its checklist is a ring and nobody a hollow avatar")
+    # beside the count.
+    step("board: a row's arrow waits for hover or focus, and its checklist is a ring")
     row = page.locator("[data-task-row]").filter(has_text=title).first
     task_id = row.get_attribute("data-task-row")
     made = api(page, "AddChecklistItem", {"task_id": task_id, "text": "Write the test"})
@@ -355,8 +352,6 @@ def run(page, tag: str) -> list[str]:
     expect(ring).to_have_attribute("data-checklist", "1/2")
     expect(ring).to_have_attribute("aria-label", "Checklist: 1 of 2 done")
     expect(ring.locator("svg")).to_have_count(1)
-    expect(row.locator("[data-nobody]").filter(visible=True)).to_have_attribute("aria-label", "Unassigned")
-    expect(row.get_by_text("Nobody", exact=True)).to_have_count(0)
     arrow = row.locator(".row-move")
     page.mouse.move(640, 8)
     expect(arrow).to_have_css("opacity", "0")
@@ -824,17 +819,17 @@ def filter_sets_once(page) -> None:
 
 
 def filter_panel_once(page) -> None:
-    # Issue #93: a filter was a menu trip a facet (six clicks for a person and a
-    # priority), no value said how many tasks it had, Due was no facet and
-    # "person:priya" typed into search matched nothing. One popover holds every
-    # facet now, and a value's count is what picking it leaves on the board.
+    # Issue #93: a filter was a menu trip a facet, no value said how many tasks
+    # it had, Due was no facet and a facet typed into search matched nothing.
+    # One popover holds every facet now, and a value's count is what picking it
+    # leaves on the board. A row's role is its step's owner (#194).
     step("board: the Filter popover lists every facet with counts, and a pick leaves that many")
     project_id = ((api(page, "ListProjects", {}) or [{}])[0]).get("__jid", "")
-    priya = [m for m in api(page, "GetWorkspace", {})["members"] if m["name"].startswith("Priya")][0]
+    on = {st["name"]: st["id"] for st in api(page, "GetFlowLine", {"with_counts": False}) or []}
     late = time.strftime("%Y-%m-%d", time.localtime(time.time() - 3 * 86400))
-    made = [api(page, "CreateTask", {"title": title, "project_id": project_id, "assignee_ids": [priya["id"]], **more})
-            for title, more in (("Facet late and high", {"due_date": late, "priority": "High"}),
-                                ("Facet undated", {}))]
+    made = [api(page, "CreateTask", {"title": title, "project_id": project_id, "step_id": on[where], **more})
+            for title, where, more in (("Facet late and high", WORK, {"due_date": late, "priority": "High"}),
+                                       ("Facet undated", "Design", {}))]
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
     opener = page.get_by_role("button", name=re.compile(r"^Filter( \d+)?$")).filter(visible=True).first
@@ -860,15 +855,18 @@ def filter_panel_once(page) -> None:
             page.wait_for_timeout(100)
 
     opener.click()
-    for facet in ("People", "Priority", "Due", "Estimate"):
+    for facet in ("Role", "Priority", "Due", "Estimate"):
         expect(panel.get_by_role("listbox", name=facet, exact=True)).to_be_visible()
     expect(panel.get_by_role("listbox", name="Due", exact=True).get_by_role("option")).to_have_text(
         [re.compile("^Overdue"), re.compile("^This week"), re.compile("^No date")])
     options = panel.get_by_role("option")
     assert options.count() == panel.locator("[role=option] [data-facet-count]").count() >= 9, \
         f"{options.count()} values, {panel.locator('[role=option] [data-facet-count]').count()} of them counted"
-    # Three clicks for a person and a priority: the popover stays open between picks.
-    for facet, name in (("People", "Priya"), ("Priority", "High")):
+    expect(panel.get_by_role("listbox", name="Role", exact=True).get_by_role("option")).to_have_text(
+        [re.compile(f"^{who}") for who in ("Product Engineer", "Model Pilot Engineer", "Architect",
+                                            "Model Oversight Engineer")])
+    # Two picks, a role and a priority: the popover stays open between them.
+    for facet, name in (("Role", "Model Pilot Engineer"), ("Priority", "High")):
         option = value(facet, name)
         wanted = said(option)
         assert wanted >= 1, f"{facet} {name} counts {wanted} tasks, and one was made for it"
@@ -889,9 +887,9 @@ def filter_panel_once(page) -> None:
     expect(panel).to_be_visible()
     focused = lambda: page.evaluate("""() => { const a = document.activeElement, box = a.closest('[role=listbox]');
         return [a.getAttribute('role'), box && box.getAttribute('aria-label'), a.getAttribute('aria-selected')]; }""")
-    assert focused() == ["option", "People", "true"], f"the popover opened with the focus on {focused()}"
+    assert focused() == ["option", "Role", "true"], f"the popover opened with the focus on {focused()}"
     page.keyboard.press("Space")
-    expect(value("People", "Priya")).to_have_attribute("aria-selected", "false")
+    expect(value("Role", "Model Pilot Engineer")).to_have_attribute("aria-selected", "false")
     page.keyboard.press("Tab")
     assert focused() == ["option", "Priority", "true"], f"Tab went to {focused()}"
     page.keyboard.press("End")
@@ -923,13 +921,13 @@ def filter_panel_once(page) -> None:
     listen = lambda r: saves.append(r.url) if called(r.url, "SetBoardFilters") else None
     page.on("request", listen)
     search = page.locator("[data-board-search]").filter(visible=True).first
-    for typed, shown, hidden in (("person:priya priority:high", "Facet late and high", "Facet undated"),
-                                 ("due:none person:\"priya r\"", "Facet undated", "Facet late and high"),
+    for typed, shown, hidden in (("role:pilot priority:high", "Facet late and high", "Facet undated"),
+                                 ("due:none role:\"architect\"", "Facet undated", "Facet late and high"),
                                  ("due:overdue facet", "Facet late and high", "Facet undated")):
         search.fill(typed)
         expect(row(shown)).to_be_visible()
         expect(row(hidden)).to_have_count(0)
-    search.fill("person:")
+    search.fill("role:")
     expect(row("Facet undated")).to_be_visible()
     expect(row("Facet late and high")).to_be_visible()
     expect(chips).to_have_count(0)
@@ -1334,13 +1332,13 @@ def ask_proposal_once(page) -> None:
     first = next(s for s in steps if s["kind"] == "start")
     active = next(s for s in steps if s["kind"] == "active")
     said = {"reply": {"kind": "change", "text": "", "proposal": {
-        "kind": "create_task", "title": title, "project": "", "assignee": "", "status": "In Progress",
+        "kind": "create_task", "title": title, "project": "", "status": "In Progress",
         "priority": "", "category": "", "due_date": "", "note": "", "confidence": "high",
         "step": active["name"], "step_id": active["id"], "task_id": ""}}}
 
     def move_to(step: dict, task_id: str) -> dict:
         return {"kind": "change", "text": "", "proposal": {
-            "kind": "move_task", "title": title, "project": "", "assignee": "", "status": "Backlog",
+            "kind": "move_task", "title": title, "project": "", "status": "Backlog",
             "priority": "", "category": "", "due_date": "", "note": "", "confidence": "high",
             "step": step["name"], "step_id": step["id"], "task_id": task_id}}
 
@@ -2158,18 +2156,18 @@ def sheet_place(page) -> dict:
 
 def row_tracks(page) -> dict:
     """The first board row's grid: its tracks in px, the title's cap from the
-    stylesheet, the column gap, and how far People starts after the title."""
+    stylesheet, the column gap, and how far Role starts after the title."""
     return page.evaluate("""() => {
         const row = document.querySelector('[data-task-row]');
         const style = getComputedStyle(row);
         const base = getComputedStyle(document.documentElement);
         const title = row.children[0].getBoundingClientRect();
-        const people = row.querySelector('[data-col="0"]').getBoundingClientRect();
+        const role = row.querySelector('[data-col="0"]').getBoundingClientRect();
         return {
             tracks: style.gridTemplateColumns.split(' ').map(parseFloat),
             cap: parseFloat(base.getPropertyValue('--row-title')) * parseFloat(base.fontSize),
             gap: parseFloat(style.columnGap),
-            people_after_title: Math.round(people.left - title.right),
+            role_after_title: Math.round(role.left - title.right),
         };
     }""")
 
@@ -2315,9 +2313,8 @@ def ai_run_once(page) -> None:
     made = api(page, "CreateTask", {"title": "Reviewed by AI", "project_id": project_id,
                                     "step_id": steps[WORK]["id"]})
     fields = {k: made.get(k, "") for k in ("title", "category", "priority", "status", "step_id", "due_date",
-                                           "start_date", "notes", "issue_link", "reviewer_id", "review_due",
-                                           "project_id")}
-    fields.update({"task_id": made["id"], "tags": [], "estimate": 0.0, "assignee_ids": [],
+                                           "start_date", "notes", "issue_link", "review_due", "project_id")}
+    fields.update({"task_id": made["id"], "tags": [], "estimate": 0.0,
                    "pr_link": f"https://github.com/{repo}/pull/5"})
     api(page, "UpdateTask", fields)
     landed = api(page, "MoveTask", {"task_id": made["id"], "step_id": steps["In review"]["id"]})
@@ -2509,7 +2506,7 @@ def role_names_once(page) -> None:
 
 
 # What the roadmap draws: its week labels, each bar with the weeks it lies in,
-# its people and its words, and what is on top where today's line crosses it.
+# any faces and its words, and what is on top where today's line crosses it.
 ROADMAP = """() => {
     const seen = e => e.getClientRects().length > 0;
     const box = e => e.getBoundingClientRect();
@@ -2542,11 +2539,9 @@ def roadmap_fit_once(page) -> None:
     # left nine columns blank and cut every name on a bar to a few letters.
     step("roadmap: opens on the weeks that hold its work, with at most a spare week at either end")
     project = (api(page, "ListProjects", {}) or [{}])[0].get("__jid", "")
-    people = api(page, "ListMembers", {})
     today = date.fromisoformat(page.evaluate("() => new Date().toLocaleDateString('en-CA')"))
     work = {"Starts the roadmap": (-30, -24), "Crosses today": (-5, 5), "Ends the roadmap": (9, 16)}
     made = [api(page, "CreateTask", {"title": title, "project_id": project, "status": "In Progress",
-                                     "assignee_ids": [people[0]["id"]] if title == "Crosses today" else [],
                                      "start_date": (today + timedelta(days=a)).isoformat(),
                                      "due_date": (today + timedelta(days=b)).isoformat()})["id"]
             for title, (a, b) in work.items()]
@@ -2571,10 +2566,11 @@ def roadmap_fit_once(page) -> None:
     assert before <= 1 and after <= 1, f"{before} blank weeks before the work and {after} after it"
     assert all(bar["inside"] for bar in drawn["bars"]), f"a bar leaves the weeks: {drawn['bars']}"
 
-    step("roadmap: a bar shows faces and no name, its tooltip says who, and today is named once, behind the bars")
-    held, nobody = bars["Crosses today"], bars["Ends the roadmap"]
-    assert held["faces"] == [people[0]["name"]] and held["tip"].endswith(people[0]["name"]), f"{held}"
-    assert nobody["faces"] == [] and nobody["tip"].endswith("nobody assigned"), f"{nobody}"
+    step("roadmap: a bar shows no person, its tooltip names its dates, and today is named once, behind the bars")
+    held = bars["Crosses today"]
+    assert all(bar["faces"] == [] for bar in drawn["bars"]), f"a bar shows a face: {drawn['bars']}"
+    assert all(bar["tip"].startswith(bar["title"] + ": ") and "assigned" not in bar["tip"] for bar in drawn["bars"]), (
+        f"a bar's tooltip is not its dates: {drawn['bars']}")
     assert bars["Starts the roadmap"]["tone"] == "late" and "overdue" in bars["Starts the roadmap"]["tip"], f"{bars}"
     assert drawn["labels"].count("Today") == 1, f"today is named {drawn['labels'].count('Today')} times"
     assert held["crossed"] and held["over"] and held["solid"], f"today's line shows through a bar: {held}"
@@ -2774,25 +2770,20 @@ def overview_figures_once(page) -> None:
         ".map(part => getComputedStyle(part).color)")
     assert len(set(tints)) == 1, f"the Done figure's label, note and line are tinted {tints}"
 
-    step("overview: History's cards share a row height, and the update squares carry day initials")
+    step("overview: History's two cards share a row height, and This week takes the row under them")
     close = page.get_by_role("button", name="Close Ask", exact=True)
     if close.is_visible():
         close.click()
     page.set_viewport_size({"width": 1440, "height": 900})
     boxes = [page.locator("main section").filter(has=page.get_by_role("heading", name=name, exact=True))
-             .last.bounding_box() for name in ("Burn-up", "Projects", "This week", "Updates this week")]
-    for left, right in ((boxes[0], boxes[1]), (boxes[2], boxes[3])):
-        assert left["y"] == right["y"], f"History's cards are not side by side: {boxes}"
-        assert abs(left["height"] - right["height"]) < 1, f"History's cards differ in height: {boxes}"
+             .last.bounding_box() for name in ("Burn-up", "Projects", "This week")]
+    assert boxes[0]["y"] == boxes[1]["y"], f"History's cards are not side by side: {boxes}"
+    assert abs(boxes[0]["height"] - boxes[1]["height"]) < 1, f"History's cards differ in height: {boxes}"
+    span = boxes[1]["x"] + boxes[1]["width"] - boxes[0]["x"]
+    assert boxes[2]["y"] > boxes[0]["y"] + boxes[0]["height"] and abs(boxes[2]["width"] - span) < 1, \
+        f"This week does not take the row under them: {boxes}"
+    expect(page.get_by_role("heading", name="Updates this week", exact=True)).to_have_count(0)
     page.set_viewport_size({"width": 1280, "height": 900})
-    off = page.evaluate("""() => {
-        const letters = [...document.querySelectorAll('[data-day-initials] > *')];
-        const squares = [...document.querySelector('[aria-label^="Updates by day"]').children];
-        const mid = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
-        return {said: letters.map(el => el.innerText).join(''),
-                off: Math.max(...letters.map((el, i) => Math.abs(mid(el) - mid(squares[i]))))};
-    }""")
-    assert off["said"] == "MTWTFSS" and off["off"] < 1, f"the day initials are {off}"
 
     step("overview: a workspace in its first week says so, and draws no line")
     page.unroute("**/TaskHistory")
@@ -2984,12 +2975,11 @@ def phone_board_once(page, title: str) -> None:
 # board is answered with while the row's shape is measured.
 ROW_SHAPES = [
     {"title": "A title long enough that no phone holds it on one line, however small the type is set",
-     "due_date": "", "assignee_names": []},
+     "due_date": ""},
     {"category": "Payments and billing", "priority": "High", "due_date": "2020-01-06",
      "note_lead": "**2020-01-06:** Waiting on the vendor's key before this can be finished"},
-    {"assignee_names": ["Priya Ramanathan", "Ana Diaz", "Sam Okafor"], "checklist_done": 0, "checklist_total": 12},
-    {"assignee_names": ["Priya Ramanathan", "Ana Diaz", "Sam Okafor", "Mei Chen"], "ai_state": "running",
-     "category": "Checkout", "gh_issue_number": 128},
+    {"checklist_done": 0, "checklist_total": 12},
+    {"ai_state": "running", "category": "Checkout", "gh_issue_number": 128},
     {"status": "Blocked", "note_lead": "The design is not signed off", "checklist_done": 0, "checklist_total": 0},
     {"status": "In Progress", "pr_state": "merged", "pr_number": 44, "category": "Payments", "due_date": "2020-01-06"},
 ]
@@ -2997,14 +2987,13 @@ ROW_SHAPES = [
 ROW_BOXES = """() => [...document.querySelectorAll('[data-task-row]')].map(row => {
     const box = el => el && el.checkVisibility() ? el.getBoundingClientRect() : null;
     const open = row.querySelector('[data-task-open]'), facts = row.querySelector('[data-row-facts]');
-    const title = box(open), line = box(facts), who = box(row.querySelector('[data-row-who]'));
-    const arrow = box(row.querySelector('.row-move'));
+    const title = box(open), line = box(facts), arrow = box(row.querySelector('.row-move'));
     return {
         height: Math.round(row.getBoundingClientRect().height * 10) / 10,
         title_lines: Math.round(title.height / parseFloat(getComputedStyle(open).lineHeight)),
         facts: line ? facts.innerText.trim() : '',
-        in_a_row: Boolean(line && who && title.right <= who.left + .5 && line.right <= who.left + .5
-                          && who.right <= arrow.left + .5 && line.top >= title.bottom - .5),
+        in_a_row: Boolean(line && arrow && title.right <= arrow.left + .5 && line.right <= arrow.left + .5
+                          && line.top >= title.bottom - .5),
     };
 })"""
 
@@ -3012,7 +3001,7 @@ ROW_BOXES = """() => [...document.querySelectorAll('[data-task-row]')].map(row =
 def phone_row_shape_once(page, title: str) -> None:
     # Issue #101: a phone's rows ran from 52 to 161 px, since a long title
     # wrapped and each fact a task held took a line of its own. A row is the
-    # title, one line of facts and the people beside both, whatever it holds.
+    # title over one line of facts, whatever it holds.
     step("phone: a row is 64 px and two lines whatever its task holds")
     task_id = page.locator("[data-task-row]").filter(has_text=title).first.get_attribute("data-task-row")
 
@@ -3021,7 +3010,7 @@ def phone_row_shape_once(page, title: str) -> None:
             for value in node.values():
                 shaped(value)
         elif isinstance(node, list):
-            mine = [row for row in node if isinstance(row, dict) and row.get("id") == task_id and "assignee_names" in row]
+            mine = [row for row in node if isinstance(row, dict) and row.get("id") == task_id and "note_lead" in row]
             for row in mine:
                 node.extend({**row, "id": f"shape-{n}", **shape} for n, shape in enumerate(ROW_SHAPES))
             for value in node if not mine else []:
@@ -3045,7 +3034,7 @@ def phone_row_shape_once(page, title: str) -> None:
         heights = sorted({box["height"] for box in boxes})
         assert heights == [64], f"at {width} px the board's rows are {heights} px tall"
         assert all(box["title_lines"] == 1 and box["facts"] and box["in_a_row"] for box in boxes), (
-            f"at {width} px a row is not a title over one line of facts with its people beside them: {boxes}")
+            f"at {width} px a row is not a title over one line of facts: {boxes}")
         sideways = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
         assert sideways <= 0, f"at {width} px the board scrolls {sideways} px sideways"
     said = " | ".join(box["facts"] for box in boxes)

@@ -86,12 +86,8 @@ impl meets(t: Task, preds: list[QPred]) -> bool {
 }
 
 impl base_tasks(base: HistoryBase) -> list[Task] {
-    m = base.member;
     p = base.project;
     b = base.box;
-    if base.via == "member" and m is not None {
-        return [m <-:AssignedTo:<-];
-    }
     if base.via == "project" and p is not None {
         return [p --> [?:Task]];
     }

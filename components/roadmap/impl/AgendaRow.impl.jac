@@ -20,7 +20,7 @@ impl AgendaRow(it: dict[str, any], today: str, onOpen: Callable[[str], any]) -> 
             type="button"
             tabIndex={0}
             data-task-card={t.id}
-            className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2.5 px-3 py-2 text-left hover:bg-bg-hover focus-visible:-outline-offset-2 active:bg-bg-hover"
+            className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 px-3 py-2 text-left hover:bg-bg-hover focus-visible:-outline-offset-2 active:bg-bg-hover"
             onClick={lambda { onOpen(t.id) }}
         >
             <span className="flex h-[18px] shrink-0 items-center">
@@ -39,16 +39,7 @@ impl AgendaRow(it: dict[str, any], today: str, onOpen: Callable[[str], any]) -> 
                     <span className="sr-only">{", " + dates + ","}</span>
                 </span>
             </span>
-            <span className="flex h-9 shrink-0 items-center">
-                {
-                    if len(t.assignee_names) > 0 {
-                        <AvatarStack key="who" names={t.assignee_names} max={2} />
-                    } else {
-                        <EmptyAvatar key="nobody" label="Nobody assigned" size="xs" />
-                    }
-                }
-            </span>
-            <span className="col-span-2 col-start-2">
+            <span className="col-start-2">
                 <WeekBar
                     first={first}
                     last={last}

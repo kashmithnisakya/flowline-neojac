@@ -183,7 +183,7 @@ nav:
       - api/index.md
       - Authentication: api/authentication.md
       - Projects: api/projects.md
-      - Roster and roles: api/roster.md
+      - Roles and repos: api/roster.md
       - Tasks: api/tasks.md
       - Board: api/board.md
       - Saved filters: api/filters.md

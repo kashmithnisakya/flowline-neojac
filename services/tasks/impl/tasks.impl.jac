@@ -6,45 +6,17 @@ impl status_for_step(holder: Root, step_id: str) -> str {
     return KIND_STATUS[step.kind] if step.kind in KIND_STATUS else "In Progress";
 }
 
-impl handoff_target(holder: Root, task: Task, step: WorkflowStep) -> list[Member] {
-    role = step.owner.strip() if step.owner else "";
-    if not role or role == "anyone" {
-        return [];
+impl owner_tail(holder: Root, step_id: str) -> str {
+    step = resolve(step_id) if step_id else None;
+    if not isinstance(step, WorkflowStep) or not owned(holder, step) {
+        return "";
     }
-    owning = [task <-- [?:Project]];
-    if not owning {
-        return [];
-    }
-    project = owning[0];
-    holders: list[Member] = [];
-    for r in roles_of(holder) {
-        if r.name != role {
-            continue;
-        }
-        for m in [r <-:HasRole:<-] {
-            if m.active and [edge m ->:OnProject:-> project] {
-                holders.append(m);
-            }
-        }
-    }
-    if len(holders) != 1 {
-        return [];
-    }
-    return holders;
+    owner = step.owner.strip() if step.owner else "";
+    return " · " + owner if owner and owner != "anyone" else "";
 }
 
-impl landing_tail(
-    holder: Root, t: Task, handed: list[Member], was: str, from_step: str, moved_by: str
-) -> str {
-    tail = "";
-    if handed {
-        target = handed[0];
-        already = [t ->:AssignedTo:->];
-        if len(already) != 1 or jid(already[0]) != jid(target) {
-            t.assignee_ids = link_assignees(holder, t, [jid(target)]);
-            tail = tail + " · " + target.full_name();
-        }
-    }
+impl landing_tail(holder: Root, t: Task, was: str, from_step: str, moved_by: str) -> str {
+    tail = owner_tail(holder, t.step_id) if t.step_id and t.step_id != from_step else "";
     if (t.status == "Done") != (was == "Done") {
         wrote = sync_issue_state(holder, t, t.status == "Done", t.updated_at);
         if wrote {
@@ -79,14 +51,13 @@ impl land_on_step(
         peaks[sid] = top[0].sort_order if top else 0.0;
     }
     peaks[sid] = peaks[sid] + 1024.0;
-    handed = handoff_target(holder, t, step);
     was = t.status;
     from_step = t.step_id;
     t.step_id = sid;
     t.set_status(KIND_STATUS[step.kind] if step.kind in KIND_STATUS else "In Progress", stamp);
     t.sort_order = peaks[sid];
     t.updated_at = stamp;
-    tail = landing_tail(holder, t, handed, was, from_step, moved_by);
+    tail = landing_tail(holder, t, was, from_step, moved_by);
     record_task_event(holder, t, "Moved to " + step.name + " · " + why + tail, stamp);
 }
 
@@ -314,16 +285,6 @@ impl ListTasks.history_base(holder: Root, projects: list[Project], cutoff: str) 
     } elif self.estimated == "no" {
         preds.append(QPred(field="estimate", op="<=", number=0.0));
     }
-    if self.assignee_id {
-        m = resolve(self.assignee_id);
-        if not isinstance(m, Member) or not owned(holder, m) {
-            return None;
-        }
-        if projects {
-            preds.append(QPred(field="project_id", op="==", value=jid(projects[0])));
-        }
-        return HistoryBase(member=m, via="member", preds=preds);
-    }
     if projects {
         return HistoryBase(project=projects[0], via="project", preds=preds);
     }
@@ -346,9 +307,7 @@ impl ListTasks.store_order -> tuple[str, bool] {
 }
 
 impl ListTasks.narrowed -> bool {
-    return bool(
-        self.category or self.priority or self.estimated or self.assignee_id or self.column
-    );
+    return bool(self.category or self.priority or self.estimated or self.column);
 }
 
 impl ListTasks.history_total(holder: Root, projects: list[Project], cutoff: str) -> int {
@@ -437,9 +396,6 @@ impl ListTasks.page_of(holder: Root, pool: list[Task], projects: list[Project]) 
         }
         picked.append(t);
     }
-    if self.assignee_id {
-        picked = self.assigned_to(holder, picked);
-    }
     older = 0;
     if self.scope == "working" and cutoff and not filtered {
         older = tally_totals(holder)[1] - recent_done;
@@ -494,22 +450,12 @@ impl ListTasks.scope_size(
     return n;
 }
 
-impl ListTasks.assigned_to(holder: Root, found: list[Task]) -> list[Task] {
-    m = resolve(self.assignee_id);
-    if not isinstance(m, Member) or not owned(holder, m) {
-        return [];
-    }
-    return [t for t in found if self.assignee_id in t.assignee_ids];
-}
-
 impl week_of(monday: str) -> str {
     anchor = monday if len(monday) >= 10 else today_iso();
     return week_start(anchor) or anchor;
 }
 
-impl task_totals(
-    holder: Root, open: list[Task], week_done: list[Task], names: TaskNames, monday: str
-) -> TaskTotals {
+impl task_totals(holder: Root, open: list[Task], week_done: list[Task], monday: str) -> TaskTotals {
     week0 = week_of(monday);
     today = today_iso();
     starts = [shift_day(week0, -7 * (3 - i)) for i in range(4)];
@@ -519,8 +465,6 @@ impl task_totals(
     blocked_count = 0;
     blocked_by_project: dict[str, int] = {};
     active_by_project: dict[str, int] = {};
-    open_by_member: dict[str, int] = {};
-    done_by_member: dict[str, int] = {};
     days = [shift_day(week0, i) for i in range(7)];
     by_day = [0, 0, 0, 0, 0, 0, 0];
     for t in open {
@@ -540,9 +484,6 @@ impl task_totals(
         if t.due_date and t.due_date < today {
             overdue_count = overdue_count + 1;
         }
-        for who in names.ids_of(t) {
-            open_by_member[who] = (open_by_member[who] if who in open_by_member else 0) + 1;
-        }
     }
     for t in week_done {
         if not moved_to_done(t) or done_day(t) < week0 {
@@ -551,9 +492,6 @@ impl task_totals(
         if done_day(t) in days {
             at = days.index(done_day(t));
             by_day[at] = by_day[at] + 1;
-        }
-        for who in names.ids_of(t) {
-            done_by_member[who] = (done_by_member[who] if who in done_by_member else 0) + 1;
         }
     }
     tallies: list[ProjectTally] = [];
@@ -574,17 +512,6 @@ impl task_totals(
             ),
         );
     }
-    people: list[MemberTally] = [];
-    for m in members_of(holder) {
-        mid = jid(m);
-        people.append(
-            MemberTally(
-                member_id=mid,
-                open=open_by_member[mid] if mid in open_by_member else 0,
-                done_in_week=done_by_member[mid] if mid in done_by_member else 0,
-            ),
-        );
-    }
     return TaskTotals(
         open=open_count,
         overdue=overdue_count,
@@ -592,7 +519,6 @@ impl task_totals(
         done_by_week=by_week,
         done_by_day=by_day,
         projects=tallies,
-        members=people,
         categories=categories_of(holder),
     );
 }
@@ -600,13 +526,7 @@ impl task_totals(
 impl TaskCounts.count with Root entry {
     ensure_tallies(here);
     ensure_history(here);
-    report task_totals(
-        here,
-        open_tasks(here),
-        done_since(here, week_of(self.monday)),
-        task_names(here),
-        self.monday,
-    );
+    report task_totals(here, open_tasks(here), done_since(here, week_of(self.monday)), self.monday);
 }
 
 impl TaskHistory.start with Root entry {
@@ -713,7 +633,6 @@ impl CreateTask.create with Project entry {
     );
     on_attached(holder, fresh);
     fresh.keep_keys();
-    fresh.assignee_ids = link_assignees(holder, fresh, self.assignee_ids);
     count_task(here, fresh, 1);
     note_category(holder, fresh.category);
     record_task_event(
@@ -724,22 +643,6 @@ impl CreateTask.create with Project entry {
     );
     report fresh.to_view();
     disengage;
-}
-
-impl link_assignees(holder: Root, t: Task, wanted: list[str]) -> list[str] {
-    for e in [edge t ->:AssignedTo:->] {
-        del e;
-    }
-    linked: list[str] = [];
-    for aid in wanted {
-        found = resolve(aid);
-        if isinstance(found, Member) and owned(holder, found) and aid not in linked {
-            m: Member = found;
-            t +>:AssignedTo():+> m;
-            linked.append(aid);
-        }
-    }
-    return linked;
 }
 
 impl find_task.locate with Root entry {
@@ -790,16 +693,7 @@ impl UpdateTask.apply with Task entry {
         here.pr_link = self.pr_link.strip();
     }
     here.review_due = self.review_due;
-    rev = resolve(self.reviewer_id);
-    if isinstance(rev, Member) and owned(holder, rev) {
-        here.reviewer_id = self.reviewer_id;
-        here.reviewer_name = rev.full_name();
-    } else {
-        here.reviewer_id = "";
-        here.reviewer_name = "";
-    }
     here.updated_at = now_iso();
-    here.assignee_ids = link_assignees(holder, here, self.assignee_ids);
     p = resolve(self.project_id);
     if isinstance(p, Project) and owned(holder, p) {
         current = [here <-- [?:Project]];
@@ -810,6 +704,9 @@ impl UpdateTask.apply with Task entry {
     if moved {
         now_on = resolve(here.step_id) if here.step_id else None;
         line = "Moved to " + (now_on.name if isinstance(now_on, WorkflowStep) else here.status);
+        if here.step_id != was_step {
+            line = line + owner_tail(holder, here.step_id);
+        }
         if here.status == "Done" or was == "Done" {
             wrote = sync_issue_state(holder, here, here.status == "Done", here.updated_at);
             if wrote {
@@ -915,11 +812,6 @@ impl RemoveChecklistItem.remove with Task entry {
 
 impl SetMoveInfo.apply with Task entry {
     holder = root;
-    rev = resolve(self.reviewer_id);
-    if isinstance(rev, Member) and owned(holder, rev) {
-        here.reviewer_id = self.reviewer_id;
-        here.reviewer_name = rev.full_name();
-    }
     if self.review_due {
         here.review_due = self.review_due;
     }
@@ -945,7 +837,6 @@ impl MoveTask.move with Task entry {
     positioned = bool(self.before_id or self.after_id);
     was_step = here.step_id;
     reorder = False;
-    handed: list[Member] = [];
     if self.step_id {
         mapped = status_for_step(holder, self.step_id);
         if not mapped {
@@ -963,7 +854,6 @@ impl MoveTask.move with Task entry {
                     report view;
                     disengage;
                 }
-                handed = handoff_target(holder, here, step);
             }
         }
         here.step_id = self.step_id;
@@ -979,7 +869,7 @@ impl MoveTask.move with Task entry {
     if not reorder {
         here.updated_at = now_iso();
     }
-    tail = landing_tail(holder, here, handed, was, was_step, "");
+    tail = landing_tail(holder, here, was, was_step, "");
     if landing != was or tail or here.step_id != was_step {
         record_task_event(holder, here, "Moved to " + label + tail, here.updated_at);
     }

@@ -19,8 +19,8 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 
 - **Every state is drawn**: first load, empty, nothing matches the filter,
   failed, stale. Test with the awkward data too: a task waiting on review, a
-  blocked task, nobody assigned, a very long title, no task at all, a second
-  project (#69).
+  blocked task, a task on a step anyone holds (no role), a very long title, no
+  task at all, a second project (#69).
 - **A failure says which kind it was** and offers an action that can work
   (`failureOf`, `LoadFailed`). One sentence for every failure is wrong for
   most of them (#70).
@@ -96,7 +96,8 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   its menu is open, and always where the pointer cannot hover (`.row-move`).
   Hide it by opacity, so its room stays and nothing moves (#78).
 - **An empty value is a quiet shape with a label**, not a word in a column of
-  pictures (`EmptyAvatar`) (#78).
+  pictures (#78). An empty cell that means "anyone" stays empty: a task on a
+  step anyone holds shows no role chip (#194).
 - **Chrome is the page's own colour over a hairline**: no filled bands, washes
   or tinted headers (#76).
 - **Colour is information.** A step's colour shows on its 14 px icon only, the

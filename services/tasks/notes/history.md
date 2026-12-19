@@ -19,7 +19,7 @@ NUMBER_FIELDS.
 ## HistoryBase
 
 Where a history query starts: the Projects box (every project), one
-project, or one member (back over AssignedTo), and the predicates every
+project, and the predicates every
 task it answers must meet.
 
 ## Column

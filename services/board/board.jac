@@ -6,7 +6,6 @@ obj BoardData {
         older: int,
         project_id: str,
         categories: list[str],
-        members: list[MemberView],
         projects: list[Project],
         steps: list[StepView],
         repos: list[RepoView],

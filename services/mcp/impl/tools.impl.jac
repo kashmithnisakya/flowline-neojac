@@ -44,7 +44,6 @@ impl tool_list -> list[dict[str, any]] {
         "category": described({"type": "string", "maxLength": 60}, "A category name."),
         "tags": described(words, "Tags, replacing the ones it has."),
         "estimate": described({"type": "number", "minimum": 0, "maximum": 10000}, "An estimate."),
-        "assignee_ids": described(words, "Member ids from get_workspace, replacing who is on it."),
         "issue_link": described(link, "A link to an issue."),
     };
     made = dict(fields);
@@ -57,8 +56,8 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "get_workspace",
             "title": "Workspace",
-            "description": "Start here. The workspace's projects, people and flow line steps, with "
-                "the ids the other tools take.",
+            "description": "Start here. The workspace's projects and flow line steps, with the ids "
+                "the other tools take.",
             "write": False,
             "inputSchema": schema_of({}, []),
             "annotations": reads,
@@ -109,7 +108,6 @@ impl tool_list -> list[dict[str, any]] {
                     ),
                     "q": described(line, "Words to find in the title."),
                     "project_id": described(ident, "Only this project's tasks."),
-                    "assignee_id": described(ident, "Only tasks this member is on."),
                     "step_id": described(ident, "Only tasks on this step."),
                     "priority": described(level, "Only this priority."),
                     "category": described(
@@ -133,8 +131,8 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "get_task",
             "title": "Task",
-            "description": "One task in full: notes, checklist items with their ids, people, dates "
-                "and links.",
+            "description": "One task in full: notes, checklist items with their ids, dates and "
+                "links.",
             "write": False,
             "inputSchema": schema_of({"task_id": task_id}, ["task_id"]),
             "annotations": reads,
@@ -359,7 +357,6 @@ impl task_line(row: TaskRow, names: dict[str, str]) -> dict[str, any] {
         "priority": row.priority,
         "due_date": row.due_date,
         "start_date": row.start_date,
-        "assignees": list(row.assignee_names),
         "project": row.project_name,
         "project_id": row.project_id,
         "category": row.category,
@@ -385,8 +382,6 @@ impl task_detail(view: TaskView, names: dict[str, str]) -> dict[str, any] {
     more: dict[str, any] = {
         "notes": view.notes,
         "checklist": [{"id": i.id, "text": i.text, "done": i.done} for i in view.checklist],
-        "assignee_ids": list(view.assignee_ids),
-        "reviewer": view.reviewer_name,
         "review_due": view.review_due,
         "created_at": view.created_at,
         "updated_at": view.updated_at,
@@ -433,16 +428,6 @@ impl step_line(s: StepView, names: dict[str, str]) -> dict[str, any] {
     return lean(out);
 }
 
-impl members_problem(holder: Root, ids: list[str]) -> str {
-    for mid in ids {
-        found = resolve(mid);
-        if not (isinstance(found, Member) and owned(holder, found) and found.active) {
-            return "No member with the id " + mid[:64] + ". get_workspace lists the members.";
-        }
-    }
-    return "";
-}
-
 impl text_list(raw: any) -> list[str] {
     if not isinstance(raw, list) {
         return [];
@@ -471,24 +456,10 @@ impl tool_get_workspace(holder: Root, args: dict[str, any]) -> dict[str, any] {
         }
         projects.append(lean(row));
     }
-    members: list[dict[str, any]] = [];
-    for m in view.members {
-        if m.active {
-            members.append(
-                lean({
-                    "id": m.id,
-                    "name": m.name,
-                    "roles": list(m.roles),
-                    "github": m.github_username,
-                }),
-            );
-        }
-    }
     return done({
         "organization": org.name if org is not None else "",
         "default_project_id": jid(opening) if opening is not None else "",
         "projects": projects,
-        "members": members,
         "flow_line": {
             "name": view.flow_name,
             "steps": [{"id": s.id, "name": s.name, "kind": s.kind} for s in view.steps],
@@ -576,7 +547,6 @@ impl tool_list_tasks(holder: Root, args: dict[str, any]) -> dict[str, any] {
         scope=str(args.get("scope") or "working"),
         q=str(args.get("q") or ""),
         project_id=pid,
-        assignee_id=str(args.get("assignee_id") or ""),
         category=str(args.get("category") or ""),
         tag=str(args.get("tag") or ""),
         priority=str(args.get("priority") or ""),
@@ -639,11 +609,6 @@ impl tool_create_task(holder: Root, args: dict[str, any]) -> dict[str, any] {
             return failed("Not created: " + refused + ".");
         }
     }
-    people = text_list(args.get("assignee_ids"));
-    problem = members_problem(holder, people);
-    if problem {
-        return failed(problem);
-    }
     w = holder spawn CreateTask(
         title=title,
         category=str(args.get("category") or ""),
@@ -655,7 +620,6 @@ impl tool_create_task(holder: Root, args: dict[str, any]) -> dict[str, any] {
         start_date=str(args.get("start_date") or ""),
         notes=str(args.get("notes") or ""),
         issue_link=str(args.get("issue_link") or ""),
-        assignee_ids=people,
         project_id=pid,
     );
     if not w.reports {
@@ -679,13 +643,6 @@ impl tool_update_task(holder: Root, args: dict[str, any]) -> dict[str, any] {
     if pr and not is_pr_link(pr) {
         return failed(BAD_PR);
     }
-    people = text_list(args["assignee_ids"]) if "assignee_ids" in args else list(was.assignee_ids);
-    if "assignee_ids" in args {
-        problem = members_problem(holder, people);
-        if problem {
-            return failed(problem);
-        }
-    }
     w = holder spawn UpdateTask(
         task_id=tid,
         title=title,
@@ -700,9 +657,7 @@ impl tool_update_task(holder: Root, args: dict[str, any]) -> dict[str, any] {
         notes=str(args["notes"]) if "notes" in args else was.notes,
         issue_link=str(args["issue_link"]) if "issue_link" in args else was.issue_link,
         pr_link=pr,
-        reviewer_id=was.reviewer_id,
         review_due=was.review_due,
-        assignee_ids=people,
         project_id=was.project_id,
     );
     if not w.reports {

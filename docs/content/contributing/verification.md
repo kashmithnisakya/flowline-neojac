@@ -124,11 +124,13 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        finish setup's one centred card, which names the seven steps it
        gives every workspace, land on the board
        with the new-task dialog open, create a task from the board and see
-       it survive a reload, see a moved row travel to its new place and
+       it survive a reload, see a row name the role that owns its step and
+       none on a step anyone holds, see a moved row travel to its new place and
        stay put under reduced motion, see a phone's rows keep one shape,
        64 px and two lines, open the Keyboard sheet with ? and read every
        key under this machine's names, save two filter sets on the board and rename
-       one, filter from the Filter popover (every facet with its counts,
+       one, filter from the Filter popover (every facet with its counts, Role
+       among them,
        the keyboard, Due kept on the account, a facet typed into search),
        check the pages read the account once, that a card is the raised
        surface in both themes, that every page draws its text at one of the
@@ -149,7 +151,7 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        Workspace page's Roles section is read only (Set by Flowline, each
        role beside the steps it owns) and that People's old address opens
        Organization, see the roadmap open on the weeks that hold
-       its work, with people on its bars and today's line behind them, fit
+       its work, with no people on its bars and today's line behind them, fit
        it again from an empty window, and read it on a phone as a list by
        week, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then

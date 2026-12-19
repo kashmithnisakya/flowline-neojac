@@ -8,6 +8,7 @@ def:pub TaskLine(
     selected: bool,
     columnKey: str,
     doneKey: str,
+    role: str,
     route: dict[str, any],
     onOpen: Callable[[TaskRow], any],
     onMove: Callable[[TaskRow, str], any],

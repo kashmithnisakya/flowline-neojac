@@ -39,12 +39,7 @@ step's kind means (Done, Blocked), which is how a model tells a finished task.
 ## task_detail
 
 A task in full: the list's line and its notes, checklist items with their
-ids, the people's ids and the GitHub state.
-
-## members_problem
-
-Why these are not all members of this workspace, or "". CreateTask and
-UpdateTask drop an id they do not know without a word; a tool says so.
+ids and the GitHub state. No people since #194.
 
 ## tool_create_task
 

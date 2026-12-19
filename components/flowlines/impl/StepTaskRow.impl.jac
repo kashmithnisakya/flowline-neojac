@@ -15,11 +15,6 @@ impl StepTaskRow(task: TaskRow, today: str, onOpen: Callable[[str], any] = None)
             }
         }
         {
-            if len(task.assignee_names) > 0 {
-                <AvatarStack key="who" names={task.assignee_names} />
-            }
-        }
-        {
             if task.due_date {
                 <span
                     key="due"

@@ -118,10 +118,10 @@ follows a move.
 
 | Tool | Scope | Walker | Answers |
 | --- | --- | --- | --- |
-| `get_workspace` | read | [`GetWorkspace`](board.md) | Projects, active members, the flow line's steps, the default project: the ids the other tools take |
+| `get_workspace` | read | [`GetWorkspace`](board.md) | Projects, the flow line's steps, the default project: the ids the other tools take |
 | `get_flow_line` | read | [`GetFlowLine`](flow-lines.md) | Each step in order: kind, owning role, entry rules, task count, the steps it leads to |
 | `get_board` | read | [`BoardSnapshot`](board.md) | One project's working set grouped by step |
-| `list_tasks` | read | [`ListTasks`](tasks.md) | A page of tasks by scope, title search, project, member, step, priority, category or tag |
+| `list_tasks` | read | [`ListTasks`](tasks.md) | A page of tasks by scope, title search, project, step, priority, category or tag |
 | `get_task` | read | [`GetTask`](tasks.md) | One task with its notes and checklist items |
 | `create_task` | write | [`CreateTask`](tasks.md) | The new task. No project means the default one, no step the first |
 | `update_task` | write | [`UpdateTask`](tasks.md) | The task after the change. Only the fields given change |
@@ -129,8 +129,8 @@ follows a move.
 | `add_checklist_item` | write | [`AddChecklistItem`](tasks.md) | The task with the new item |
 | `set_checklist_item` | write | [`SetChecklistItem`](tasks.md) | The task with the item ticked, unticked or reworded |
 
-There is no tool that deletes, and none that changes people, projects, the
-flow line or settings.
+There is no tool that deletes, and none that changes projects, the flow line
+or settings.
 
 ### A tool's answer
 

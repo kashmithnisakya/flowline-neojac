@@ -1,4 +1,4 @@
-"""The Overview page: four figures, what needs someone now, done per week, people, and a quieter History."""
+"""The Overview page: four figures, what needs someone now, done per week, and a quieter History."""
 
 import from "@jac/runtime" { useState }
 import from "react" { useEffect }

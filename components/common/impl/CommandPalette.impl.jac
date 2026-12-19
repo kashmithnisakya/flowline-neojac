@@ -581,15 +581,6 @@ impl CommandPalette(
                                                 }
                                             }
                                         </span>
-                                        {
-                                            if len(t.assignee_names) > 0 {
-                                                <AvatarStack
-                                                    key="who"
-                                                    names={t.assignee_names}
-                                                    max={2}
-                                                />
-                                            }
-                                        }
                                         <StepName
                                             name={stepOf(t)["name"]}
                                             color={stepOf(t)["color"]}

@@ -40,7 +40,7 @@ impl filterKey(filters: dict[str, str]) -> str {
     return "\n".join(parts);
 }
 
-impl filterSummary(filters: dict[str, str], members: list[MemberView]) -> str {
+impl filterSummary(filters: dict[str, str]) -> str {
     parts: list[str] = [];
     for pair in BOARD_FILTERS {
         key = pair[0];
@@ -48,14 +48,8 @@ impl filterSummary(filters: dict[str, str], members: list[MemberView]) -> str {
         if value == pair[1] {
             continue;
         }
-        if key == "assignee" {
-            label = "Removed person";
-            for m in members {
-                if m.id == value {
-                    label = m.name;
-                }
-            }
-            parts.append(label);
+        if key == "role" {
+            parts.append(value);
         } elif key == "priority" {
             parts.append(value + " priority");
         } elif key == "category" {

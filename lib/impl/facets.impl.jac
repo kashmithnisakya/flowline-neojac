@@ -20,9 +20,9 @@ impl dueIs(t: TaskRow, due: str, today: str) -> bool {
     return ahead >= 0 - weekday and ahead <= 6 - weekday;
 }
 
-impl rowHas(t: TaskRow, key: str, value: str, today: str) -> bool {
-    if key == "assignee" {
-        return value in t.assignee_ids;
+impl rowHas(t: TaskRow, key: str, value: str, today: str, role: str = "") -> bool {
+    if key == "role" {
+        return role == value;
     }
     if key == "priority" {
         return t.priority == value;
@@ -81,17 +81,9 @@ impl readQuery(query: str) -> dict[str, any] {
     return {"text": " ".join(plain), "typed": typed};
 }
 
-impl typedOne(t: TaskRow, key: str, said: str, today: str) -> bool {
-    if key == "assignee" {
-        if said in NOBODY_WORDS {
-            return len(t.assignee_ids) == 0;
-        }
-        for name in t.assignee_names {
-            if said in name.lower() {
-                return True;
-            }
-        }
-        return False;
+impl typedOne(t: TaskRow, key: str, said: str, today: str, role: str) -> bool {
+    if key == "role" {
+        return said in role.lower();
     }
     if key == "priority" {
         return begins(t.priority.lower(), said);
@@ -124,9 +116,9 @@ impl typedOne(t: TaskRow, key: str, said: str, today: str) -> bool {
     return True;
 }
 
-impl typedHit(t: TaskRow, typed: list[list[str]], today: str) -> bool {
+impl typedHit(t: TaskRow, typed: list[list[str]], today: str, role: str = "") -> bool {
     for pair in typed {
-        if not typedOne(t, pair[0], pair[1], today) {
+        if not typedOne(t, pair[0], pair[1], today, role) {
             return False;
         }
     }

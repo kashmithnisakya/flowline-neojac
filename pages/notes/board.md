@@ -115,10 +115,10 @@ place of the column heads.
 
 Live search over the loaded board: matches a task title or its
 issue/PR number, so one box covers "payment" and "412". A facet can be
-typed into it too (`person:tomas due:overdue`, lib/facets). Neither is
+typed into it too (`role:architect due:overdue`, lib/facets). Neither is
 saved: a typed facet lives in the search text, which is never stored.
 
-The form and assignees as the sheet opened (or last moved), so
+The form as the sheet opened (or last moved), so
 opening another card over edits asks first instead of losing them.
 
 The last fetch failed. With nothing on screen that is a full
@@ -197,7 +197,7 @@ because they all read `steps`.
 
 announce=False is a move from the task sheet: no toast. A move into a
 handoff or blocked step still opens the hand-off dialog, wherever it
-came from, filled from the open sheet's reviewer, review-by and PR, or
+came from, filled from the open sheet's review-by and PR, or
 from the task as the move left it when no sheet is open on it.
 adoptMoveInfo then carries what it saved into the sheet so the sheet's
 Save does not write the old values back: the dialog's fields win (it is
@@ -232,13 +232,17 @@ finds "#412" and typing words finds a title.
 
 The filters on screen as a saved set stores them, and the board's sets.
 
+Each loaded row's role, the owner of the step it sits in (`stepRole`), read
+once a render for the filter and its counts, and the roles the line's steps
+name, in its order, for the Role facet.
+
 One filter predicate for both the working set and the older-Done list,
 so a new condition is added once. hideDone and the older-list's own
 showAllDone guard stay at the call sites, since they differ per list.
 leaveOut names one facet to skip: tally counts a facet's values among the
 rows every other filter leaves, which is what picking one would show.
 It counts the rows on the board (older Done only while it is open), so
-with older Done open a count for another person or category misses the
+with older Done open a count for another category misses the
 older rows the server has not been asked for.
 
 The issue/PR number lives in the synced numeric field OR the tail of
@@ -341,11 +345,6 @@ poll would only nag.
 The workspace lists a page 1 carries, and the lane count the next
 first-load skeleton draws.
 
-## BoardPage.filtersOn
-
-The history filters: the project is the scope, and the snapshot's `older`
-is that project's count already.
-
 ## BoardPage.clearFilters
 
 Back to everything: no filter, no saved set, the Done window shown.
@@ -354,9 +353,6 @@ Back to everything: no filter, no saved set, the Done window shown.
 
 Another project: its working set is fetched (the board holds one
 project's), and the cards on screen stay until it lands.
-
-A person who is not on the newly picked project cannot stay the
-filter: the assignee menu no longer lists them.
 
 The other project's history count must not stand under this one.
 
@@ -382,9 +378,9 @@ Gives the person and the category now in force, as `adoptFilters` does.
 
 ## BoardPage.dropStaleFilters
 
-A filter naming a project that is archived, a person no longer on the
-roster (or not on the filtered project) would show
-an empty board, or an id in its menu: it is dropped instead.
+A filter naming a project that is archived, or a role no longer in the
+workspace (a saved set from before roles), would show an empty board: it is
+dropped instead.
 
 The filters and the lists to check them against are arguments: the
 loader calls this right after it has written both.
@@ -403,9 +399,10 @@ filters now come from.
 
 ## BoardPage.loadOlder
 
-Filters go to the server here (unlike the working set) because the
-history is paged: a page filtered on the client would run short and
-its total would lie.
+The category filter goes to the server here (unlike the working set)
+because the history is paged: a page filtered on the client would run
+short and its total would lie. The role is the board's own reading of
+the flow line, so it filters the rows the page holds.
 
 What this request is for. A filter change bumps the stamp, and a late
 answer to the previous filters is dropped instead of mixed in.
@@ -415,9 +412,11 @@ await is the value from the render that started this call.
 
 ## BoardPage.refreshOlder
 
-A filter change or a task write invalidates the loaded history. With
-filters on the count is unknown until a page says so (-1 keeps the
-toggle visible without a number); with them off the poll's count stands.
+A category change or a task write invalidates the loaded history. With
+a category on the count is unknown until a page says so (-1 keeps the
+toggle visible without a number); with none the poll's count stands. The
+project is the scope, and the snapshot's `older` is that project's count
+already.
 
 Reload as many pages as were open, so a save does not collapse
 history the user had already paged through.
@@ -476,8 +475,6 @@ the loaded working set (deep history) is simply a no-op.
 
 The step's entry rules, checked before sending: a new task has no PR.
 
-Assigning people who are not on the task's project pulls them in.
-
 Gives whether the dialog closed, so "create another" opens the next one
 only after a save that went through.
 
@@ -495,6 +492,10 @@ move so insights, GitHub sync and the assistant keep reading `status`.
 
 Without a flow line the key already IS the status; routing it through
 kind would collapse "Changes Requested" into "In Progress".
+
+## BoardPage.stepRole
+
+The role that owns a step, "" for a step anyone may take (`roleOf`).
 
 ## BoardPage.columnKeyOf
 
@@ -526,12 +527,11 @@ every field) would put the card back. The move is saved, not an edit.
 The rendered order is the array order, so a positioned drop splices
 the row beside its anchor; an append keeps the sort_order patch.
 
-The walker's view of the card after the move. A step change can hand
-the task to the step's owner, so the optimistic patch above is not the
-whole story: the reported row replaces it.
+Which role the card went to: the new step's owner, named only when it
+differs from the old step's, as the log line says it.
 
-Who the card went to, when the move handed it over. Read off the
-reported row against the pre-move one; same names means no hand-off.
+The walker's view of the card after the move, so the optimistic patch
+above is not the whole story: the reported row replaces it.
 
 `tasks` read after the await is the pre-call snapshot, which is
 exactly the list the optimistic patch produced; swap the row in.

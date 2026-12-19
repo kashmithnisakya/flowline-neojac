@@ -66,7 +66,7 @@ def ask(message, answers, **fields):
 
 
 def task_draft(**said):
-    draft = {"title": "", "project": "", "assignee": "", "step": "", "priority": "", "category": "",
+    draft = {"title": "", "project": "", "step": "", "priority": "", "category": "",
              "due_date": "", "note": "", "confidence": "high"}
     draft.update(said)
     return draft
@@ -98,21 +98,16 @@ def seed():
     steps = (wg.spawn("GetFlowLine", {"project_id": pid})[1] or [[]])[0]
     by = {s["name"]: s for s in steps}
     check("the workspace has the template's seven steps", [s["name"] for s in steps] == STEPS, steps)
-    people = {}
-    for name, last in (("Sam", "Ortiz"), ("Maya", "Chen"), ("Dana", "Kim")):
-        people[name] = walker("SaveMember", {"first_name": name, "last_name": last, "roles": ["Model Pilot Engineer"]}).get("id", "")
     tasks = {}
     for title, step, extra in (
             ("Tax calculation for EU orders", "Final check", {"category": "Payments"}),
             ("Retry failed card payments", "Building", {"due_date": "2026-12-20"}),
             ("Coupon field loses focus on error", "Incoming", {}),
             ("Coupon lookup times out", "Incoming", {})):
-        made = walker("CreateTask", {"title": title, "project_id": pid, "step_id": by[step]["id"],
-                                     "assignee_ids": [people["Maya"]], **extra})
+        made = walker("CreateTask", {"title": title, "project_id": pid, "step_id": by[step]["id"], **extra})
         tasks[title] = made.get("id", "")
-    check("the workspace is seeded", bool(pid and scope and all(people.values()) and all(tasks.values())),
-          (pid, scope, people, tasks))
-    return scope, by, people, tasks
+    check("the workspace is seeded", bool(pid and scope and all(tasks.values())), (pid, scope, tasks))
+    return scope, by, tasks
 
 
 def question_suite():
@@ -130,15 +125,15 @@ def question_suite():
           (status, reports))
 
 
-def create_suite(scope, by, people):
+def create_suite(scope, by):
     reply, made = ask(ISSUE_29, [ADD, task_draft(
-        title="Add backoff to the coupon lookup", assignee="sam ortiz", due_date=FRIDAY,
-        note="Adds a task for Sam Ortiz, due Friday.", confidence="High")], project_id=scope)
+        title="Add backoff to the coupon lookup", due_date=FRIDAY,
+        note="Adds a task due Friday.", confidence="High")], project_id=scope)
     p = proposal_of(reply)
     check("the issue's sentence becomes a proposal to add a task",
           (reply or {}).get("kind") == "change" and p.get("kind") == "create_task"
           and p.get("title") == "Add backoff to the coupon lookup", reply)
-    check("  with the person as the roster spells them", p.get("assignee") == "Sam Ortiz", p.get("assignee"))
+    check("  with no person on it", "assignee" not in p, p)
     check("  due on the Friday the calendar names", p.get("due_date") == FRIDAY, p.get("due_date"))
     check("  on the first start step, by name and id",
           p.get("step") == "Incoming" and p.get("step_id") == by["Incoming"]["id"] and p.get("status") == "Backlog",
@@ -152,35 +147,34 @@ def create_suite(scope, by, people):
         check("  the draft is given today and the days ahead",
               board.get("today") == TODAY and {"date": FRIDAY, "weekday": "Friday"} in (board.get("days") or []),
               (board.get("today"), board.get("days")))
-        check("  the steps, the projects with the page's first, and the people",
+        check("  the steps and the projects with the page's first, and no people",
               board.get("steps") == STEPS and board.get("projects") == ["Mobile app", "Checkout"]
-              and sorted(board.get("people") or []) == ["Dana Kim", "Maya Chen", "Sam Ortiz"], board)
+              and "people" not in board, board)
         check("  the categories in use and no task list",
               board.get("categories") == ["Payments"] and board.get("tasks") == [], board)
         check("  and neither call runs under the snapshot's rules or carries the snapshot",
               all(SNAPSHOT_RULES not in rules_of(c) and "workspace" not in args_of(c) for c in made))
     made_task = walker("CreateTask", {"title": p.get("title", ""), "project_id": scope, "step_id": p.get("step_id", ""),
-                                      "status": p.get("status", ""), "due_date": p.get("due_date", ""),
-                                      "assignee_ids": [people["Sam"]]})
+                                      "status": p.get("status", ""), "due_date": p.get("due_date", "")})
     check("  and CreateTask lands it on that step",
           made_task.get("step_id") == by["Incoming"]["id"] and made_task.get("due_date") == FRIDAY, made_task)
 
     reply, made = ask("Add a task for Alex to wire the billing page", [ADD, task_draft(
-        title="Wire the billing page", project="Billing", assignee="Alex Stone", step="Staging",
+        title="Wire the billing page", project="Billing", step="Staging",
         priority="Urgent", category="Platform", due_date="next Friday", confidence="certain")])
     p = proposal_of(reply)
     check("a name the board does not have is dropped, never passed on",
-          p.get("kind") == "create_task" and p.get("assignee") == "" and p.get("priority") == ""
+          p.get("kind") == "create_task" and p.get("priority") == ""
           and p.get("category") == "" and p.get("due_date") == "" and p.get("confidence") == "", p)
     check("  an unknown project falls to the default, an unknown step to the start",
           p.get("project") == "Checkout" and p.get("step") == "Incoming" and p.get("step_id") == by["Incoming"]["id"], p)
 
-    reply, made = ask("Add a high priority task for Maya to design the receipt, starting in Building",
-                      [ADD, task_draft(title="Design the receipt", project="mobile app", assignee="Maya",
+    reply, made = ask("Add a high priority task to design the receipt, starting in Building",
+                      [ADD, task_draft(title="Design the receipt", project="mobile app",
                                        step="building", priority="high", category="payments")])
     p = proposal_of(reply)
-    check("a name is matched whatever its case, a person by one name",
-          p.get("project") == "Mobile app" and p.get("assignee") == "Maya Chen" and p.get("priority") == "High"
+    check("a name is matched whatever its case",
+          p.get("project") == "Mobile app" and p.get("priority") == "High"
           and p.get("category") == "Payments", p)
     check("  a named step is where the task starts",
           p.get("step") == "Building" and p.get("step_id") == by["Building"]["id"]
@@ -269,14 +263,14 @@ def isolation_suite(a_scope):
     reply, made = ask("Add a task to draft the plan", [ADD, task_draft(title="Draft the plan")], project_id=a_scope)
     sentence("a workspace with no project is told to make one", reply, made, ["Create a project first"])
     walker("SaveProject", {"name": "Field notes"})
-    reply, made = ask(ISSUE_29, [ADD, task_draft(title="Add backoff", project="Checkout", assignee="Sam Ortiz",
+    reply, made = ask(ISSUE_29, [ADD, task_draft(title="Add backoff", project="Checkout",
                                                  step="Final check", category="Payments")], project_id=a_scope)
     p, sent = proposal_of(reply), boards(made)
     check("another workspace's board is in no model call",
           len(made) == 2 and "Field notes" in sent
-          and all(w not in sent for w in ("Sam Ortiz", "Checkout", "Mobile app", "Final check", "Payments")), sent[:300])
+          and all(w not in sent for w in ("Checkout", "Mobile app", "Final check", "Payments")), sent[:300])
     check("  and its names resolve to nothing here",
-          p.get("kind") == "create_task" and p.get("project") == "Field notes" and p.get("assignee") == ""
+          p.get("kind") == "create_task" and p.get("project") == "Field notes"
           and p.get("category") == "" and p.get("step") == "" and p.get("step_id") == "", p)
     reply, made = ask(ISSUE_30, [MOVE, move_draft("Tax calculation for EU orders", "Done")])
     sentence("  and its task cannot be found for a move", reply, made, ["No task on the board is called"])
@@ -289,9 +283,9 @@ def main() -> int:
     if not check("model stub reachable", script() == 200):
         return 2
     wg.login("ask-a")
-    scope, by, people, tasks = seed()
+    scope, by, tasks = seed()
     question_suite()
-    create_suite(scope, by, people)
+    create_suite(scope, by)
     move_suite(by, tasks)
     failure_suite()
     propose_action_suite(by, tasks)

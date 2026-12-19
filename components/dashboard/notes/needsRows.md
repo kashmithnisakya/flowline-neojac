@@ -34,5 +34,5 @@ due date when late, else the day it stopped.
 
 ## withReview
 
-A review queue entry's context (reviewer note, PR, avatars) on a row, so a
+A review queue entry's context (its PR and "in review") on a row, so a
 review that turns late keeps it in Overdue. `held` is the task, if read.

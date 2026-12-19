@@ -2,6 +2,6 @@
 
 import from "react" { useEffect }
 
-glob LABELS: list[str] = ["Task", "People", "Due", "GitHub", "AI"];
+glob LABELS: list[str] = ["Task", "Role", "Due", "GitHub", "AI"];
 
 def:pub ColumnHeads -> JsxElement;

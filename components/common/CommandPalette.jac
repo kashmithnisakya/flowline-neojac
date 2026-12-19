@@ -44,7 +44,7 @@ glob:pub NAV_PAGES: list[dict[str, str]] = [
         "label": "Workspace",
         "to": "/workspace",
         "group": "setup",
-        "keywords": "organization people members roster roles projects team",
+        "keywords": "organization roles projects team",
     },
 ];
 

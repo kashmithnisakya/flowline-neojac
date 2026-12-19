@@ -33,7 +33,6 @@ impl FilterSetMenu(
     sets: list[FilterSetView],
     activeId: str,
     filters: dict[str, str],
-    members: list[MemberView],
     onApply: Callable[[FilterSetView], any],
     onAll: Callable[[], any],
     onSaved: Callable[[FilterSetView], any],
@@ -199,7 +198,7 @@ impl FilterSetMenu(
     }
 
     def summaryOf(values: dict[str, str]) -> str {
-        return filterSummary(values, members);
+        return filterSummary(values);
     }
 
     namingNote = (

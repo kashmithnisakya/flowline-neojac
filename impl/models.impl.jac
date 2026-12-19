@@ -128,12 +128,6 @@ impl Task.set_status(status: str, stamp: str) {
 }
 
 impl Task.to_view -> TaskView {
-    assignee_ids: list[str] = [];
-    assignee_names: list[str] = [];
-    for a in [self ->:AssignedTo:->] {
-        assignee_ids.append(jid(a));
-        assignee_names.append(a.full_name());
-    }
     project_id = "";
     project_name = "";
     projects = [self <-- [?:Project]];
@@ -141,12 +135,10 @@ impl Task.to_view -> TaskView {
         project_id = jid(projects[0]);
         project_name = projects[0].name;
     }
-    return self.view_with(assignee_ids, assignee_names, project_id, project_name);
+    return self.view_with(project_id, project_name);
 }
 
-impl Task.row_with(
-    assignee_ids: list[str], assignee_names: list[str], project_id: str, project_name: str
-) -> TaskRow {
+impl Task.row_with(project_id: str, project_name: str) -> TaskRow {
     counts = checklist_counts(self.checklist);
     return TaskRow(
         id=jid(self),
@@ -162,12 +154,8 @@ impl Task.row_with(
         updated_at=self.updated_at,
         done_at=self.done_at,
         sort_order=self.sort_order,
-        assignee_ids=assignee_ids,
-        assignee_names=assignee_names,
         issue_link=self.issue_link,
         pr_link=self.pr_link,
-        reviewer_id=self.reviewer_id,
-        reviewer_name=self.reviewer_name,
         review_due=self.review_due,
         project_id=project_id,
         project_name=project_name,
@@ -191,10 +179,8 @@ impl Task.row_with(
     );
 }
 
-impl Task.view_with(
-    assignee_ids: list[str], assignee_names: list[str], project_id: str, project_name: str
-) -> TaskView {
-    row = self.row_with(assignee_ids, assignee_names, project_id, project_name);
+impl Task.view_with(project_id: str, project_name: str) -> TaskView {
+    row = self.row_with(project_id, project_name);
     return TaskView(
         **vars(row),
         notes=self.notes,
@@ -375,14 +361,6 @@ impl default_project(holder: Root) -> Project | None {
     live.sort(key=lambda (p: Project) { p.name.lower() });
     live.sort(key=lambda (p: Project) { p.created_at });
     return live[0] if live else None;
-}
-
-impl members_of(holder: Root) -> list[Member] {
-    out: list[Member] = [];
-    for box in [holder --> [?:Members]] {
-        out.extend([box --> [?:Member]]);
-    }
-    return out;
 }
 
 impl roles_of(holder: Root) -> list[Role] {
@@ -604,32 +582,11 @@ impl entry_key(at: str, date: str, id: str) -> str {
     return (digits + "00000000000000")[:14] + (frac + "000000")[:6] + id;
 }
 
-impl entry_people(member_name: str) -> list[str] {
-    out: list[str] = [];
-    for who in member_name.split(",") {
-        name = who.strip();
-        if name {
-            out.append(name);
-        }
-    }
-    return out;
-}
-
 impl tally_entry(day: LogDay, row: LogEntry, delta: int) {
     if not day.tallied {
         return;
     }
     day.entry_total = max(0, day.entry_total + delta);
-    counts = dict(day.member_counts);
-    for name in entry_people(row.member_name) {
-        left = (counts[name] if name in counts else 0) + delta;
-        if left > 0 {
-            counts[name] = left;
-        } elif name in counts {
-            del counts[name];
-        }
-    }
-    day.member_counts = counts;
 }
 
 impl note_entry(day: LogDay, row: LogEntry) {
@@ -1191,16 +1148,6 @@ impl projects_box(holder: Root) -> Projects {
     return box;
 }
 
-impl members_box(holder: Root) -> Members {
-    found = [holder --> [?:Members]];
-    if found {
-        return found[0];
-    }
-    box = holder ++> Members();
-    on_attached(holder, box);
-    return box;
-}
-
 impl roles_box(holder: Root) -> Roles {
     found = [holder --> [?:Roles]];
     if found {
@@ -1271,27 +1218,12 @@ impl ai_providers_box(holder: Root) -> AiProviders {
     return box;
 }
 
-impl TaskNames.ids_of(t: Task) -> list[str] {
-    return [who for who in t.assignee_ids if who in self.members];
-}
-
-impl TaskNames.names_of(t: Task) -> list[str] {
-    return [self.members[who] for who in self.ids_of(t)];
-}
-
-impl TaskNames.named(t: Task) -> str {
-    return ", ".join(self.names_of(t));
-}
-
 impl TaskNames.project_of(t: Task) -> str {
     return self.projects[t.project_id] if t.project_id in self.projects else "";
 }
 
 impl task_names(holder: Root) -> TaskNames {
     names = TaskNames();
-    for m in members_of(holder) {
-        names.members[jid(m)] = m.full_name();
-    }
     for p in projects_of(holder) {
         names.projects[jid(p)] = p.name;
     }
@@ -1301,9 +1233,7 @@ impl task_names(holder: Root) -> TaskNames {
 impl rows_from(names: TaskNames, tasks: list[Task]) -> list[TaskRow] {
     rows: list[TaskRow] = [];
     for t in tasks {
-        rows.append(
-            t.row_with(names.ids_of(t), names.names_of(t), t.project_id, names.project_of(t))
-        );
+        rows.append(t.row_with(t.project_id, names.project_of(t)));
     }
     return rows;
 }
@@ -1359,34 +1289,5 @@ impl step_view(s: WorkflowStep, steps: list[WorkflowStep]) -> StepView {
         next_triggers=next_triggers,
         next_github_labels=next_github_labels,
         next_keep_labels=next_keep_labels,
-    );
-}
-
-impl member_roles(m: Member) -> list[str] {
-    held = [m ->:HasRole:->];
-    held.sort(key=lambda (r: Role) { r.sort_order });
-    return [r.name for r in held];
-}
-
-impl member_view(m: Member) -> MemberView {
-    ids: list[str] = [];
-    names: list[str] = [];
-    for p in [m ->:OnProject:->] {
-        ids.append(jid(p));
-        names.append(p.name);
-    }
-    return MemberView(
-        id=jid(m),
-        name=m.full_name(),
-        first_name=m.first_name,
-        last_name=m.last_name,
-        roles=member_roles(m),
-        email=m.email,
-        github_username=m.github_username,
-        tags=m.tags,
-        color=m.color,
-        active=m.active,
-        project_ids=ids,
-        project_names=names,
     );
 }

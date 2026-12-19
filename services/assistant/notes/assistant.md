@@ -22,8 +22,7 @@ through it. The walkers are bare (JWT-required) by design, and
 ## ASSISTANT_RULES
 
 Said to the model before `answer_question` and `write_standup`: who it is,
-that it answers from the snapshot alone, and that people are written about in
-the third person. `ANSWER_RETRIES` is how many times a reply that does not fit
+and that it answers from the snapshot alone. `ANSWER_RETRIES` is how many times a reply that does not fit
 its type is sent back to be corrected. Which model answers is not said here:
 `jac.toml` names the `openai` plugin and its model, `JAC_LLM_MODEL` names
 another where the server runs, and the key is `OPENAI_API_KEY`.
@@ -48,7 +47,7 @@ id and a title is only what the card shows.
 ## BoardFacts
 
 What a draft is given in place of the Overview snapshot: the steps, the
-active projects with the page's own first, and for a new task the people, the
+active projects with the page's own first, and for a new task the
 categories in use and `CALENDAR_DAYS` days with their weekdays, which is how
 "Friday" becomes a date. A move gets the tasks instead (`BOARD_TASKS_MAX` of
 the working set, Done from the last `BOARD_DONE_DAYS` days), each with the
