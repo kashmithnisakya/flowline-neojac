@@ -6,20 +6,10 @@ impl LimitsCard(
     busy: bool,
     onSave: Callable[[str, int], any],
 ) -> JsxElement {
-    has model: str = defaultModel,
-        budget: str = str(dailyTokens);
-    return <section className="surface flex flex-col gap-3 p-4" aria-label="Defaults and limits">
-        <h3 className="text-section font-semibold">Defaults and limits</h3>
+    has budget: str = str(dailyTokens);
+    return <section className="surface flex flex-col gap-3 p-4" aria-label="Daily token limit">
+        <h3 className="text-section font-semibold">Daily token limit</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid content-start gap-2">
-                <Label htmlFor="lim-model">Default model for new agents</Label>
-                <PickMenu
-                    id="lim-model"
-                    value={model}
-                    options={[["", "None"]] + models}
-                    onPick={lambda (picked: str) { model = picked; }}
-                />
-            </div>
             <div className="grid content-start gap-2">
                 <Label htmlFor="lim-budget">Daily token budget</Label>
                 <Input
@@ -37,9 +27,9 @@ impl LimitsCard(
             <Button
                 variant="outline"
                 disabled={busy}
-                onClick={lambda { onSave(model, int(budget)) }}
+                onClick={lambda { onSave(defaultModel, int(budget)) }}
             >
-                    Save limits
+                    Save the limit
                 </Button>
         </div>
     </section>;

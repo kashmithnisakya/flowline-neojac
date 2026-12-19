@@ -1,79 +1,51 @@
-impl roleNameOf(roles: list[RoleView], id: str) -> str {
-    for r in roles {
-        if r.id == id {
-            return r.name;
-        }
-    }
-    return "A deleted role";
-}
-
 impl AgentTable(
     agents: list[AgentView],
-    roles: list[RoleView],
     steps: list[StepView],
-    models: list[list[str]],
     sandbox: bool,
+    picked: str,
     busyId: str,
     loading: bool,
-    onCreate: Callable[[], any],
+    onPick: Callable[[str], any],
     onToggle: Callable[[str, bool], any],
-    onEdit: Callable[[AgentView], any],
-    onDelete: Callable[[AgentView], any],
 ) -> JsxElement {
-    has deleting: AgentView | None = None;
-
     if loading {
         return <Skeleton className="h-40 w-full" />;
     }
     if len(agents) == 0 {
-        return <div className="surface flex flex-col items-center gap-3 px-6 py-12 text-center">
+        return <div className="surface flex flex-col items-center gap-2 px-6 py-10 text-center">
             <p className="text-reading font-semibold">No agents yet</p>
             <p className="max-w-md text-reading text-muted-foreground">
-                    An agent is an AI teammate that plays one of your roles. It wakes on the steps you pick, uses only the tools you allow, and works on your own API key.
+                    Flowline makes one agent for each role that owns a step of the flow line.
                 </p>
-            <Button onClick={lambda { onCreate() }}>Create agent</Button>
         </div>;
     }
-    return <>
-        <div className="surface">
-            <div
-                className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground md:grid"
-            >
-                <span>Agent</span>
-                <span>Role</span>
-                <span>Runs when</span>
-                <span>Model</span>
-                <span className="w-[288px]" />
-            </div>
-            <ul className="divide-y">
-                {
-                    for a in agents {
-                        <AgentRow
-                            key={a.id}
-                            agent={a}
-                            roleName={roleNameOf(roles, a.role_id)}
-                            steps={steps}
-                            models={models}
-                            sandbox={sandbox}
-                            busy={busyId == a.id}
-                            onToggle={lambda (v: bool) { onToggle(a.id, v) }}
-                            onEdit={lambda { onEdit(a) }}
-                            onDelete={lambda { deleting = a; }}
-                        />
-                    }
-                }
-            </ul>
+    return <div className="surface" role="table" aria-label="Agents">
+        <div
+            role="row"
+            className={"hidden items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground md:grid " + AGENT_COLS}
+        >
+            <span role="columnheader">Role</span>
+            <span role="columnheader">Wakes on</span>
+            <span role="columnheader">Agent</span>
+            <span role="columnheader">Model</span>
+            <span role="columnheader">Today</span>
+            <span role="columnheader" className="text-right">On</span>
         </div>
-        <DeleteAgentDialog
-            agent={deleting}
-            busy={busyId != ""}
-            onConfirm={lambda {
-                if deleting is not None {
-                    launch(onDelete(deleting));
+        <div role="rowgroup" className="divide-y">
+            {
+                for a in agents {
+                    <AgentRow
+                        key={a.id}
+                        agent={a}
+                        steps={steps}
+                        sandbox={sandbox}
+                        picked={a.id == picked}
+                        busy={busyId == a.id}
+                        onPick={lambda { onPick(a.id) }}
+                        onToggle={lambda (v: bool) { onToggle(a.id, v) }}
+                    />
                 }
-                deleting = None;
-            }}
-            onCancel={lambda { deleting = None; }}
-        />
-    </>;
+            }
+        </div>
+    </div>;
 }

@@ -1,5 +1,18 @@
 # AgentRow
 
-One agent as a row: its name and role, when it wakes, its model, whether it
-is on, and its own switch, canvas, edit and delete. The columns fold into a
-meta line on a phone. A needs-setup status is a solid chip with the warning hairline.
+One role's agent as a row: the role's name (a button that picks the row for
+the card under the table), the steps it wakes on, the coding agent, its model,
+today's runs and its switch. Today is the AI's dashed chip while a run is
+working. The switch cannot turn an agent on where the server has no sandbox
+host, and still turns one off. On a phone the middle columns fold into a meta
+line under the name.
+
+The name's button truncates an inner span, not itself: `truncate` is
+`overflow: hidden`, which clipped the unseen 44 px `::after` a press answers
+through below lg, so the button answered for 18 px on a phone.
+
+The switch's cell is placed in the first row only below md (`row-start-1` beside
+the name); from md up `md:row-start-auto` lets it flow, or the grid places the
+pinned cell first and every column shifts. The head and the rows are separate
+grids, so the last track is a fixed 3rem: an `auto` one would size to "On" in the
+head and to the switch in a row, and the columns would drift apart.

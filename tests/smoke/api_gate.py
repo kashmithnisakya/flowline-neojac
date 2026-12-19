@@ -788,7 +788,8 @@ def roadmap_suite(tag):
 
 def ai_suite(task_id, tag):
     # The AI switch reads back and belongs to one account, a workspace with no
-    # runs lists none, and the review walkers #195 retired are not served.
+    # runs lists none, the review walkers #195 retired are not served, and each
+    # role that owns a step has an agent of its own.
     global TOKEN
 
     def settings():
@@ -818,6 +819,37 @@ def ai_suite(task_id, tag):
     for name in ("ListResponsibilities", "SaveResponsibility", "DeleteResponsibility", "CheckReviewService"):
         status, payload, reports = req_walker_at("services.agents.agents", name)
         check(f"ai: {name} is no longer served", status == 404 and not reports, f"{status} {str(payload)[:200]}")
+    status, payload, reports = req_walker_at("services.agents.crew", "DeleteAgent")
+    check("ai: DeleteAgent is no longer served", status == 404 and not reports, f"{status} {str(payload)[:200]}")
+
+    # Each role that owns a step has its own agent, off, and an edit cannot
+    # make one or move it to another role or step (#196).
+    agents = report("ListAgents", {"today": date.today().isoformat()}) or []
+    steps = report("GetFlowLine", {"with_counts": False}) or []
+    owners = sorted({s.get("owner") for s in steps if s.get("owner") and s.get("owner") != "anyone"})
+    check("ai: the seeded workspace has one agent for each role that owns a step, all off",
+          sorted(a.get("name") for a in agents) == owners and all(
+              a.get("for_role") is True and a.get("enabled") is False and a.get("duties") == ["implement"]
+              for a in agents), str([(a.get("name"), a.get("enabled")) for a in agents]))
+    check("ai: a second read makes no more", len(report("ListAgents") or []) == len(agents), "")
+    roles = report("GetWorkspace").get("roles", [])
+    check("ai: GetWorkspace names each owning role's agent",
+          sorted(a.get("id") for a in agents) == sorted(r.get("agent_id") for r in roles if r.get("agent_id"))
+          and not any(r.get("agent_on") for r in roles), str([(r.get("name"), r.get("agent_id")) for r in roles]))
+    first = agents[0] if agents else {}
+    keep = {"agent_id": first.get("id", ""), "role_id": first.get("role_id", ""), "steps": first.get("steps", []),
+            "duties": first.get("duties", []), "prompt": "Brief.", "rules": "", "model": first.get("model", ""),
+            "commands": [], "repo_id": ""}
+    refused = [report("SaveAgent", {**keep, "agent_id": ""}).get("error"),
+               report("SaveAgent", {**keep, "role_id": "x"}).get("error"),
+               report("SaveAgent", {**keep, "steps": []}).get("error")]
+    check("ai: SaveAgent makes no agent and keeps the role and steps",
+          refused == ["not_found", "fixed_by_role", "fixed_by_role"], str(refused))
+    saved = report("SaveAgent", keep).get("agent") or {}
+    check("ai: SaveAgent edits the brief", saved.get("prompt") == "Brief." and saved.get("name") == first.get("name"),
+          str(saved)[:300])
+    check("ai: SetAgentEnabled refuses with no key", report(
+        "SetAgentEnabled", {"agent_id": first.get("id", ""), "enabled": True}).get("error") == "no_model", "")
 
     home = TOKEN
     TOKEN = sign_up(f"{tag}ai")
@@ -826,6 +858,11 @@ def ai_suite(task_id, tag):
         check("ai: another account's switch is its own", settings().get("enabled") is True, str(settings()))
         check("ai: another account cannot list a task's runs", report("ListRuns", {"task_id": task_id}) == [], "")
         check("ai: another account's activity page is its own", report("ListAgentRuns").get("rows") == [], "")
+        theirs = report("ListAgents") or []
+        check("ai: another account sees none of the first's agents",
+              not {x.get("id") for x in theirs} & {x.get("id") for x in agents}, str(theirs)[:200])
+        got = report("SaveAgent", keep)
+        check("ai: and cannot edit one", got.get("error") == "not_found", str(got))
     TOKEN = home
     check("ai: the first account's switch is untouched", settings().get("enabled") is False, str(settings()))
 

@@ -8,6 +8,6 @@ def:pub aiColumn(rows: list[TaskRow], steps: list[StepView]) -> bool;
 
 def:pub roleOf(owner: str) -> str;
 
-def:pub RoleChip(role: str) -> JsxElement;
+def:pub RoleChip(role: str, working: bool = False) -> JsxElement;
 
 def:pub TaskCells(task: TaskRow, today: str, role: str) -> JsxElement;

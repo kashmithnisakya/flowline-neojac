@@ -127,10 +127,10 @@ impl OrganizationSection -> JsxElement {
                     }
                 }
             </SettingRow>
-            <SettingRow label="AI" hint="Agents, runs and what is sent">
+            <SettingRow label="Agents" hint="One agent for each role, the key and the runs">
                 <Button asChild={True} variant="outline" size="sm">
                     <Link to="/ai"><AiMark />
-                            Open AI
+                            Open Agents
                         </Link>
                 </Button>
             </SettingRow>

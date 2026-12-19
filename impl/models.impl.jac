@@ -246,6 +246,7 @@ impl agent_view(a: Agent) -> AgentView {
         runner=a.runner,
         commands=list(a.commands),
         repo_id=a.repo_id,
+        for_role=a.for_role,
     );
 }
 
@@ -374,6 +375,7 @@ impl agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[A
     for box in [holder --> [?:Agents]] {
         for a in [box --> [?:Agent]] {
             if a.enabled
+                and a.for_role
                 and agent_implements(a)
                 and jid(step) in a.steps
                 and (not a.projects or not project_id or project_id in a.projects)

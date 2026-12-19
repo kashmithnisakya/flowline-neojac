@@ -239,6 +239,7 @@ node Agent {
         runner: str = "",
         commands: list[str] = [],
         repo_id: str = "",
+        for_role: bool = False,
         created_at: str = "",
         updated_at: str = "";
 }
@@ -490,7 +491,9 @@ obj RoleView {
         name: str,
         blurb: str,
         color: str,
-        sort_order: float;
+        sort_order: float,
+        agent_id: str = "",
+        agent_on: bool = False;
 }
 
 obj FilterSetView {
@@ -590,7 +593,14 @@ obj AgentView {
         updated_at: str,
         runner: str = "",
         commands: list[str] = [],
-        repo_id: str = "";
+        repo_id: str = "",
+        for_role: bool = False,
+        today: int = 0,
+        working: int = 0,
+        week_runs: int = 0,
+        week_done: int = 0,
+        week_cancelled: int = 0,
+        week_tokens: int = 0;
 }
 
 obj AccessTokenView {

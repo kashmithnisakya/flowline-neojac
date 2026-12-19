@@ -1,9 +1,5 @@
-"""The AI page's tabs: agents, models and keys, and runs."""
+"""The Agents page's tabs: the agents, the Anthropic key, and the runs."""
 
-glob AI_TABS: list[list[str]] = [
-    ["agents", "Agents"],
-    ["models", "Models and keys"],
-    ["runs", "Runs"],
-];
+glob AI_TABS: list[list[str]] = [["agents", "Agents"], ["key", "Key"], ["runs", "Runs"]];
 
 def:pub AiTabs(tab: str, onTab: Callable[[str], any]) -> JsxElement;

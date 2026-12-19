@@ -1,4 +1,4 @@
-"""The AI page, at /ai: the state card, then agents, models and keys, and the workspace's runs."""
+"""The Agents page, at /ai: the state card, then the role agents, the Anthropic key, and the workspace's runs."""
 
 import from "react" { useEffect }
 import from "sonner" { toast }

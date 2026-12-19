@@ -17,7 +17,7 @@ impl SidebarAi(path: str) -> JsxElement {
         aria-current={"page" if on else None}
         className={ITEM + (ITEM_ON if on else ITEM_OFF)}
     ><AiMark running={active > 0} />
-            AI
+            Agents
             {
             if active > 0 {
                 <span key="n" className="num ml-auto text-meta text-text-tertiary">

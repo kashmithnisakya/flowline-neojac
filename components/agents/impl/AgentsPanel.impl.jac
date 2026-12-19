@@ -1,47 +1,67 @@
 impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
     has agents: list[AgentView] = [],
-        roles: list[RoleView] = [],
         steps: list[StepView] = [],
-        projects: list[Project] = [],
         repos: list[RepoView] = [],
         models: list[list[str]] = [],
-        defaultModel: str = "",
         sandbox: bool = False,
         loading: bool = True,
-        open: bool = False,
-        editing: bool = False,
-        step: int = 0,
-        draft: dict[str, any] = blankAgent(""),
+        picked: str = "",
+        sheetOpen: bool = False,
+        draft: dict[str, any] = BLANK_DRAFT,
         refused: str = "",
-        refusedAt: int = -1,
         saving: bool = False,
         busyId: str = "",
-        openerRef: Ref[any] = Ref();
+        needKey: bool = False;
 
     async can with entry {
-        await load();
+        await together([loadShared(), loadAgents(), loadKeys()]);
+        loading = False;
     }
 
-    async def load {
+    async def loadShared {
+        ws = await loadWorkspace();
+        steps = ws["steps"];
+        repos = ws["repos"];
+    }
+    async def loadAgents {
         try {
-            shared = await loadWorkspace();
-            read = await (root spawn ListAgents());
-            keyed = await (root spawn ListAiKeys());
+            read = await (root spawn ListAgents(today=todayIso()));
             agents = read.reports[0] if read.reports else [];
-            roles = shared["roles"];
-            steps = shared["steps"];
-            projects = shared["projects"];
-            repos = shared["repos"];
-            keys: any = keyed.reports[0] if keyed.reports else None;
-            if keys {
-                models = keys.models;
-                defaultModel = keys.default_model;
-                sandbox = keys.sandbox_ready;
-            }
         } except Exception as e {
             toast.error("Could not load the agents");
         }
-        loading = False;
+    }
+    async def loadKeys {
+        try {
+            keyed = await (root spawn ListAiKeys());
+            keys: any = keyed.reports[0] if keyed.reports else None;
+            if keys {
+                models = keys.models;
+                sandbox = keys.sandbox_ready;
+            }
+        } except Exception as e {
+            toast.error("Could not load the key");
+        }
+    }
+    async def toggle(id: str, wanted: bool) {
+        busyId = id;
+        needKey = False;
+        try {
+            result = await (root spawn SetAgentEnabled(agent_id=id, enabled=wanted));
+            answer: any = result.reports[0] if result.reports else None;
+            if answer and not answer["ok"] {
+                if answer["error"] == "no_model" and len(models) == 0 {
+                    needKey = True;
+                } else {
+                    toast.error(answer["message"]);
+                }
+            }
+            forgetWorkspace();
+            await loadAgents();
+        } except Exception as e {
+            toast.error("Could not change that agent");
+        }
+        busyId = "";
     }
     async def save {
         if saving {
@@ -52,36 +72,25 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
             result = await (
                 root spawn SaveAgent(
                     agent_id=draft["id"],
-                    name=draft["name"],
                     role_id=draft["role_id"],
-                    projects=draft["projects"],
                     steps=draft["steps"],
-                    event=draft["event"],
-                    tools=draft["tools"],
-                    access=draft["access"],
-                    mode=draft["mode"],
                     duties=draft["duties"],
                     prompt=draft["prompt"],
                     rules=draft["rules"],
                     model=draft["model"],
-                    runner=draft["runner"],
                     commands=draft["commands"],
                     repo_id=draft["repo_id"],
                 )
             );
             answer: any = result.reports[0] if result.reports else None;
             if answer and answer["ok"] {
-                open = False;
                 made = decode[AgentView](answer["agent"]);
+                sheetOpen = False;
                 forgetWorkspace();
-                await load();
-                if editing {
-                    toast.success("Saved " + made.name);
-                } else {
-                    navigate("/agent?id=" + made.id);
-                }
+                await loadAgents();
+                toast.success("Saved the " + made.name + " agent");
             } elif answer {
-                showRefusal(answer["error"], answer["message"]);
+                refused = answer["message"];
             } else {
                 toast.error("Could not save that agent");
             }
@@ -90,261 +99,78 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         }
         saving = False;
     }
-    def showRefusal(error: str, message: str) {
-        at = stepRefused(draft, error);
-        if at >= 0 {
-            step = at;
-        }
-        refusedAt = at if at >= 0 else step;
-        refused = message;
-    }
-    def change(updated: dict[str, any]) {
-        draft = settleCoding(draft, updated, defaultModel);
-        refused = "";
-    }
-    async def toggle(id: str, wanted: bool) {
-        busyId = id;
-        try {
-            result = await (root spawn SetAgentEnabled(agent_id=id, enabled=wanted));
-            answer: any = result.reports[0] if result.reports else None;
-            if answer and not answer["ok"] {
-                toast.error(answer["message"]);
-            }
-            forgetWorkspace();
-            await load();
-        } except Exception as e {
-            toast.error("Could not change that agent");
-        }
-        busyId = "";
-    }
-    async def remove(target: AgentView) {
-        busyId = target.id;
-        try {
-            await (root spawn DeleteAgent(agent_id=target.id));
-            forgetWorkspace();
-            await load();
-            toast.success("Agent deleted");
-        } except Exception as e {
-            toast.error("Could not delete that agent");
-        }
-        busyId = "";
-    }
-    async def makeForEveryRole {
-        saving = True;
-        made = 0;
-        try {
-            for r in roles {
-                if not agentOf(agents, r.id) {
-                    seed = seedFor(r.id, r.name, steps, defaultModel);
-                    await (
-                        root spawn SaveAgent(
-                            name=seed["name"],
-                            role_id=r.id,
-                            projects=[],
-                            steps=seed["steps"],
-                            event=seed["event"],
-                            tools=seed["tools"],
-                            access=seed["access"],
-                            mode="suggest",
-                            duties=seed["duties"],
-                            prompt=seed["prompt"],
-                            rules=seed["rules"],
-                            model=defaultModel,
-                        )
-                    );
-                    made = made + 1;
-                }
-            }
-            open = False;
-            await load();
-            toast.success(
-                "Created " + str(made) + " agents. Pick a model for each, then turn them on."
-            );
-        } except Exception as e {
-            toast.error("Could not create the agents");
-        }
-        saving = False;
-    }
-    def returnFocus(e: Event) {
-        if openerRef.current {
-            e.preventDefault();
-            openerRef.current.focus();
-        }
-    }
-    def startCreate {
-        openerRef.current = document.activeElement;
-        draft = blankAgent(defaultModel);
-        editing = False;
-        step = 0;
-        refused = "";
-        open = True;
-    }
     def startEdit(a: AgentView) {
-        openerRef.current = document.activeElement;
         draft = draftOf(a);
-        editing = True;
-        step = 0;
         refused = "";
-        open = True;
+        sheetOpen = True;
     }
     def setField(key: str, value: any) {
         updated = {**draft};
         updated[key] = value;
-        change(updated);
-    }
-    def pickRole(id: str) {
-        updated = {**draft};
-        updated["role_id"] = id;
-        for r in roles {
-            if r.id == id and (draft["name"] == "" or draft["name"].endswith(" agent")) {
-                updated["name"] = r.name + " agent";
-            }
-        }
-        if not editing {
-            for r in roles {
-                if r.id == id {
-                    updated["duties"] = [];
-                }
-            }
-        }
-        change(updated);
-    }
-    def toggleDuty(key: str) {
-        held: list[str] = draft["duties"];
-        kept: list[str] = [];
-        present = False;
-        for x in held {
-            if x == key {
-                present = True;
-            } else {
-                kept.append(x);
-            }
-        }
-        if not present {
-            kept.append(key);
-        }
-        updated = {**draft};
-        updated["duties"] = kept;
-        change(applyDuties(updated, steps));
-    }
-    def flip(key: str, id: str) {
-        held: list[str] = draft[key];
-        kept: list[str] = [];
-        present = False;
-        for x in held {
-            if x == id {
-                present = True;
-            } else {
-                kept.append(x);
-            }
-        }
-        if not present {
-            kept.append(id);
-        }
-        updated = {**draft};
-        updated[key] = kept;
-        if key == "steps" {
-            updated["event"] = "";
-        }
-        change(updated);
-    }
-    def setAccess(kind: str, on: bool) {
-        change(withAccess(draft, kind, on));
-    }
-    def toggleTool(key: str) {
-        kept: list[str] = [];
-        present = False;
-        for x in draft["tools"] {
-            if x == key {
-                present = True;
-            } else {
-                kept.append(x);
-            }
-        }
-        if not present {
-            kept.append(key);
-        }
-        updated = {**draft};
-        updated["tools"] = kept;
-        change(updated);
-    }
-    async def next {
-        if step < len(dialogSteps(draft)) - 1 {
-            step = step + 1;
-            return;
-        }
-        await save();
-    }
-    def back {
-        if step > 0 {
-            step = step - 1;
-        } else {
-            open = False;
-        }
-    }
-    def makeHandlers -> dict[str, any] {
-        return {
-            "onOpenChange": lambda (o: bool) { open = o; },
-            "onClosed": returnFocus,
-            "onField": setField,
-            "onPickRole": pickRole,
-            "onAllRoles": lambda { makeForEveryRole() },
-            "onToggleStep": lambda (id: str) { flip("steps", id); },
-            "onToggleProject": lambda (id: str) { flip("projects", id); },
-            "onToggleDuty": toggleDuty,
-            "onAccess": setAccess,
-            "onToggleTool": toggleTool,
-            "onGoKeys": lambda {
-                open = False;
-                launch(onGoKeys());
-            },
-            "onNext": next,
-            "onBack": back,
-        };
+        draft = updated;
+        refused = "";
     }
 
-    handlers = makeHandlers();
-
+    mine = [a for a in agents if a.for_role];
+    older = [a for a in agents if not a.for_role];
+    shown = [a for a in mine if a.id == picked];
+    if len(shown) == 0 and len(mine) > 0 {
+        shown = [mine[0]];
+    }
     return <div className="flex flex-col gap-3">
-        <div className="flex min-h-8 items-center gap-3">
+        <div className="flex flex-col gap-1">
             <p className="text-ui text-muted-foreground">
-                    Each agent plays one role and works on your own API key.
+                    One agent for each role. Each runs through the Agent Client Protocol, in a sandbox, on your Anthropic key.
                 </p>
-            {
-                if len(agents) > 0 {
-                    <Button key="create" className="ml-auto" onClick={lambda { startCreate(); }}>
-                            Create agent
-                        </Button>
-                }
-            }
+            <p className="meta">
+                    For now a run reads the repository and reports what it would change. It changes no file and opens no pull request.
+                </p>
         </div>
+        {
+            if not sandbox and not loading {
+                <p key="nohost" className="meta" data-no-host="true">
+                        This server is not set up to run agents, so none can be turned on.
+                    </p>
+            }
+        }
+        {
+            if needKey {
+                <KeyNeeded
+                    key="key"
+                    text="An agent runs on your own Anthropic key, and none is saved yet. Save it under Key, then turn the agent on."
+                    onGoKeys={onGoKeys}
+                />
+            }
+        }
         <AgentTable
-            agents={agents}
-            roles={roles}
+            agents={mine}
             steps={steps}
-            models={models}
             sandbox={sandbox}
+            picked={shown[0].id if len(shown) > 0 else ""}
             busyId={busyId}
             loading={loading}
-            onCreate={startCreate}
+            onPick={lambda (id: str) { picked = id; }}
             onToggle={toggle}
-            onEdit={startEdit}
-            onDelete={remove}
         />
-        <AgentDialog
-            open={open}
-            editing={editing}
-            step={step}
+        {
+            for a in shown {
+                <AgentCard key={a.id} agent={a} repos={repos} onEdit={lambda { startEdit(a); }} />
+            }
+        }
+        {
+            if len(older) > 0 {
+                <OlderAgents key="older" agents={older} />
+            }
+        }
+        <AgentSheet
+            open={sheetOpen}
             draft={draft}
-            roles={roles}
-            steps={steps}
-            projects={projects}
             repos={repos}
-            models={models}
-            sandbox={sandbox}
-            refused={refused if step == refusedAt else ""}
+            refused={refused}
             saving={saving}
-            handlers={handlers}
+            onField={setField}
+            onSave={lambda { launch(save()); }}
+            onOpenChange={lambda (o: bool) { sheetOpen = o; }}
         />
     </div>;
 }

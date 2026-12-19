@@ -98,10 +98,7 @@ impl provider_credentials(holder: Root, model: str) -> dict[str, any] {
     info = provider_info(pk);
     row = rows_by_key(holder).get(pk);
     if not info or row is None or not is_connected(row) {
-        return {
-            "ok": False,
-            "error": "No API key for this agent's model. Add one under Models and keys.",
-        };
+        return {"ok": False, "error": "No Anthropic key is saved. Save it under Key."};
     }
     wanted = info["models"];
     if name not in wanted {
@@ -109,10 +106,7 @@ impl provider_credentials(holder: Root, model: str) -> dict[str, any] {
     }
     secret = unseal(row.secret);
     if not secret {
-        return {
-            "ok": False,
-            "error": "The saved key cannot be opened. Save it again under Models and keys.",
-        };
+        return {"ok": False, "error": "The saved key cannot be opened. Save it again under Key."};
     }
     return {"ok": True, "api_key": secret};
 }

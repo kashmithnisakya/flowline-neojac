@@ -180,6 +180,7 @@ impl SeedWorkspace.seed with WorkflowSteps entry {
         disengage;
     }
     spelled: dict[str, str] = {};
+    seeded_roles: list[Role] = [];
     if "roles" in chosen {
         raw_roles: list[dict[str, str]] = chosen["roles"];
         rbox = roles_box(root);
@@ -200,6 +201,7 @@ impl SeedWorkspace.seed with WorkflowSteps entry {
             spelled[rr["name"]] = role.name;
             r_order = r_order + 1024.0;
         }
+        seeded_roles = held;
     }
     stamp = now_iso();
     made: list[WorkflowStep] = [];
@@ -262,6 +264,7 @@ impl SeedWorkspace.seed with WorkflowSteps entry {
         ];
     }
     here.template_key = SETUP_TEMPLATE;
+    role_agents(root, seeded_roles, made);
     views: list[StepView] = [];
     for m in made {
         views.append(step_view(m, made));

@@ -22,6 +22,16 @@ impl workspace_view(holder: Root) -> WorkspaceView {
         roles.append(role_view(ro));
     }
     roles.sort(key=lambda (rl: RoleView) { rl.sort_order });
+    for abox in [holder --> [?:Agents]] {
+        for a in [abox --> [?:Agent, for_role == True]] {
+            for rv in roles {
+                if rv.id == a.role_id {
+                    rv.agent_id = jid(a);
+                    rv.agent_on = a.enabled;
+                }
+            }
+        }
+    }
     filter_sets: list[FilterSetView] = [filter_set_view(fs) for fs in filter_sets_of(holder)];
     filter_sets.sort(key=lambda (fv: FilterSetView) { fv.id });
     filter_sets.sort(key=lambda (fv: FilterSetView) { fv.name.lower() });

@@ -4,7 +4,9 @@ a move queues it, the real bridge runs as a subprocess, clones from
 github_stub.py and drives fake_agent.py, and its plan and steps come back. Also
 what stops a run from being queued, the two run tokens' scopes, the limit on
 runs at once, cancelling, a killed sandbox, the time limit, a restart of the
-server, a fresh commit that queues nothing and two workspaces kept apart. The
+server, a fresh commit that queues nothing, two workspaces kept apart and a
+role's agent going off with the key. Each run is the seeded agent of
+Building's role. The
 server it is given has no sandbox host, as the other gates need, so it starts
 that server again with one (FLOWLINE_GATE_RESTART) and puts the plain one back
 at the end. FLOWLINE_BRIDGE names the built bridge. Usage: acp_gate.py
@@ -29,9 +31,9 @@ from webhook_gate import check, walker
 REPO = "gate-org/coding"
 INST = 4949
 KEY = "sk-ant-gate-ABCDEF0123456789"
-CODER = {"name": "Coder", "tools": ["read_task", "read_repo", "edit_repo", "run_commands", "open_pr"],
-         "duties": ["implement"], "runner": "claude", "access": {"suggest": True, "write": True}, "mode": "suggest",
-         "prompt": "Implement {task.title}.", "model": "anthropic:claude-haiku-5-5", "commands": ["make test"]}
+# What the gate sets on the agent Flowline made for Building's role.
+CODER = {"prompt": "Implement {task.title}.", "rules": "", "model": "anthropic:claude-haiku-5-5",
+         "commands": ["make test"], "repo_id": ""}
 RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item"]
 # The server's temp folder while this gate runs, so every sandbox is in here.
 RIG = os.path.realpath(tempfile.mkdtemp(prefix="flowline-acp-gate-"))
@@ -107,17 +109,20 @@ def workspace(label):
     w.role = ag.seeded_role("Model Pilot Engineer").get("id", "")
     w.back = line.get("Incoming", {}).get("id", "")
     w.step = line.get("Building", {}).get("id", "")
-    w.setup = {**CODER, "role_id": w.role, "steps": [w.step]}
+    w.made = next((x for x in (ag.reports("ListAgents") or [[]])[0] if x.get("role_id") == w.role), {})
+    w.agent = w.made.get("id", "")
+    w.setup = {**CODER, "agent_id": w.agent, "role_id": w.role, "steps": [w.step], "duties": ["implement"]}
     walker("SetAiEnabled", {"enabled": True})
     walker("SaveProviderKey", {"provider": "anthropic", "api_key": KEY})
     return w
 
 
 def add_agent(w):
+    """Sets up the agent Flowline made for Building's role, off, then switches it on."""
     made = walker("SaveAgent", w.setup).get("agent") or {}
-    w.agent = made.get("id", "")
     on = walker("SetAgentEnabled", {"agent_id": w.agent, "enabled": True})
-    return made.get("runs") is True and made.get("enabled") is False and on.get("ok") is True
+    return (made.get("id") == w.agent and made.get("runs") is True and made.get("enabled") is False
+            and made.get("model") == CODER["model"] and on.get("ok") is True)
 
 
 def land(w, title, scenario, project_id=""):
@@ -168,6 +173,8 @@ def setup_suite():
     ag.stub("/_stub/git", {"full_name": REPO, "files": {"README.md": "# Coding\n", "calc.py": "def add(a, b):\n"}})
     b = workspace("acp-b")
     walker("AddRepo", {"full_name": REPO, "project_id": b.pid})
+    check("setup: the seed made Building's role an agent, off", b.made.get("steps") == [b.step]
+          and b.made.get("enabled") is False and b.made.get("for_role") is True, b.made)
     check("setup: a second workspace with an agent of its own", add_agent(b), b)
 
     a = workspace("acp-a")
@@ -175,7 +182,6 @@ def setup_suite():
     a.repo = walker("AddRepo", {"full_name": REPO, "project_id": a.pid}).get("id", "")
     check("setup: the keys say this server runs coding agents", walker("ListAiKeys").get("sandbox_ready") is True)
     for what, change, code in (
-            ("no runner", {"runner": ""}, "no_runner"),
             ("another provider's model", {"model": "openai:gpt-4o-mini"}, "bad_model"),
             ("21 commands", {"commands": [f"make t{n}" for n in range(21)]}, "bad_commands"),
             ("a command of 201 characters", {"commands": ["x" * 201]}, "bad_commands")):
@@ -184,8 +190,7 @@ def setup_suite():
     most = {**a.setup, "commands": ["x" * 199 + chr(97 + n) for n in range(20)]}
     said = walker("SaveAgent", most).get("agent") or {}
     check("setup: 20 commands of 200 characters are kept", said.get("commands") == most["commands"], said)
-    walker("DeleteAgent", {"agent_id": said.get("id", "")})
-    check("setup: an agent that writes code is saved off, then switched on", add_agent(a))
+    check("setup: the role's agent is set up, then switched on", add_agent(a))
     return a, b
 
 
@@ -460,6 +465,16 @@ def restart_suite(a, live):
           and len({e["first_seq"] for e in rows}) == len(rows), rows)
 
 
+def key_suite(b):
+    """A role's agent goes off with the key, and cannot come back on without one."""
+    wg.TOKEN = b.session
+    walker("RemoveProviderKey", {"provider": "anthropic"})
+    mine = next((x for x in (ag.reports("ListAgents") or [[]])[0] if x.get("id") == b.agent), {})
+    check("key: removing the key switches the role's agent off", mine.get("enabled") is False, mine)
+    refused = walker("SetAgentEnabled", {"agent_id": b.agent, "enabled": True})
+    check("  and it cannot be switched on again without one", refused.get("error") == "no_model", refused)
+
+
 def main() -> int:
     if not check("server ready within timeout", wg.wait_ready()):
         return 2
@@ -475,6 +490,7 @@ def main() -> int:
             skip_suite(b)
             commit_suite(a)
             restart_suite(a, slots_suite(a, b))
+            key_suite(b)
     finally:
         kill_bridges(RIG)
         back = serve()

@@ -606,6 +606,11 @@
         font-size: 12px;
         white-space: nowrap;
     }
+    /* The role's agent is working the task: the AI's dashed teal (#196). */
+    .role-chip-ai {
+        border: 1px dashed var(--ai);
+        background: var(--ai-wash);
+    }
     /* The line bar: steps joined by one line. The setup wizard's progress
        and the landing page's product picture draw it. */
     .line-bar {

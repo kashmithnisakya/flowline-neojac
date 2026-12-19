@@ -1,62 +1,54 @@
 impl AgentRow(
     agent: AgentView,
-    roleName: str,
     steps: list[StepView],
-    models: list[list[str]],
     sandbox: bool,
+    picked: bool,
     busy: bool,
+    onPick: Callable[[], any],
     onToggle: Callable[[bool], any],
-    onEdit: Callable[[], any],
-    onDelete: Callable[[], any],
 ) -> JsxElement {
-    status = statusOf(agent, models, sandbox);
-    needs = status[1] == "warn";
-    return <li
-        className="grid grid-cols-1 items-center gap-x-4 gap-y-2 px-3 py-2.5 hover:bg-accent md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] md:py-2"
+    wakes = stepsText(agent.steps, steps);
+    today = <span className="num text-ui text-muted-foreground">
+        {str(agent.today) + (" run" if agent.today == 1 else " runs")}
+    </span>;
+    if agent.working > 0 {
+        today = <span className="ai-chip">
+            <AiMark running={True} />
+            {str(agent.working) + " working"}
+        </span>;
+    }
+    return <div
+        role="row"
+        data-agent-row={agent.id}
+        className={"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2 " + AGENT_COLS + (" bg-accent" if picked else "")}
     >
-        <div className="flex min-w-0 items-center gap-2">
-            <AiMark />
-            <div className="min-w-0">
-                <div className="truncate text-ui font-medium">{agent.name}</div>
-                <div className="meta truncate md:hidden">
-                    {roleName + " · " + whenText(agent.event, agent.steps, steps)}
-                </div>
-            </div>
+        <div role="cell" className="min-w-0">
+            <button
+                type="button"
+                aria-pressed={picked}
+                className="flex max-w-full text-left text-ui font-medium hover:underline"
+                onClick={lambda { onPick() }}
+            ><span className="truncate">{agent.name}</span></button>
+            <div className="meta truncate md:hidden">{wakes + " · " + modelShort(agent.model)}</div>
         </div>
-        <span className="hidden truncate text-ui md:block">{roleName}</span>
-        <span className="hidden truncate text-ui text-muted-foreground md:block">
-            {whenText(agent.event, agent.steps, steps)}
+        <span role="cell" className="hidden truncate text-ui md:block">{wakes}</span>
+        <span role="cell" className="hidden truncate text-ui text-muted-foreground md:block">
+            {codingAgent(agent.runner)}
         </span>
-        <span className="hidden truncate text-ui text-muted-foreground md:block">
-            {modelLabel(agent.model, models)}
+        <span role="cell" className="num hidden font-mono text-ui md:block">
+            {modelShort(agent.model)}
         </span>
-        <div className="flex items-center gap-2 md:col-start-5 md:row-start-1 md:justify-self-end">
-            <span
-                className={"ai-chip ai-chip-settled" + (" border-warning/60! text-text-primary!" if needs else "")}
-            >{status[0]}</span>
+        <span role="cell" className="hidden md:block">{today}</span>
+        <span
+            role="cell"
+            className="col-start-2 row-start-1 flex justify-end md:col-start-auto md:row-start-auto"
+        >
             <Switch
-                aria-label={"Turn " + agent.name + " on"}
+                aria-label={"Turn the " + agent.name + " agent on"}
                 checked={agent.enabled}
-                disabled={busy or needs}
+                disabled={busy or (not sandbox and not agent.enabled)}
                 onCheckedChange={lambda (v: bool) { onToggle(v) }}
             />
-            <Link
-                to={"/agent?id=" + agent.id}
-                className="inline-flex h-7 items-center rounded-sm border px-2 text-ui hover:bg-accent"
-            >
-                    Canvas
-                </Link>
-            <Button variant="ghost" size="sm" onClick={lambda { onEdit() }}>
-                    Edit
-                </Button>
-            <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive"
-                onClick={lambda { onDelete() }}
-            >
-                    Delete
-                </Button>
-        </div>
-    </li>;
+        </span>
+    </div>;
 }
