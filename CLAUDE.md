@@ -977,6 +977,10 @@ File-based routing, one file a route, flat under `pages/`:
   when offline, checks the session on a refusal, and offers another page
   only when this page is the problem. A new page with a load does the
   same; `loadWorkspace()`'s empty shape carries the kind as `why`.
+- **A card is white on the canvas, and grey is a well.** `bg-card` and
+  `.surface` are `--bg-elevated` with a hairline, and so are a dialog, the task
+  sheet and Ask. `--bg-surface` (`bg-muted`) is for a table's head, a track or
+  an inset group, never a card (#89).
 - **The visual system lives in `styles/global.css`.** One token layer
   (`--bg-*`, `--text-*`, `--border-*`, `--accent`, `--danger`, `--ai`,
   `--status-*`, `--project-*`, `--avatar-*`, both themes) with the shadcn

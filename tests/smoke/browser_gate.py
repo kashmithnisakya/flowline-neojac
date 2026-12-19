@@ -555,6 +555,7 @@ def run(page, tag: str) -> list[str]:
     expect(page.get_by_role("heading", name="Overview", exact=True)).to_be_visible()
 
     read_cache_once(page)
+    card_surfaces_once(page)
     page_scroll_once(page)
     workspace_sections_once(page)
     scroll_strips_once(page)
@@ -1558,6 +1559,54 @@ def read_cache_once(page) -> None:
     workspace = [u for u in hits if called(u, "GetWorkspace")]
     assert len(workspace) == 1, f"GetWorkspace was requested {len(workspace)} times after the save, expected 1"
     assert not [u for u in hits if u.endswith("/__jac/auth/me")], "the account was read again after the first load"
+
+
+CARDS = """() => {
+    const probe = document.createElement('div'); document.body.append(probe);
+    const read = v => { probe.style.backgroundColor = `var(${v})`; return getComputedStyle(probe).backgroundColor; };
+    const card = read('--bg-elevated'), well = read('--bg-surface'); probe.remove();
+    const drawn = [...document.querySelectorAll('.surface, [data-slot="card"], [data-slot="dialog-content"]')]
+        .filter(e => e.getClientRects().length > 0);
+    return {card, well, cards: drawn.length, fills: [...new Set(drawn.map(e => getComputedStyle(e).backgroundColor))]};
+}"""
+
+
+def card_surfaces_once(page) -> None:
+    # #89: a card was the grey of a well on the Workspace, Overview and Setup
+    # pages and white on the AI page. A card with no fill sits inside a card.
+    step("surfaces: a card is the raised surface on the Workspace, Overview and AI pages, a dialog too, in both themes")
+
+    def judge(where: str, own: bool) -> None:
+        for theme in ("light", "dark"):
+            page.emulate_media(color_scheme=theme)
+            page.wait_for_timeout(250)
+            got = page.evaluate(CARDS)
+            assert got["card"] != got["well"], f"the card and the well are one colour: {got}"
+            grey = [f for f in got["fills"] if f == got["well"]]
+            assert not grey, f"{where}, {theme}: a card is the well's grey {got['well']}, not the card's {got['card']}: {got}"
+            if own:
+                odd = [f for f in got["fills"] if f not in (got["card"], "rgba(0, 0, 0, 0)")]
+                assert got["cards"] > 0 and not odd, f"{where}, {theme}: a card is not the card surface {got['card']}: {got}"
+        page.emulate_media(color_scheme="light")
+
+    page.goto(f"{BASE}/workspace?tab=people")
+    settle(page, "/workspace\\?tab=people", "People")
+    expect(page.locator(".surface").first).to_be_visible()
+    judge("the Workspace page", True)
+    page.get_by_role("button", name="Add person").first.click()
+    expect(page.locator('[data-slot="dialog-content"]')).to_be_visible()
+    judge("the Add person dialog", True)
+    page.keyboard.press("Escape")
+    expect(page.locator('[data-slot="dialog-content"]')).to_have_count(0)
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    page.wait_for_timeout(800)
+    judge("the Overview", False)
+    page.goto(f"{BASE}/ai?tab=models")
+    settle(page, "/ai\\?tab=models", "Models and keys")
+    expect(page.get_by_text("Agents use your own provider account", exact=False)).to_be_visible()
+    judge("the AI page's Models and keys", False)
+    page.emulate_media(color_scheme="null")
 
 
 def page_scroll_once(page) -> None:
