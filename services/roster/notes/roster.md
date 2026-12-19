@@ -8,15 +8,16 @@ row needs the owned() check. Repos hang off the root and stay there.
 ------------------------------------------------------------------- roster
 
 -------------------------------------------------------------------- roles
-Members reach a role through HasRole, so a rename or delete reaches them
-by itself; a step's `owner` still holds the NAME and is kept in step here.
+Roles are Flowline's (#193): `SeedWorkspace` makes them, and nothing here
+renames, deletes or adds one. Members reach a role through HasRole; a step's
+`owner` holds the role's NAME.
 
 ## link_roles
 
-Point the member at exactly these roles, by name. A name with no Role node
-yet gets one in the box: a free-text role becomes managed the moment
-someone holds it. `role_named` decides what "yet" means, so "engineer" is the
-Engineer role, and two spellings of one role make one edge.
+Point the member at exactly these roles, by name. Only a role that exists
+is linked: a name no role has is dropped, never made into a role, since the
+seed alone makes roles (#193). `role_named` matches in any case, so "engineer"
+is the Engineer role, and two spellings of one role make one edge.
 
 ## read_members
 
@@ -40,7 +41,7 @@ Resolution is NOT authorization.
 
 Empty member_id creates in the box; otherwise updates the addressed
 Member. The first name is required, the last optional. `roles` are
-names; each becomes a HasRole edge (and a Role node if new).
+names; each that names a role becomes a HasRole edge.
 
 ## SetMemberRoles.roles
 
@@ -57,28 +58,6 @@ Unassigned; Done-task edges stay for history.
 Filter to Task explicitly: the reverse read also surfaces the
 box's generic parent edge, which has no `status`. The status
 predicate is pushed, so the Done history is never loaded.
-
-## SaveRole.name
-
-Create or update the role named `name` (get-or-create). `new_name`
-renames; members follow through their edge, step owners are rewritten;
-renaming onto another role is refused, in any case, while a change of case
-alone is a rename. Blurb overwrite is opt-in via touch_blurb so assignment
-can't blank it.
-
-`must_be_new` is the Add role form: a name some role already has is refused
-and nothing is written. Without it, adding a known name with a description
-rewrote that role's description (#36). `name` in a refusal is the role as it
-is spelled, for the message.
-
-## DeleteRole.name
-
-Deletes by name: the Role node (its HasRole edges go with it), its AI
-responsibilities, and any flow line step owner naming it.
-
-## DeleteRole.start
-
-No box means no Role node; a free-text step owner can still name it.
 
 ## AddRepo.full_name
 

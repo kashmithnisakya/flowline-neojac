@@ -11,11 +11,7 @@ impl PeopleTable(
         {
             if len(rows) == 0 and not placeholder {
                 <div key="empty" className="p-4">
-                    <EmptyLine
-                        text="No active people."
-                        action="Add a person"
-                        to="/workspace?tab=people"
-                    />
+                    <p className="text-ui text-text-secondary">No active people.</p>
                 </div>
             } else {
                 <div key="table" role="table" aria-labelledby="people-h">

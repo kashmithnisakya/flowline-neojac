@@ -12,13 +12,7 @@ impl FlowToolbar(
     onFit: Callable[[], any] = None,
 ) -> JsxElement {
     return <div className={"toolbar min-w-0" + (" pointer-events-none" if pending else "")}>
-        <span
-            data-set-by="flowline"
-            title={SET_NOTE}
-            className="inline-flex h-7 shrink-0 items-center rounded-md border px-2 text-meta text-text-secondary"
-        >
-            Set by Flowline
-        </span>
+        <SetByFlowline note={SET_NOTE} />
         <ViewSwitches
             narrow={narrow}
             showList={showList}

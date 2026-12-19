@@ -25,9 +25,9 @@ unknown or foreign.
 !!! warning "Send the whole member"
 
     `roles` replaces every role the member holds, so omitting it clears them.
-    A role name that does not exist yet is created as a `Role`; one that
-    differs from a role only in case is that role, so `"engineer "` joins
-    `Engineer`. Saving never changes `active`.
+    A role name that differs from a role only in case is that role, so
+    `"architect "` joins `Architect`; a name no role has is dropped, never
+    created. Saving never changes `active`.
 
 ```bash
 curl -X POST $API/services.roster.roster/SaveMember -H "Authorization: Bearer $TOKEN" \
@@ -41,13 +41,12 @@ assigned to `priyar` on GitHub is assigned to this member on the card.
 
 ::: walker SetMemberRoles h3
 
-Changes only a member's roles. The Workspace calls it from a person's roles
-menu under People (the picks save when the menu closes) and from a role's
-holders under Roles (one call per person whose roles change).
+Changes only a member's roles. No page calls it since the Workspace page lost
+its People section (#193); it is kept for the API until people leave the app.
 
 **Reports** the updated [`MemberView`](types.md#memberview).
-**Side effects** replaces every `HasRole` edge; an empty list clears them; new
-names become `Role` nodes.
+**Side effects** replaces every `HasRole` edge; an empty list clears them; a
+name no role has is dropped, never made into a role.
 
 ::: walker ArchiveMember h3
 
@@ -64,28 +63,10 @@ assignees.
 **Reports** one list of [`RoleView`](types.md#roleview) sorted by
 `sort_order`. With no roles yet, `[]`.
 
-::: walker SaveRole h3
-
-Gets or creates the role called `name`, then optionally renames it or sets its
-blurb and colour. Names match in any case, and a role spelled exactly so wins.
-`must_be_new` refuses a name that is taken instead of getting its role, which
-is how the page's Add role asks.
-
-**Reports** `{"ok": true, "role": RoleView}`, or
-`{"ok": false, "error": "name_taken", "name": "<the role that has it>"}` when
-`new_name` belongs to another role, or `name` does under `must_be_new`
-(nothing is written).
-**Side effects** a rename rewrites every flow line step whose `owner` was the
-old name. `blurb` is written only when `touch_blurb` is true (so it can be
-cleared); `color` is written only when non-empty.
-**No-op when** `name` is blank.
-
-::: walker DeleteRole h3
-
-**Reports** `{"ok": true, "deleted": "<name>"}`, also when no role had that
-name.
-**Side effects** deletes the role (members lose it through the removed edge)
-and its AI responsibilities, and clears `owner` on every step that named it.
+Flowline gives every workspace its four roles with the flow line
+(`SeedWorkspace`), and no walker adds, renames or deletes one (#193). A role
+named on a member (`SaveMember`, `SetMemberRoles`) must be one of them, in any
+case; a name no role has is dropped.
 
 ## Repos
 

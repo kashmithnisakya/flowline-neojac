@@ -1,83 +1,30 @@
-impl RoleRow(
-    card: dict[str, str],
-    steps: list[StepView],
-    items: list[ResponsibilityView],
-    memberIds: list[str],
-    memberNames: list[str],
-    holders: list[str],
-    onPeople: Callable[[], any],
-    onHolders: Callable[[list[str]], any],
-    onRename: Callable[[], any],
-    onDelete: Callable[[], any],
-) -> JsxElement {
-    owned = [x for x in steps if x.owner == card["name"]];
+impl RoleRow(role: RoleView, steps: list[StepView]) -> JsxElement {
+    owned = [x for x in steps if x.owner == role.name];
     return <div className={ROLE_GRID}>
-        <div className="col-start-1 row-start-1 min-w-0">
-            <div className="truncate text-ui font-medium">{card["name"]}</div>
+        <div className="min-w-0">
+            <div className="truncate text-ui font-medium">{role.name}</div>
             {
-                if card["blurb"] {
+                if role.blurb {
                     <div key="blurb" className="truncate text-meta text-muted-foreground">
-                        {card["blurb"]}
+                        {role.blurb}
                     </div>
                 }
             }
         </div>
         <div
-            className="col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 max-md:gap-y-3 md:contents"
+            data-owns=""
+            className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted-foreground"
         >
-            <div className="min-w-0 md:col-start-2">
-                <AssignMenu
-                    label={"People holding " + card["name"]}
-                    values={memberIds}
-                    names={memberNames}
-                    selected={holders}
-                    emptyText="No one yet"
-                    noneText="No people on the roster yet"
-                    footerLabel="Manage people"
-                    onFooter={onPeople}
-                    onCommit={onHolders}
-                />
-            </div>
-            <div className="min-w-0 md:col-start-3">
-                <a
-                    href="/flowlines"
-                    className="flex min-w-0 max-lg:min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                >
-                    {
-                        for s in owned {
-                            <StepName
-                                key={s.id}
-                                name={s.name}
-                                color={s.color}
-                                className="text-meta"
-                            />
-                        }
-                    }
-                    {
-                        if len(owned) == 0 {
-                            <span key="none">Owns no step yet</span>
-                        }
-                    }
-                </a>
-            </div>
-            <div className="min-w-0 md:col-start-4">
-                {
-                    if card["id"] {
-                        <RoleAiChips key="ai" role={card["name"]} items={items} />
-                    }
+            {
+                for s in owned {
+                    <StepName key={s.id} name={s.name} color={s.color} className="text-meta" />
                 }
-            </div>
-        </div>
-        <div
-            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-5 md:row-span-1"
-        >
-            <RowActions
-                label={"Actions for " + card["name"]}
-                editLabel="Rename"
-                dangerLabel="Delete"
-                onEdit={onRename}
-                onDanger={onDelete}
-            />
+            }
+            {
+                if len(owned) == 0 {
+                    <span key="none">Owns no step</span>
+                }
+            }
         </div>
     </div>;
 }

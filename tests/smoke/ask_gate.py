@@ -100,7 +100,7 @@ def seed():
     check("the workspace has the template's seven steps", [s["name"] for s in steps] == STEPS, steps)
     people = {}
     for name, last in (("Sam", "Ortiz"), ("Maya", "Chen"), ("Dana", "Kim")):
-        people[name] = walker("SaveMember", {"first_name": name, "last_name": last, "roles": ["Developer"]}).get("id", "")
+        people[name] = walker("SaveMember", {"first_name": name, "last_name": last, "roles": ["Model Pilot Engineer"]}).get("id", "")
     tasks = {}
     for title, step, extra in (
             ("Tax calculation for EU orders", "Final check", {"category": "Payments"}),

@@ -80,8 +80,7 @@ for an unknown or foreign role or responsibility.
 
 ::: walker DeleteResponsibility h3
 
-Past runs of the responsibility stay, as history. Deleting a role
-(`DeleteRole`) deletes its responsibilities too.
+Past runs of the responsibility stay, as history.
 
 **Reports** `{"ok": true, "deleted": <id>}`. **Refuses** `not_found`.
 

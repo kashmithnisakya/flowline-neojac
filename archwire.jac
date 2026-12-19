@@ -821,7 +821,7 @@ graph import {
     components.dashboard.Spark ++> components.dashboard.OverviewFigures { Spark }
     components.dashboard.figureRows ++> components.dashboard.OverviewFigures { plainFigure }
     components.ui.skeleton ++> components.dashboard.OverviewFigures { Skeleton }
-    components.dashboard.Panel ++> components.dashboard.PeopleTable { Panel, EmptyLine }
+    components.dashboard.Panel ++> components.dashboard.PeopleTable { Panel }
     components.dashboard.PersonRow ++> components.dashboard.PeopleTable { PersonRow }
     components.ui.skeleton ++> components.dashboard.PeopleTable { Skeleton }
     components.common.Avatar ++> components.dashboard.PeopleUpdates { Avatar }
@@ -893,6 +893,7 @@ graph import {
     components.flowlines.kinds ++> components.flowlines.FlowKey { KIND_LABEL, KIND_TONE }
     components.ui.skeleton ++> components.flowlines.FlowSkeleton { Skeleton }
     components.ui.skeleton ++> components.flowlines.FlowTitle { Skeleton }
+    components.common.SetByFlowline ++> components.flowlines.FlowToolbar { SetByFlowline }
     components.flowlines.ViewSwitches ++> components.flowlines.FlowToolbar { ViewSwitches }
     components.flowlines.ZoomControls ++> components.flowlines.FlowToolbar { ZoomControls }
     lib.run ++> components.flowlines.FlowToolbar { launch }
@@ -1116,38 +1117,6 @@ graph import {
     components.roadmap.span ++> components.roadmap.agenda { dayNumber, shiftIso, mondayOf }
     lib.dates ++> components.roadmap.agenda { prettyDay, dueTone }
     models ++> components.roadmap.agenda { TaskRow }
-    components.ui.dropdown_menu ++> components.roster.AssignMenu {
-        DropdownMenu,
-        DropdownMenuTrigger,
-        DropdownMenuContent,
-        DropdownMenuCheckboxItem,
-        DropdownMenuItem,
-        DropdownMenuSeparator,
-    }
-    components.workspace.icons ++> components.roster.AssignMenu { IconChevron, IconCheck }
-    lib.run ++> components.roster.AssignMenu { launch }
-    components.common.Avatar ++> components.roster.MemberDialog { Avatar }
-    components.common.glyphs ++> components.roster.MemberDialog { Spinner }
-    components.flowlines.kinds ++> components.roster.MemberDialog { COLOR_KEYS, DOT_FILL }
-    components.ui.button ++> components.roster.MemberDialog { Button }
-    components.ui.dialog ++> components.roster.MemberDialog {
-        Dialog,
-        DialogContent,
-        DialogHeader,
-        DialogTitle,
-        DialogDescription,
-        DialogFooter,
-    }
-    components.ui.input ++> components.roster.MemberDialog { Input }
-    components.ui.label ++> components.roster.MemberDialog { Label }
-    components.workspace.icons ++> components.roster.MemberDialog { IconCheck, IconX }
-    lib.run ++> components.roster.MemberDialog { launch }
-    models ++> components.roster.MemberDialog { Project }
-    components.common.Avatar ++> components.roster.MemberTable { Avatar }
-    components.roster.AssignMenu ++> components.roster.MemberTable { AssignMenu }
-    components.ui.skeleton ++> components.roster.MemberTable { Skeleton }
-    components.workspace.RowActions ++> components.roster.MemberTable { RowActions }
-    models ++> components.roster.MemberTable { Project, MemberView }
     components.common.glyphs ++> components.setup.SetupCard { Spinner }
     components.setup.SetupParts ++> components.setup.SetupCard { StepTitle, FieldError, SaveError }
     components.setup.SetupSteps ++> components.setup.SetupCard { SetupSteps }
@@ -1312,13 +1281,6 @@ graph import {
         patchProfile,
         cachedOrgName,
     }
-    components.common.Reveal ++> components.workspace.PeopleSection { Reveal }
-    components.roster.MemberTable ++> components.workspace.PeopleSection { MemberTable }
-    components.ui.input ++> components.workspace.PeopleSection { Input }
-    components.workspace.AddRow ++> components.workspace.PeopleSection { AddRow }
-    components.workspace.SectionPanel ++> components.workspace.PeopleSection { SectionPanel }
-    components.workspace.icons ++> components.workspace.PeopleSection { IconSearch }
-    models ++> components.workspace.PeopleSection { Project, MemberView }
     components.workspace.SectionPanel ++> components.workspace.PreferencesSection { SectionPanel }
     components.workspace.SettingRow ++> components.workspace.PreferencesSection { SettingRow }
     lib.theme ++> components.workspace.PreferencesSection { getThemePref, setThemePref }
@@ -1335,38 +1297,16 @@ graph import {
         ArchiveProject,
     }
     services.roster.roster ++> components.workspace.ProjectsSection { AddRepo, RemoveRepo }
-    components.common.AiMark ++> components.workspace.RoleAiChips { AiMark }
-    constants ++> components.workspace.RoleAiChips { AI_RESPONSIBILITIES }
-    models ++> components.workspace.RoleAiChips { ResponsibilityView }
-    components.ui.button ++> components.workspace.RoleForm { Button }
-    components.ui.input ++> components.workspace.RoleForm { Input }
-    lib.run ++> components.workspace.RoleForm { launch }
     components.common.StepName ++> components.workspace.RoleRow { StepName }
-    components.roster.AssignMenu ++> components.workspace.RoleRow { AssignMenu }
-    components.workspace.RoleAiChips ++> components.workspace.RoleRow { RoleAiChips }
-    components.workspace.RowActions ++> components.workspace.RoleRow { RowActions }
-    models ++> components.workspace.RoleRow { StepView, ResponsibilityView }
+    models ++> components.workspace.RoleRow { RoleView, StepView }
     components.ui.skeleton ++> components.workspace.RolesFrame { Skeleton }
     components.workspace.RoleRow ++> components.workspace.RolesFrame { ROLE_GRID }
     components.common.Reveal ++> components.workspace.RolesSection { Reveal }
-    components.workspace.AddRow ++> components.workspace.RolesSection { AddRow }
-    components.workspace.ConfirmDialog ++> components.workspace.RolesSection { ConfirmDialog }
-    components.workspace.RoleForm ++> components.workspace.RolesSection { RoleForm }
     components.workspace.RoleRow ++> components.workspace.RolesSection { RoleRow }
     components.workspace.RolesFrame ++> components.workspace.RolesSection { RolesFrame, RolesHeads }
     components.workspace.SectionPanel ++> components.workspace.RolesSection { SectionPanel }
-    lib.workspace ++> components.workspace.RolesSection { forgetWorkspace }
-    models ++> components.workspace.RolesSection {
-        MemberView,
-        RoleView,
-        StepView,
-        ResponsibilityView,
-    }
-    services.roster.roster ++> components.workspace.RolesSection {
-        SaveRole,
-        DeleteRole,
-        SetMemberRoles,
-    }
+    models ++> components.workspace.RolesSection { RoleView, StepView }
+    components.common.SetByFlowline ++> components.workspace.RolesSection { SetByFlowline }
     components.ui.button ++> components.workspace.RowActions { Button }
     components.ui.dropdown_menu ++> components.workspace.RowActions {
         DropdownMenu,
@@ -1736,37 +1676,16 @@ graph import {
     lib.workspace ++> pages.setup { forgetWorkspace }
     services.flowlines.flowlines ++> pages.setup { GetFlowLine, SeedWorkspace }
     services.projects.projects ++> pages.setup { ListProjects, SaveProject }
-    components.roster.MemberDialog ++> pages.workspace { MemberDialog }
-    components.workspace.ConfirmDialog ++> pages.workspace { ConfirmDialog }
     components.workspace.GithubSection ++> pages.workspace { GithubSection }
     components.workspace.McpSection ++> pages.workspace { McpSection }
     components.workspace.OrganizationSection ++> pages.workspace { OrganizationSection }
-    components.workspace.PeopleSection ++> pages.workspace { PeopleSection }
     components.workspace.PreferencesSection ++> pages.workspace { PreferencesSection }
     components.workspace.ProjectsSection ++> pages.workspace { ProjectsSection }
     components.workspace.RolesSection ++> pages.workspace { RolesSection }
     components.workspace.WorkspaceRail ++> pages.workspace { WorkspaceRail }
     components.workspace.sections ++> pages.workspace { SECTIONS, askedSection, currentFromAddress }
-    lib.run ++> pages.workspace { launch, together }
-    lib.workspace ++> pages.workspace { loadWorkspace, forgetWorkspace }
-    models ++> pages.workspace {
-        Project,
-        MemberView,
-        RoleView,
-        RepoView,
-        StepView,
-        ResponsibilityView,
-        AiSettings,
-    }
-    services.agents.agents ++> pages.workspace { ListResponsibilities }
-    services.projects.projects ++> pages.workspace { AssignToProject, UnassignFromProject }
-    services.roster.roster ++> pages.workspace {
-        ListMembers,
-        SaveMember,
-        ListRoles,
-        SetMemberRoles,
-        ArchiveMember,
-    }
+    lib.workspace ++> pages.workspace { loadWorkspace }
+    models ++> pages.workspace { Project, MemberView, RoleView, RepoView, StepView }
     constants ++> review.engine { AGENT_LIMITS }
     review.github ++> review.engine { gh }
     review.model ++> review.engine { Creds, KeyedModel, ProviderRefused, AnswerUnread }
@@ -2330,7 +2249,6 @@ graph import {
         Task,
         Role,
         Roles,
-        Responsibility,
         MemberView,
         RepoView,
         RoleView,
@@ -2344,7 +2262,6 @@ graph import {
         on_attached,
         owned,
         valid_full_name,
-        steps_of,
         roles_box,
         members_box,
     }

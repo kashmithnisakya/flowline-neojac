@@ -103,7 +103,7 @@ def workspace(label):
     w = SimpleNamespace(session=wg.login(label), pid=wg.project())
     line = ag.seeded()
     # Building's owner: a role's code review runs only on the steps it owns.
-    w.role = walker("SaveRole", {"name": "Model Pilot Engineer"}).get("role", {}).get("id", "")
+    w.role = ag.seeded_role("Model Pilot Engineer").get("id", "")
     w.back = line.get("Incoming", {}).get("id", "")
     w.step = line.get("Building", {}).get("id", "")
     w.setup = {**CODER, "role_id": w.role, "steps": [w.step]}

@@ -5,7 +5,9 @@ Browser-only helpers.
 
 ## askedSection
 
-The section an address asks for, "" when it names none we know. /github and
+The section an address asks for, "" when it names none we know, which the
+page reads as Organization. `?tab=people` lands there since #193 took People
+out. /github and
 a GitHub list's own `view` param both mean the GitHub section.
 
 ## currentFromAddress

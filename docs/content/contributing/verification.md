@@ -136,8 +136,8 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        that the Workspace page's title sits at one
        height in every section and that a strip that is cut fades on that
        side, turn on
-       AI from its state card and give a role code review in the one table
-       of roles, create an agent (one Create agent button while there is
+       AI from its state card and give a seeded role code review in the one
+       table of roles, create an agent (one Create agent button while there is
        none, the app's own dropdown in the dialog) and see its canvas
        draw, save and read back, check a proposal from Ask is drawn
        dashed on its step until it is applied and a proposed move moves its
@@ -145,7 +145,10 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        flow line fitted with each label on its arrow and a step opened
        beside the line, check the flow line page is view only (Set by
        Flowline where Edit was, no Add step, Templates or Tidy, and a step
-       opens its work, whose row opens the task sheet), see the roadmap open on the weeks that hold
+       opens its work, whose row opens the task sheet), check the
+       Workspace page's Roles section is read only (Set by Flowline, each
+       role beside the steps it owns) and that People's old address opens
+       Organization, see the roadmap open on the weeks that hold
        its work, with people on its bars and today's line behind them, fit
        it again from an empty window, and read it on a phone as a list by
        week, make an MCP access token on the

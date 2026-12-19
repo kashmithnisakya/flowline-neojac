@@ -17,7 +17,7 @@ delete a second task only once its question is answered, see the
 sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, turn on AI on its page,
-give a role code review, create an agent and see its canvas draw, save and
+give a seeded role code review, create an agent and see its canvas draw, save and
 read back,
 check a proposal from Ask is drawn dashed on its step until it is applied
 and a proposed move moves its task, make an MCP
@@ -26,8 +26,8 @@ on GitHub's install redirect and check the page finishes it with exactly one
 callback, save two filter sets on the board, rename one and read both back,
 read the flow line's count of roles beside its key, find the flow line set by
 Flowline with nothing to edit and a step that opens its work and a row the
-task sheet, be refused a role name that exists in another case with the
-reason under the field, see the roadmap
+task sheet, find the Workspace page's roles set by Flowline, each beside the
+steps it owns and none to edit, and People's old address on Organization, see the roadmap
 open on the weeks that hold its work with people on its bars and today's line
 behind them, change its size and fit it again from an empty window, open the
 Overview with a task waiting on review and a blocked one, press its standup
@@ -76,7 +76,6 @@ MODULES = {
     "SaveMember": "services.roster.roster",
     "SaveProject": "services.projects.projects",
     "SaveResponsibility": "services.agents.agents",
-    "SaveRole": "services.roster.roster",
     "SetChecklistItem": "services.tasks.tasks",
     "StartGithubInstall": "services.github.github",
     "SyncGithub": "services.github.github",
@@ -1028,35 +1027,29 @@ def one_create_agent_once(page) -> None:
 
 
 def ai_responsibility_once(page) -> None:
-    # A role made in Workspace gets code review on the AI page, with its own
-    # instructions and mode, and both read back after a reload.
+    # A seeded role gets code review on the AI page, with its own instructions
+    # and mode, and both read back after a reload. Architect owns only Design,
+    # which no other step drives a task onto, and is switched off again after.
     # Issue #82: a role has one switch for a responsibility, which switches. It
     # makes the responsibility with the safest setting, and the line under the
     # role's name opens the rest.
-    step("ai: add a role, then give it AI code review")
-    page.goto(f"{BASE}/workspace?tab=roles")
-    page.get_by_role("button", name="Add role", exact=True).first.click()
-    page.get_by_placeholder("Role name").fill("Reviewer")
-    page.get_by_role("button", name="Add role", exact=True).last.click()
-    expect(page.get_by_role("link", name="Add AI to Reviewer", exact=True)).to_be_visible()
-    page.get_by_role("link", name="Add AI to Reviewer", exact=True).click()
+    step("ai: give a seeded role AI code review")
+    page.goto(f"{BASE}/ai?tab=runs")
     expect(page.get_by_role("heading", name="AI", exact=True)).to_be_visible()
-    # Reviewer owns no step, so it sits behind the line: the link's address
-    # names it, and the table opens with it shown.
-    switch = page.get_by_role("switch", name="Code review for Reviewer", exact=True)
+    switch = page.get_by_role("switch", name="Code review for Architect", exact=True)
     expect(switch).to_have_attribute("aria-checked", "false")
-    expect(switch).to_be_in_viewport()
+    switch.scroll_into_view_if_needed()
     top = "el => Math.round(el.getBoundingClientRect().top + scrollY)"
     at = switch.evaluate(top)
     switch.click()
     expect(switch).to_have_attribute("aria-checked", "true")
-    line = page.get_by_role("button", name=re.compile(r"^Comments only, on every step it owns: edit code review for Reviewer$"))
+    line = page.get_by_role("button", name=re.compile(r"^Comments only, on every step it owns: edit code review for Architect$"))
     expect(line).to_be_visible()
     expect(page.locator("[role=dialog][data-state=open]")).to_have_count(0)
     assert switch.evaluate(top) == at, "the switch moved when its line was drawn under the role's name"
     line.click()
     dialog = page.locator("[role=dialog][data-state=open]")
-    expect(dialog.get_by_text("Code review for Reviewer", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("Code review for Architect", exact=True)).to_be_visible()
     dialog.get_by_role("button", name="Request changes", exact=True).click()
     dialog.get_by_label("Instructions").fill("Check error handling.")
     dialog.get_by_role("button", name="Save", exact=True).click()
@@ -1064,7 +1057,7 @@ def ai_responsibility_once(page) -> None:
 
     step("ai: the responsibility reads back after a reload")
     page.reload()
-    line = page.get_by_role("button", name=re.compile(r"^May request changes, on every step it owns: edit code review for Reviewer$"))
+    line = page.get_by_role("button", name=re.compile(r"^May request changes, on every step it owns: edit code review for Architect$"))
     expect(line).to_be_visible()
     line.focus()
     page.keyboard.press("Enter")
@@ -1074,24 +1067,24 @@ def ai_responsibility_once(page) -> None:
     dialog.get_by_role("button", name="Cancel", exact=True).click()
     expect(dialog).to_be_hidden()
     expect(line).to_be_focused()
+    switch = page.get_by_role("switch", name="Code review for Architect", exact=True)
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "false")
 
 
 def ai_roles_table_once(page) -> None:
     # Issue #82: the page drew one block a role, each with the same add button,
     # 640 px for one action in a workspace of eight roles. Issue #98: so eight
     # buttons were all named "AI code review". One table now: a role, the steps
-    # it owns and a switch named for the role, with the roles that own no step
-    # behind a line.
-    step("ai: one table of roles, each control named for its role, step-less roles behind a line")
-    # The seeded line's owners are fixed (#192): its four roles own every step,
-    # and Reviewer (code review above) and this one own none.
-    api(page, "SaveRole", {"name": "Gate idler", "color": "sky"})
+    # it owns and a switch named for the role. The seeded line's four roles
+    # own every step (#192) and no role can be added (#193), so no role sits
+    # behind the line for roles that own none.
+    step("ai: one table of roles, each control named for its role")
     page.goto(f"{BASE}/ai?tab=runs")
     panel = page.get_by_role("region", name="Responsibilities", exact=True)
     expect(panel.get_by_role("table")).to_have_count(1)
     rows = panel.locator("[data-role]")
-    # Reviewer holds a responsibility with no step, so the line opens on its own.
-    expect(rows).to_have_count(6)
+    expect(rows).to_have_count(4)
     expect(panel.locator("[data-role='Product Engineer']")).to_contain_text("In review")
     expect(panel.get_by_role("switch", name="Code review for Product Engineer", exact=True)).to_have_attribute("aria-checked", "true")
     expect(panel.get_by_role("switch", name="Code review for Architect", exact=True)).to_have_attribute("aria-checked", "false")
@@ -1099,23 +1092,7 @@ def ai_roles_table_once(page) -> None:
         .map(e => (e.getAttribute('aria-label') || e.innerText).trim())""")
     twice = sorted({n for n in names if names.count(n) > 1})
     assert not twice, f"controls in the table that share a name: {twice}"
-
-    more = panel.locator("[data-more-roles]")
-    expect(more).to_contain_text("2 roles own no step yet, so a responsibility would never run.")
-    hide = more.get_by_role("button", name="Hide them: roles with no step", exact=True)
-    expect(hide).to_have_attribute("aria-expanded", "true")
-    top = "el => Math.round(el.getBoundingClientRect().top + scrollY)"
-    at = hide.evaluate(top)
-    idler = panel.locator("[data-role='Gate idler']")
-    expect(idler).to_contain_text("No step yet")
-    assert idler.evaluate(top) > at, "the roles with no step are drawn above the line they sit behind"
-    hide.click()
-    expect(idler).to_have_count(0)
-    expect(rows).to_have_count(4)
-    expect(more).to_contain_text("2 more roles own no step yet")
-    show = more.get_by_role("button", name="Show them: roles with no step", exact=True)
-    expect(show).to_have_attribute("aria-expanded", "false")
-    assert show.evaluate(top) == at, "the button moved when it hid the roles behind it"
+    expect(panel.locator("[data-more-roles]")).to_have_count(0)
 
 
 def ai_agent_dialog_once(page) -> None:
@@ -1125,7 +1102,7 @@ def ai_agent_dialog_once(page) -> None:
     page.goto(f"{BASE}/ai")
     page.get_by_role("button", name="Create agent", exact=True).first.click()
     dialog = page.locator("[role=dialog][data-state=open]")
-    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    dialog.get_by_role("button", name=re.compile("^Architect")).click()
     for _ in range(2):
         dialog.get_by_role("button", name="Next", exact=True).click()
     expect(dialog.get_by_role("button", name="comment_on_pr", exact=True)).to_be_visible()
@@ -1156,7 +1133,7 @@ def ai_agent_coding_once(page) -> None:
     opener = page.get_by_role("button", name="Create agent", exact=True).first
     ahead = dialog.get_by_role("button", name="Next", exact=True)
     opener.click()
-    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    dialog.get_by_role("button", name=re.compile("^Architect")).click()
     ahead.click()
     ahead.click()
     expect(dialog.get_by_text("Step 3 of 5: Tools", exact=True)).to_be_visible()
@@ -1239,7 +1216,7 @@ def agent_menus_once(page) -> None:
     page.goto(f"{BASE}/ai")
     dialog = page.locator("[role=dialog][data-state=open]")
     page.get_by_role("button", name="Create agent", exact=True).first.click()
-    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    dialog.get_by_role("button", name=re.compile("^Architect")).click()
     dialog.get_by_role("button", name="Next", exact=True).click()
     event = dialog.get_by_label("Or when", exact=True)
     assert dialog.locator("select").count() == 0, "the event is the browser's own dropdown"
@@ -1282,7 +1259,7 @@ def ai_agent_canvas_once(page) -> None:
     step("ai: Create agent opens its canvas, drawn from its setup")
     dialog = page.locator("[role=dialog][data-state=open]")
     page.get_by_role("button", name="Create agent", exact=True).first.click()
-    dialog.get_by_role("button", name=re.compile("^Reviewer")).click()
+    dialog.get_by_role("button", name=re.compile("^Architect")).click()
     for _ in range(2):
         dialog.get_by_role("button", name="Next", exact=True).click()
     dialog.get_by_role("button", name="Review pull requests", exact=True).click()
@@ -1290,7 +1267,7 @@ def ai_agent_canvas_once(page) -> None:
         dialog.get_by_role("button", name="Next", exact=True).click()
     dialog.get_by_role("button", name="Create agent", exact=True).click()
     page.wait_for_url("**/agent?id=*")
-    expect(page.get_by_role("heading", name="Reviewer agent", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Architect agent", exact=True)).to_be_visible()
     nodes = page.locator("[data-node]")
     panel = page.get_by_label("Selected node")
     expect(nodes).to_have_count(5)
@@ -1312,8 +1289,8 @@ def ai_agent_canvas_once(page) -> None:
     pick("Approval")
     approver = panel.get_by_label("Who approves", exact=True)
     approver.click()
-    page.get_by_role("option", name="Reviewer", exact=True).click()
-    expect(approver).to_have_text("Reviewer")
+    page.get_by_role("option", name="Architect", exact=True).click()
+    expect(approver).to_have_text("Architect")
     pick("Prompt")
     panel.get_by_label("Prompt").fill("Look for missing tests.")
     page.get_by_role("button", name=re.compile("^Condition")).click()
@@ -1330,7 +1307,7 @@ def ai_agent_canvas_once(page) -> None:
     pick("If")
     expect(panel.get_by_label("Expression")).to_have_value("findings.blocking > 2")
     pick("Approval")
-    expect(panel.get_by_label("Who approves", exact=True)).to_have_text("Reviewer")
+    expect(panel.get_by_label("Who approves", exact=True)).to_have_text("Architect")
 
     step("ai: Edit on the agents list saves and says so, and Delete takes the agent away")
     page.get_by_role("link", name="Back to agents", exact=True).click()
@@ -1522,17 +1499,6 @@ def dashed_edges_once(page) -> None:
     page.keyboard.press("Escape")
     expect(sheet).to_be_hidden()
 
-    step("workspace: a role with no AI offers a plain Add AI")
-    api(page, "SaveRole", {"name": "Dash probe"})
-    page.goto(f"{BASE}/workspace?tab=roles")
-    offer = page.get_by_role("link", name="Add AI to Dash probe", exact=True)
-    expect(offer).to_be_visible()
-    edge = offer.evaluate("e => getComputedStyle(e).borderTopStyle")
-    # The probe goes again, so the later steps count the roles they make.
-    page.evaluate(CALL, [spawn_url("SaveRole").rsplit("/", 1)[0] + "/DeleteRole", {"name": "Dash probe"}])
-    assert "Dash probe" not in [r["name"] for r in api(page, "ListRoles", {})], "the probe role is still there"
-    assert edge != "dashed", "Add AI on a role with no AI is drawn with AI's dashed edge"
-
 
 def read_cache_once(page) -> None:
     # The layout reads the account once and keeps it, and the board's snapshot
@@ -1568,7 +1534,7 @@ def read_cache_once(page) -> None:
     expect(page.get_by_role("heading", name="Organization", exact=True)).to_be_visible()
     page.wait_for_timeout(1000)
     del calls[:]
-    for tab, marker in (("people", "Add person"), ("projects", "New project"), ("roles", "Add role"),
+    for tab, marker in (("projects", "New project"), ("roles", "Set by Flowline"),
                         ("preferences", "Preferences"), ("organization", "Organization")):
         page.locator(f'a[href="/workspace?tab={tab}"]').first.click()
         expect(page.get_by_text(marker, exact=True).first).to_be_visible()
@@ -1577,19 +1543,19 @@ def read_cache_once(page) -> None:
 
     # A roster write drops the cache: the page's own refetch is the one request,
     # and the overview then mounts on it.
-    step("cache: a People save then the overview makes exactly one GetWorkspace")
-    page.locator('a[href="/workspace?tab=people"]').first.click()
-    expect(page.get_by_role("button", name="Add person", exact=True).first).to_be_visible()
+    step("cache: a project saved on the Projects section then the overview makes exactly one GetWorkspace")
+    page.locator('a[href="/workspace?tab=projects"]').first.click()
+    actions = page.get_by_role("button", name="Actions for CI Project", exact=True)
+    expect(actions).to_be_visible()
     page.wait_for_timeout(1000)
     del hits[:]
-    page.get_by_role("button", name="Add person", exact=True).first.click()
+    actions.click()
+    page.get_by_role("menuitem", name="Edit", exact=True).click()
     dialog = page.locator("[role=dialog][data-state=open]")
-    expect(dialog).to_be_visible()
-    dialog.get_by_placeholder("First name").fill("Cache")
-    dialog.get_by_placeholder("Last name").fill("Probe")
-    dialog.get_by_role("button", name="Add person", exact=True).click()
+    expect(dialog.get_by_role("heading", name="Edit project", exact=True)).to_be_visible()
+    dialog.locator("textarea").fill("Kept by the cache probe.")
+    dialog.get_by_role("button", name="Save", exact=True).click()
     expect(dialog).to_be_hidden()
-    expect(page.get_by_text("Cache Probe", exact=True).first).to_be_visible()
     page.get_by_role("link", name="Overview", exact=True).click()
     expect(page.get_by_role("heading", name="Overview", exact=True)).to_be_visible()
     page.wait_for_timeout(1500)
@@ -1626,13 +1592,13 @@ def card_surfaces_once(page) -> None:
                 assert got["cards"] > 0 and not odd, f"{where}, {theme}: a card is not the card surface {got['card']}: {got}"
         page.emulate_media(color_scheme="light")
 
-    page.goto(f"{BASE}/workspace?tab=people")
-    settle(page, "/workspace\\?tab=people", "People")
+    page.goto(f"{BASE}/workspace?tab=projects")
+    settle(page, "/workspace\\?tab=projects", "Projects")
     expect(page.locator(".surface").first).to_be_visible()
     judge("the Workspace page", True)
-    page.get_by_role("button", name="Add person").first.click()
+    page.get_by_role("button", name="New project").first.click()
     expect(page.locator('[data-slot="dialog-content"]')).to_be_visible()
-    judge("the Add person dialog", True)
+    judge("the New project dialog", True)
     page.keyboard.press("Escape")
     expect(page.locator('[data-slot="dialog-content"]')).to_have_count(0)
     page.goto(f"{BASE}/overview")
@@ -1668,7 +1634,7 @@ def page_scroll_once(page) -> None:
     page.wait_for_function(
         "window.location.search.includes('tab=projects')"
         " && document.getElementById('section-projects')"
-        " && !document.getElementById('section-people')"
+        " && !document.getElementById('section-roles')"
     )
     assert page.evaluate("window.scrollY") == 0, "a section opened scrolled down the page"
 
@@ -1739,7 +1705,7 @@ def type_scale_once(page) -> None:
         expect(page.locator("[role=dialog][data-state=open]").get_by_role("button", name="Close", exact=True)).to_be_visible()
         measure(f"the task sheet at {width}", page)
         for path in ("/flowlines", "/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=models",
-                     "/workspace?tab=organization", "/workspace?tab=people", "/workspace?tab=projects",
+                     "/workspace?tab=organization", "/workspace?tab=projects",
                      "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp"):
             opened(path)
             measure(f"{path} at {width}", page)
@@ -1842,7 +1808,7 @@ def control_heights_once(page) -> None:
     opened("/flowlines")
     measure("/flowlines", page)
     for path in ("/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=models",
-                 "/workspace?tab=organization", "/workspace?tab=people", "/workspace?tab=projects",
+                 "/workspace?tab=organization", "/workspace?tab=projects",
                  "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp", "/workspace?tab=preferences"):
         opened(path)
         measure(path, page)
@@ -1866,7 +1832,7 @@ def workspace_sections_once(page) -> None:
     page.goto(f"{BASE}/workspace")
     expect(page.get_by_role("heading", name="Organization", exact=True)).to_be_visible()
     seen = {}
-    for tab in ("organization", "people", "projects", "roles", "github", "mcp", "preferences"):
+    for tab in ("organization", "projects", "roles", "github", "mcp", "preferences"):
         page.locator(f'a[href="/workspace?tab={tab}"]').first.click()
         page.wait_for_function("t => document.getElementById('section-' + t)", arg=tab)
         page.wait_for_timeout(300)
@@ -1887,8 +1853,9 @@ def workspace_sections_once(page) -> None:
     assert not off, f"a section's title is not on the rail title's line (title y, rail y): {off}"
     bare = [tab for tab, at in seen.items() if at["help"] != 1]
     assert not bare, f"no single line of help above the group in {bare}"
-    adds = {tab: seen[tab]["last"] for tab in ("people", "projects", "roles", "mcp")}
-    assert adds == {"people": "Add person", "projects": "New project", "roles": "Add role", "mcp": "New token"}, \
+    adds = {tab: seen[tab]["last"] for tab in ("projects", "roles", "mcp")}
+    # The roles are Flowline's (#193), so their group ends with a role, not an Add row.
+    assert adds == {"projects": "New project", "roles": "", "mcp": "New token"}, \
         f"the last row of a group is not its Add button: {adds}"
 
 
@@ -2383,11 +2350,11 @@ def flow_roles_once(page) -> None:
     # diagram every role, both as a bare number of roles. The header says how
     # many of the workspace's roles own a step, so the two agree.
     step("flow line: the header says how many of the workspace's roles own a step")
-    # The seeded roles own steps; Reviewer and Gate idler (made above) own none.
+    # The seeded line's four roles own every step, and no role can be added (#193).
     names = [r["name"] for r in api(page, "ListRoles", {})]
     owners = {st["owner"] for st in api(page, "GetFlowLine", {"with_counts": False})}
     owning = sum(1 for name in names if name in owners)
-    assert 0 < owning < len(names), f"{owning} of {len(names)} roles own a step: the check needs both kinds"
+    assert owning == len(names) == 4, f"{owning} of {len(names)} roles own a step, expected the four seeded ones"
     said = f"{owning} of {len(names)} roles {'owns' if owning == 1 else 'own'} a step"
     page.goto(f"{BASE}/flowlines")
     settle(page, "/flowlines", "Flow line")
@@ -2509,40 +2476,31 @@ def flow_view_only_once(page) -> None:
 
 
 def role_names_once(page) -> None:
-    # #36: adding a role that exists closed the form and said nothing, and a
-    # description typed with it replaced the one the role had. #18: another
-    # case made a second role.
-    step("roles: a name that exists, in any case, is refused under the field")
-    api(page, "SaveRole", {"name": "Gate idler", "blurb": "Owns no step", "touch_blurb": True})
-    before = [(r["name"], r["blurb"]) for r in api(page, "ListRoles", {})]
+    # #193: the roles are Flowline's. The Roles section lists each with the
+    # steps it owns under a "Set by Flowline" chip, and offers no way to add,
+    # rename or delete one. People left the page: its address opens Organization.
+    step("roles: the Roles section is read only, each role beside the steps it owns")
     page.goto(f"{BASE}/workspace?tab=roles")
-    expect(page.get_by_text("Owns no step", exact=True).first).to_be_visible()
-    page.get_by_role("button", name="Add role", exact=True).first.click()
-    field = page.get_by_placeholder("Role name")
-    taken = page.get_by_role("alert").filter(has_text="A role named Gate idler already exists")
-    field.fill("gate IDLER")
-    page.get_by_placeholder("What this role does (optional)").fill("Something else")
-    field.press("Enter")
-    expect(taken).to_be_visible()
-    expect(field).to_have_value("gate IDLER")
-    now = [(r["name"], r["blurb"]) for r in api(page, "ListRoles", {})]
-    assert now == before, f"a refused name changed the roles from {before} to {now}"
-    field.press("End")
-    field.press_sequentially("s")
-    expect(taken).to_have_count(0)
-    page.get_by_role("button", name="Cancel", exact=True).click()
-    expect(field).to_have_count(0)
+    section = page.locator("#section-roles")
+    expect(section.locator("[data-set-by=flowline]")).to_have_text("Set by Flowline")
+    rows = section.locator("[data-role]")
+    expect(rows).to_have_count(4)
+    owns = {"Product Engineer": ["Ready", "In review"], "Model Pilot Engineer": ["Building"],
+            "Architect": ["Design"], "Model Oversight Engineer": ["Final check", "Done"]}
+    for name, steps in owns.items():
+        row = section.locator(f"[data-role='{name}'] [data-owns]")
+        for st in steps:
+            expect(row.get_by_text(st, exact=True)).to_be_visible()
+    controls = section.evaluate("""el => [...el.querySelectorAll('button, input, [role=menuitem]')]
+        .filter(e => e.checkVisibility()).map(e => (e.getAttribute('aria-label') || e.innerText).trim())""")
+    assert not controls, f"the Roles section offers controls: {controls}"
 
-    step("roles: a rename onto another role is refused the same way")
-    row = page.get_by_role("listitem").filter(has=page.get_by_text("Reviewer", exact=True)).last
-    row.get_by_role("button", name=re.compile("options|actions|more", re.I)).last.click()
-    page.get_by_role("menuitem", name=re.compile("Rename|Edit")).click()
-    expect(field).to_have_value("Reviewer")
-    field.fill("gate idler")
-    field.press("Enter")
-    expect(taken).to_be_visible()
-    page.get_by_role("button", name="Cancel", exact=True).click()
-    expect(taken).to_have_count(0)
+    step("roles: People is gone, and its old address opens Organization")
+    rail = page.get_by_role("navigation", name="Workspace sections")
+    expect(rail.locator('a[href="/workspace?tab=people"]')).to_have_count(0)
+    page.goto(f"{BASE}/workspace?tab=people")
+    expect(page.locator("#section-organization")).to_be_visible()
+    expect(page.locator("#section-people")).to_have_count(0)
 
 
 # What the roadmap draws: its week labels, each bar with the weeks it lies in,
@@ -3195,12 +3153,13 @@ def touch_targets_once(page) -> None:
     measure("flow line")
     for path in ("/roadmap", "/overview", "/ai?tab=agents", "/ai?tab=models", "/ai?tab=runs", "/workspace",
                  "/workspace?tab=projects", "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp",
-                 "/workspace?tab=preferences", "/workspace?tab=people"):
+                 "/workspace?tab=preferences"):
         opened(path)
         measure(path)
-    press("Add person")
-    measure("add person", over)
-    role = next(r for r in api(page, "ListRoles", {}) if r["name"] == "Reviewer")
+    opened("/workspace?tab=projects")
+    press("New project")
+    measure("new project", over)
+    role = next(r for r in api(page, "ListRoles", {}) if r["name"] == "Architect")
     bot = api(page, "SaveAgent", {"name": "Thumb", "role_id": role["id"], "prompt": "Review.",
                                   "tools": ["read_pr", "comment_on_pr"], "access": {"suggest": True, "write": True}})
     assert bot and bot.get("agent"), f"the agent was not made: {bot!r}"

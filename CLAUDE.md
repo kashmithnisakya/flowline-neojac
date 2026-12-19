@@ -233,8 +233,9 @@ are roster members.
   Typed edges: `AssignedTo`, `OnProject`, `HasRole` (a member's roles are
   edges to `Role` nodes; `MemberView.roles` and the `SaveMember` /
   `SetMemberRoles` inputs are still names, and a typed name finds its role
-  through `role_named` in `services/util.jac`, in any case, before one is
-  made), `HasRepo`, `By` (a log entry to its member).
+  through `role_named` in `services/util.jac`, in any case; a name no role
+  has is dropped, since only `SeedWorkspace` makes a role, #193),
+  `HasRepo`, `By` (a log entry to its member).
   There is no edge between steps: a step keeps its outgoing transitions in
   its own `transitions` field (`{to, label, carries, trigger, github_label,
   keep_label}`; arrows saved before Sep 27 2026 said `trigger_label`, and
@@ -440,7 +441,7 @@ are roster members.
   (`BoardData` carries the whole `WorkspaceView`), `forgetWorkspace()`
   drops it and `forgetSession` drops it too. **Every client call site that
   writes roster data calls `forgetWorkspace()` right after the write, before
-  its refetch** (members, projects, roles, the seeded flow line, repos and
+  its refetch** (members, projects, the seeded flow line, repos and
   their switches,
   the GitHub connection, a sync, an assignment to a project, a saved
   filter set, the org rename through `patchProfile`); a new writer must do
@@ -454,8 +455,8 @@ are roster members.
   builds, so `tests/smoke/api_gate.py` asserts the served table per build
   (the readers cacheable, the task lists not, the mutators writing) and
   `browser_gate.py` counts the requests (board, flow line, roadmap, board
-  make one `/user/me` and no `GetWorkspace`; a People-tab save then the
-  roadmap makes exactly one). Since 0.38 a clean build ignores `@effects`
+  make one `/user/me` and no `GetWorkspace`; a project saved on the Projects
+  section then the Overview makes exactly one). Since 0.38 a clean build ignores `@effects`
   (jaseci-labs/jac#10410); the stand-in above keeps the readers declared,
   and `EFFECTS_REGRESSION` in the API gate, empty now, names any reader
   that may only warn while a regression is open. The sidebar's projects
@@ -872,8 +873,10 @@ File-based routing, one file a route, flat under `pages/`:
   Stop gives the composer back and the reply is dropped when it comes: each
   ask takes a number in `askRef` and shows nothing if a newer one is out.
   `/setup` gets only the setup bar (mark and Sign out).
-- **`/workspace` is every setting, one section at a time**: Organization, People,
-  Projects, Roles, GitHub, MCP (the access tokens an AI client connects with:
+- **`/workspace` is every setting, one section at a time**: Organization,
+  Projects, Roles (read only, #193: each role and the steps it owns under a
+  "Set by Flowline" chip; there is no People section, and `?tab=people` opens
+  Organization), GitHub, MCP (the access tokens an AI client connects with:
   `McpSection`, which shows a new token once, in `McpTokenDialog`) and
   Preferences (the theme) as panels from
   `components/workspace/`; a rail picks the section drawn and `?tab=<section>`
@@ -888,10 +891,7 @@ File-based routing, one file a route, flat under `pages/`:
   named for the role; the roles that own no step sit behind a line; the line under
   a role's name opens the editor dialog from `components/workspace/roles/`) and the
   review service's status. While AI is off and nothing has run, "What is sent" has
-  the main column and Activity the side one. The Roles section only shows a
-  chip per responsibility, linking there, which is why the workspace page still
-  reads `ListResponsibilities`; a free-text role has no `Role` node, so it gets
-  none until it is added as a role.
+  the main column and Activity the side one.
   A section is a `SectionPanel`: its title and one line of help above one white
   group of rows, and what adds a row is the group's last row, `AddRow` (#81).
   The page loads one `GetWorkspace` and hands the Projects and Roles
@@ -1452,7 +1452,8 @@ coding run's plan, steps and Cancel (its replies stood in: that server has no sa
 the AI page's one table of roles, the flow line fitted with each label on its arrow, a
 step opened beside the line, the flow line page view only (Set by Flowline, no
 editor, and a step that opens its work and a row that opens the task sheet),
-the roadmap opened on the weeks that hold its work and, on a phone, as a list by week,
+the Workspace page's Roles read only beside the steps each owns and People's old
+address on Organization, the roadmap opened on the weeks that hold its work and, on a phone, as a list by week,
 the Overview's figures with how each moved on last week, its standup
 button with its wait counted and stopped, the board drawn in a browser without
 speech recognition (Safari has only its prefixed name), and last a second project: a page

@@ -11,9 +11,6 @@ Implementations for the Workspace page.
 Projects and Roles render from these too: one workspace read on
 mount, whichever sections the reader scrolls to.
 
-Every role's responsibilities, read beside the workspace for the
-Roles section's chips; only this page shows them here.
-
 Moves when a read lands, so the GitHub section's own lists can follow.
 
 Read during the first render, so the rail and the deep link are right
@@ -27,38 +24,12 @@ The sidebar's "+" asks for a new project: `flowline:new-project` while
 this page is open, `?new=1` on the way in. Either shows the Projects
 section and sets `askNew`, which the section answers by opening its dialog.
 
-## WorkspacePage.loadRoster
+## WorkspacePage.loadAll
 
-One read for the roster, projects, repos, the org's managed roles
-(the row menus and the member dialog; none means free text there)
-and the steps the Roles section names.
-
-## WorkspacePage.setField
-
-NOTE: `{**form, key: value}` compiles to a JS object literal with a
-LITERAL "key" property. Build a copy and subscript it instead.
-
-## WorkspacePage.openEdit
-
-A row saved before names were split shows its display name as the
-first name until it is saved again.
-
-## WorkspacePage.saveMember
-
-A role still sitting in the draft box counts; losing typed input on
-save is the setup-wizard bug all over again.
-
-## WorkspacePage.applyRoles
-
-SetMemberRoles overwrites only the roles and answers with the saved row,
-so one call updates the table without reloading the roster.
-
-A role typed on this member may be new to the workspace.
-
-## WorkspacePage.applyProjects
-
-Only the differences are written: a project the menu never listed (an
-archived one someone is still on) is left exactly as it was.
+One read for the roster, projects, repos, the roles and the steps the Roles
+section names. There is no People section (#193): nobody is added, edited or
+archived here, and the roles are Flowline's, read only. The members are still
+read for the Projects section's counts until item 4 (#194) takes people out.
 
 ## WorkspacePage.selectSection
 
