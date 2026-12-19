@@ -11,6 +11,7 @@ small program for inside a sandbox, has unit tests.
 neojac fmt --fix .                                    # format and apply the fixes
 neojac check flowline                                 # the server space and the site
 neojac check bridge && neojac test bridge             # only after touching bridge/
+python3 tests/smoke/scale_check.py                    # type sizes on the scale, and the spacing ratchet
 neojac build flowline                                 # the program and the pages
 JAC_FLOWLINE_DATA=$PWD/.gate-data dist/flowline-*/flowline &
 python3 tests/smoke/api_gate.py http://127.0.0.1:8000
@@ -43,8 +44,12 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
     2. `neojac check flowline` and `neojac check bridge`.
     3. `neojac fmt --check .`, which still runs when a check fails, so one
        run reports both.
-    4. `neojac build bridge`, which has to give one file.
-    5. `neojac test bridge`, which plays whole runs against
+    4. `tests/smoke/scale_check.py`, plain Python: it refuses a type size
+       that is not one of the six roles in the pages' and components' own
+       sources, and counts the gap and padding classes off the spacing
+       scale against a baseline that may only go down.
+    5. `neojac build bridge`, which has to give one file.
+    6. `neojac test bridge`, which plays whole runs against
        `tests/smoke/fake_agent.py`.
 
 === "serve: app builds / API gates / browser"
@@ -122,11 +127,14 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        with the new-task dialog open, create a task from the board and see
        it survive a reload, see a moved row travel to its new place and
        stay put under reduced motion, see a phone's rows keep one shape,
-       64 px and two lines, save two filter sets on the board and rename
+       64 px and two lines, open the Keyboard sheet with ? and read every
+       key under this machine's names, save two filter sets on the board and rename
        one, filter from the Filter popover (every facet with its counts,
        the keyboard, Due kept on the account, a facet typed into search),
        check the pages read the account once, that a card is the raised
-       surface in both themes, that the Workspace page's title sits at one
+       surface in both themes, that every page draws its text at one of the
+       six sizes and every control that draws a box at 28, 32 or 40 px,
+       that the Workspace page's title sits at one
        height in every section and that a strip that is cut fades on that
        side, turn on
        AI from its state card and give a role code review in the one table
