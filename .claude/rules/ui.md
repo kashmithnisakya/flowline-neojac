@@ -65,6 +65,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Answer the room the component has, not the window.** Ask and the task pane
   both take width from `<main>`, so use a container query or measure `<main>`
   (#74, #75).
+- **Draw a picture of the product for the width it is shown at.** Scaled down
+  to fit, a desktop board's text is under 12 px: below md the landing page
+  draws a phone's board at the board's own sizes (`PhoneShot`, #85).
 - **Fit a view to its content** before drawing a fixed grid of mostly empty
   cells, and offer fixed sizes beside the fit. One stray value must not stretch
   it: leave the outlier out and say how many there are (#79).

@@ -1064,7 +1064,12 @@ graph import {
     components.common.StepBadge ++> components.landing.HandOffCards { StepIcon }
     components.landing.PrimaryCta ++> components.landing.Hero { PrimaryCta }
     components.landing.SiteMenu ++> components.landing.Hero { REPO_URL }
+    components.common.Avatar ++> components.landing.PhoneShot { AvatarStack }
+    components.common.ProgressRing ++> components.landing.PhoneShot { ProgressRing }
+    components.common.StepBadge ++> components.landing.PhoneShot { StepIcon }
+    components.landing.shotData ++> components.landing.PhoneShot { ShotRow, ShotStep, SHOT_STEPS }
     components.ui.button ++> components.landing.PrimaryCta { Button }
+    components.landing.PhoneShot ++> components.landing.ProductShot { PhoneShot }
     components.landing.ShotBar ++> components.landing.ProductShot { ShotBar }
     components.landing.ShotGroup ++> components.landing.ProductShot { ShotGroup }
     components.landing.ShotHead ++> components.landing.ProductShot { ShotHead }
