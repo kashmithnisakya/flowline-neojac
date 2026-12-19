@@ -9,7 +9,7 @@ glob EDGE_EDITOR_H: float = 470.0,
      CHIP_FONT: str = "12px 'Geist Variable', Arial, sans-serif",
      NAME_FONT: str = "600 13px 'Geist Variable', Arial, sans-serif",
      META_FONT: str = "12px 'Geist Variable', Arial, sans-serif",
-     CHIP_MIN_ZOOM: float = 0.45;
+     CHIP_MIN_ZOOM: float = 0.36;
 
 glob MEASURE: dict[str, any] = {"ctx": None, "cache": {}};
 def textWidth(text: str, font: str, perChar: float) -> float;

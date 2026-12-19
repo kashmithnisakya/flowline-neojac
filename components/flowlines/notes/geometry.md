@@ -74,10 +74,18 @@ tell when it would sit on top of another wire.
 
 ## placeChips
 
-Put each label chip beside its own wire, clear of nodes, chips and wires.
-Anchors are [x, y, |nx|, |ny|, pref] (the wire's normal there); a chip steps
-up (+) or down, right (+) or left, far enough to clear that slope. The
-cheapest candidate wins; on the wire itself is the last resort. Sets cx/cy.
+Put each label chip on its own wire, clear of nodes, chips and other wires
+(#80). A chip is tried at each anchor along the wire first, the middle before
+the ends, and its own wire costs it nothing: the chip's fill knocks the wire
+out. Beside the wire costs `CHIP_BESIDE` more, so a chip only steps off when
+every spot on the wire is crowded. Anchors are [x, y, |nx|, |ny|, pref] (the
+wire's normal there); a chip that steps off goes up (+) or down, right (+) or
+left, far enough to clear that slope. The cheapest candidate wins. Sets cx/cy.
+
+The partner of a two-way pair is the usual reason to step off: the two wires
+run 14 px apart, a chip is 20 px tall, so on its own wire it would cover the
+partner as well and read as either's. It sits against the outside of its own
+wire instead.
 
 A two-way pair has the least room (its partner wire runs alongside),
 so pairs choose first and everything else fits around them.

@@ -67,6 +67,7 @@ MODULES = {
     "ListProjects": "services.projects.projects",
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
+    "MoveStep": "services.flowlines.flowlines",
     "MoveTask": "services.tasks.tasks",
     "SaveAgent": "services.agents.crew",
     "SaveProject": "services.projects.projects",
@@ -496,6 +497,7 @@ def run(page, tag: str) -> list[str]:
     filter_sets_once(page)
     ai_run_once(page)
     flow_roles_once(page)
+    flow_fit_once(page)
     role_names_once(page)
     new_step_once(page)
     step_number_once(page)
@@ -1456,6 +1458,118 @@ def flow_roles_once(page) -> None:
     settle(page, "/flowlines", "Flow line")
     expect(page.get_by_text(said, exact=False).first).to_be_visible()
     expect(page.get_by_role("button", name=re.compile(r"^Roles"))).to_have_text(re.compile(rf"^Roles\s*{len(names)}$"))
+
+
+FLOW_SHAPE = """() => {
+  const view = document.querySelector('[data-canvas=flow]');
+  const box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  const nodes = [...view.querySelectorAll('[data-step]')].map((el) => {
+    const name = el.querySelector('.truncate');
+    return { name: name.textContent, box: box(el), cut: name.scrollWidth > name.clientWidth + 0.5 };
+  });
+  const chips = [...view.querySelectorAll('[data-chip=label]')].map((el) => {
+    const path = view.querySelector(`[data-wire="${el.dataset.for}"] path`);
+    const m = path.getScreenCTM(), length = path.getTotalLength(), b = box(el);
+    let on = false;
+    for (let i = 0; i <= 80; i++) {
+      const q = path.getPointAtLength(length * i / 80);
+      const x = q.x * m.a + q.y * m.c + m.e, y = q.x * m.b + q.y * m.d + m.f;
+      on = on || (x > b[0] && x < b[2] && y > b[1] && y < b[3]);
+    }
+    return { text: el.textContent, on, more: el.dataset.more === 'yes' };
+  });
+  const panel = document.querySelector('[data-panel=step-tasks]');
+  return { frame: box(view), nodes, chips, panel: panel ? box(panel) : null };
+}"""
+
+
+def flow_fit_once(page) -> None:
+    # The line once fitted 24 px from its frame and kept its zoom when the
+    # frame changed, a label sat beside its arrow with three facts on it, and
+    # an open step covered the steps under it (#80).
+    step("flow line: fitted with room, each label on its arrow, a step opened beside the line, and Tidy")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(f"{BASE}/flowlines")
+    settle(page, "/flowlines", "Flow line")
+    canvas = page.locator("[data-canvas=flow]")
+    expect(canvas.locator("[data-chip=label]").first).to_be_visible()
+    page.wait_for_timeout(600)
+
+    def inside(shape: dict, room: float) -> list[str]:
+        left, top, right, bottom = shape["frame"]
+        return [n["name"] for n in shape["nodes"]
+                if n["box"][0] < left + room or n["box"][1] < top + room
+                or n["box"][2] > right - room or n["box"][3] > bottom - room]
+
+    shape = page.evaluate(FLOW_SHAPE)
+    assert shape["frame"][2] - shape["frame"][0] >= 1000, f"the canvas is {shape['frame']}: is Ask open?"
+    assert not inside(shape, 44), f"{inside(shape, 44)} sit under 44 px from the frame"
+    assert shape["chips"], "the line shows no label"
+    for chip in shape["chips"]:
+        assert chip["on"], f"the label {chip['text']!r} is off its own arrow"
+        assert " · " not in chip["text"], f"the label {chip['text']!r} carries more than the arrow's name"
+
+    # What the label used to carry is in its card, by mouse and by keyboard.
+    chip = canvas.locator("[data-chip=label][data-more=yes]").first
+    card = page.locator("[data-card=arrow]")
+    chip.hover()
+    expect(card).to_contain_text("moves when a review requests changes.")
+    page.mouse.move(8, 8)
+    expect(card).to_have_count(0)
+    page.get_by_role("button", name="Fit", exact=True).focus()
+    for _ in range(40):
+        page.keyboard.press("Tab")
+        if page.evaluate("() => document.activeElement.dataset.chip === 'label'"):
+            break
+    expect(card).to_contain_text("moves when a review requests changes.")
+    page.keyboard.press("Escape")
+    expect(card).to_have_count(0)
+
+    # An open step takes its room beside the line, and the line fits again.
+    canvas.locator("[data-step] button").first.click()
+    expect(page.locator("[data-dock=step] [data-panel=step-tasks]")).to_be_visible()
+    page.wait_for_timeout(600)
+    shape = page.evaluate(FLOW_SHAPE)
+    assert shape["panel"][0] >= shape["frame"][2] - 1, f"the step panel {shape['panel']} covers the canvas {shape['frame']}"
+    assert not inside(shape, 12), f"{inside(shape, 12)} are out of the canvas beside the panel"
+    canvas.locator("[data-step] button").first.click()
+    expect(page.locator("[data-panel=step-tasks]")).to_have_count(0)
+
+    # In Edit at a small zoom every name is whole (#21).
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.get_by_role("button", name="Edit", exact=True).click()
+    expect(page.get_by_role("button", name="Add step", exact=True)).to_be_visible()
+    page.wait_for_timeout(600)
+    cut = [n["name"] for n in page.evaluate(FLOW_SHAPE)["nodes"] if n["cut"]]
+    assert not cut, f"Edit cuts the names {cut}"
+
+    # Tidy puts a step that was dragged off back in line, keeps the board's
+    # order, and Undo gives the dragged place back.
+    def places() -> list[dict]:
+        steps = api(page, "GetFlowLine", {"with_counts": False})
+        return sorted(sorted(steps, key=lambda s: s["sort_order"]), key=lambda s: s["x"])
+
+    before = places()
+    moved = before[1]
+    api(page, "MoveStep", {"step_id": moved["id"], "x": moved["x"], "y": moved["y"] + 180.0})
+    page.goto(f"{BASE}/flowlines")
+    settle(page, "/flowlines", "Flow line")
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.get_by_role("button", name="Tidy", exact=True).click()
+    toast = page.locator("[data-sonner-toast]").filter(has_text="Line tidied")
+    expect(toast).to_be_visible()
+    after = places()
+    assert [s["name"] for s in after] == [s["name"] for s in before], "Tidy changed the board's order"
+    assert [(s["x"], s["y"]) for s in after] == [(s["x"], s["y"]) for s in before], \
+        f"Tidy left {[(s['name'], s['x'], s['y']) for s in after]}"
+    toast.get_by_role("button", name="Undo", exact=True).click()
+    for _ in range(40):
+        if [s["y"] for s in places() if s["id"] == moved["id"]] == [moved["y"] + 180.0]:
+            break
+        page.wait_for_timeout(250)
+    else:
+        raise AssertionError("Undo did not put the step back where it was dragged")
+    api(page, "MoveStep", {"step_id": moved["id"], "x": moved["x"], "y": moved["y"]})
 
 
 def role_names_once(page) -> None:

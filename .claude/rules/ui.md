@@ -58,12 +58,17 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   (#74, #75).
 - **Fit a view to its content** before drawing a fixed grid of mostly empty
   cells (#79).
+- **A view that fits itself fits again when its frame changes.** Ask and a
+  docked panel resize a frame with no window resize, so watch the frame, not
+  the window (#80).
 
 ## Say it once, quietly
 
 - **One fact, one place on a screen.** When two elements show the same name
   and count, one gets another job or goes. The step line navigates and shows
   load; the step headers went quiet (#76, #77).
+- **A label on a diagram is one fact, on the thing it names.** What else there
+  is to say waits in a card that opens on hover, on focus and on a tap (#80).
 - **A per-row action waits.** It shows on hover, on keyboard focus and while
   its menu is open, and always where the pointer cannot hover (`.row-move`).
   Hide it by opacity, so its room stays and nothing moves (#78).

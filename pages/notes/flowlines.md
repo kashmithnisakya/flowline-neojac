@@ -76,11 +76,15 @@ Setup's "Draw my own" lands here with start=blank: open the empty
 designer, not the template picker. Setting it on each mount is safe.
 
 Fit when the visible area changes: first load, a new step count, a
-view flip, the edit column appearing, or a resize. Not when the step
-panel opens: it floats over the canvas instead of taking its width.
+view flip, the edit column appearing, a resize, the step panel docking
+beside the canvas, or a re-lay (`fitTick`, which Tidy stamps: the step
+count does not change, so nothing else would say the positions did).
 
-A resize refits through measureBox. Late web fonts widen the measured
-names, so they refit too, unless the view was moved since the last fit.
+The frame is watched by a ResizeObserver, not only the window's resize:
+Ask docking and the step panel take width from the canvas with no window
+resize, and until #80 the line stayed at its old zoom with 336 px of it
+out of view. Late web fonts widen the measured names, so they refit too,
+unless the view was moved since the last fit.
 
 Phone or not, from the same 640px breakpoint the layout uses.
 
@@ -163,8 +167,28 @@ count on the node says the rest.
 
 ## FlowLinePage.revealStep
 
-The sheet covers the right of the canvas; slide the diagram just
-enough that the step it describes stays in view beside it.
+Where the sheet floats, it covers the right of the canvas; slide the
+diagram just enough that the step it describes stays in view beside it.
+A docked sheet covers nothing, so nothing slides.
+
+## FlowLinePage.docksPanel
+
+The step panel docks beside the canvas (`DOCK_W`) wherever that leaves
+the canvas `DOCK_ROOM`, measured on the canvas row, not the window: Ask
+takes width from the same row (#80, and the rule from #75). The canvas
+refits, so the whole line stays in view and no step is covered. In less
+room the panel floats over the right of the canvas at `PANEL_W`, as it
+always did.
+
+## FlowLinePage.tidyLine
+
+Tidy asks `tidyLayout` where each step goes and saves only the ones that
+move. The toast carries Undo, which saves the old places back: a re-lay
+throws away an arrangement someone made by hand, and nothing else could
+bring it back. `placeSteps` shows the new places through `live` while
+the writes are out, then stamps `fitTick`. The stamp is a time, not a
+count: Undo runs from the render that made the toast, where a count
+would still read its old value and stamp the same number twice.
 
 ## FlowLinePage.mappedStatus
 
@@ -317,7 +341,8 @@ anchor on the step nearest the pointer instead of the origin.
 ## FlowLinePage.measureBox
 
 Assigned only on a real change: the fit's layout effect is keyed on
-these two, so an unconditional write would never settle.
+these two, so an unconditional write would never settle. The row's width
+(`rowW`) is read here too; it decides whether the step panel docks.
 
 A new frame size moves the bounds: keep the pan inside them.
 
@@ -327,8 +352,10 @@ Lanes: the widest zoom whose columns fit beside the label gutter,
 no taller than the bands at their natural height. The bands then
 grow to fill the box at exactly this zoom (lanePlan's hint).
 
-Label chips hang past the outer nodes by roughly the same screen px
-at any zoom, so the last render's overhang is reserved around it.
+The nodes' box is fitted with `FIT_PAD` (48 px) on every side (#80). A
+label chip that hangs past the outer nodes by more than that keeps 12 px
+from the frame: the overhang is roughly the same screen px at any zoom,
+so the last render's is reserved.
 
 The hand-drawn line stops at 100%, past which its nodes only grow
 emptier.
@@ -336,8 +363,10 @@ emptier.
 A card grows past its base width to fit its badge and owner, which
 the span above cannot see, so shrink until the drawn box fits.
 
-Centre what fits; a drawing wider or taller than the box starts at
-its first step instead of its middle.
+Centre the nodes in the room the padding leaves; a drawing wider or
+taller than that (a phone at the smallest zoom) starts at its first step
+instead of its middle. The 4 px of give is for the last pass's remainder:
+a node is as wide as its text, so the shrink never lands exactly.
 
 The overhang at the new zoom is only known once it is drawn: fit once
 more on the next frame with those margins.

@@ -794,6 +794,14 @@ graph import {
     services.insights.insights ++> components.dashboard.needsRows { ReviewItem, BlockedItem }
     components.ui.button ++> components.flowlines.EdgeActions { Button }
     lib.run ++> components.flowlines.EdgeActions { launch }
+    components.flowlines.EdgeFacts ++> components.flowlines.EdgeChip { EdgeFacts }
+    components.flowlines.geometry ++> components.flowlines.EdgeChip { CHIP_H }
+    components.ui.popover ++> components.flowlines.EdgeChip {
+        Popover,
+        PopoverTrigger,
+        PopoverContent,
+    }
+    lib.run ++> components.flowlines.EdgeChip { launch }
     components.flowlines.EdgeActions ++> components.flowlines.EdgeEditor { EdgeActions }
     components.flowlines.EdgeGithub ++> components.flowlines.EdgeEditor { EdgeGithub }
     components.flowlines.EdgePicks ++> components.flowlines.EdgeEditor { EdgePicks }
@@ -815,6 +823,7 @@ graph import {
     }
     lib.run ++> components.flowlines.EditActions { launch }
     components.common.glyphs ++> components.flowlines.EditGuide { WarnIcon }
+    components.flowlines.EdgeChip ++> components.flowlines.FlowCanvas { EdgeChip }
     components.flowlines.EdgeEditor ++> components.flowlines.FlowCanvas { EdgeEditor }
     components.flowlines.LaneLabels ++> components.flowlines.FlowCanvas { LaneLabels }
     components.flowlines.StepNode ++> components.flowlines.FlowCanvas { StepNode }
@@ -987,6 +996,7 @@ graph import {
         polySamples,
     }
     models ++> components.flowlines.lanes { StepView, RoleView, MemberView }
+    models ++> components.flowlines.tidy { StepView }
     components.ui.switch ++> components.github.AutomationRow { Switch }
     components.common.glyphs ++> components.github.ConnectCard { Spinner }
     components.ui.button ++> components.github.ConnectCard { Button }
@@ -1611,13 +1621,14 @@ graph import {
         LANE_LABEL_W,
         LANE_LABEL_NARROW,
     }
+    components.flowlines.tidy ++> pages.flowlines { tidyLayout, movedBy }
     components.ui.button ++> pages.flowlines { Button }
     components.ui.sheet ++> pages.flowlines { Sheet, SheetContent, SheetTitle, SheetDescription }
     constants ++> pages.flowlines { KIND_STATUS }
     lib.failure ++> pages.flowlines { failureOf }
     lib.filters ++> pages.flowlines { defaultProject }
     lib.project ++> pages.flowlines { currentProject, pickProject }
-    lib.run ++> pages.flowlines { together }
+    lib.run ++> pages.flowlines { together, launch }
     lib.utils ++> pages.flowlines { fmtEstimate, parseEstimate }
     lib.workspace ++> pages.flowlines {
         loadWorkspace,
