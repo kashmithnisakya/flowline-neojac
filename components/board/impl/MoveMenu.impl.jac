@@ -126,6 +126,7 @@ impl MoveMenu(
         <DropdownMenuTrigger
             className={triggerClass}
             aria-label={triggerLabel if not showLabel else None}
+            title={keyHint("Move to another step", "M")}
             onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
             onKeyDown={lambda (e: KeyboardEvent) { e.stopPropagation(); }}
         >

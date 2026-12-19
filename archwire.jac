@@ -279,6 +279,7 @@ graph import {
     components.common.CommandPalette ++> components.board.BoardActions { PageIcon }
     components.common.glyphs ++> components.board.BoardActions { Spinner }
     components.ui.button ++> components.board.BoardActions { Button }
+    lib.keys ++> components.board.BoardActions { keyHint }
     lib.run ++> components.board.BoardSearch { launch }
     components.ui.skeleton ++> components.board.BoardSkeleton { Skeleton }
     lib.session ++> components.board.BoardSkeleton { STEPS_KEY }
@@ -388,6 +389,7 @@ graph import {
         DropdownMenuLabel,
         DropdownMenuItem,
     }
+    lib.keys ++> components.board.MoveMenu { keyHint }
     lib.run ++> components.board.MoveMenu { launch }
     models ++> components.board.MoveMenu { StepView }
     components.board.sheet.NewTaskChips ++> components.board.NewTaskDialog { NewTaskChips }
@@ -402,6 +404,7 @@ graph import {
         DialogDescription,
     }
     components.ui.switch ++> components.board.NewTaskDialog { Switch }
+    lib.keys ++> components.board.NewTaskDialog { keyHint }
     lib.run ++> components.board.NewTaskDialog { launch }
     models ++> components.board.NewTaskDialog { Project, MemberView }
     components.ui.button ++> components.board.NoFlowLine { Button }
@@ -410,6 +413,7 @@ graph import {
     components.common.Avatar ++> components.board.ProposalRow { AvatarStack }
     lib.dates ++> components.board.ProposalRow { prettyDay }
     components.board.MoveMenu ++> components.board.RowMove { MoveMenu }
+    lib.keys ++> components.board.RowMove { keyHint }
     lib.run ++> components.board.RowMove { launch }
     models ++> components.board.RowMove { TaskRow }
     lib.run ++> components.board.RowShell { launch }
@@ -605,11 +609,20 @@ graph import {
     }
     lib.theme ++> components.chrome.AccountMenu { THEME_CHOICES }
     lib.run ++> components.chrome.ChromeEvents { launch }
+    components.ui.dialog ++> components.chrome.KeyboardSheet {
+        Dialog,
+        DialogContent,
+        DialogHeader,
+        DialogTitle,
+        DialogDescription,
+    }
+    lib.keys ++> components.chrome.KeyboardSheet { KEY_GROUPS, keyName, keySpoken, rowsOf }
     components.chrome.AccountMenu ++> components.chrome.PhoneHeader { AccountMenu }
     components.chrome.Mark ++> components.chrome.PhoneHeader { Mark }
     components.chrome.PhoneProject ++> components.chrome.PhoneHeader { PhoneProject }
     components.chrome.SidebarProjects ++> components.chrome.PhoneHeader { SCOPED }
     components.common.CommandPalette ++> components.chrome.PhoneHeader { PageIcon }
+    lib.keys ++> components.chrome.PhoneHeader { keyHint }
     components.common.ProjectLine ++> components.chrome.PhoneProject { ProjectLine }
     components.ui.skeleton ++> components.chrome.PhoneProject { Skeleton }
     lib.filters ++> components.chrome.PhoneProject { defaultProject }
@@ -619,6 +632,7 @@ graph import {
     components.chrome.Mark ++> components.chrome.SetupBar { Mark }
     components.common.CommandPalette ++> components.chrome.SetupBar { PageIcon }
     lib.auth ++> components.chrome.Shortcuts { jacIsLoggedIn }
+    lib.keys ++> components.chrome.Shortcuts { typingIn }
     lib.run ++> components.chrome.Shortcuts { launch }
     components.chrome.AccountMenu ++> components.chrome.Sidebar { AccountMenu }
     components.chrome.Mark ++> components.chrome.Sidebar { Mark }
@@ -627,6 +641,7 @@ graph import {
     components.chrome.SidebarProjects ++> components.chrome.Sidebar { SidebarProjects }
     components.common.AiMark ++> components.chrome.Sidebar { AiMark }
     components.common.CommandPalette ++> components.chrome.Sidebar { PageIcon }
+    lib.keys ++> components.chrome.Sidebar { keyHint }
     components.chrome.SidebarLink ++> components.chrome.SidebarAi {
         ITEM,
         ITEM_ON,
@@ -646,6 +661,7 @@ graph import {
     components.chrome.SidebarLink ++> components.chrome.TabBar { isCurrent }
     components.common.AiMark ++> components.chrome.TabBar { AiMark }
     components.common.CommandPalette ++> components.chrome.TabBar { PageIcon }
+    lib.keys ++> components.chrome.TabBar { keyHint }
     components.common.KindGlyph ++> components.chrome.Toasts { KindGlyph }
     components.common.glyphs ++> components.chrome.Toasts { WarnIcon }
     components.ui.toaster ++> components.chrome.Toasts { Toaster }
@@ -655,6 +671,7 @@ graph import {
     components.ui.dialog ++> components.common.CommandPalette { Dialog, DialogContent, DialogTitle }
     constants ++> components.common.CommandPalette { STATUS_KIND }
     lib.auth ++> components.common.CommandPalette { jacLogout }
+    lib.keys ++> components.common.CommandPalette { modKey, touchOnly }
     lib.run ++> components.common.CommandPalette { launch }
     lib.theme ++> components.common.CommandPalette { setThemePref, isDarkNow }
     models ++> components.common.CommandPalette { TaskRow, StepView, TaskPage }
@@ -1666,6 +1683,7 @@ graph import {
     lib.session ++> pages.index { checkSession }
     components.assistant.AssistantDock ++> pages.layout { AssistantDock }
     components.chrome.ChromeEvents ++> pages.layout { ChromeEvents }
+    components.chrome.KeyboardSheet ++> pages.layout { KeyboardSheet }
     components.chrome.PhoneHeader ++> pages.layout { PhoneHeader }
     components.chrome.SetupBar ++> pages.layout { SetupBar }
     components.chrome.Shortcuts ++> pages.layout { Shortcuts }
@@ -1673,8 +1691,9 @@ graph import {
     components.chrome.SidebarLink ++> pages.layout { isCurrent }
     components.chrome.TabBar ++> pages.layout { TabBar }
     components.chrome.Toasts ++> pages.layout { Toasts }
-    components.common.CommandPalette ++> pages.layout { CommandPalette, NAV_PAGES, modKey }
+    components.common.CommandPalette ++> pages.layout { CommandPalette, NAV_PAGES }
     lib.auth ++> pages.layout { jacIsLoggedIn, jacLogout }
+    lib.keys ++> pages.layout { modKey }
     lib.run ++> pages.layout { launch }
     lib.session ++> pages.layout {
         cachedOrgName,

@@ -110,6 +110,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **Anything a mouse can do, the keyboard can.** A control that appears on
   hover appears on focus, focus goes back where it came from when a menu or
   dialog closes, and a row's shortcut works on the focused row (#78).
+- **A key the app answers has a row in `KEY_ROWS`** (`lib/keys`), the list `?`
+  shows, and the control it stands for names it in its tooltip through
+  `keyHint`, so a key is named one way and for this machine (#95, #34). A key
+  on its own waits while a field has focus (`typingIn`).
 - **Below lg, design for a thumb**: no hover-only affordance, a row shape that
   does not change with its text (#101), and a 44 px target for every control
   (#96). `styles/global.css` gives a button, a link and a summary that target

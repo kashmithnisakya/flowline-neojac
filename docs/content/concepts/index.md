@@ -174,7 +174,7 @@ page the server itself serves, so the client has no callback route of its own.
   projects list, Ask, Workspace and the account. Phones get a header, which holds
   the project's name and picker on that project's pages, and a four-tab bar
   (Overview, Project, Ask, More). A project's Board, Flow line and
-  Roadmap are tabs in the header those pages share. The ⌘K palette works everywhere, and Ask docks as a
+  Roadmap are tabs in the header those pages share. The ⌘K palette works everywhere, `?` lists every key, and Ask docks as a
   column at 1280px and up and a sheet below. `/setup` gets only the mark and
   Sign out.
 - **The project is a scope, not a filter.** The board, the flow line and the

@@ -61,6 +61,7 @@ impl RowMove(
         aria-haspopup="menu"
         aria-expanded="false"
         aria-label={name}
+        title={keyHint("Move to another step", "M")}
         className={TRIGGER}
         onClick={lambda (e: MouseEvent) {
             e.stopPropagation();

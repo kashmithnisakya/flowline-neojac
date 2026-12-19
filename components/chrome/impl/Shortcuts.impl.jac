@@ -1,4 +1,6 @@
-impl Shortcuts(onPalette: Callable[[], any], onAsk: Callable[[], any]) -> JsxElement {
+impl Shortcuts(
+    onPalette: Callable[[], any], onAsk: Callable[[], any], onKeys: Callable[[bool], any]
+) -> JsxElement {
     useEffect(
         lambda -> any {
             onKey = lambda (e: any) {
@@ -12,10 +14,24 @@ impl Shortcuts(onPalette: Callable[[], any], onAsk: Callable[[], any]) -> JsxEle
                         e.preventDefault();
                         launch(onAsk());
                     }
+                } elif live
+                    and e.key == "?"
+                    and not e.altKey
+                    and not e.defaultPrevented
+                    and not typingIn(e.target)
+                    and not document.querySelector("[role=menu], [role=listbox]")
+                {
+                    e.preventDefault();
+                    launch(onKeys(False));
                 }
             };
+            onAsked = lambda (e: any) { launch(onKeys(True)); };
             window.addEventListener("keydown", onKey);
-            return lambda { window.removeEventListener("keydown", onKey); };
+            window.addEventListener(KEYS_EVENT, onAsked);
+            return lambda {
+                window.removeEventListener("keydown", onKey);
+                window.removeEventListener(KEYS_EVENT, onAsked);
+            };
         },
         [],
     );

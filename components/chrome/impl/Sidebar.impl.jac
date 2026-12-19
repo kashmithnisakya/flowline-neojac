@@ -25,6 +25,7 @@ impl Sidebar(
         </Link>
         <button
             type="button"
+            title={keyHint("Search or jump", "mod+K")}
             onClick={onSearch}
             className="mt-1.5 mb-3 flex h-[30px] items-center gap-2.5 rounded-md px-2 text-[13px] text-text-tertiary transition-colors hover:bg-bg-hover hover:text-text-primary"
         >
@@ -42,7 +43,7 @@ impl Sidebar(
             type="button"
             data-ask-trigger="true"
             aria-pressed={askOpen}
-            title={"Ask about this workspace (" + mod + "/)"}
+            title={keyHint("Ask about this workspace", "mod+/")}
             onClick={onAsk}
             className={ITEM + (ITEM_ON if askOpen else "font-medium text-ai hover:bg-bg-hover")}
         >

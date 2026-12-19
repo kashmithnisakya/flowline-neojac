@@ -1,7 +1,10 @@
-"""The app-wide keys: one opens the command palette and one toggles Ask. It renders nothing."""
+"""The app-wide keys: the command palette, Ask and the list of keys. It renders nothing."""
 
 import from "react" { useEffect }
 
-glob QUIET_PATHS: list[str] = ["/", "/login", "/auth/callback", "/setup"];
+glob QUIET_PATHS: list[str] = ["/", "/login", "/auth/callback", "/setup"],
+     KEYS_EVENT: str = "flowline:keys";
 
-def:pub Shortcuts(onPalette: Callable[[], any], onAsk: Callable[[], any]) -> JsxElement;
+def:pub Shortcuts(
+    onPalette: Callable[[], any], onAsk: Callable[[], any], onKeys: Callable[[bool], any]
+) -> JsxElement;

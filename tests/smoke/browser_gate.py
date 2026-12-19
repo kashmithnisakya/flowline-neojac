@@ -473,6 +473,7 @@ def run(page, tag: str) -> list[str]:
 
     delete_task_once(page, tag, title)
     sidebar_count_once(page, title)
+    keyboard_sheet_once(page, title)
 
     step("flow line, roadmap and overview pages render")
     page.get_by_role("link", name="Flow line", exact=True).click()
@@ -591,6 +592,70 @@ def sidebar_count_once(page, title: str) -> None:
     expect(shown).to_have_text("1 open, 0 done")
     sheet.get_by_role("button", name="Close", exact=True).click()
     expect(sheet).to_be_hidden()
+
+
+def keyboard_sheet_once(page, title: str) -> None:
+    # Issue #95: the board's keys worked and nothing listed them, J and K least
+    # of all. ? lists every key under the name this machine gives it, the name
+    # the hints use too (#34), and it waits while a field has focus.
+    step("keys: ? lists every key by this machine's names, waits in a field, and the palette and the hints agree")
+    mac = page.evaluate("() => /Mac|iP/.test(navigator.platform || navigator.userAgent || '')")
+    mod = "⌘" if mac else "Ctrl "
+    side = page.locator("aside[aria-label=Navigation]")
+    keys = page.locator("[data-keyboard-sheet]")
+    row_title = page.get_by_role("button", name=title, exact=True).first
+    row_title.focus()
+    page.keyboard.press("?")
+    expect(keys.get_by_role("heading", name="Keyboard", exact=True)).to_be_visible()
+    for combo, what in (("J", "Next task, with one open"), ("K", "Previous task, with one open"),
+                        ("Enter", "Open the task in focus"), ("mod+K", "Search or jump")):
+        expect(keys.locator(f"[data-key-row='{combo}'] dd").first).to_have_text(what)
+    expect(keys.locator("[data-key-row='mod+K'] kbd")).to_have_text(f"{mod}K")
+    expect(side.locator(".kbd").first).to_have_text(f"{mod}K")
+    expect(side.locator("button", has_text="Search").first).to_have_attribute("title", f"Search or jump ({mod}K)")
+    expect(page.locator("main button", has_text="New task").first).to_have_attribute("title", "New task (N)")
+    expect(page.locator("[data-task-row] .row-move").first).to_have_attribute("title", "Move to another step (M)")
+    page.keyboard.press("Escape")
+    expect(keys).to_be_hidden()
+    expect(row_title).to_be_focused()
+
+    page.keyboard.press("n")
+    draft = page.locator("[data-new-task]")
+    field = draft.get_by_label("Title", exact=True)
+    expect(field).to_be_focused()
+    page.keyboard.type("Why?")
+    expect(field).to_have_value("Why?")
+    expect(keys).to_be_hidden()
+    field.fill("")
+    draft.get_by_role("button", name="Cancel", exact=True).click()
+    expect(draft).to_be_hidden()
+
+    page.keyboard.press("ControlOrMeta+k")
+    box = page.get_by_label("Search pages, actions and tasks", exact=True)
+    expect(box).to_be_focused()
+    page.keyboard.type("?")
+    expect(box).to_have_value("?")
+    expect(keys).to_be_hidden()
+    box.fill("keyboard")
+    expect(page.get_by_role("option").filter(has_text="Keyboard shortcuts")).to_have_attribute("aria-selected", "true")
+    page.keyboard.press("Enter")
+    expect(keys.get_by_role("heading", name="Keyboard", exact=True)).to_be_visible()
+    expect(box).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(keys).to_be_hidden()
+    expect(row_title).to_be_focused()
+
+    # The other kind of keyboard, whichever this machine is not.
+    theirs = "Ctrl " if mac else "⌘"
+    other = page.context.new_page()
+    other.set_default_timeout(STEP_TIMEOUT_MS)
+    other.add_init_script("Object.defineProperty(navigator, 'platform', {get: () => '%s'});" % ("Linux x86_64" if mac else "MacIntel"))
+    other.goto(f"{BASE}/board")
+    expect(other.locator("aside[aria-label=Navigation] .kbd").first).to_have_text(f"{theirs}K")
+    expect(other.get_by_role("button", name=title, exact=True).first).to_be_visible()
+    other.keyboard.press("?")
+    expect(other.locator("[data-keyboard-sheet] [data-key-row='mod+K'] kbd")).to_have_text(f"{theirs}K")
+    other.close()
 
 
 def filter_sets_once(page) -> None:
@@ -1854,6 +1919,9 @@ def touch_targets_once(page) -> None:
     page.locator("[data-task-open]").first.click()
     measure("task sheet", over)
     press("Close", over)
+    page.keyboard.press("?")
+    measure("keyboard sheet", "[data-keyboard-sheet]")
+    page.keyboard.press("Escape")
     press("Ask")
     measure("Ask", over)
     opened("/flowlines")
