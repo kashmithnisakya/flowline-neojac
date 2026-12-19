@@ -26,7 +26,7 @@ impl RunSteps(run: AgentRunView, rows: list[RunEventView]) -> JsxElement {
                     key="more"
                     type="button"
                     tabIndex={0}
-                    className="min-h-11 justify-self-start text-[12.5px] text-text-secondary underline underline-offset-2 hover:text-text-primary lg:min-h-0"
+                    className="min-h-11 justify-self-start text-meta text-text-secondary underline underline-offset-2 hover:text-text-primary lg:min-h-0"
                     onClick={lambda { showAll = not showAll; }}
                 >{"Show only the latest" if showAll else "Show " + str(over) + " earlier"}</button>
             }

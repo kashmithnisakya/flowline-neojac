@@ -76,10 +76,10 @@ impl ChecklistEditor(
     }
     return <section className="grid gap-2" aria-label="Checklist">
         <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-[13px] font-semibold">Checklist</h3>
+            <h3 className="text-ui font-semibold">Checklist</h3>
             {
                 if total > 0 {
-                    <span key="count" className="num text-xs text-muted-foreground">
+                    <span key="count" className="num text-meta text-muted-foreground">
                         {str(ticked) + " of " + str(total) + " done"}
                     </span>
                 }
@@ -114,7 +114,7 @@ impl ChecklistEditor(
                                     if editId == item["id"] {
                                         <Input
                                             key="edit"
-                                            className="h-7 flex-1 text-[13px] md:text-[13px]"
+                                            className="h-7 flex-1 text-ui md:text-ui"
                                             value={editText}
                                             autoFocus={True}
                                             onChange={lambda (e: any) { editText = e.target.value; }}
@@ -131,7 +131,7 @@ impl ChecklistEditor(
                                             key="text"
                                             type="button"
                                             title="Rename"
-                                            className={"min-w-0 flex-1 truncate py-0.5 max-lg:h-11 text-left text-[13px] " + ("text-muted-foreground line-through" if item["done"] else "")}
+                                            className={"min-w-0 flex-1 truncate py-0.5 max-lg:h-11 text-left text-ui " + ("text-muted-foreground line-through" if item["done"] else "")}
                                             onClick={lambda {
                                                 editId = item["id"];
                                                 editText = item["text"];
@@ -164,7 +164,7 @@ impl ChecklistEditor(
             }
         }
         <Input
-            className="h-8 text-[13px] md:text-[13px]"
+            className="h-8 text-ui md:text-ui"
             placeholder={"Add an item, Enter to save" if total < 50 else "The checklist is full (50 items)"}
             value={draft}
             disabled={total >= 50}

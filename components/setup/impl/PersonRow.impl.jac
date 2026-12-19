@@ -6,7 +6,7 @@ impl PersonRow(
     onRemove: Callable[[str], any],
 ) -> JsxElement {
     return <li
-        className={"flex min-h-11 min-w-0 items-center gap-2.5 px-3 py-2 text-[13.5px] " + ("bg-accent" if editing else "")}
+        className={"flex min-h-11 min-w-0 items-center gap-2.5 px-3 py-2 text-ui " + ("bg-accent" if editing else "")}
     >
         <Avatar name={member.name} size="xs" />
         <button

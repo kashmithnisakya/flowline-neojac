@@ -5,7 +5,7 @@ impl InspectPrompt(text: str, model: str, onText: Callable[[str], any]) -> JsxEl
             id="insp-prompt"
             rows={7}
             maxLength={AGENT_SETUP["node_text"]}
-            className="font-mono text-[12.5px]"
+            className="font-mono text-ui"
             value={text}
             onChange={lambda (e: any) { onText(e.target.value) }}
         />
@@ -15,7 +15,7 @@ impl InspectPrompt(text: str, model: str, onText: Callable[[str], any]) -> JsxEl
                     <button
                         key={v}
                         type="button"
-                        className="h-6 max-lg:h-7 rounded-sm border px-1.5 font-mono text-[12px] hover:bg-accent"
+                        className="h-6 max-lg:h-7 rounded-sm border px-1.5 font-mono text-meta hover:bg-accent"
                         onClick={lambda { onText(text + (" " if text else "") + v) }}
                     >{v}</button>
                 }

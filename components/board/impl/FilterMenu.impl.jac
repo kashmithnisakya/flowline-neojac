@@ -51,12 +51,12 @@ impl FilterMenu(
         >
             <FilterPanel facets={facets} />
             <div className="flex items-center gap-3 border-t border-border pt-3">
-                <p className="min-w-0 flex-1 truncate text-xs text-text-secondary">
+                <p className="min-w-0 flex-1 truncate text-meta text-text-secondary">
                     Or type it in search:
                     <span className="font-mono">{" " + typed}</span></p>
                 <span
                     data-panel-count="true"
-                    className="num text-xs whitespace-nowrap text-text-secondary"
+                    className="num text-meta whitespace-nowrap text-text-secondary"
                 >{countLabel}</span>
                 <button
                     type="button"

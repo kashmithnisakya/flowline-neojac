@@ -1,12 +1,12 @@
 impl EdgeFacts(route: str = "", label: str = "", carries: str = "", moves: str = "") -> JsxElement {
     return <div className="flex flex-col gap-1.5">
-        <p className="text-xs text-text-secondary">{route}</p>
+        <p className="text-meta text-text-secondary">{route}</p>
         {
             if label {
-                <p key="label" className="text-[13px] font-medium text-pretty">{label}</p>
+                <p key="label" className="text-ui font-medium text-pretty">{label}</p>
             }
         }
-        <div className="flex flex-col gap-0.5 text-xs text-text-secondary">
+        <div className="flex flex-col gap-0.5 text-meta text-text-secondary">
             {
                 if carries {
                     <p key="carries" data-fact="carries">

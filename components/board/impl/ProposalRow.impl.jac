@@ -9,8 +9,8 @@ impl ProposalRow(
     >
         <span className="flex min-w-0 items-center gap-3 lg:col-span-2">
             <span className="flex w-4 shrink-0 justify-center"><AiMark /></span>
-            <span className="min-w-0 truncate text-[13.5px] font-medium">{title}</span>
-            <span data-proposal-note="true" className="shrink-0 text-[12px] text-ai">
+            <span className="min-w-0 truncate text-ui font-medium">{title}</span>
+            <span data-proposal-note="true" className="shrink-0 text-meta text-ai">
                 {"Proposed move" if moving else "Proposed by Ask"}
             </span>
         </span>
@@ -21,11 +21,11 @@ impl ProposalRow(
                 }
             }
         </span>
-        <span data-col="1" className="num hidden text-[12px] text-text-secondary lg:inline">
+        <span data-col="1" className="num hidden text-meta text-text-secondary lg:inline">
             {prettyDay(due) if due else ""}
         </span>
         <span data-col="2" className="hidden lg:inline" />
-        <span data-col="3" className="hidden text-[12px] text-ai lg:inline">
+        <span data-col="3" className="hidden text-meta text-ai lg:inline">
                 Not applied yet
             </span>
     </button>;

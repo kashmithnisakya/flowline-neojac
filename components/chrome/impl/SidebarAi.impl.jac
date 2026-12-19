@@ -20,7 +20,7 @@ impl SidebarAi(path: str) -> JsxElement {
             AI
             {
             if active > 0 {
-                <span key="n" className="num ml-auto text-[12px] text-text-tertiary">
+                <span key="n" className="num ml-auto text-meta text-text-tertiary">
                     {str(active) + " active"}
                 </span>
             }

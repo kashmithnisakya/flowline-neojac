@@ -2,10 +2,10 @@ impl FilteredEmpty(hidden: int, onClear: Callable[[], any]) -> JsxElement {
     return <div
         className="flex flex-col items-center gap-3 rounded-md border border-border-subtle px-6 py-14 text-center"
     >
-        <p className="text-[13px] font-medium">No tasks match these filters</p>
+        <p className="text-ui font-medium">No tasks match these filters</p>
         {
             if hidden > 0 {
-                <p key="n" className="text-[13px] text-text-secondary">
+                <p key="n" className="text-ui text-text-secondary">
                     {str(hidden) + (" task is hidden" if hidden == 1 else " tasks are hidden")}
                 </p>
             }

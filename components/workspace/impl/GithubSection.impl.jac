@@ -910,11 +910,9 @@ impl GithubSection(
                                             >
                                                 <IconGithub size={18} className="shrink-0" />
                                                 <h3
-                                                    className="num min-w-0 truncate text-base font-semibold"
+                                                    className="num min-w-0 truncate text-section font-semibold"
                                                 >{repoName}</h3>
-                                                <span
-                                                    className="text-[12.5px] text-muted-foreground"
-                                                >
+                                                <span className="text-meta text-muted-foreground">
                                                     {("Issues land in " + repoProjectName)
                                                         if repoProjectName
                                                         else "No project picked for its issues"}

@@ -57,7 +57,7 @@ impl McpTokenDialog(
                                             key={opt[0]}
                                             type="button"
                                             aria-pressed={scope == opt[0]}
-                                            className={"h-[26px] rounded-[5px] px-2.5 text-[13px] transition-colors " + ("bg-card font-medium text-text-primary ring-1 ring-border" if scope == opt[0] else "text-text-secondary hover:text-text-primary")}
+                                            className={"h-[26px] rounded-[5px] px-2.5 text-ui transition-colors " + ("bg-card font-medium text-text-primary ring-1 ring-border" if scope == opt[0] else "text-text-secondary hover:text-text-primary")}
                                             onClick={lambda { onScope(opt[0]) }}
                                         >{opt[1]}</button>
                                     }

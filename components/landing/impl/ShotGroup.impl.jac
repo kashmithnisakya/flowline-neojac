@@ -19,7 +19,7 @@ impl Row(row: ShotRow, step: ShotStep) -> JsxElement {
             }
             {
                 if row.check {
-                    <span key="check" className="num shrink-0 text-[12px] text-text-tertiary">
+                    <span key="check" className="num shrink-0 text-meta text-text-tertiary">
                         {row.check}
                     </span>
                 }
@@ -31,8 +31,8 @@ impl Row(row: ShotRow, step: ShotStep) -> JsxElement {
             }
         </span>
         <span className="flex"><AvatarStack names={row.who} /></span>
-        <span className={"num text-[12px]" + (" text-danger" if row.late else "")}>{row.due}</span>
-        <span className="num text-[12px] text-text-secondary">{row.gh}</span>
+        <span className={"num text-meta" + (" text-danger" if row.late else "")}>{row.due}</span>
+        <span className="num text-meta text-text-secondary">{row.gh}</span>
         <span className="flex">
             {
                 if row.ai {
@@ -53,9 +53,7 @@ impl ShotGroup(step: ShotStep) -> JsxElement {
         >
             <StepIcon color={step.color} kind={step.kind} />
             {step.name}
-            <span className="num text-[12px] font-normal text-text-tertiary">
-                {str(step.count)}
-            </span>
+            <span className="num text-meta font-normal text-text-tertiary">{str(step.count)}</span>
             <span className="meta font-normal">{step.owner}</span>
             {
                 if step.ai {

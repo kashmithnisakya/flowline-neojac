@@ -7,7 +7,7 @@ impl FacetRow(
         aria-selected={held}
         data-at={str(at)}
         tabIndex={0 if stop else -1}
-        className={"flex w-full items-center gap-2 rounded-md px-2 text-[13px] hover:bg-bg-hover focus-visible:-outline-offset-2 lg:min-h-7 " + ("bg-bg-selected font-medium" if held else "")}
+        className={"flex w-full items-center gap-2 rounded-md px-2 text-ui hover:bg-bg-hover focus-visible:-outline-offset-2 lg:min-h-7 " + ("bg-bg-selected font-medium" if held else "")}
         onClick={lambda { onPick() }}
     >
         <span className="min-w-0 flex-1 truncate text-left" title={label}>{label}</span>
@@ -30,7 +30,7 @@ impl FacetRow(
         }
         <span
             data-facet-count="true"
-            className="num min-w-6 shrink-0 text-right text-xs text-text-secondary"
+            className="num min-w-6 shrink-0 text-right text-meta text-text-secondary"
         >{str(count)}</span>
         <span className="sr-only">{" task" if count == 1 else " tasks"}</span>
     </button>;

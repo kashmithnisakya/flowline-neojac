@@ -109,9 +109,9 @@ impl page -> JsxPage {
             <main className="m-auto flex w-full max-w-[380px] flex-col gap-4 py-8">
                 <div>
                     <h1
-                        className="text-[32px] leading-[1.04] font-bold tracking-[-0.03em] text-balance"
+                        className="text-display leading-[1.04] font-bold tracking-[-0.03em] text-balance"
                     >{"Start your first flow line." if signup else "Sign in to Flowline"}</h1>
-                    <p className="mt-1.5 text-sm text-text-secondary">
+                    <p className="mt-1.5 text-reading text-text-secondary">
                         {"Next you name your workspace, add your people and choose how work moves."
                             if signup
                             else "Your board and log are where you left them."}
@@ -121,7 +121,7 @@ impl page -> JsxPage {
                     if expired {
                         <p
                             key="expired"
-                            className="flex items-start gap-2 rounded-md border bg-card px-3 py-2 text-sm text-muted-foreground"
+                            className="flex items-start gap-2 rounded-md border bg-card px-3 py-2 text-ui text-muted-foreground"
                         ><ClockGlyph />
                             Your session expired. Sign in again to pick up where you were.
                         </p>
@@ -133,7 +133,7 @@ impl page -> JsxPage {
                 />
                 <form onSubmit={submit} noValidate={True} className="grid gap-4">
                     <div className="grid gap-1.5">
-                        <Label htmlFor="auth-email" className="text-[13px] font-medium">
+                        <Label htmlFor="auth-email" className="text-ui font-medium">
                                 Email
                             </Label>
                         <Input
@@ -156,7 +156,7 @@ impl page -> JsxPage {
                                 <p
                                     key="email-error"
                                     id="auth-email-error"
-                                    className="text-xs text-destructive"
+                                    className="text-meta text-destructive"
                                 >{emailError}</p>
                             }
                         }
@@ -176,13 +176,13 @@ impl page -> JsxPage {
                             <p
                                 key="err"
                                 role="alert"
-                                className="flex items-start gap-2 text-sm text-destructive"
+                                className="flex items-start gap-2 text-ui text-destructive"
                             ><WarnIcon className="mt-0.5 shrink-0" /><span>{error}</span></p>
                         }
                     }
                     <Button
                         type="submit"
-                        className="h-11 w-full text-sm font-semibold"
+                        className="h-11 w-full text-reading font-semibold"
                         disabled={busy}
                         aria-busy={busy}
                     >

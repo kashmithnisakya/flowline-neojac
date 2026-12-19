@@ -2,30 +2,28 @@ impl HandOffCards -> JsxElement {
     return <div
         role="group"
         aria-label="Sample AI results"
-        className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-4 text-[13.5px] leading-[1.45]"
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-4 text-ui leading-[1.45]"
     >
         <div className="ai-card gap-2.5 p-4">
             <div className="flex items-center gap-2 font-semibold"><AiMark />
                     Code review
-                    <span className="ml-auto text-[12.5px] font-normal text-text-secondary">
+                    <span className="ml-auto text-meta font-normal text-text-secondary">
                         on the Review step
                     </span></div>
             <p className="font-medium">Requested changes: 3 comments, 1 blocking</p>
             <p className="text-text-secondary">
                     The limiter resets on every deploy, so a restart lifts the limit. The blocking comment is on the cache key.
                 </p>
-            <span className="lp-link w-fit text-[12.5px]">View on GitHub</span>
+            <span className="lp-link w-fit text-meta">View on GitHub</span>
         </div>
         <div className="lp-panel flex flex-col gap-2.5 p-4">
-            <p
-                className="max-w-[88%] self-end rounded-[10px] bg-bg-surface px-2.5 py-1.5 text-[13px]"
-            >
+            <p className="max-w-[88%] self-end rounded-[10px] bg-bg-surface px-2.5 py-1.5 text-ui">
                     What is blocked right now, and why?
                 </p>
             <p className="text-text-secondary">
                     One task. Apple Pay domain verification has waited since Nov 1 for Apple's domain file.
                 </p>
-            <span className="lp-link inline-flex w-fit items-center gap-1.5 text-[12.5px]"><StepIcon
+            <span className="lp-link inline-flex w-fit items-center gap-1.5 text-meta"><StepIcon
                     color="slate"
                     kind="blocked"
                 />
@@ -37,7 +35,7 @@ impl HandOffCards -> JsxElement {
                     Proposed task
                 </div>
             <p className="font-medium">Add backoff to the coupon lookup retry</p>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12.5px]">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-meta">
                 <dt className="text-text-tertiary">Assignee</dt>
                 <dd className="font-medium">Tomas Reyes</dd>
                 <dt className="text-text-tertiary">Step</dt>

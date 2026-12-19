@@ -36,14 +36,14 @@ impl StepHeader(
                 />
             </svg>
             <StepIcon color={color} kind={kind} size={14} />
-            <span className="truncate text-[13px] font-semibold">{label}</span>
-            <span className="num text-[13px] text-text-tertiary">{str(count)}</span>
+            <span className="truncate text-ui font-semibold">{label}</span>
+            <span className="num text-ui text-text-tertiary">{str(count)}</span>
         </button>
         {
             if owner {
                 <span
                     key="owner"
-                    className="hidden truncate text-[12px] text-text-tertiary sm:inline"
+                    className="hidden truncate text-meta text-text-tertiary sm:inline"
                 >{"Anyone" if owner == "anyone" else owner}</span>
             }
         }
@@ -57,7 +57,7 @@ impl StepHeader(
         }
         {
             if overdue > 0 {
-                <span key="late" className="text-[12px] font-medium text-danger">
+                <span key="late" className="text-meta font-medium text-danger">
                     {str(overdue) + " overdue"}
                 </span>
             }

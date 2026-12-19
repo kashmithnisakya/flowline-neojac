@@ -51,8 +51,8 @@ impl TemplatePicker(
     rows = templateRows();
     return <div className="flex w-full flex-col gap-5">
         <div className="flex flex-col gap-1">
-            <h2 className="section-title text-lg">How does your team move work?</h2>
-            <p className="text-sm text-muted-foreground">
+            <h2 className="section-title">How does your team move work?</h2>
+            <p className="text-reading text-muted-foreground">
                     Pick a starting point. Steps, names and connections can all change later.
                 </p>
         </div>
@@ -75,7 +75,7 @@ impl TemplatePicker(
                                     }
                                 }
                             </div>
-                            <p className="max-w-prose text-sm text-muted-foreground">
+                            <p className="max-w-prose text-reading text-muted-foreground">
                                 {t["about"]}
                             </p>
                             <ol
@@ -86,7 +86,7 @@ impl TemplatePicker(
                                     for st in t["steps"] {
                                         <li
                                             key={st["name"]}
-                                            className="flex items-center gap-1.5 text-[13px] font-medium"
+                                            className="flex items-center gap-1.5 text-ui font-medium"
                                         >
                                             {
                                                 if not st["first"] {
@@ -108,7 +108,7 @@ impl TemplatePicker(
                                 if t["roles"] or t["backs"] {
                                     <dl
                                         key="facts"
-                                        className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_minmax(0,1fr)]"
+                                        className="grid gap-x-3 gap-y-1 text-meta sm:grid-cols-[auto_minmax(0,1fr)]"
                                     >
                                         {
                                             if t["roles"] {
@@ -161,7 +161,7 @@ impl TemplatePicker(
                 className={"surface flex flex-col gap-3 p-5" + (" opacity-60" if applying != "" else "")}
             >
                 <h3 className="section-title">Start from scratch</h3>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-reading text-muted-foreground">
                         A blank canvas. Add your own steps and draw how work moves between them.
                     </p>
                 <div className="pt-1">

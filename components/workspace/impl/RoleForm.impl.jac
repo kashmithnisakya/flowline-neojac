@@ -41,7 +41,7 @@ impl RoleForm(
                 <p
                     key="problem"
                     role="alert"
-                    className="basis-full text-xs text-destructive sm:order-last"
+                    className="basis-full text-meta text-destructive sm:order-last"
                 >{problem}</p>
             }
         }

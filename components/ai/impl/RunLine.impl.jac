@@ -22,20 +22,20 @@ impl RunLine(
                     <Link
                         key="task"
                         to={"/board?task=" + run.task_id}
-                        className="block text-[13.5px] font-medium hover:underline"
+                        className="block text-ui font-medium hover:underline max-lg:after:-top-2 max-lg:after:-bottom-4.5"
                     ><span className="block truncate">{run.task_title}</span></Link>
                 } else {
-                    <span key="gone" className="block truncate text-[13.5px] text-text-tertiary">
+                    <span key="gone" className="block truncate text-ui text-text-tertiary">
                         Deleted task
                     </span>
                 }
             }
-            <p className="truncate text-[12.5px] text-text-tertiary">{where}</p>
+            <p className="truncate text-meta text-text-tertiary">{where}</p>
         </div>
         <span
-            className={"w-32 shrink-0 text-[12.5px] " + ("text-danger" if run.status == "failed" else "text-text-secondary")}
+            className={"w-32 shrink-0 text-meta " + ("text-danger" if run.status == "failed" else "text-text-secondary")}
         >{runStatus(run)}</span>
-        <span className="num w-14 shrink-0 text-right text-[12px] text-text-tertiary">
+        <span className="num w-14 shrink-0 text-right text-meta text-text-tertiary">
             {prettyDay(run.queued_at[:10])}
         </span>
         <span className="flex w-24 shrink-0 justify-end">
@@ -46,7 +46,7 @@ impl RunLine(
                         href={run.review_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[12.5px] text-text-secondary underline underline-offset-2 hover:text-text-primary"
+                        className="inline-flex items-center gap-1 text-meta text-text-secondary underline underline-offset-2 hover:text-text-primary"
                     ><PageIcon name="github" size={13} />
                         On GitHub
                     </a>

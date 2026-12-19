@@ -48,7 +48,9 @@ impl SidebarProjects(path: str) -> JsxElement {
     }
 
     return <div className="flex flex-col gap-0.5">
-        <div className="flex h-6 items-center justify-between pr-1 pl-2 text-xs text-text-tertiary">
+        <div
+            className="flex h-6 items-center justify-between pr-1 pl-2 text-meta text-text-tertiary"
+        >
                 Projects
                 <button
                 type="button"
@@ -71,7 +73,7 @@ impl SidebarProjects(path: str) -> JsxElement {
                         className={"size-2.5 shrink-0 rounded-[3px] " + r["tile"]}
                     />
                     <span className="min-w-0 flex-1 truncate">{r["name"]}</span>
-                    <span data-open-count="true" className="num text-[12px] text-text-tertiary">
+                    <span data-open-count="true" className="num text-meta text-text-tertiary">
                         {r["open"]}
                     </span>
                 </button>

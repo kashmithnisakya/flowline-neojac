@@ -13,10 +13,10 @@ impl RoleRow(
     owned = [x for x in steps if x.owner == card["name"]];
     return <div className={ROLE_GRID}>
         <div className="col-start-1 row-start-1 min-w-0">
-            <div className="truncate text-sm font-medium md:text-[13.5px]">{card["name"]}</div>
+            <div className="truncate text-ui font-medium">{card["name"]}</div>
             {
                 if card["blurb"] {
-                    <div key="blurb" className="truncate text-xs text-muted-foreground">
+                    <div key="blurb" className="truncate text-meta text-muted-foreground">
                         {card["blurb"]}
                     </div>
                 }
@@ -41,7 +41,7 @@ impl RoleRow(
             <div className="min-w-0 md:col-start-3">
                 <a
                     href="/flowlines"
-                    className="flex min-w-0 max-lg:min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    className="flex min-w-0 max-lg:min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                 >
                     {
                         for s in owned {
@@ -49,7 +49,7 @@ impl RoleRow(
                                 key={s.id}
                                 name={s.name}
                                 color={s.color}
-                                className="text-[12.5px]"
+                                className="text-meta"
                             />
                         }
                     }

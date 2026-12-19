@@ -1638,7 +1638,7 @@ impl page -> JsxPage {
             if workingTruncated and not loading {
                 <div
                     key="truncated"
-                    className="rounded-xl bg-warning/10 px-3 py-2 text-xs text-warning"
+                    className="rounded-xl bg-warning/10 px-3 py-2 text-meta text-warning"
                     role="status"
                 >
                     More open work than the board loads at once, so some tasks are missing. Narrow the filters, or archive what is finished.

@@ -9,7 +9,7 @@ impl LimitsCard(
     has model: str = defaultModel,
         budget: str = str(dailyTokens);
     return <section className="surface flex flex-col gap-3 p-4" aria-label="Defaults and limits">
-        <h3 className="text-sm font-semibold">Defaults and limits</h3>
+        <h3 className="text-section font-semibold">Defaults and limits</h3>
         <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid content-start gap-2">
                 <Label htmlFor="lim-model">Default model for new agents</Label>

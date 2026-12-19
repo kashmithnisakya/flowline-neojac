@@ -89,7 +89,7 @@ impl StepGroup(
                     }
                     {
                         if len(tasks) == 0 and not proposal {
-                            <p key="empty" className="py-3 pl-8 text-[13px] text-subtle">{empty}</p>
+                            <p key="empty" className="py-3 pl-8 text-ui text-subtle">{empty}</p>
                         }
                     }
                     {footer}

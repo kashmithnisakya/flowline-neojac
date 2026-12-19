@@ -41,7 +41,7 @@ impl suggestsDone(task: TaskRow) -> bool {
 }
 
 impl GitHubChip(task: TaskRow, onMarkDone: Callable[[str], any]) -> JsxElement {
-    return <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+    return <div className="flex min-w-0 items-center gap-1.5 text-meta text-muted-foreground">
         <span className="truncate">PR merged</span>
         <span aria-hidden="true">·</span>
         <button

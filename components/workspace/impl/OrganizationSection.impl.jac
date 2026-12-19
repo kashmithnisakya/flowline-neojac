@@ -117,7 +117,7 @@ impl OrganizationSection -> JsxElement {
                                         key="problem"
                                         id="org-name-problem"
                                         role="alert"
-                                        className="basis-full text-xs text-destructive"
+                                        className="basis-full text-meta text-destructive"
                                     >
                                     Name can't be empty.
                                 </p>

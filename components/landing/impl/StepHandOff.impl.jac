@@ -13,7 +13,7 @@ impl StepHandOff -> JsxElement {
                         </StepCopy>
                 </div>
                 <HandOffCards />
-                <ul className="lp-facts mt-8 gap-x-8 gap-y-2.5 text-[14px]">
+                <ul className="lp-facts mt-8 gap-x-8 gap-y-2.5 text-reading">
                     <li>Responsibilities stay off until you turn them on</li>
                     <li>
                             A review sends a pull request's changes, never the whole repository

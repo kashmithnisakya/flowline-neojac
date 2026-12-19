@@ -17,7 +17,7 @@ impl PreviewBoard(
                     <span
                         key="name"
                         data-preview="project"
-                        className="truncate text-[15px] font-semibold"
+                        className="truncate text-reading font-semibold"
                     >{project}</span>
                 } else {
                     <span key="bar" className="h-2.5 w-32 rounded-sm bg-bg-selected" />
@@ -34,7 +34,7 @@ impl PreviewBoard(
                 if more > 0 {
                     <span
                         key="more"
-                        className="inline-flex h-6 min-w-6 flex-none items-center justify-center rounded-full bg-bg-selected px-1.5 text-xs font-medium text-text-secondary"
+                        className="inline-flex h-6 min-w-6 flex-none items-center justify-center rounded-full bg-bg-selected px-1.5 text-meta font-medium text-text-secondary"
                     >{"+" + str(more)}</span>
                 }
             }

@@ -14,3 +14,10 @@ reads as 0.0 (unestimated); a number input already keeps out non-numerics.
 
 Accepts a pasted GitHub URL (https/ssh, optional .git) or bare org/repo
 and returns the normalized org/repo form ("" when nothing usable).
+
+## cn
+
+Joins class names and lets a later one win over an earlier one of the same
+kind, which is how a call site restyles a registry primitive. It is told the
+six type roles (`text-meta` to `text-display`, #86): unnamed, `text-ui` reads
+as a colour, so it would drop the primitive's text colour and leave its size.

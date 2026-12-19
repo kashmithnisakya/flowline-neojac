@@ -15,8 +15,8 @@ impl AccountMenu(
         >
             <Avatar name={name} size="sm" />
             <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[13px] font-medium">{name}</span>
-                <span className="truncate text-xs text-muted-foreground">{account}</span>
+                <span className="truncate text-ui font-medium">{name}</span>
+                <span className="truncate text-meta text-muted-foreground">{account}</span>
             </span>
             <PageIcon name="more" className="text-subtle" />
         </button>
@@ -37,14 +37,14 @@ impl AccountMenu(
             className="w-60"
         >
             <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
-                <span className="truncate text-sm font-semibold">{name}</span>
-                <span className="truncate text-xs font-normal text-muted-foreground">
+                <span className="truncate text-ui font-semibold">{name}</span>
+                <span className="truncate text-meta font-normal text-muted-foreground">
                     {account}
                 </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuLabel
-                className="px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground"
+                className="px-2 pt-1.5 pb-1 text-meta font-medium text-muted-foreground"
             >
                     Theme
                 </DropdownMenuLabel>

@@ -22,7 +22,7 @@ impl EdgeEditor(
             }
         }}
     >
-        <p className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
+        <p className="flex min-w-0 items-center gap-1.5 text-ui font-semibold">
             <span className="truncate">{fromName}</span>
             <svg
                 width={13}
@@ -39,7 +39,7 @@ impl EdgeEditor(
             <span className="truncate">{toName}</span>
         </p>
         <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium" htmlFor="edge-label">
+            <label className="text-ui font-medium" htmlFor="edge-label">
                     Label
                 </label>
             <Input
@@ -47,7 +47,7 @@ impl EdgeEditor(
                 autoFocus={True}
                 value={form["label"] or ""}
                 placeholder="What has to be true to move on"
-                className="h-8 text-[13px]"
+                className="h-8 text-ui"
                 onChange={lambda (e: any) {
                     if onField {
                         launch(onField("label", e.target.value));

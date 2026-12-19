@@ -117,7 +117,7 @@ impl FilterBar(
                 <span
                     data-board-count="true"
                     title={countNote}
-                    className="num text-xs whitespace-nowrap text-text-tertiary"
+                    className="num text-meta whitespace-nowrap text-text-tertiary"
                 >{countLabel}</span>
             </div>
         </div>
@@ -131,7 +131,7 @@ impl FilterBar(
                     Filters
                     {
                     if picked > 0 {
-                        <span key="n" className="num text-xs text-muted-foreground">
+                        <span key="n" className="num text-meta text-muted-foreground">
                             {str(picked)}
                         </span>
                     }

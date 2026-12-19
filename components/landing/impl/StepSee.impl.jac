@@ -7,9 +7,9 @@ impl StepSee -> JsxElement {
             >
                     Counted from the board, not typed in.
                 </StepCopy>
-            <div className="lp-panel text-[13.5px]">
+            <div className="lp-panel text-ui">
                 <div
-                    className="flex min-h-11 items-center border-b border-border-subtle px-4 text-[14px] font-semibold"
+                    className="flex min-h-11 items-center border-b border-border-subtle px-4 text-ui font-semibold"
                 >
                         Needs someone now
                     </div>
@@ -18,7 +18,7 @@ impl StepSee -> JsxElement {
                     <span className="min-w-0 flex-1">
                             Tax calculation for EU orders
                         </span>
-                    <span className="num text-[12px] text-danger">Oct 30</span>
+                    <span className="num text-meta text-danger">Oct 30</span>
                 </div>
                 <div className="lp-row">
                     <StepIcon color="slate" kind="blocked" />

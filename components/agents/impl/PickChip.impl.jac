@@ -7,7 +7,7 @@ impl PickChip(
         aria-pressed={on}
         title={hint}
         disabled={disabled}
-        className={"inline-flex h-7 items-center gap-1.5 rounded-sm border px-2 text-[13px] transition-colors duration-150 disabled:opacity-50 " + ("border-foreground bg-card font-semibold text-foreground" if on else "border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
+        className={"inline-flex h-7 items-center gap-1.5 rounded-sm border px-2 text-ui transition-colors duration-150 disabled:opacity-50 " + ("border-foreground bg-card font-semibold text-foreground" if on else "border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
         onClick={lambda { onClick() }}
     >
         {

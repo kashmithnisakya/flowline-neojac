@@ -16,11 +16,11 @@ impl FilterSheet(
             className="flex max-h-[85dvh] flex-col gap-0 rounded-t-xl p-0"
         >
             <SheetHeader className="border-b px-4 py-3">
-                <SheetTitle className="text-base font-semibold">Filters</SheetTitle>
+                <SheetTitle className="text-section font-semibold">Filters</SheetTitle>
             </SheetHeader>
             <div className="min-h-0 flex-1 overflow-y-auto px-2 py-4">
                 <FilterPanel facets={facets} narrow={True}>
-                    <label className="flex min-h-11 items-center gap-2 px-2 text-[13px]">
+                    <label className="flex min-h-11 items-center gap-2 px-2 text-ui">
                         <Checkbox
                             checked={not hideDone}
                             onCheckedChange={lambda { onHideDone() }}
@@ -32,7 +32,7 @@ impl FilterSheet(
             <div
                 className="flex items-center gap-2 border-t px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
             >
-                <span data-panel-count="true" className="num text-xs text-muted-foreground">
+                <span data-panel-count="true" className="num text-meta text-muted-foreground">
                     {countLabel}
                 </span>
                 <Button

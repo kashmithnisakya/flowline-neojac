@@ -14,7 +14,7 @@ impl RunActions(
                     href={run.review_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[12.5px] text-text-secondary underline underline-offset-2 hover:text-text-primary"
+                    className="text-meta text-text-secondary underline underline-offset-2 hover:text-text-primary"
                 >
                     View on GitHub
                 </a>

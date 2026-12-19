@@ -39,7 +39,7 @@ impl TaskCells(task: TaskRow, today: str) -> JsxElement {
         </span>
         <span
             data-col="1"
-            className={"num truncate text-[12px] " + ("font-medium text-danger" if isLate(task, today) else ("font-medium text-text-primary" if due == "Today" else "text-text-secondary"))}
+            className={"num truncate text-meta " + ("font-medium text-danger" if isLate(task, today) else ("font-medium text-text-primary" if due == "Today" else "text-text-secondary"))}
         >{due}</span>
         <span data-col="2" className="min-w-0 truncate">
             {
@@ -51,7 +51,7 @@ impl TaskCells(task: TaskRow, today: str) -> JsxElement {
                         rel="noreferrer"
                         tabIndex={-1}
                         draggable={False}
-                        className={"num text-[12px] text-text-tertiary hover:text-text-primary hover:underline" + (" line-through" if task.gh_issue_state == "closed" else "")}
+                        className={"num text-meta text-text-tertiary hover:text-text-primary hover:underline" + (" line-through" if task.gh_issue_state == "closed" else "")}
                         onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
                     >
                         {("PR #" if task.gh_issue_number == 0 and task.pr_number > 0 else "#")

@@ -31,7 +31,7 @@ impl RoadmapRow(
             className="flex h-full items-center gap-2 group-hover:bg-[linear-gradient(var(--bg-hover),var(--bg-hover))]"
         >
             <StepIcon color={color} kind={kind} />
-            <span className="truncate text-[13px] font-medium">{t.title}</span>
+            <span className="truncate text-ui font-medium">{t.title}</span>
         </LabelCell>
         <span className="relative h-full flex-1 group-hover:bg-bg-hover">
             {

@@ -2,8 +2,8 @@ impl StepPeek(step: StepView) -> JsxElement {
     more = step.task_count - len(step.task_titles);
     return <section aria-label="Tasks on this step" className="flex flex-col gap-1.5">
         <div className="flex items-baseline justify-between">
-            <h3 className="text-[13px] font-semibold">Tasks</h3>
-            <span className="num text-xs text-text-tertiary">{str(step.task_count)}</span>
+            <h3 className="text-ui font-semibold">Tasks</h3>
+            <span className="num text-meta text-text-tertiary">{str(step.task_count)}</span>
         </div>
         {
             if step.task_count == 0 {
@@ -12,7 +12,7 @@ impl StepPeek(step: StepView) -> JsxElement {
         }
         {
             for tt in step.task_titles {
-                <p key={tt} className="truncate text-[13px]">{tt}</p>
+                <p key={tt} className="truncate text-ui">{tt}</p>
             }
         }
         {

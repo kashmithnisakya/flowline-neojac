@@ -39,7 +39,7 @@ impl IssueMaker(
                     }
                     {"Opening issue…" if busy else "Create GitHub issue"}
                 </Button>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-meta text-muted-foreground">
                         From the title and notes, then linked.
                     </span>
             </div>

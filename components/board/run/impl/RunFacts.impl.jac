@@ -53,7 +53,7 @@ impl RunFacts(run: AgentRunView) -> JsxElement {
     if run.cost_usd > 0 {
         facts.append(costText(run.cost_usd));
     }
-    return <p className="num text-xs text-text-tertiary" hidden={len(facts) == 0}>
+    return <p className="num text-meta text-text-tertiary" hidden={len(facts) == 0}>
         {" · ".join(facts)}
     </p>;
 }

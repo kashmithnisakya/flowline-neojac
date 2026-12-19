@@ -35,7 +35,7 @@ impl RunPlan(entries: list[PlanEntry], live: bool) -> JsxElement {
     return <section className="grid gap-1.5" aria-label="Plan" hidden={len(entries) == 0}>
         <div className="flex items-baseline justify-between gap-2">
             <h4 className="font-semibold">Plan</h4>
-            <span className="num text-xs text-text-tertiary">
+            <span className="num text-meta text-text-tertiary">
                 {str(finished) + " of " + str(len(entries)) + " done"}
             </span>
         </div>

@@ -91,7 +91,7 @@ impl MoveMenu(
         isHere = key == current;
         return <DropdownMenuItem
             key={key}
-            className={"gap-2 px-2 py-1.5 text-[13px]" + (" text-subtle" if isHere else "")}
+            className={"gap-2 px-2 py-1.5 text-ui" + (" text-subtle" if isHere else "")}
             onSelect={lambda { pick(key); }}
         >
             <span className={"step-swatch " + swatchFor(color)} aria-hidden="true" />

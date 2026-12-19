@@ -29,9 +29,9 @@ impl AgendaRow(it: dict[str, any], today: str, onOpen: Callable[[str], any]) -> 
             <span className="min-w-0">
                 <span
                     data-agenda-title="true"
-                    className="line-clamp-3 text-[13px] leading-[18px] font-medium break-words"
+                    className="line-clamp-3 text-ui leading-[18px] font-medium break-words"
                 >{t.title}</span>
-                <span className="mt-0.5 block truncate text-[12px] leading-4 text-text-secondary">
+                <span className="mt-0.5 block truncate text-meta leading-4 text-text-secondary">
                     <span className={"num" + (" font-medium text-danger" if late else "")}>
                         {when}
                     </span>

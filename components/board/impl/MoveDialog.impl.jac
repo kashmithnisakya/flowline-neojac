@@ -97,7 +97,7 @@ impl MoveDialog(
                                         <p
                                             key="error"
                                             role="alert"
-                                            className="text-xs text-destructive"
+                                            className="text-meta text-destructive"
                                         >{BAD_PR}</p>
                                     }
                                 }

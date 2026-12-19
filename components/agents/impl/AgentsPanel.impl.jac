@@ -307,7 +307,7 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
 
     return <div className="flex flex-col gap-3">
         <div className="flex min-h-8 items-center gap-3">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-ui text-muted-foreground">
                     Each agent plays one role and works on your own API key.
                 </p>
             {

@@ -2,12 +2,12 @@ impl NodeTitles(titles: list[str], more: int = 0) -> JsxElement {
     return <span className="mt-1 flex min-w-0 flex-col border-t pt-1">
         {
             for tt in titles {
-                <span key={tt} className="truncate text-xs leading-[17px]">{tt}</span>
+                <span key={tt} className="truncate text-meta leading-[17px]">{tt}</span>
             }
         }
         {
             if more > 0 {
-                <span key="more" className="text-xs leading-[17px] text-subtle">
+                <span key="more" className="text-meta leading-[17px] text-subtle">
                     {str(more) + " more"}
                 </span>
             }

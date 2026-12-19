@@ -5,16 +5,16 @@ impl PersonRow(row: dict[str, any]) -> JsxElement {
     >
         <Avatar name={row["name"]} color={row["color"]} size="sm" />
         <span className="min-w-0 flex-1" role="cell">
-            <span className="block truncate text-[13px] font-medium">{row["name"]}</span>
+            <span className="block truncate text-ui font-medium">{row["name"]}</span>
             <span className="meta block truncate">{str(row["done"]) + " done this week"}</span>
         </span>
         <span
-            className="num w-8 text-right text-xs"
+            className="num w-8 text-right text-meta"
             role="cell"
             aria-label={str(row["open"]) + " open"}
         >{str(row["open"])}</span>
         <span
-            className={"num w-8 text-right text-xs " + ("text-danger" if row["lateAlarm"] else "text-text-tertiary")}
+            className={"num w-8 text-right text-meta " + ("text-danger" if row["lateAlarm"] else "text-text-tertiary")}
             role="cell"
             aria-label={row["late"] + " overdue"}
         >{row["late"]}</span>

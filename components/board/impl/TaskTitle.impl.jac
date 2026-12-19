@@ -12,7 +12,7 @@ impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
                     type="button"
                     tabIndex={0}
                     data-task-open={task.id}
-                    className={"min-w-0 cursor-pointer truncate text-left text-[13.5px] leading-snug font-medium outline-none " + ("text-muted-foreground" if task.status == "Done" else "")}
+                    className={"min-w-0 cursor-pointer truncate text-left text-ui leading-snug font-medium outline-none " + ("text-muted-foreground" if task.status == "Done" else "")}
                 >{task.title}</button>
                 {
                     if task.priority == "High" {
@@ -25,7 +25,7 @@ impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
                 }
                 {
                     if total > 0 {
-                        <span key="ck" className="hidden shrink-0 text-[12px] lg:inline-flex">
+                        <span key="ck" className="hidden shrink-0 text-meta lg:inline-flex">
                             <ChecklistCount done={task.checklist_done} total={total} />
                         </span>
                     }
@@ -34,14 +34,14 @@ impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
                     if task.category {
                         <span
                             key="cat"
-                            className="shrink-0 truncate text-[12px] text-text-tertiary max-lg:hidden"
+                            className="shrink-0 truncate text-meta text-text-tertiary max-lg:hidden"
                         >{task.category}</span>
                     }
                 }
             </div>
             {
                 if alert {
-                    <span key="alert" className="text-[12.5px] text-destructive max-lg:hidden">
+                    <span key="alert" className="text-meta text-destructive max-lg:hidden">
                         {alert}
                     </span>
                 }

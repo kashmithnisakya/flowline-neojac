@@ -215,7 +215,7 @@ impl FilterSetMenu(
                 disabled={loading}
                 data-active={"true" if shown or edited else None}
                 aria-label={"Saved filters: " + label + (", edited" if edited else "")}
-                className="toolbar-filter max-w-[min(20rem,48vw)] gap-1.5! px-2! text-[13.5px]! disabled:opacity-100"
+                className="toolbar-filter max-w-[min(20rem,48vw)] gap-1.5! px-2! text-ui! disabled:opacity-100"
             >
                 <Bookmark filled={bool(shown) or edited} />
                 <span className="truncate">{label}</span>
@@ -223,7 +223,7 @@ impl FilterSetMenu(
                     if edited {
                         <span
                             key="edited"
-                            className="shrink-0 text-xs font-normal text-muted-foreground"
+                            className="shrink-0 text-meta font-normal text-muted-foreground"
                         >
                             edited
                         </span>
@@ -237,7 +237,7 @@ impl FilterSetMenu(
                 className="w-80 max-w-[calc(100vw-2rem)]"
                 onCloseAutoFocus={openAsked}
             >
-                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+                <DropdownMenuLabel className="text-meta font-medium text-muted-foreground">
                         Saved filters
                     </DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={picked} onValueChange={pick}>
@@ -254,14 +254,14 @@ impl FilterSetMenu(
                                             if edited and s.id == activeId {
                                                 <span
                                                     key="edited"
-                                                    className="shrink-0 text-xs text-muted-foreground"
+                                                    className="shrink-0 text-meta text-muted-foreground"
                                                 >
                                                 edited
                                             </span>
                                             }
                                         }
                                     </span>
-                                    <span className="truncate text-xs text-muted-foreground">
+                                    <span className="truncate text-meta text-muted-foreground">
                                         {summaryOf(s.filters)}
                                     </span>
                                 </span>
@@ -275,7 +275,7 @@ impl FilterSetMenu(
                         <span>Save filters as…</span>
                         {
                             if not nowKey {
-                                <span key="hint" className="text-xs text-muted-foreground">
+                                <span key="hint" className="text-meta text-muted-foreground">
                                     Pick a filter first
                                 </span>
                             }
@@ -323,7 +323,7 @@ impl FilterSetMenu(
                         </DialogDescription>
                     </DialogHeader>
                     <label className="grid gap-1.5">
-                        <span className="text-[13px] font-semibold">Name</span>
+                        <span className="text-ui font-semibold">Name</span>
                         <Input
                             autoFocus={True}
                             maxLength={NAME_MAX}

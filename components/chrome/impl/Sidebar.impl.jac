@@ -19,7 +19,7 @@ impl Sidebar(
             className="flex h-11 items-center gap-2.5 rounded-lg px-2.5 hover:bg-sidebar-accent"
         >
             <Mark />
-            <span className="truncate text-[15px] font-semibold tracking-[-0.01em]">
+            <span className="truncate text-reading font-semibold tracking-[-0.01em]">
                 {orgName or "flowline"}
             </span>
         </Link>
@@ -27,7 +27,7 @@ impl Sidebar(
             type="button"
             title={keyHint("Search or jump", "mod+K")}
             onClick={onSearch}
-            className="mt-1.5 mb-3 flex h-[30px] items-center gap-2.5 rounded-md px-2 text-[13px] text-text-tertiary transition-colors hover:bg-bg-hover hover:text-text-primary"
+            className="mt-1.5 mb-3 flex h-[30px] items-center gap-2.5 rounded-md px-2 text-ui text-text-tertiary transition-colors hover:bg-bg-hover hover:text-text-primary"
         >
             <PageIcon name="search" />
             <span className="flex-1 text-left">Search</span>

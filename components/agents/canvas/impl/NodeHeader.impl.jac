@@ -39,7 +39,7 @@ impl NodeHeader(
     }
 
     return <div
-        className="flex cursor-grab touch-none items-center gap-1.5 border-b px-2.5 py-1.5 text-[12px] text-muted-foreground active:cursor-grabbing"
+        className="flex cursor-grab touch-none items-center gap-1.5 border-b px-2.5 py-1.5 text-meta text-muted-foreground active:cursor-grabbing"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}

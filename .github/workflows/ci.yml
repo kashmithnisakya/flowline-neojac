@@ -53,6 +53,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: neojac fmt --check .
 
+      # A type size off the scale in our own sources (#86). Plain Python.
+      - name: Scale check (tests/smoke/scale_check.py)
+        if: ${{ !cancelled() }}
+        run: python3 tests/smoke/scale_check.py
+
       # With no CPython beside it, so the sandbox's image needs no runtime.
       - name: The bridge builds to one file (neojac build bridge)
         if: ${{ !cancelled() }}

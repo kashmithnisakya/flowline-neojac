@@ -9,7 +9,7 @@ impl PhoneRow(row: ShotRow, step: ShotStep) -> JsxElement {
             <AvatarStack names={row.who} />
         </span>
         <span
-            className="col-start-2 row-start-2 flex items-center gap-2 text-[12px] text-text-secondary"
+            className="col-start-2 row-start-2 flex items-center gap-2 text-meta text-text-secondary"
         >
             <span className={"num" + (" text-danger" if row.late else "")}>
                 {row.due or "No date"}
@@ -43,9 +43,9 @@ impl PhoneShot -> JsxElement {
         className="lp-shot aspect-auto md:hidden"
     >
         <div
-            className="pointer-events-none text-[13.5px] leading-[1.45] [--kind-knockout:var(--bg-canvas)]"
+            className="pointer-events-none text-ui leading-[1.45] [--kind-knockout:var(--bg-canvas)]"
         >
-            <div className="flex h-12 items-center gap-2 px-4 text-[17px] font-semibold"><span
+            <div className="flex h-12 items-center gap-2 px-4 text-section font-semibold"><span
                     className="size-2.5 shrink-0 rounded-[3px] bg-project-1"
                 />
                 Checkout rewrite
@@ -56,7 +56,7 @@ impl PhoneShot -> JsxElement {
                         <div className="flex h-11 items-center gap-2 border-t px-4 font-semibold">
                             <StepIcon color={s.color} kind={s.kind} />
                             {s.name}
-                            <span className="num text-[12px] font-normal text-text-tertiary">
+                            <span className="num text-meta font-normal text-text-tertiary">
                                 {str(s.count)}
                             </span>
                         </div>

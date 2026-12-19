@@ -2,7 +2,7 @@ impl Pick(label: str, on: bool, onClick: Callable[[], any]) -> JsxElement {
     return <button
         type="button"
         aria-pressed={on}
-        className={"inline-flex h-7 items-center gap-1.5 rounded-sm border px-2 text-[13px] transition-colors duration-150 " + ("border-foreground bg-card font-semibold text-foreground" if on else "border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
+        className={"inline-flex h-7 items-center gap-1.5 rounded-sm border px-2 text-ui transition-colors duration-150 " + ("border-foreground bg-card font-semibold text-foreground" if on else "border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
         onClick={lambda { onClick() }}
     >
         {
@@ -39,7 +39,7 @@ impl ResponsibilityScope(
                     }
                 }
             </div>
-            <p className="text-[12.5px] text-muted-foreground">{hint}</p>
+            <p className="text-meta text-muted-foreground">{hint}</p>
         </div>
         <div className="flex flex-col gap-2">
             <Label>How far it may go</Label>
@@ -54,8 +54,8 @@ impl ResponsibilityScope(
                             onClick={lambda { onField("mode", m[0]) }}
                             className={"flex flex-col gap-0.5 rounded-xl p-3 text-left transition-colors " + ("border-2 border-primary" if mode == m[0] else "border border-border-strong hover:bg-bg-hover")}
                         >
-                            <span className="text-[13px] font-medium">{m[1]}</span>
-                            <span className="text-[12.5px] text-muted-foreground">{m[2]}</span>
+                            <span className="text-ui font-medium">{m[1]}</span>
+                            <span className="text-meta text-muted-foreground">{m[2]}</span>
                         </button>
                     }
                 }

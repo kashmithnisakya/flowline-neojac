@@ -44,10 +44,10 @@ impl IssueImportTable(
     }
     if len(rows) == 0 {
         return <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-            <p className="text-sm font-semibold">
+            <p className="text-reading font-semibold">
                 {"No matches" if query else "Nothing to import"}
             </p>
-            <p className="max-w-sm text-sm text-muted-foreground">
+            <p className="max-w-sm text-reading text-muted-foreground">
                 {("No issues match \"" + query + "\" in that state.")
                     if query
                     else "This repository has no issues in that state."}
@@ -113,10 +113,10 @@ impl IssueImportTable(
                                     </a>
                                 </td>
                                 <td
-                                    className="hidden max-w-40 truncate text-xs text-muted-foreground md:table-cell"
+                                    className="hidden max-w-40 truncate text-meta text-muted-foreground md:table-cell"
                                 >{", ".join(r.labels)}</td>
                                 <td
-                                    className="num hidden text-xs text-muted-foreground xl:table-cell"
+                                    className="num hidden text-meta text-muted-foreground xl:table-cell"
                                 >{("@" + r.assignee) if r.assignee else ""}</td>
                                 <td className="text-muted-foreground">
                                     {"Closed" if r.state == "closed" else "Open"}
@@ -127,14 +127,14 @@ impl IssueImportTable(
                                             <Link
                                                 key="card"
                                                 to={"/board?task=" + r.imported_task_id}
-                                                className="whitespace-nowrap text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                                className="whitespace-nowrap text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                                             >
                                             Open card
                                         </Link>
                                         } elif r.already_imported {
                                             <span
                                                 key="on"
-                                                className="text-[12.5px] text-muted-foreground"
+                                                className="text-meta text-muted-foreground"
                                             >
                                             On the board
                                         </span>
@@ -175,7 +175,7 @@ impl IssueImportTable(
                                 href={r.html_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="block text-[13.5px] font-medium underline-offset-2 hover:underline"
+                                className="block text-ui font-medium underline-offset-2 hover:underline"
                             ><span className="line-clamp-2">{r.title}</span></a>
                             <p className="meta mt-0.5 truncate">
                                 <span className="num">{"#" + str(r.number)}</span>
@@ -189,7 +189,7 @@ impl IssueImportTable(
                                 <Link
                                     key="card"
                                     to={"/board?task=" + r.imported_task_id}
-                                    className="shrink-0 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                    className="shrink-0 py-0.5 text-meta whitespace-nowrap text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                                 >
                                 Open card
                             </Link>
@@ -219,11 +219,11 @@ impl IssueImportTable(
                     key="importbar"
                     className="sticky bottom-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-card px-3 py-2.5"
                 >
-                    <span className="text-[13px] font-semibold">
+                    <span className="text-ui font-semibold">
                         <span className="num">{str(len(selected))}</span>
                         {" selected"}
                     </span>
-                    <span className="flex items-center gap-2 text-[13px]">
+                    <span className="flex items-center gap-2 text-ui">
                         <span className="text-muted-foreground">Add to</span>
                         {
                             if projectName {
@@ -249,7 +249,7 @@ impl IssueImportTable(
                             }
                         }
                     </span>
-                    <span className="flex items-center gap-2 text-[13px]">
+                    <span className="flex items-center gap-2 text-ui">
                         <span className="text-muted-foreground">at</span>
                         {
                             if len(steps) > 0 {
@@ -287,7 +287,7 @@ impl IssueImportTable(
                     </span>
                     {
                         if closedPicked {
-                            <span key="closedrule" className="text-xs text-muted-foreground">
+                            <span key="closedrule" className="text-meta text-muted-foreground">
                             Closed issues land on Done.
                         </span>
                         }

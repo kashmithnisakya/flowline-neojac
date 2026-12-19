@@ -10,7 +10,7 @@ impl GithubRepoTable(
     return <div>
         <div className="overflow-x-auto">
             <div className="min-w-[680px]">
-                <div className={REPO_COLS + " min-h-8 border-b text-xs text-text-tertiary"}>
+                <div className={REPO_COLS + " min-h-8 border-b text-meta text-text-tertiary"}>
                     <span>Repository</span>
                     <span>Project</span>
                     {
@@ -45,7 +45,7 @@ impl GithubRepoTable(
                 </p>
             <button
                 type="button"
-                className="text-[13px] text-text-secondary underline underline-offset-[3px] hover:text-text-primary"
+                className="text-ui text-text-secondary underline underline-offset-[3px] hover:text-text-primary"
                 onClick={lambda { onOpen(repos[0].id) }}
             >
                     Import issues

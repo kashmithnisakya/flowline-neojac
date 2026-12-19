@@ -38,7 +38,7 @@ impl LinkRow(
         <div className="flex items-center">
             <Input
                 aria-label={aria}
-                className={GHOST_INPUT + " min-w-0 flex-1 num text-xs md:text-xs"}
+                className={GHOST_INPUT + " min-w-0 flex-1 num text-meta md:text-meta"}
                 placeholder={placeholder}
                 aria-invalid={"true" if error else "false"}
                 value={value}
@@ -48,7 +48,7 @@ impl LinkRow(
                 if state {
                     <span
                         key="state"
-                        className="shrink-0 px-1 text-xs text-muted-foreground"
+                        className="shrink-0 px-1 text-meta text-muted-foreground"
                         title={label + " " + state}
                     >{state}</span>
                 }
@@ -61,7 +61,7 @@ impl LinkRow(
         </div>
         {
             if error {
-                <p key="error" role="alert" className="px-2 pt-1 text-xs text-destructive">
+                <p key="error" role="alert" className="px-2 pt-1 text-meta text-destructive">
                     {error}
                 </p>
             }

@@ -39,7 +39,7 @@ impl StepNode(
                 <StepIcon color={colorKey(step.color)} kind={step.kind} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                <span className="truncate text-[13px] leading-5 font-semibold">{step.name}</span>
+                <span className="truncate text-ui leading-5 font-semibold">{step.name}</span>
                 {
                     if detail != "low" {
                         <NodeMeta key="meta" step={step} showOwner={showOwner} />

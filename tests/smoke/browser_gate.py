@@ -558,6 +558,7 @@ def run(page, tag: str) -> list[str]:
     read_cache_once(page)
     card_surfaces_once(page)
     page_scroll_once(page)
+    type_scale_once(page)
     workspace_sections_once(page)
     scroll_strips_once(page)
     ai_agents_once(page)
@@ -1710,6 +1711,78 @@ def page_scroll_once(page) -> None:
     expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
+
+
+# Every size text is drawn at, with one example each: HTML only (a chart's SVG
+# labels scale with their drawing), and only what a reader can see.
+TYPE_SIZES = """() => {
+    const seen = {}, walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const shown = (el) => {
+        const box = el.getBoundingClientRect();
+        if (box.width < 1 || box.height < 1) return false;
+        for (let e = el; e; e = e.parentElement) {
+            const cs = getComputedStyle(e);
+            if (cs.display === 'none' || cs.visibility !== 'visible' || cs.opacity === '0') return false;
+        }
+        return true;
+    };
+    while (walker.nextNode()) {
+        const text = walker.currentNode.nodeValue.trim(), el = walker.currentNode.parentElement;
+        if (!text || !el || el.closest('svg, script, style, noscript') || !shown(el)) continue;
+        const size = getComputedStyle(el).fontSize;
+        if (!(size in seen)) seen[size] = el.tagName.toLowerCase() + ' "' + text.slice(0, 30) + '"';
+    }
+    return seen;
+}"""
+
+
+def type_scale_once(page) -> None:
+    # Issue #86: text was drawn at 12, 12.5, 12.8, 13, 13.5 and 14 px side by
+    # side. Six sizes now, by role; 34 px and up is for the pages a visitor sees.
+    step("type: every page draws its text at 12, 13, 15, 17 or 22 px, and a visitor's pages at 34 and up too")
+    scale = {"12px", "13px", "15px", "17px", "22px"}
+    off: dict[str, dict] = {}
+    seen: set[str] = set()
+
+    def measure(where: str, on, display: bool = False) -> None:
+        on.wait_for_timeout(400)
+        found = on.evaluate(TYPE_SIZES)
+        assert found, f"no text was found on {where}"
+        seen.update(found)
+        wrong = {size: eg for size, eg in found.items()
+                 if size not in scale and not (display and float(size[:-2]) >= 34)}
+        if wrong:
+            off[where] = wrong
+
+    def opened(path: str) -> None:
+        page.goto(f"{BASE}{path}")
+        expect(page.get_by_role("navigation", name="Pages", exact=True).filter(visible=True).first).to_be_visible()
+        expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+
+    for width in (1280, 390):
+        page.set_viewport_size({"width": width, "height": 900})
+        opened("/board")
+        expect(page.locator("[data-task-row]").first).to_be_visible()
+        measure(f"/board at {width}", page)
+        page.locator("[data-task-open]").first.click()
+        expect(page.locator("[role=dialog][data-state=open]").get_by_role("button", name="Close", exact=True)).to_be_visible()
+        measure(f"the task sheet at {width}", page)
+        for path in ("/flowlines", "/roadmap", "/overview", "/ai?tab=runs", "/ai?tab=agents", "/ai?tab=models",
+                     "/workspace?tab=organization", "/workspace?tab=people", "/workspace?tab=projects",
+                     "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp"):
+            opened(path)
+            measure(f"{path} at {width}", page)
+        visitor = page.context.browser.new_context(viewport={"width": width, "height": 900})
+        out = visitor.new_page()
+        for path in ("/", "/login", "/login?mode=signup"):
+            out.goto(f"{BASE}{path}")
+            expect(out.get_by_role("heading").first).to_be_visible()
+            measure(f"{path} as a visitor at {width}", out, display=True)
+        visitor.close()
+    page.set_viewport_size({"width": 1280, "height": 900})
+    assert not off, f"text is drawn off the type scale: {json.dumps(off)[:1500]}"
+    missing = scale - seen
+    assert not missing, f"no page drew text at {sorted(missing)}, so the walk read too little"
 
 
 def workspace_sections_once(page) -> None:

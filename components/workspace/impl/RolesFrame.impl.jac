@@ -1,6 +1,6 @@
 impl RolesHeads(className: str = "") -> JsxElement {
     return <div
-        className={"hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_40px] items-center gap-x-4 border-b px-3 py-2 text-[12.5px] text-muted-foreground " + className}
+        className={"hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_40px] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground " + className}
     ><span>Role</span><span>Held by</span><span>Flow line</span><span>AI</span><span /></div>;
 }
 

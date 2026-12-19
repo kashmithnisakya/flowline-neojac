@@ -40,7 +40,7 @@ impl DayInitials(dayNames: list[str], todayIndex: int) -> JsxElement {
             for (di, name) in enumerate(dayNames) {
                 <span
                     key={name}
-                    className={"w-3.5 text-center text-[12px] leading-4 " + ("font-semibold text-text-primary" if di == todayIndex else "text-text-tertiary")}
+                    className={"w-3.5 text-center text-meta leading-4 " + ("font-semibold text-text-primary" if di == todayIndex else "text-text-tertiary")}
                 >{name[:1]}</span>
             }
         }
@@ -65,7 +65,7 @@ impl PeopleUpdates(
                 for r in rows {
                     <li key={r["id"]} className="flex items-center gap-2.5">
                         <Avatar name={r["name"]} color={r["color"]} size="sm" />
-                        <span className="min-w-0 flex-1 truncate text-[13px]">{r["name"]}</span>
+                        <span className="min-w-0 flex-1 truncate text-ui">{r["name"]}</span>
                         <DayStrip byDay={r["byDay"]} dayNames={dayNames} todayIndex={todayIndex} />
                     </li>
                 }
@@ -78,7 +78,7 @@ impl PeopleUpdates(
         }
         {
             if len(rows) == 0 and not placeholder {
-                <p key="none" className="text-[13px] text-text-secondary">
+                <p key="none" className="text-ui text-text-secondary">
                     No active people.
                 </p>
             }

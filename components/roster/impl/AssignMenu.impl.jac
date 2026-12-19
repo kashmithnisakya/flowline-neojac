@@ -64,7 +64,7 @@ impl AssignMenu(
                 type="button"
                 aria-label={label}
                 title={text}
-                className={"relative -left-1.5 inline-flex min-w-0 max-w-full items-center gap-1 rounded-md border border-transparent px-1.5 py-1 max-lg:min-h-11 text-left text-[13.5px] transition-colors duration-150 hover:border-input hover:bg-card aria-expanded:border-input aria-expanded:bg-card " + className}
+                className={"relative -left-1.5 inline-flex min-w-0 max-w-full items-center gap-1 rounded-md border border-transparent px-1.5 py-1 max-lg:min-h-11 text-left text-ui transition-colors duration-150 hover:border-input hover:bg-card aria-expanded:border-input aria-expanded:bg-card " + className}
             >
                 <span className={"truncate " + ("" if text else "text-muted-foreground")}>
                     {text or emptyText}
@@ -75,7 +75,7 @@ impl AssignMenu(
         <DropdownMenuContent align="start" className="w-56 p-1.5">
             {
                 if len(values) == 0 {
-                    <p key="none" className="px-2 py-1.5 text-[13px] text-subtle">{noneText}</p>
+                    <p key="none" className="px-2 py-1.5 text-ui text-subtle">{noneText}</p>
                 }
             }
             {
@@ -83,7 +83,7 @@ impl AssignMenu(
                     <DropdownMenuCheckboxItem
                         key={v}
                         checked={v in draft}
-                        className="gap-2 py-1.5 pr-2 pl-2 text-[13px] [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
+                        className="gap-2 py-1.5 pr-2 pl-2 text-ui [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
                         onSelect={lambda (e: Event) {
                             e.preventDefault();
                             toggle(v);
@@ -112,7 +112,7 @@ impl AssignMenu(
                 if footerLabel {
                     <DropdownMenuItem
                         key="foot"
-                        className="px-2 py-1.5 text-[13px] text-primary"
+                        className="px-2 py-1.5 text-ui text-primary"
                         onSelect={lambda (e: Event) {
                             e.preventDefault();
                             launch(change(False));

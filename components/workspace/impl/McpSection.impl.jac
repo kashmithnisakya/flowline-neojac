@@ -88,7 +88,7 @@ impl McpSection -> JsxElement {
                         <Skeleton className="h-8 w-full" />
                     </div>
                 } elif len(tokens) == 0 {
-                    <p key="none" className="border-t px-4 py-3 text-[13px] text-muted-foreground">
+                    <p key="none" className="border-t px-4 py-3 text-ui text-muted-foreground">
                         No tokens yet. Make one to let an AI client read this workspace, or read and change its tasks.
                     </p>
                 } else {

@@ -22,7 +22,7 @@ impl OverTime(
         aria-labelledby="over-time"
     >
         <div className="flex flex-wrap items-center gap-2">
-            <h2 id="over-time" className="section-title mr-auto text-sm text-text-secondary">
+            <h2 id="over-time" className="section-title mr-auto text-text-secondary">
                     History
                 </h2>
             <Busy active={loading and bool(history)} />
@@ -42,7 +42,7 @@ impl OverTime(
                     <Skeleton key="sk" className="h-72 w-full rounded-xl" />
                 } elif not filled {
                     <Panel key="empty" id="over-time-empty" title="No tasks in this range yet">
-                        <p className="text-[13px] text-text-secondary">
+                        <p className="text-ui text-text-secondary">
                             The charts fill in as tasks are added and moved to Done.
                         </p>
                     </Panel>

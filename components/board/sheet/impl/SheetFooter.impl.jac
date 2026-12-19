@@ -10,7 +10,7 @@ impl SheetFooter(
 ) -> JsxElement {
     if switchLabel or closing {
         return <div role="group" aria-label="Unsaved changes" className={"grid gap-2 " + FOOT}>
-            <p id="task-switch-note" className="text-[13px]">
+            <p id="task-switch-note" className="text-ui">
                 <span className="font-semibold">Unsaved changes.</span>
                 {" Save or discard them "
                     + ("to open " + switchLabel if switchLabel else "before closing")
@@ -65,7 +65,7 @@ impl SheetFooter(
         </div>;
     }
     return <div className={"flex items-center gap-2 " + FOOT}>
-        <span className="text-[12.5px] text-text-tertiary">Unsaved changes</span>
+        <span className="text-meta text-text-tertiary">Unsaved changes</span>
         <div className="ml-auto flex gap-2">
             <Button variant="ghost" onClick={lambda { onDiscard() }}>
                     Discard

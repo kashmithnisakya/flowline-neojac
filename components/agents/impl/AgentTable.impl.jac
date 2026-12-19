@@ -27,8 +27,8 @@ impl AgentTable(
     }
     if len(agents) == 0 {
         return <div className="surface flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <p className="text-sm font-semibold">No agents yet</p>
-            <p className="max-w-md text-sm text-muted-foreground">
+            <p className="text-reading font-semibold">No agents yet</p>
+            <p className="max-w-md text-reading text-muted-foreground">
                     An agent is an AI teammate that plays one of your roles. It wakes on the steps you pick, uses only the tools you allow, and works on your own API key.
                 </p>
             <Button onClick={lambda { onCreate() }}>Create agent</Button>
@@ -37,7 +37,7 @@ impl AgentTable(
     return <>
         <div className="surface">
             <div
-                className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center gap-x-4 border-b px-3 py-2 text-[12.5px] text-muted-foreground md:grid"
+                className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground md:grid"
             >
                 <span>Agent</span>
                 <span>Role</span>

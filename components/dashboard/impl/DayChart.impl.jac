@@ -37,7 +37,7 @@ impl DayChart(days: list[dict[str, any]]) -> JsxElement {
                                         if d["today"] or (peak > 0 and d["value"] == peak) {
                                             <span
                                                 key="val"
-                                                className="num mb-1 shrink-0 text-xs text-text-secondary"
+                                                className="num mb-1 shrink-0 text-meta text-text-secondary"
                                             >{str(d["value"])}</span>
                                         }
                                     }
@@ -64,7 +64,7 @@ impl DayChart(days: list[dict[str, any]]) -> JsxElement {
                 }
             }
         </div>
-        <div className="mt-1.5 flex text-xs text-text-tertiary" aria-hidden="true">
+        <div className="mt-1.5 flex text-meta text-text-tertiary" aria-hidden="true">
             {
                 for d in days {
                     <span

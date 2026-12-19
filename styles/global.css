@@ -277,6 +277,33 @@
     --font-display: 'Geist Variable', 'Helvetica Neue', Arial, system-ui, sans-serif;
     --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
+    /* Six type sizes, by role, each with its line height (#86). Nothing in
+       between: tests/smoke/scale_check.py refuses a bracket size or a
+       Tailwind size name in our own sources. */
+    --text-meta: 12px;
+    --text-meta--line-height: 16px;
+    --text-ui: 13px;
+    --text-ui--line-height: 18px;
+    --text-reading: 15px;
+    --text-reading--line-height: 22px;
+    --text-section: 17px;
+    --text-section--line-height: 22px;
+    --text-page: 22px;
+    --text-page--line-height: 26px;
+    --text-display: 34px;
+    --text-display--line-height: 38px;
+    /* Tailwind's own names, which only components/ui/ writes, land on the
+       same scale. `text-base` is 17 and not 15: the registry's inputs wear it
+       below md, and Safari on a phone zooms into a field under 16px. */
+    --text-xs: 12px;
+    --text-xs--line-height: 16px;
+    --text-sm: 13px;
+    --text-sm--line-height: 18px;
+    --text-base: 17px;
+    --text-base--line-height: 22px;
+    --text-lg: 17px;
+    --text-lg--line-height: 22px;
+
     /* Design tokens as utilities: bg-canvas, text-tertiary, border-subtle... */
     --color-bg-sidebar: var(--bg-sidebar);
     --color-bg-canvas: var(--bg-canvas);
@@ -442,23 +469,23 @@
 @layer components {
     /* In-app page title: 28px, semibold, tight tracking. */
     .page-title {
-        @apply font-display text-[20px] leading-tight font-semibold tracking-[-0.02em];
+        @apply font-display text-page font-semibold tracking-[-0.02em];
     }
     /* One muted line under a page title. */
     .page-subtitle {
-        @apply text-sm text-muted-foreground;
+        @apply text-ui text-muted-foreground;
     }
-    /* Section and panel title: 16px, semibold. */
+    /* Section and panel title: 17px, semibold. */
     .section-title {
-        @apply font-display text-base leading-snug font-semibold tracking-[-0.01em];
+        @apply font-display text-section font-semibold tracking-[-0.01em];
     }
     /* Metadata, column headers and chips: 12px, the size floor. */
     .meta {
-        @apply text-[12px] text-text-tertiary;
+        @apply text-meta text-text-tertiary;
     }
     /* The base: rows, nav and buttons. */
     .ui-base {
-        @apply text-[13px];
+        @apply text-ui;
     }
     /* Keyboard hint: mono 12px on a surface with a heavier bottom edge. */
     .kbd {
@@ -470,7 +497,7 @@
         padding-inline: 4px;
         border: 1px solid var(--border);
         border-radius: 4px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 500;
         line-height: 1;
         color: var(--text-tertiary);
@@ -740,18 +767,18 @@
         font-size: clamp(40px, 5.2vw, 76px);
     }
     .lp-h2 {
-        font-size: clamp(30px, 3.4vw, 46px);
+        font-size: clamp(34px, 3.4vw, 46px);
         letter-spacing: -0.03em;
     }
     .lp-lead {
         max-width: 60ch;
-        font-size: clamp(16px, 1.35vw, 19px);
+        font-size: 17px;
         line-height: 1.5;
         color: var(--text-secondary);
     }
     .lp-body {
         max-width: 52ch;
-        font-size: 16px;
+        font-size: 17px;
         line-height: 1.55;
         color: var(--text-secondary);
     }
@@ -944,7 +971,7 @@
         --kind-knockout: var(--bg-canvas);
         position: absolute;
         inset: 0;
-        font-size: 13.5px;
+        font-size: 13px;
         line-height: 1.45;
         pointer-events: none;
     }
@@ -1075,6 +1102,14 @@
     }
 }
 
+/* The registry's small button writes its own size, 0.8rem, which is on no
+   scale. Where a call site named no size it is interface text (#86); one that
+   did had the class merged away by `cn`, so this never beats it. */
+.text-\[0\.8rem\] {
+    font-size: 13px;
+    line-height: 18px;
+}
+
 /* Ghost filter trigger (a SelectTrigger or button); data-active="true"
    turns it into an outlined control in foreground weight 600. */
 .toolbar-filter {
@@ -1102,19 +1137,19 @@
     font-weight: 600;
 }
 
-/* Data table (the Table primitive or a raw table): sentence-case 12.5px
-   muted headers, 13.5px cells, 1px row rules, accent hover row. */
+/* Data table (the Table primitive or a raw table): sentence-case 12px
+   muted headers, 13px cells, 1px row rules, accent hover row. */
 .data-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 13px;
 }
 .data-table th {
     height: auto;
     padding: 8px 12px;
     border-bottom: 1px solid var(--border);
     color: var(--muted-foreground);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     text-align: left;
     text-transform: none;
@@ -1123,7 +1158,7 @@
 }
 .data-table td {
     padding: 9px 12px;
-    font-size: 13.5px;
+    font-size: 13px;
     vertical-align: middle;
 }
 .data-table tbody tr {

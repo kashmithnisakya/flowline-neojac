@@ -1,8 +1,8 @@
 impl EditGuide(issues: list[str]) -> JsxElement {
     return <div className="flex flex-col gap-4 overflow-y-auto p-5">
         <section className="flex flex-col gap-2.5">
-            <h2 className="section-title text-sm">How to edit</h2>
-            <ol className="flex flex-col gap-2 text-[13px]">
+            <h2 className="section-title">How to edit</h2>
+            <ol className="flex flex-col gap-2 text-ui">
                 {
                     for (i, line) in enumerate(HOW_TO) {
                         <li key={str(i)} className="flex gap-2.5">
@@ -16,10 +16,10 @@ impl EditGuide(issues: list[str]) -> JsxElement {
             </ol>
         </section>
         <section className="flex flex-col gap-2 border-t pt-3">
-            <h2 className="section-title text-sm">Checks</h2>
+            <h2 className="section-title">Checks</h2>
             {
                 if len(issues) == 0 {
-                    <p key="ok" className="text-[13px] text-text-secondary">
+                    <p key="ok" className="text-ui text-text-secondary">
                         Every step can be reached from a start step and can reach a done step.
                     </p>
                 } else {
@@ -28,7 +28,7 @@ impl EditGuide(issues: list[str]) -> JsxElement {
                             for msg in issues {
                                 <li
                                     key={msg}
-                                    className="flex items-start gap-2 text-[13px] text-warning"
+                                    className="flex items-start gap-2 text-ui text-warning"
                                 >
                                     <WarnIcon size={14} className="mt-0.5 shrink-0" />
                                     <span>{msg}</span>

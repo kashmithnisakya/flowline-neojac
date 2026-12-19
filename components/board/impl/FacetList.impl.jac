@@ -47,7 +47,7 @@ impl FacetList(facet: dict[str, any]) -> JsxElement {
     more = str(len(rest)) + " more";
     return <div className="flex min-w-0 flex-col gap-1">
         <div
-            className={"flex items-center justify-between gap-2 px-2 text-xs text-text-secondary" + (" max-lg:min-h-11" if len(rest) > 0 else "")}
+            className={"flex items-center justify-between gap-2 px-2 text-meta text-text-secondary" + (" max-lg:min-h-11" if len(rest) > 0 else "")}
         >
             <span className="font-medium">{facet["label"]}</span>
             {

@@ -34,7 +34,7 @@ impl CanvasNode(
             onMove={onMove}
             onDropped={onDropped}
         />
-        <div className="px-2.5 py-2 text-[13px] break-words">
+        <div className="px-2.5 py-2 text-ui break-words">
             {text}
             {
                 if tag {

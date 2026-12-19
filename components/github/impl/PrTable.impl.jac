@@ -51,8 +51,10 @@ impl PrTable(
     }
     if len(rows) == 0 {
         return <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-            <p className="text-sm font-semibold">{"No matches" if query else "Nothing to show"}</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
+            <p className="text-reading font-semibold">
+                {"No matches" if query else "Nothing to show"}
+            </p>
+            <p className="max-w-sm text-reading text-muted-foreground">
                 {("No pull requests match \"" + query + "\" in that state.")
                     if query
                     else "This repository has no pull requests in that state."}
@@ -105,7 +107,7 @@ impl PrTable(
                                     </a>
                                 </td>
                                 <td
-                                    className="num hidden text-xs text-muted-foreground md:table-cell"
+                                    className="num hidden text-meta text-muted-foreground md:table-cell"
                                 >{("@" + r.author) if r.author else ""}</td>
                                 <td className="text-muted-foreground">
                                     {PR_STATE_LABEL[r.state]
@@ -113,7 +115,7 @@ impl PrTable(
                                         else r.state}
                                 </td>
                                 <td
-                                    className="num hidden text-xs text-muted-foreground sm:table-cell"
+                                    className="num hidden text-meta text-muted-foreground sm:table-cell"
                                     title={r.updated_at[:16].replace("T", " ")}
                                 >{timeAgo(r.updated_at)}</td>
                                 <td className="text-right">
@@ -122,7 +124,7 @@ impl PrTable(
                                             <Link
                                                 key="card"
                                                 to={"/board?task=" + r.linked_task_id}
-                                                className="whitespace-nowrap text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                                className="whitespace-nowrap text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                                             >
                                             Open card
                                         </Link>
@@ -144,7 +146,7 @@ impl PrTable(
                                 href={r.html_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="block text-[13.5px] font-medium underline-offset-2 hover:underline"
+                                className="block text-ui font-medium underline-offset-2 hover:underline"
                             ><span className="line-clamp-2">{r.title}</span></a>
                             <p className="meta mt-0.5 truncate">
                                 <span className="num">{"#" + str(r.number)}</span>
@@ -163,7 +165,7 @@ impl PrTable(
                                 <Link
                                     key="card"
                                     to={"/board?task=" + r.linked_task_id}
-                                    className="shrink-0 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                    className="shrink-0 py-0.5 text-meta whitespace-nowrap text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                                 >
                                 Open card
                             </Link>

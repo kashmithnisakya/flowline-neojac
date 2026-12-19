@@ -13,7 +13,7 @@ impl StepPick(
     return <DropdownMenuItem
         disabled={not drawn}
         aria-current={"location" if current else None}
-        className={"min-h-11 gap-2 px-2 text-[13px]" + (" bg-bg-selected font-medium" if current else "")}
+        className={"min-h-11 gap-2 px-2 text-ui" + (" bg-bg-selected font-medium" if current else "")}
         onSelect={lambda { onPick(stepKey); }}
     >
         <StepIcon color={color} kind={kind} size={14} />

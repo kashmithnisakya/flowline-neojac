@@ -8,7 +8,7 @@ impl StepMove -> JsxElement {
                     Every move writes itself down.
                 </StepCopy>
             <div className="lp-panel px-6 py-5">
-                <p className="mb-0.5 text-[14px] font-semibold">
+                <p className="mb-0.5 text-reading font-semibold">
                         Rate limit the coupon lookup
                     </p>
                 <p className="meta mb-4">Travel so far</p>
@@ -20,7 +20,7 @@ impl StepMove -> JsxElement {
                                     <span className="font-medium">{e[0]}</span>
                                     {e[1]}
                                 </span>
-                                <span className="num shrink-0 text-[12px] text-text-tertiary">
+                                <span className="num shrink-0 text-meta text-text-tertiary">
                                     {e[2]}
                                 </span>
                             </li>

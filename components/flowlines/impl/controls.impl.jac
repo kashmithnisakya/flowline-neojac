@@ -17,7 +17,7 @@ impl Segmented(
                     type="button"
                     aria-pressed={value == opt["value"]}
                     aria-label={opt["aria"] if "aria" in opt else None}
-                    className={"h-[26px] max-lg:min-w-11 rounded-[5px] px-2.5 text-[12.5px] transition-colors duration-150 " + ("bg-card font-medium text-text-primary ring-1 ring-border" if value == opt["value"] else "text-text-secondary hover:text-text-primary")}
+                    className={"h-[26px] max-lg:min-w-11 rounded-[5px] px-2.5 text-ui transition-colors duration-150 " + ("bg-card font-medium text-text-primary ring-1 ring-border" if value == opt["value"] else "text-text-secondary hover:text-text-primary")}
                     onClick={lambda {
                         if onChange {
                             launch(onChange(opt["value"]));
