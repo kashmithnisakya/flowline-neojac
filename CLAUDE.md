@@ -877,13 +877,17 @@ File-based routing, one file a route, flat under `pages/`:
   Preferences (the theme) as panels from
   `components/workspace/`; a rail picks the section drawn and `?tab=<section>`
   names it. Only the chosen section is mounted, so GitHub starts only when opened.
-  **`/ai` is everything AI** (`pages/(auth)/ai.jac`, `components/ai/`): the switch
-  (`AiSwitch`, `SetAiEnabled`; turning it on asks first through `ConsentDialog`,
+  **`/ai` is everything AI** (`pages/(auth)/ai.jac`, `components/ai/`): the state
+  card above its tabs (`AiState`: whether AI is on, what that means, and the switch,
+  `AiSwitch`, `SetAiEnabled`; turning it on asks first through `ConsentDialog`,
   and `WhatIsSent` says what leaves the server, including that Ask does not
   depend on this switch), the workspace's runs (`ListAgentRuns`, polled while
-  one is open), each role's responsibilities (`components/workspace/roles/`: a
-  line each with its own switch, add buttons from `AI_RESPONSIBILITIES`, and the
-  editor dialog) and the review service's status. The Roles section only shows a
+  one is open), each role's responsibilities (`RolePanel`: one table, a row a role
+  with the steps it owns and, for each entry of `AI_RESPONSIBILITIES`, a switch
+  named for the role; the roles that own no step sit behind a line; the line under
+  a role's name opens the editor dialog from `components/workspace/roles/`) and the
+  review service's status. While AI is off and nothing has run, "What is sent" has
+  the main column and Activity the side one. The Roles section only shows a
   chip per responsibility, linking there, which is why the workspace page still
   reads `ListResponsibilities`; a free-text role has no `Role` node, so it gets
   none until it is added as a role.

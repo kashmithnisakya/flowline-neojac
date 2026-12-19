@@ -13,4 +13,5 @@ def:pub ResponsibilityEditor(
     onOpenChange: Callable[[bool], any],
     onSave: Callable[[], any],
     onDelete: Callable[[], any],
+    onClosed: Callable[[Event], any],
 ) -> JsxElement;

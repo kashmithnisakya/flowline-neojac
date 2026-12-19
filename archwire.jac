@@ -212,10 +212,13 @@ graph import {
     lib.run ++> components.agents.canvas.NodePort { launch }
     constants ++> components.ai.AiStatus { AGENT_LIMITS }
     services.agents.agents ++> components.ai.AiStatus { CheckReviewService }
+    components.ai.AiSwitch ++> components.ai.AiState { AiSwitch }
+    components.common.AiMark ++> components.ai.AiState { AiMark }
+    components.ui.skeleton ++> components.ai.AiState { Skeleton }
+    lib.dates ++> components.ai.AiState { prettyDay }
     components.ai.ConsentDialog ++> components.ai.AiSwitch { ConsentDialog }
     components.ui.skeleton ++> components.ai.AiSwitch { Skeleton }
     components.ui.switch ++> components.ai.AiSwitch { Switch }
-    lib.dates ++> components.ai.AiSwitch { prettyDay }
     lib.run ++> components.ai.AiSwitch { launch }
     services.agents.agents ++> components.ai.AiSwitch { SetAiEnabled }
     components.ai.WhatIsSent ++> components.ai.ConsentDialog { WhatIsSent }
@@ -229,8 +232,30 @@ graph import {
         DialogDescription,
         DialogFooter,
     }
-    components.workspace.roles.Responsibilities ++> components.ai.RolePanel { Responsibilities }
+    components.ai.RoleLine ++> components.ai.EditResponsibility { respName }
+    components.workspace.roles.ResponsibilityEditor ++> components.ai.EditResponsibility {
+        ResponsibilityEditor,
+    }
+    models ++> components.ai.EditResponsibility { ResponsibilityView, StepView }
+    services.agents.agents ++> components.ai.EditResponsibility {
+        SaveResponsibility,
+        DeleteResponsibility,
+    }
+    components.ui.switch ++> components.ai.RoleLine { Switch }
+    constants ++> components.ai.RoleLine { AI_RESPONSIBILITIES }
+    lib.run ++> components.ai.RoleLine { launch }
+    models ++> components.ai.RoleLine { RoleView, StepView, ResponsibilityView }
+    services.agents.agents ++> components.ai.RoleLine { SaveResponsibility }
+    components.ai.EditResponsibility ++> components.ai.RolePanel { EditResponsibility }
+    components.ai.RoleRows ++> components.ai.RolePanel { RoleRows }
     models ++> components.ai.RolePanel { RoleView, StepView, ResponsibilityView }
+    components.ai.MoreRoles ++> components.ai.RoleRows { MoreRoles }
+    components.ai.RoleLine ++> components.ai.RoleRows { RoleLine }
+    components.ai.RoleTable ++> components.ai.RoleRows { RoleTable }
+    constants ++> components.ai.RoleRows { AI_RESPONSIBILITIES }
+    models ++> components.ai.RoleRows { RoleView, StepView, ResponsibilityView }
+    components.ui.skeleton ++> components.ai.RoleTable { Skeleton }
+    constants ++> components.ai.RoleTable { AI_RESPONSIBILITIES }
     components.board.AgentRunRow ++> components.ai.RunLine { runStatus, runLine }
     components.common.AiMark ++> components.ai.RunLine { AiMark }
     components.common.CommandPalette ++> components.ai.RunLine { PageIcon }
@@ -1430,23 +1455,6 @@ graph import {
     components.workspace.icons ++> components.workspace.RowActions { IconMore }
     components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
     lib.run ++> components.workspace.WorkspaceRail { launch }
-    components.ui.button ++> components.workspace.roles.AddResponsibility { Button }
-    components.workspace.icons ++> components.workspace.roles.AddResponsibility { IconPlus }
-    components.workspace.roles.AddResponsibility ++> components.workspace.roles.Responsibilities {
-        AddResponsibility,
-    }
-    components.workspace.roles.ResponsibilityEditor ++> components.workspace.roles.Responsibilities {
-        ResponsibilityEditor,
-    }
-    components.workspace.roles.ResponsibilityLine ++> components.workspace.roles.Responsibilities {
-        ResponsibilityLine,
-    }
-    constants ++> components.workspace.roles.Responsibilities { AI_RESPONSIBILITIES }
-    models ++> components.workspace.roles.Responsibilities { ResponsibilityView, StepView }
-    services.agents.agents ++> components.workspace.roles.Responsibilities {
-        SaveResponsibility,
-        DeleteResponsibility,
-    }
     components.common.AiMark ++> components.workspace.roles.ResponsibilityEditor { AiMark }
     components.common.glyphs ++> components.workspace.roles.ResponsibilityEditor { Spinner }
     components.ui.button ++> components.workspace.roles.ResponsibilityEditor { Button }
@@ -1472,7 +1480,6 @@ graph import {
     }
     constants ++> components.workspace.roles.ResponsibilityFields { AGENT_LIMITS }
     models ++> components.workspace.roles.ResponsibilityFields { StepView }
-    components.ui.switch ++> components.workspace.roles.ResponsibilityLine { Switch }
     components.ui.label ++> components.workspace.roles.ResponsibilityScope { Label }
     components.workspace.icons ++> components.workspace.roles.ResponsibilityScope { IconCheck }
     components.workspace.roles.SendBackNote ++> components.workspace.roles.ResponsibilityScope {
@@ -1520,14 +1527,15 @@ graph import {
     components.agents.AgentsPanel ++> pages.ai { AgentsPanel }
     components.agents.AiTabs ++> pages.ai { AiTabs, AI_TABS }
     components.agents.KeysPanel ++> pages.ai { KeysPanel }
+    components.ai.AiState ++> pages.ai { AiState }
     components.ai.AiStatus ++> pages.ai { AiStatus }
-    components.ai.AiSwitch ++> pages.ai { AiSwitch }
     components.ai.RolePanel ++> pages.ai { RolePanel }
     components.ai.RunList ++> pages.ai { RunList }
     components.ai.WhatIsSent ++> pages.ai { WhatIsSent }
     components.common.LoadFailed ++> pages.ai { LoadFailed }
     lib.failure ++> pages.ai { failureOf }
     lib.run ++> pages.ai { together }
+    lib.session ++> pages.ai { AI_SHAPE_KEY }
     lib.workspace ++> pages.ai { loadWorkspace, forgetWorkspace }
     models ++> pages.ai {
         AgentRunLine,

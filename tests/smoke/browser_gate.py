@@ -568,6 +568,7 @@ def run(page, tag: str) -> list[str]:
     github_install_once(page)
     filter_sets_once(page)
     ai_run_once(page)
+    ai_roles_table_once(page)
     flow_roles_once(page)
     role_names_once(page)
     new_step_once(page)
@@ -785,30 +786,58 @@ def ai_switch_once(page) -> None:
     # The AI page's switch: off in a new workspace, beside what it sends (the
     # Runs tab, where the page's older content lives), and turning it on asks
     # first and survives a reload.
-    step("ai: the switch starts off beside what it sends")
+    # Issue #82: the switch was a 32 px toggle labelled "Off" in the page's top
+    # corner. A state card leads the page now, on every tab, and while AI is off
+    # with nothing run "What is sent" has the room the empty Activity had.
+    step("ai: a state card leads the page: off, what that means, and the switch")
     page.goto(f"{BASE}/ai?tab=runs")
-    switch = page.get_by_role("switch", name="AI responsibilities")
+    card = page.locator("[data-ai-state]")
+    expect(card).to_have_attribute("data-ai-state", "off")
+    expect(card.get_by_role("heading", name="AI is off", exact=True)).to_be_visible()
+    switch = card.get_by_role("switch", name="AI responsibilities")
     expect(switch).to_have_attribute("aria-checked", "false")
+    said = page.evaluate("() => document.getElementById(document.querySelector('[data-ai-state] [role=switch]')"
+                         ".getAttribute('aria-describedby')).innerText")
+    assert "Ask is separate" in said, f"the switch is described by: {said!r}"
+    tabs = page.get_by_role("tablist", name="AI", exact=True)
+    assert card.bounding_box()["y"] + card.bounding_box()["height"] <= tabs.bounding_box()["y"], "the card is under the tabs"
+    for tab in ("Agents", "Models and keys", "Runs and responsibilities"):
+        page.get_by_role("tab", name=tab, exact=True).click()
+        expect(card.get_by_role("heading", name="AI is off", exact=True)).to_be_visible()
+
+    step("ai: the switch starts off beside what it sends, which has Activity's room")
     expect(page.get_by_text("The task's title and the first line of its notes.", exact=True)).to_be_visible()
+    sent = page.get_by_role("region", name="What is sent", exact=True).bounding_box()
+    runs = page.get_by_role("region", name="AI activity", exact=True).bounding_box()
+    assert sent["width"] > runs["width"] and sent["x"] < runs["x"], f"what is sent {sent} against activity {runs}"
+    expect(page.get_by_text("AI work belongs to a role.", exact=False)).to_be_visible()
 
     step("ai: turning it on asks first, and an answer of no keeps it off")
-    switch.click()
+    switch.focus()
+    page.keyboard.press("Space")
     dialog = page.locator("[role=dialog][data-state=open]")
     expect(dialog.get_by_text("Turn on AI responsibilities?", exact=True)).to_be_visible()
     dialog.get_by_role("button", name="Keep it off", exact=True).click()
     expect(dialog).to_be_hidden()
     expect(switch).to_have_attribute("aria-checked", "false")
+    # The dialog is opened from state, so the switch takes focus back itself.
+    expect(switch).to_be_focused()
 
     step("ai: turning it on is kept across a reload")
+    at = switch.bounding_box()
     switch.click()
     dialog = page.locator("[role=dialog][data-state=open]")
     dialog.get_by_role("button", name="Turn on", exact=True).click()
     expect(page.get_by_text("AI responsibilities turned on", exact=True)).to_be_visible()
     expect(switch).to_have_attribute("aria-checked", "true")
+    expect(card.get_by_role("heading", name="AI is on", exact=True)).to_be_visible()
+    assert switch.bounding_box() == at, f"the switch moved as its words changed: {at} to {switch.bounding_box()}"
     page.reload()
     switch = page.get_by_role("switch", name="AI responsibilities")
     expect(switch).to_have_attribute("aria-checked", "true")
-    expect(page.get_by_text(re.compile(r"^On since "))).to_be_visible()
+    expect(page.locator("[data-ai-state=on]").get_by_text(re.compile(r"^since "))).to_be_visible()
+    # On, Activity is the page's main column again.
+    expect(page.locator("[data-ai-layout=busy]")).to_be_visible()
 
 
 def ai_agents_once(page) -> None:
@@ -834,6 +863,9 @@ def one_create_agent_once(page) -> None:
 def ai_responsibility_once(page) -> None:
     # A role made in Workspace gets code review on the AI page, with its own
     # instructions and mode, and both read back after a reload.
+    # Issue #82: a role has one switch for a responsibility, which switches. It
+    # makes the responsibility with the safest setting, and the line under the
+    # role's name opens the rest.
     step("ai: add a role, then give it AI code review")
     page.goto(f"{BASE}/workspace?tab=roles")
     page.get_by_role("button", name="Add role", exact=True).first.click()
@@ -842,7 +874,20 @@ def ai_responsibility_once(page) -> None:
     expect(page.get_by_role("link", name="Add AI to Reviewer", exact=True)).to_be_visible()
     page.get_by_role("link", name="Add AI to Reviewer", exact=True).click()
     expect(page.get_by_role("heading", name="AI", exact=True)).to_be_visible()
-    page.get_by_role("button", name="AI code review", exact=True).click()
+    # Reviewer owns no step, so it sits behind the line: the link's address
+    # names it, and the table opens with it shown.
+    switch = page.get_by_role("switch", name="Code review for Reviewer", exact=True)
+    expect(switch).to_have_attribute("aria-checked", "false")
+    expect(switch).to_be_in_viewport()
+    top = "el => Math.round(el.getBoundingClientRect().top + scrollY)"
+    at = switch.evaluate(top)
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "true")
+    line = page.get_by_role("button", name=re.compile(r"^Comments only, on every step it owns: edit code review for Reviewer$"))
+    expect(line).to_be_visible()
+    expect(page.locator("[role=dialog][data-state=open]")).to_have_count(0)
+    assert switch.evaluate(top) == at, "the switch moved when its line was drawn under the role's name"
+    line.click()
     dialog = page.locator("[role=dialog][data-state=open]")
     expect(dialog.get_by_text("Code review for Reviewer", exact=True)).to_be_visible()
     dialog.get_by_role("button", name="Request changes", exact=True).click()
@@ -852,14 +897,60 @@ def ai_responsibility_once(page) -> None:
 
     step("ai: the responsibility reads back after a reload")
     page.reload()
-    line = page.get_by_role("button", name=re.compile(r"^AI code review · .*may request changes"))
+    line = page.get_by_role("button", name=re.compile(r"^May request changes, on every step it owns: edit code review for Reviewer$"))
     expect(line).to_be_visible()
-    line.click()
+    line.focus()
+    page.keyboard.press("Enter")
     dialog = page.locator("[role=dialog][data-state=open]")
     expect(dialog.get_by_label("Instructions")).to_have_value("Check error handling.")
     expect(dialog.get_by_role("button", name="Request changes", exact=True)).to_have_attribute("aria-pressed", "true")
     dialog.get_by_role("button", name="Cancel", exact=True).click()
     expect(dialog).to_be_hidden()
+    expect(line).to_be_focused()
+
+
+def ai_roles_table_once(page) -> None:
+    # Issue #82: the page drew one block a role, each with the same add button,
+    # 640 px for one action in a workspace of eight roles. Issue #98: so eight
+    # buttons were all named "AI code review". One table now: a role, the steps
+    # it owns and a switch named for the role, with the roles that own no step
+    # behind a line.
+    step("ai: one table of roles, each control named for its role, step-less roles behind a line")
+    # The two roles flow_roles_once makes next, made here first: one owns the
+    # first step, one owns nothing, and neither has AI of its own.
+    for name in ("Gate owner", "Gate idler"):
+        api(page, "SaveRole", {"name": name, "color": "sky"})
+    first = api(page, "GetFlowLine", {"with_counts": False})[0]
+    api(page, "SaveStep", {"step_id": first["id"], "owner": "Gate owner"})
+    page.goto(f"{BASE}/ai?tab=runs")
+    panel = page.get_by_role("region", name="Responsibilities", exact=True)
+    expect(panel.get_by_role("table")).to_have_count(1)
+    rows = panel.locator("[data-role]")
+    expect(rows).to_have_count(2)
+    expect(panel.locator("[data-role='Gate owner']")).to_contain_text(first["name"])
+    expect(panel.locator("[data-role='Reviewer']")).to_contain_text("Review")
+    expect(panel.get_by_role("switch", name="Code review for Reviewer", exact=True)).to_have_attribute("aria-checked", "true")
+    expect(panel.get_by_role("switch", name="Code review for Gate owner", exact=True)).to_have_attribute("aria-checked", "false")
+    names = panel.evaluate("""el => [...el.querySelectorAll('button, a[href], [role=switch]')].filter(e => e.checkVisibility())
+        .map(e => (e.getAttribute('aria-label') || e.innerText).trim())""")
+    twice = sorted({n for n in names if names.count(n) > 1})
+    assert not twice, f"controls in the table that share a name: {twice}"
+
+    more = panel.locator("[data-more-roles]")
+    expect(more).to_contain_text("1 more role owns no step yet, so a responsibility would never run.")
+    show = more.get_by_role("button", name="Show it: the role with no step", exact=True)
+    expect(show).to_have_attribute("aria-expanded", "false")
+    top = "el => Math.round(el.getBoundingClientRect().top + scrollY)"
+    at = show.evaluate(top)
+    show.click()
+    idler = panel.locator("[data-role='Gate idler']")
+    expect(idler).to_contain_text("No step yet")
+    hide = more.get_by_role("button", name="Hide it: the role with no step", exact=True)
+    expect(hide).to_have_attribute("aria-expanded", "true")
+    assert hide.evaluate(top) == at, "the button moved when it showed the roles behind it"
+    assert idler.evaluate(top) > at, "the roles with no step are drawn above the line they sit behind"
+    hide.click()
+    expect(idler).to_have_count(0)
 
 
 def ai_agent_dialog_once(page) -> None:
