@@ -1,8 +1,12 @@
 impl ConsentDialog(
-    open: bool, saving: bool, onOpenChange: Callable[[bool], any], onConfirm: Callable[[], any]
+    open: bool,
+    saving: bool,
+    onOpenChange: Callable[[bool], any],
+    onConfirm: Callable[[], any],
+    onClosed: Callable[[Event], any],
 ) -> JsxElement {
     return <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="bg-popover sm:max-w-[500px]">
+        <DialogContent className="bg-popover sm:max-w-[500px]" onCloseAutoFocus={onClosed}>
             <DialogHeader>
                 <AiMark large={True} className="mb-1" />
                 <DialogTitle>Turn on AI responsibilities?</DialogTitle>

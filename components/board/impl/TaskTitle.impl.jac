@@ -1,18 +1,18 @@
 impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
     total = task.checklist_total;
     return <div
-        className="flex min-w-0 flex-1 items-start gap-3 max-lg:flex-none lg:col-span-2 lg:items-center"
+        className="flex min-w-0 flex-1 items-start gap-3 max-lg:col-start-1 max-lg:row-start-1 lg:col-span-2 lg:items-center"
     >
         <span className="mt-[3px] flex w-4 shrink-0 justify-center lg:mt-0">
             <StepIcon color={color} kind={kind} size={14} />
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap">
+            <div className="flex min-w-0 items-center gap-x-2">
                 <button
                     type="button"
                     tabIndex={0}
                     data-task-open={task.id}
-                    className={"min-w-0 cursor-pointer text-left text-[13.5px] leading-snug font-medium outline-none lg:truncate " + ("text-muted-foreground" if task.status == "Done" else "")}
+                    className={"min-w-0 cursor-pointer truncate text-left text-[13.5px] leading-snug font-medium outline-none " + ("text-muted-foreground" if task.status == "Done" else "")}
                 >{task.title}</button>
                 {
                     if task.priority == "High" {
@@ -34,14 +34,16 @@ impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
                     if task.category {
                         <span
                             key="cat"
-                            className="shrink-0 truncate text-[12px] text-text-tertiary"
+                            className="shrink-0 truncate text-[12px] text-text-tertiary max-lg:hidden"
                         >{task.category}</span>
                     }
                 }
             </div>
             {
                 if alert {
-                    <span key="alert" className="text-[12.5px] text-destructive">{alert}</span>
+                    <span key="alert" className="text-[12.5px] text-destructive max-lg:hidden">
+                        {alert}
+                    </span>
                 }
             }
         </div>

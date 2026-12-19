@@ -46,18 +46,12 @@ impl StepWhen(
         </div>
         <div className="grid gap-2">
             <Label htmlFor="agent-event">Or when</Label>
-            <select
+            <PickMenu
                 id="agent-event"
-                className="h-8 rounded-sm border bg-card px-2 text-[13px]"
                 value={draft["event"]}
-                onChange={lambda (e: any) { onField("event", e.target.value) }}
-            >
-                {
-                    for ev in AGENT_EVENTS {
-                        <option key={ev[0]} value={ev[0]}>{ev[1]}</option>
-                    }
-                }
-            </select>
+                options={AGENT_EVENTS}
+                onPick={lambda (picked: str) { onField("event", picked) }}
+            />
             <p className="meta">
                     Only a task landing on a step runs an agent today. An event is saved for when it does.
                 </p>

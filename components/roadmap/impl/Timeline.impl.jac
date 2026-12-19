@@ -45,14 +45,19 @@ impl RoadmapTimeline(
                 el.scrollLeft = x if showToday and x > 0 else 0;
             }
         },
-        [fromDate],
+        [fromDate, weeks],
     );
+    named = weeks if placeholder == 0 else 0;
+    narrowest = str(52 * len(ticksOf(origin, named)));
 
     return <div ref={scroller} className="surface overflow-x-auto overscroll-x-contain rounded-xl">
-        <div className="relative min-w-[820px] sm:min-w-[960px]">
-            <RoadmapAxis fromDate={fromDate} weeks={weeks} today={today} />
+        <div
+            className="relative [--label:9rem] sm:[--label:280px]"
+            style={{"minWidth": "calc(var(--label) + " + narrowest + "px)"}}
+        >
+            <RoadmapAxis fromDate={fromDate} weeks={named} today={today} />
             <div className="relative">
-                <WeekLines origin={origin} weeks={weeks} />
+                <WeekLines origin={origin} weeks={named} />
                 {
                     if placeholder > 0 {
                         <RoadmapSkeleton key="ph" fallback={placeholder} />

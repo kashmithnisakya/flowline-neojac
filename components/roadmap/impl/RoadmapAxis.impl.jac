@@ -1,22 +1,40 @@
 impl RoadmapAxis(fromDate: str, weeks: int, today: str) -> JsxElement {
     origin = dayNumber(fromDate);
-    todayN = dayNumber(today);
-    weekStarts = [isoOfDay(origin + 7 * w) for w in range(weeks)];
+    now = dayNumber(today);
+    ticks = ticksOf(origin, weeks);
+    full = ticks[0]["weeks"] if len(ticks) > 0 else 1;
     return <div className="flex border-b" aria-hidden="true">
         <LabelCell className="flex h-7 items-center text-xs text-text-tertiary">
                 Task
             </LabelCell>
         <div className="flex flex-1">
             {
-                for w in weekStarts {
+                for tick in ticks {
                     <div
-                        key={w}
-                        className={"flex flex-1 items-center border-l border-border-subtle px-1.5 num text-xs whitespace-nowrap " + ("font-medium text-primary" if todayN >= dayNumber(w) and todayN < dayNumber(w) + 7 else "text-text-tertiary")}
-                    >{prettyDay(w)}</div>
+                        key={isoOfDay(tick["day"])}
+                        className="relative flex shrink-0 items-center overflow-hidden border-l border-border-subtle px-1.5 num text-xs whitespace-nowrap text-text-tertiary"
+                        style={{"width": pct(tick["weeks"], weeks)}}
+                    >
+                        {
+                            if now >= tick["day"] and now < tick["day"] + 7 * tick["weeks"] {
+                                <span
+                                    className="absolute font-medium text-primary"
+                                    style={{"left": todayLeft(now - tick["day"], 7 * tick["weeks"])}}
+                                    data-roadmap-today="true"
+                                >Today</span>
+                            } elif tick["weeks"] == full {
+                                prettyDay(isoOfDay(tick["day"]));
+                            }
+                        }
+                    </div>
                 }
             }
         </div>
     </div>;
+}
+
+impl todayLeft(days: int, total: int) -> str {
+    return "clamp(6px, calc(" + str((days + 0.5) * 100.0 / total) + "% - 17px), calc(100% - 38px))";
 }
 
 impl WeekLines(origin: int, weeks: int) -> JsxElement {
@@ -25,10 +43,11 @@ impl WeekLines(origin: int, weeks: int) -> JsxElement {
         aria-hidden="true"
     >
         {
-            for w in range(weeks) {
+            for tick in ticksOf(origin, weeks) {
                 <div
-                    key={isoOfDay(origin + 7 * w)}
-                    className="flex-1 border-l border-border-subtle"
+                    key={isoOfDay(tick["day"])}
+                    className="shrink-0 border-l border-border-subtle"
+                    style={{"width": pct(tick["weeks"], weeks)}}
                 />
             }
         }

@@ -22,7 +22,7 @@ impl PeopleStep(
             title={"Who works on " + (project or "this project") + "?"}
             sub="Add people now or skip. They are names you assign tasks to, not accounts."
         />
-        <div className="surface">
+        <div className="surface bg-bg-elevated">
             {
                 if len(added) > 0 {
                     <ul key="added" aria-label="People added" className="divide-y border-b">

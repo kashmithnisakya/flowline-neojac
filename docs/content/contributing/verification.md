@@ -122,7 +122,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        dashed on its step until it is applied and a proposed move moves its
        task, add a step and read it last on the canvas, the board, the
        roadmap and the phone's list, read a step's number off the task sheet
-       as its place on the board, make an MCP access token on the
+       as its place on the board, see the roadmap open on the weeks that hold
+       its work, with people on its bars and today's line behind them, and fit
+       it again from an empty window, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then
        press the Overview's standup button and see the wait count and Stop
        drop the answer that comes late, and

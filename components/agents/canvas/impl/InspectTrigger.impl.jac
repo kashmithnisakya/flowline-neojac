@@ -23,18 +23,12 @@ impl InspectTrigger(
         </div>
         <div className="grid gap-2">
             <Label htmlFor="insp-event">Or when</Label>
-            <select
+            <PickMenu
                 id="insp-event"
-                className="h-8 rounded-sm border bg-card px-2 text-[13px]"
                 value={event}
-                onChange={lambda (e: any) { onEvent(e.target.value) }}
-            >
-                {
-                    for ev in AGENT_EVENTS {
-                        <option key={ev[0]} value={ev[0]}>{ev[1]}</option>
-                    }
-                }
-            </select>
+                options={AGENT_EVENTS}
+                onPick={lambda (picked: str) { onEvent(picked) }}
+            />
         </div>
     </div>;
 }

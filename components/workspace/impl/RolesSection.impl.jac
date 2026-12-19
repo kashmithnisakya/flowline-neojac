@@ -16,7 +16,8 @@ impl RolesSection(
         editName: str = "",
         editBlurb: str = "",
         deleteTarget: str = "",
-        nameProblem: str = "";
+        nameProblem: str = "",
+        addClosed: bool = False;
 
     async def refresh {
         forgetWorkspace();
@@ -138,6 +139,7 @@ impl RolesSection(
     }
     def startEdit(name: str, blurb: str) {
         adding = False;
+        addClosed = False;
         nameProblem = "";
         editingRole = name;
         editName = name;
@@ -149,6 +151,7 @@ impl RolesSection(
         newRole = "";
         newBlurb = "";
         adding = True;
+        addClosed = True;
     }
 
     active = [m for m in members if m.active];
@@ -193,35 +196,13 @@ impl RolesSection(
     return <SectionPanel
         section="roles"
         title="Roles"
+        help="Who holds each role, the steps it owns and the AI it has."
         count={"" if loading else str(len(cards))}
         flush={True}
-        actions={<Button size="sm" variant="outline" onClick={startAdd}><IconPlus />
-                Add role
-            </Button>}
     >
         <Reveal ready={not loading} frame={<RolesFrame />}>
             <div key="rows">
                 <RolesHeads className={"md:grid" if len(cards) > 0 else ""} />
-                {
-                    if adding {
-                        <div key="add" className="border-b px-3 py-2.5">
-                            <RoleForm
-                                name={newRole}
-                                blurb={newBlurb}
-                                submitLabel="Add role"
-                                saving={saving}
-                                problem={nameProblem}
-                                onName={lambda (v: str) {
-                                    newRole = v;
-                                    nameProblem = "";
-                                }}
-                                onBlurb={lambda (v: str) { newBlurb = v; }}
-                                onSubmit={addRole}
-                                onCancel={lambda { adding = False; }}
-                            />
-                        </div>
-                    }
-                }
                 {
                     if len(cards) == 0 and not adding {
                         <p
@@ -284,6 +265,28 @@ impl RolesSection(
                     key="unplaced"
                     className="border-t px-3 py-2.5 text-[13px] text-muted-foreground"
                 >{"No role yet: " + ", ".join(unplaced)}</p>
+            }
+        }
+        {
+            if adding {
+                <div key="add" className="border-t px-3 py-2.5">
+                    <RoleForm
+                        name={newRole}
+                        blurb={newBlurb}
+                        submitLabel="Add role"
+                        saving={saving}
+                        problem={nameProblem}
+                        onName={lambda (v: str) {
+                            newRole = v;
+                            nameProblem = "";
+                        }}
+                        onBlurb={lambda (v: str) { newBlurb = v; }}
+                        onSubmit={addRole}
+                        onCancel={lambda { adding = False; }}
+                    />
+                </div>
+            } else {
+                <AddRow key="add-row" label="Add role" onAdd={startAdd} focus={addClosed} />
             }
         }
         <ConfirmDialog

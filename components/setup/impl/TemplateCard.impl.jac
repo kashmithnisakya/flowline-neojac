@@ -14,7 +14,7 @@ impl TemplateCard(
         autoFocus={selected}
         onClick={lambda { onPick() }}
         onKeyDown={lambda (e: KeyboardEvent) { onKey(e) }}
-        className={"flex w-full flex-col gap-2.5 rounded-[10px] bg-card text-left transition-colors " + ("border-2 border-primary p-[15px]" if selected else "border border-input p-4 hover:bg-bg-hover")}
+        className={"flex w-full flex-col gap-2.5 rounded-[10px] bg-bg-elevated text-left transition-colors [--kind-knockout:var(--bg-elevated)] " + ("border-2 border-primary p-[15px]" if selected else "border border-input p-4 hover:bg-bg-hover")}
     >
         <span className="flex items-center gap-2">
             <span className="text-[15px] font-semibold">{template["name"]}</span>
@@ -49,6 +49,9 @@ impl TemplateCard(
                     </span>
                 }
             }
+        </span>
+        <span data-template-steps="true" className="-mt-1 text-[12px] text-text-secondary">
+            {", ".join([str(s["name"]) for s in steps])}
         </span>
     </button>;
 }

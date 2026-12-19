@@ -3,7 +3,7 @@ impl ProductShot -> JsxElement {
         <div
             role="img"
             aria-label="The Flowline board with sample tasks: a line of five steps with tasks stacked under each, and an AI code review running on the Review step."
-            className="lp-shot"
+            className="lp-shot max-md:hidden"
         >
             <div className="lp-shot-in flex">
                 <ShotSidebar />
@@ -18,5 +18,6 @@ impl ProductShot -> JsxElement {
                 </div>
             </div>
         </div>
+        <PhoneShot />
     </div>;
 }

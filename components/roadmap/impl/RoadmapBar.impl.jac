@@ -2,21 +2,24 @@ impl RoadmapBar(
     first: str,
     last: str,
     win: dict[str, any],
-    who: str = "",
+    names: list[str],
     late: bool = False,
     done: bool = False,
     blocked: bool = False,
 ) -> JsxElement {
+    tone = "done" if done else ("late" if late else "open");
     css = spanStyle(first, last, win["origin"], win["total"]);
     if blocked and not done {
-        css["backgroundImage"] = HATCH;
+        css["backgroundImage"] = HATCH + ", " + FILL;
+    } elif tone == "open" {
+        css["backgroundImage"] = FILL;
     }
-    tone = "done" if done else ("late" if late else "open");
-    edges = ("rounded-l-[5px] " if first >= win["fromDate"] else "")
-        + ("rounded-r-[5px] " if last <= win["lastDay"] else "");
+    edges = ("rounded-l-md " if first >= win["fromDate"] else "")
+        + ("rounded-r-md " if last <= win["lastDay"] else "");
     return <span
-        className={"pointer-events-none absolute top-[6px] max-lg:top-3 flex h-5 items-center border px-[7px] text-xs " + edges + TONE[tone]}
+        className={"@container pointer-events-none absolute top-1.5 max-lg:top-2 flex h-7 items-center border bg-bg-surface px-px " + edges + ("border-danger" if late else "border-text-tertiary/80")}
         style={css}
+        data-roadmap-bar={tone}
         aria-hidden="true"
-    ><span className="truncate">{who}</span></span>;
+    ><BarPeople names={names} /></span>;
 }
