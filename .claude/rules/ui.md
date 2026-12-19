@@ -127,6 +127,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   takes the mouse (`RowShell`) (#97).
 - **A button that Tab must reach in a list carries `tabIndex={0}`**: Safari's
   Tab skips a native button without one (#97).
+- **A control that saves stays enabled while it saves**: a disabled control
+  drops the keyboard's focus to the page. It shows what was asked for and
+  ignores a second press. A dialog opened from state has no trigger, so what
+  opened it takes focus back in `onCloseAutoFocus` (#82).
 - **Text is 4.5:1 and a meaningful shape 3:1 on every surface it can sit on**,
   hovered and selected rows included, in both themes. Measure it; do not
   assume (#78).
