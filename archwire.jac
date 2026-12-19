@@ -779,6 +779,8 @@ graph import {
     components.dashboard.Panel ++> components.dashboard.OverTime { Panel }
     components.ui.skeleton ++> components.dashboard.OverTime { Skeleton }
     lib.dates ++> components.dashboard.OverTime { prettyDay }
+    components.dashboard.Spark ++> components.dashboard.OverviewFigures { Spark }
+    components.dashboard.figureRows ++> components.dashboard.OverviewFigures { plainFigure }
     components.ui.skeleton ++> components.dashboard.OverviewFigures { Skeleton }
     components.dashboard.Panel ++> components.dashboard.PeopleTable { Panel, EmptyLine }
     components.dashboard.PersonRow ++> components.dashboard.PeopleTable { PersonRow }
@@ -802,6 +804,8 @@ graph import {
     components.ui.skeleton ++> components.dashboard.ThroughputChart { Skeleton }
     lib.run ++> components.dashboard.ThroughputChart { launch }
     components.dashboard.ChartTip ++> components.dashboard.WeekBars { ChartTip }
+    lib.dates ++> components.dashboard.figureRows { daysUntil }
+    models ++> components.dashboard.figureRows { TaskRow }
     constants ++> components.dashboard.needsRows { STATUS_KIND, KIND_COLORS }
     lib.dates ++> components.dashboard.needsRows { daysUntil, prettyDay }
     models ++> components.dashboard.needsRows { StepView, TaskRow }
@@ -1727,6 +1731,7 @@ graph import {
     components.dashboard.StandupButton ++> pages.overview { StandupButton }
     components.dashboard.ThisWeek ++> pages.overview { ThisWeek }
     components.dashboard.ThroughputChart ++> pages.overview { ThroughputChart }
+    components.dashboard.figureRows ++> pages.overview { figureRows, lateFigure, daysLate }
     components.dashboard.needsRows ++> pages.overview {
         DAY_LABELS,
         relDay,

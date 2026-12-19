@@ -31,6 +31,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
 - **A number carries its noun, and two numbers for one thing agree**: "16
   open", "4 of 8 roles own a step", a checklist count beside its ring
   (`ChecklistCount`) (#72, #78).
+- **A trend is drawn from history the server keeps**: its direction in words
+  beside a neutral line. A figure with no history (Overdue) says a fact it
+  does have, never a line made up for it, and a workspace in its first week
+  says so (#84).
 - **Steps have one order, the board's**: the canvas left to right, a tie by
   `sort_order` (`columnKeys`). Groups and every "step 3 of 8" follow it; only
   the lanes view and the phone's step list follow the arrows (#19, #41).
