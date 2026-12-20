@@ -222,7 +222,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   no address, only the chosen section is mounted, and the window keeps one size,
   its nav and its section's title in place across sections. An old address
   (`/workspace?tab=`) opens it on that section, and a link to one opens the
-  window rather than the page under it (`settingsLink`).
+  window rather than the page under it (`settingsLink`). A section's help is one
+  line with 5% of its 632 px to spare: Linux draws text a little wider, and the
+  Roles line that fit by 1.4 px on a Mac wrapped on CI and moved the group (#220).
 - **On a phone the work starts above y 160** (390 x 844, the board's first task).
   A control nobody has asked for waits behind an icon, and the icon says when it
   is doing something: a closed filter row that hides tasks shows its count (#99).

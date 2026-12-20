@@ -2168,7 +2168,12 @@ def workspace_sections_once(page) -> None:
             const win = document.querySelector('[data-settings=window]'), box = win.getBoundingClientRect();
             const part = document.getElementById('section-' + k), group = part.lastElementChild;
             const add = group.lastElementChild && group.lastElementChild.querySelector(':scope > button');
+            const help = part.querySelector(':scope > div:first-child p'), probe = document.createElement('span');
+            probe.style.cssText = 'position:absolute;white-space:nowrap;visibility:hidden';
+            probe.className = help ? help.className : ''; probe.textContent = help ? help.textContent : '';
+            part.appendChild(probe); const need = probe.getBoundingClientRect().width; probe.remove();
             return {size: `${Math.round(box.width)}x${Math.round(box.height)}`, window: top(win),
+                    room: help ? Math.round(help.getBoundingClientRect().width) : 0, need: Math.round(need),
                     link: top(win.querySelector('[data-settings-item]')), title: top(part.querySelector('h2')),
                     group: top(part.querySelector('.surface')),
                     help: part.querySelectorAll(':scope > div:first-child p').length,
@@ -2180,6 +2185,9 @@ def workspace_sections_once(page) -> None:
         assert len(set(tops.values())) == 1, f"{said} moves between sections: {tops}"
     bare = [key for key, at in seen.items() if at["help"] != 1]
     assert not bare, f"no single line of help above the group in {bare}"
+    # Linux draws text a little wider: Roles' help fit by 1.4 px on a Mac and wrapped on CI.
+    tight = {key: f"{at['need']} of {at['room']} px" for key, at in seen.items() if at["need"] > at["room"] * 0.95}
+    assert not tight, f"a section's help line has under 5% to spare, so another engine can wrap it: {tight}"
     adds = {key: seen[key]["last"] for key in ("projects", "roles", "mcp")}
     # The roles are Flowline's (#193), so their group ends with a role, not an Add row.
     assert adds == {"projects": "New project", "roles": "", "mcp": "New token"}, \
