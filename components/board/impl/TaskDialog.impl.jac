@@ -58,7 +58,9 @@ impl TaskDialog(
         loadRef: Ref[any] = Ref(),
         revealed: list[str] = [],
         baseRef: Ref[any] = Ref(),
-        baseNotesRef: Ref[any] = Ref();
+        baseNotesRef: Ref[any] = Ref(),
+        projectOpen: bool = False,
+        projectAsks: int = 0;
     async def loadDetails(tid: str) {
         loadRef.current = tid;
         view: any = None;
@@ -192,6 +194,8 @@ impl TaskDialog(
         failedFor = "";
         loadRef.current = "";
         revealed = [];
+        projectOpen = False;
+        projectAsks = 0;
         baseRef.current = {**form};
         baseNotesRef.current = form["notes"];
         if open {
@@ -273,6 +277,7 @@ impl TaskDialog(
     hereColor = colors[hereIdx] if hereIdx >= 0 else "slate";
     hereStep: list[StepView] = [s for s in steps if s.id == hereKey];
     whereLine = "";
+    hereOwner = "";
     if len(hereStep) > 0 {
         hereOwner = (hereStep[0].owner or "").strip();
         whereLine = "step " + str(hereIdx + 1) + " of " + str(len(columnKeys));
@@ -281,6 +286,10 @@ impl TaskDialog(
         }
     }
     showReviewBy = hereKey in handoffKeys or bool(form["review_due"]);
+    hereDone = len(hereStep) > 0 and hereStep[0].kind == "done";
+    lateBy = 0
+        if hereDone or len(form["due_date"]) < 10
+        else 0 - daysUntil(form["due_date"], todayIso());
     datesCrossed = bool(
         form["start_date"] and form["due_date"] and form["start_date"] > form["due_date"]
     );
@@ -304,6 +313,14 @@ impl TaskDialog(
     def reveal(key: str) {
         revealed = revealed + [key];
     }
+    useEffect(
+        lambda {
+            if projectAsks > 0 {
+                projectOpen = True;
+            }
+        },
+        [projectAsks],
+    );
 
     def pickStep(key: str) {
         if onMove {
@@ -350,6 +367,12 @@ impl TaskDialog(
         if askRef.current == "delete" {
             askRef.current = "";
             window.setTimeout(lambda { confirmOpen = True; }, 0);
+        } elif askRef.current == "project" {
+            askRef.current = "";
+            if "project" not in revealed {
+                reveal("project");
+            }
+            projectAsks = projectAsks + 1;
         }
     }
     def closeAsk(o: bool) {
@@ -448,11 +471,12 @@ impl TaskDialog(
                 deleting={saving and pendingAction == "delete"}
                 saving={saving}
                 onDelete={lambda { askRef.current = "delete"; }}
+                onProject={lambda { askRef.current = "project"; }}
                 onMenuClosed={openAsked}
                 onClose={requestClose}
             />
             <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-5 pt-4 pb-6">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 pt-4 pb-6">
                     <div className="grid gap-0.5">
                         <SheetTitle className="sr-only">Edit task</SheetTitle>
                         <SheetDescription className="sr-only">
@@ -473,15 +497,26 @@ impl TaskDialog(
                             }}
                         />
                     </div>
-                    <div className="grid gap-2.5">
+                    <div className="grid gap-2">
                         <dl className="grid grid-cols-[minmax(0,1fr)] gap-y-px">
-                            <PropRow label="Step" top={bool(whereLine)}>
+                            <PropRow label="Step">
                                 <Select
                                     value={hereKey}
                                     onValueChange={lambda (v: str) { onField("status", v) }}
                                 >
-                                    <SelectTrigger className={GHOST_SELECT} aria-label="Step">
+                                    <SelectTrigger
+                                        className={GHOST_SELECT + " justify-start"}
+                                        aria-label="Step"
+                                        title={whereLine or None}
+                                    >
                                         <SelectValue placeholder="Pick a step" />
+                                        {
+                                            if hereOwner {
+                                                <span key="owner" className="min-w-0 truncate">
+                                                    {"· " + hereOwner}
+                                                </span>
+                                            }
+                                        }
                                     </SelectTrigger>
                                     <SelectContent>
                                         {
@@ -496,15 +531,6 @@ impl TaskDialog(
                                         }
                                     </SelectContent>
                                 </Select>
-                                {
-                                    if whereLine {
-                                        <p
-                                            key="where"
-                                            className="px-2 pb-1 text-meta text-muted-foreground"
-                                            title={whereLine}
-                                        >{whereLine}</p>
-                                    }
-                                }
                             </PropRow>
                             {
                                 if showReviewBy {
@@ -519,12 +545,29 @@ impl TaskDialog(
                                 }
                             }
                             <PropRow label="Due" top={datesCrossed}>
-                                <DatePicker
-                                    value={form["due_date"]}
-                                    clearable={True}
-                                    className={GHOST_DATE + (" text-subtle!" if not form["due_date"] else "")}
-                                    onChange={lambda (d: str) { onField("due_date", d) }}
-                                />
+                                <div className="flex min-w-0 items-center">
+                                    <DatePicker
+                                        value={form["due_date"]}
+                                        clearable={True}
+                                        className={GHOST_DATE + (" text-subtle!" if not form["due_date"] else "") + (" w-auto! pr-1! text-destructive!" if lateBy > 0 else "")}
+                                        onChange={lambda (d: str) { onField("due_date", d) }}
+                                    />
+                                    {
+                                        if lateBy > 0 {
+                                            <span
+                                                key="late"
+                                                data-sheet-late="true"
+                                                className="truncate text-ui text-destructive"
+                                            >
+                                                {"· "
+                                                    + str(lateBy)
+                                                    + (
+                                                        " day late" if lateBy == 1 else " days late"
+                                                    )}
+                                            </span>
+                                        }
+                                    }
+                                </div>
                                 {
                                     if datesCrossed {
                                         <p
@@ -682,9 +725,12 @@ impl TaskDialog(
                                     <PropRow key="project" label="Project">
                                         <Select
                                             value={form["project"]}
+                                            open={projectOpen}
+                                            onOpenChange={lambda (o: bool) { projectOpen = o; }}
                                             onValueChange={lambda (v: str) { onField("project", v) }}
                                         >
                                             <SelectTrigger
+                                                data-sheet-project="true"
                                                 className={GHOST_SELECT + ("" if hasProject else " text-subtle")}
                                                 aria-label="Project"
                                                 title={projectName or None}

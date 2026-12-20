@@ -413,6 +413,7 @@ graph import {
         SheetTitle,
         SheetDescription,
     }
+    lib.dates ++> components.board.TaskDialog { todayIso, daysUntil }
     lib.run ++> components.board.TaskDialog { launch }
     constants ++> components.board.TaskDialog { BAD_PR, is_pr_link }
     models ++> components.board.TaskDialog {
@@ -518,6 +519,7 @@ graph import {
         DropdownMenuTrigger,
         DropdownMenuContent,
         DropdownMenuItem,
+        DropdownMenuSeparator,
     }
     components.common.Markdown ++> components.board.sheet.SheetNotes { Markdown }
     components.ui.button ++> components.board.sheet.SheetNotes { Button }

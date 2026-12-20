@@ -1,4 +1,4 @@
-"""The task sheet: a right-side sheet with a task's route, properties, AI runs, notes, checklist and travel so far."""
+"""The task sheet: a right-side sheet that reads as the task: route, title, properties, runs, notes, checklist, travel."""
 
 import from "react" { useEffect, useLayoutEffect }
 
@@ -35,7 +35,6 @@ glob PRIORITIES: list[str] = ["High", "Medium", "Low"],
          ["tags", "Tags"],
          ["pr", "Pull request"],
          ["issue", "Issue"],
-         ["project", "Change project"],
      ],
      DOCK_MIN: int = 1056;
 

@@ -1,8 +1,10 @@
 # TaskDialog
 
 The task sheet: a right-side Radix dialog (full screen below sm) with the
-route, title, the properties in use, the AI runs, notes, checklist and travel
-so far. The page owns the form dict and UpdateTask overwrites every field, so
+route, title, the properties in use, the AI runs, notes, checklist and travel.
+It reads as the task, not a form (R14 of the polish audit): a 22 px title
+edited in place, notes and a checklist with no bordered field, and the same on
+a phone. The page owns the form dict and UpdateTask overwrites every field, so
 every property goes out on Save. Modal unless the page opts into `beside`
 and there is room to dock it.
 
@@ -81,6 +83,9 @@ the sheet has since left.
 
 Optional rows revealed by their chip while this task is open, and the
 form as it opened (notes arrive with GetTask), for the Save footer.
+`projectOpen` is the Project picker's own open state, and `projectAsks`
+counts "Change project" picks from the ••• menu: the picker opens in an
+effect, once the row it hangs from has been drawn.
 
 The open task's notes and checklist, one GetTask.
 
@@ -106,8 +111,9 @@ are in, Save stays off, or it would write empty notes over the real ones.
 
 The columns' colours and where this task stands on the route.
 
-Under the Step row: which step of how many, who owns it, and who on
-this project holds that role (the person a move would hand to).
+Beside the step: the role that owns it ("Building · Model Pilot Engineer");
+which step of how many is the field's tooltip. Beside an overdue date: how
+late it is, both in red, unless the task is on a done step.
 
 A row shows when its field holds a value or its chip was pressed.
 
@@ -134,4 +140,8 @@ the page goes to the page, which asks before it swaps.
 Delete task only records the ask. The question opens once the menu has
 closed, or the menu's unmount pulls focus out of it. It sits beside the
 sheet's content, so its keys never reach the sheet, and closing it
-unanswered puts focus back on the menu's button.
+unanswered puts focus back on the menu's button. Change project records its
+ask the same way, then shows the Project row and opens its picker.
+
+Escape in a checklist line (a new item or a rename) is the line's: it closes
+the line, not the sheet.
