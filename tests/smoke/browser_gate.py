@@ -683,7 +683,7 @@ def phone_swipe_once(page, title: str) -> None:
 
     try:
         row = page.locator("[data-task-row]").filter(has_text=title).first
-        expect(row.locator("[data-row-move-slot]")).to_have_css("opacity", "0")
+        expect(row.locator("[data-row-move-slot]")).to_have_css("width", "1px")
         box = row.bounding_box()
         mid = box["y"] + box["height"] / 2
         touch("touchStart", 330, mid)
