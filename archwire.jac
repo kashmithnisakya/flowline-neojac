@@ -1270,7 +1270,7 @@ graph import {
         readBoardFilters,
         keepBoardFilters,
     }
-    lib.motion ++> pages.board { travel }
+    lib.motion ++> pages.board { travel, flyTitle }
     lib.project ++> pages.board { currentProject, pickProject }
     lib.run ++> pages.board { launch, together }
     lib.utils ++> pages.board { fmtEstimate, parseEstimate }
