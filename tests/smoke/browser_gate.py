@@ -1789,7 +1789,7 @@ CONTROL_HEIGHTS = """() => {
     for (const el of document.querySelectorAll('button, a[href], input, select, summary, [role=combobox], [role=tab]')) {
         if (el.matches('[type=checkbox], [type=radio], [type=hidden], [type=file], [role=switch], [role=checkbox], [role=option], [role^=menuitem]')) continue;
         if (el.closest('svg, [aria-hidden=true], [inert], [data-canvas=flow], [data-sonner-toaster]') || !shown(el)) continue;
-        const group = el.matches('[aria-pressed]') ? el.closest('[role=group]') : null, box = group || el;
+        const group = el.matches('[aria-pressed], [role=tab]') ? el.closest('[role=group], [role=tablist]') : null, box = group || el;
         if (done.has(box)) continue;
         done.add(box);
         const cs = getComputedStyle(box);
@@ -1807,7 +1807,8 @@ CONTROL_HEIGHTS = """() => {
 def control_heights_once(page) -> None:
     # Issue #88: controls were 24, 26, 28, 30, 32, 36, 40, 44 and 48 px tall.
     # Three heights now. A control is what draws its own box at rest: a
-    # segmented control is its track, and a card of two lines is not one.
+    # segmented control (pressed buttons or tabs) is its track, and a card of
+    # two lines is not one.
     step("controls: from lg up every control that draws a box is 28, 32 or 40 px tall")
     scale = {28.0, 32.0, 40.0}
     off: dict[str, dict] = {}
