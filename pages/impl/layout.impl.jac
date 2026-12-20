@@ -11,6 +11,10 @@ impl layout -> JsxLayout {
         prevPath: Ref[any] = Ref(),
         popped: Ref[any] = Ref();
 
+    can with [chatOpen] entry {
+        tellChatShown(chatOpen);
+    }
+
     async can with entry {
         applyTheme(getThemePref());
         watchTheme();
@@ -167,7 +171,6 @@ impl layout -> JsxLayout {
             docked={wide}
             narrow={narrow}
         />
-        <ChatLauncher open={chatOpen} onOpen={lambda { chatOpen = True; }} />
         <TabBar path={path} chatOpen={chatOpen} onChat={toggleChat} />
         <CommandPalette open={paletteOpen} onOpenChange={lambda (o: bool) { paletteOpen = o; }} />
         <KeyboardSheet open={keysOpen} onOpenChange={lambda (o: bool) { keysOpen = o; }} />
@@ -179,6 +182,7 @@ impl layout -> JsxLayout {
             }}
             onTheme={lambda { themeChoice = getThemePref(); }}
             onChat={lambda { chatOpen = True; }}
+            onFlip={toggleChat}
             onWide={lambda (v: bool) { wide = v; }}
             onNarrow={lambda (v: bool) { narrow = v; }}
         />

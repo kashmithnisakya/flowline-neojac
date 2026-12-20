@@ -145,7 +145,7 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        in the sheet, see each role name its agent
        on the Workspace page and the Overview count the week's runs by agent,
        see a role drawn dashed while its agent codes a task, open the chat from
-       its launcher, docked beside the page and as a phone's full-height
+       the Chat button in its header, docked beside the page and as a phone's full-height
        sheet, and see "Starting the agent" give way to the answer (stood in),
        and that nothing but AI's work wears a dashed edge, see the
        flow line fitted with each label on its arrow and a step opened
@@ -160,7 +160,8 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        week, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then
        read the Overview's figures with how each moved on last week,
-       see its standup button open the chat with the prompt filled in, and
+       see the Chat button at the top right of every page's header and no
+       standup button, and
        land on GitHub's install redirect against the stub and check the
        page completes it with exactly one callback, see a row's AI chip
        catch up when its sheet finds the run ended, open a coding run on the

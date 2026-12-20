@@ -3,6 +3,8 @@
 import from stdjac { decode }
 
 glob:pub CHAT_EVENT: str = "flowline:chat",
+         CHAT_FLIP_EVENT: str = "flowline:chat-flip",
+         CHAT_STATE_EVENT: str = "flowline:chat-state",
          CHAT_KEY: str = "flowline-chat";
 
 glob CHAT_EVENTS_AT_ONCE: int = 500,
@@ -22,6 +24,9 @@ obj:pub ChatReply {
 }
 
 def:pub openChat(prompt: str = "");
+def:pub flipChat;
+def:pub chatShown -> bool;
+def:pub tellChatShown(open: bool);
 def:pub keptChat -> str;
 def:pub keepChat(chatId: str);
 def:pub chatState(chat: ChatView | None) -> str;

@@ -187,6 +187,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   stand-in value inside one wrapper (`components/agents/PickMenu`).
 - **Nothing renders under 12 px, labels are sentence case, and only floating
   layers cast a shadow.**
+- **Nothing floats over a page's content** but a dialog, a sheet, a menu or a
+  toast. A page-wide action is the last item of the page's header, at its top
+  right: the chat's button floated in the bottom-right corner over the rows
+  until #216.
 - **One surface per role**: canvas for the page, one card surface, the well
   for table heads and selected rows (#89). A card is `bg-card` or `.surface`,
   which is `--bg-elevated`; `bg-bg-surface` and `bg-muted` are the well's and

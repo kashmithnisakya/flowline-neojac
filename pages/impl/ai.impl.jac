@@ -227,6 +227,7 @@ impl page -> JsxPage {
                     </span>
                 }
             }
+            <ChatButton className="ml-auto" />
         </div>
         <AiState
             enabled={on}

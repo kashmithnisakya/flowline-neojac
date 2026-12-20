@@ -2,6 +2,7 @@ impl ChromeEvents(
     onRenamed: Callable[[str], any],
     onTheme: Callable[[], any],
     onChat: Callable[[], any],
+    onFlip: Callable[[], any],
     onWide: Callable[[bool], any],
     onNarrow: Callable[[bool], any],
 ) -> JsxElement {
@@ -16,6 +17,7 @@ impl ChromeEvents(
             };
             theme = lambda (e: any) { onTheme() };
             chat = lambda (e: any) { onChat() };
+            flip = lambda (e: any) { onFlip() };
             wideQ: any = w.matchMedia("(min-width: 1280px)");
             mdQ: any = w.matchMedia("(min-width: 768px)");
             wideNow = lambda (e: any) { onWide(bool(e.matches)) };
@@ -25,12 +27,14 @@ impl ChromeEvents(
             w.addEventListener("flowline:org-renamed", renamed);
             w.addEventListener("flowline:theme", theme);
             w.addEventListener(CHAT_EVENT, chat);
+            w.addEventListener(CHAT_FLIP_EVENT, flip);
             wideQ.addEventListener("change", wideNow);
             mdQ.addEventListener("change", mdNow);
             return lambda {
                 w.removeEventListener("flowline:org-renamed", renamed);
                 w.removeEventListener("flowline:theme", theme);
                 w.removeEventListener(CHAT_EVENT, chat);
+                w.removeEventListener(CHAT_FLIP_EVENT, flip);
                 wideQ.removeEventListener("change", wideNow);
                 mdQ.removeEventListener("change", mdNow);
             };

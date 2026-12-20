@@ -182,6 +182,7 @@ impl page -> JsxPage {
                 <Button disabled={saving or not dirty} onClick={lambda { launch(save()); }}>
                     {"Saving…" if saving else "Save"}
                 </Button>
+                <ChatButton />
             </div>
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_290px]">

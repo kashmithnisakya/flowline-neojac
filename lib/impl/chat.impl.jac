@@ -3,6 +3,20 @@ impl openChat(prompt: str = "") {
     w.dispatchEvent(new(w.CustomEvent, CHAT_EVENT, {"detail": {"prompt": prompt}}));
 }
 
+impl flipChat {
+    w: any = window;
+    w.dispatchEvent(new(w.CustomEvent, CHAT_FLIP_EVENT));
+}
+
+impl chatShown -> bool {
+    return bool(document.querySelector("[data-chat-panel]"));
+}
+
+impl tellChatShown(open: bool) {
+    w: any = window;
+    w.dispatchEvent(new(w.CustomEvent, CHAT_STATE_EVENT, {"detail": {"open": open}}));
+}
+
 impl keptChat -> str {
     try {
         return str(localStorage.getItem(CHAT_KEY) or "");

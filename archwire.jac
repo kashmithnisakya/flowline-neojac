@@ -85,6 +85,7 @@ graph import {
     models ++> components.dashboard.AgentsWeek { AgentView }
     services.agents.crew ++> components.dashboard.AgentsWeek { ListAgents }
     components.dashboard.AgentsWeek ++> pages.overview { AgentsWeek }
+    components.chat.ChatButton ++> pages.overview { ChatButton }
     components.common.glyphs ++> components.agents.KeyField { Spinner }
     components.ui.button ++> components.agents.KeyField { Button }
     components.ui.input ++> components.agents.KeyField { Input }
@@ -211,8 +212,6 @@ graph import {
     components.ui.button ++> components.chat.ChatHead { Button }
     lib.dates ++> components.chat.ChatHistory { prettyDay }
     models ++> components.chat.ChatHistory { ChatLine }
-    components.common.AiMark ++> components.chat.ChatLauncher { AiMark }
-    lib.keys ++> components.chat.ChatLauncher { keyHint, modKey }
     components.chat.ChatTurnView ++> components.chat.ChatLog { ChatTurnView }
     components.chat.Waiting ++> components.chat.ChatLog { Waiting }
     lib.chat ++> components.chat.ChatLog { ChatTurn }
@@ -536,7 +535,7 @@ graph import {
         DropdownMenuRadioItem,
     }
     lib.theme ++> components.chrome.AccountMenu { THEME_CHOICES }
-    lib.chat ++> components.chrome.ChromeEvents { CHAT_EVENT }
+    lib.chat ++> components.chrome.ChromeEvents { CHAT_EVENT, CHAT_FLIP_EVENT }
     lib.run ++> components.chrome.ChromeEvents { launch }
     components.ui.dialog ++> components.chrome.KeyboardSheet {
         Dialog,
@@ -653,6 +652,7 @@ graph import {
     lib.session ++> components.common.LoadFailed { forgetMe, checkSession }
     lib.utils ++> components.common.Markdown { cn }
     components.common.ProjectLine ++> components.common.ProjectHead { ProjectLine }
+    components.chat.ChatButton ++> components.common.ProjectHead { ChatButton }
     models ++> components.common.ProjectHead { Project }
     components.common.Chevron ++> components.common.ProjectLine { Chevron }
     components.common.ProjectDot ++> components.common.ProjectLine { ProjectDot }
@@ -719,8 +719,6 @@ graph import {
         ProjectLegend,
     }
     components.ui.skeleton ++> components.dashboard.ProjectBars { Skeleton }
-    components.common.AiMark ++> components.dashboard.StandupButton { AiMark }
-    lib.chat ++> components.dashboard.StandupButton { openChat }
     components.dashboard.DayChart ++> components.dashboard.ThisWeek { DayChart }
     components.dashboard.Panel ++> components.dashboard.ThisWeek { Panel }
     components.ui.skeleton ++> components.dashboard.ThisWeek { Skeleton }
@@ -1205,6 +1203,7 @@ graph import {
     services.workspace.workspace ++> lib.workspace { GetWorkspace }
     constants ++> models { is_pr_link }
     components.agents.canvas.AgentCanvas ++> pages.agent { AgentCanvas }
+    components.chat.ChatButton ++> pages.agent { ChatButton }
     lib.run ++> pages.agent { launch }
     components.agents.canvas.NodeInspector ++> pages.agent { NodeInspector }
     components.common.AiMark ++> pages.agent { AiMark }
@@ -1219,6 +1218,7 @@ graph import {
     services.agents.crew ++> pages.agent { ListAgents, SaveAgentCanvas }
     services.agents.keys ++> pages.agent { ListAiKeys }
     components.agents.AgentsPanel ++> pages.ai { AgentsPanel }
+    components.chat.ChatButton ++> pages.ai { ChatButton }
     components.agents.AiTabs ++> pages.ai { AiTabs, AI_TABS }
     components.agents.KeysPanel ++> pages.ai { KeysPanel }
     components.ai.AiState ++> pages.ai { AiState }
@@ -1354,7 +1354,7 @@ graph import {
     lib.auth ++> pages.index { jacIsLoggedIn }
     lib.session ++> pages.index { checkSession }
     components.chat.ChatDock ++> pages.layout { ChatDock }
-    components.chat.ChatLauncher ++> pages.layout { ChatLauncher }
+    lib.chat ++> pages.layout { tellChatShown }
     components.chrome.ChromeEvents ++> pages.layout { ChromeEvents }
     components.chrome.KeyboardSheet ++> pages.layout { KeyboardSheet }
     components.chrome.PhoneHeader ++> pages.layout { PhoneHeader }
@@ -1397,7 +1397,6 @@ graph import {
     components.dashboard.OverTime ++> pages.overview { OverTime }
     components.dashboard.OverviewFigures ++> pages.overview { OverviewFigures }
     components.dashboard.ProjectBars ++> pages.overview { ProjectBars }
-    components.dashboard.StandupButton ++> pages.overview { StandupButton }
     components.dashboard.ThisWeek ++> pages.overview { ThisWeek }
     components.dashboard.ThroughputChart ++> pages.overview { ThroughputChart }
     components.dashboard.figureRows ++> pages.overview { figureRows, lateFigure, daysLate }
@@ -2138,4 +2137,8 @@ graph import {
     components.board.TaskCells ++> components.landing.BoardShot { RoleChip }
     components.common.StepBadge ++> components.landing.BoardShot { StepIcon }
     components.common.StepBadge ++> components.board.StepHeadName { StepIcon }
+    components.chat.ChatButton ++> components.workspace.SectionHeader { ChatButton }
+    lib.chat ++> components.chat.ChatButton { chatShown, CHAT_STATE_EVENT, flipChat }
+    components.common.AiMark ++> components.chat.ChatButton { AiMark }
+    lib.keys ++> components.chat.ChatButton { keyHint, modKey }
 }

@@ -25,13 +25,9 @@ impl ProjectHead(
                     }
                 }
             </nav>
-            {
-                if actions {
-                    <div key="acts" className="ml-auto flex flex-wrap items-center gap-2">
-                        {actions}
-                    </div>
-                }
-            }
+            <div
+                className={"ml-auto flex flex-wrap items-center gap-2" + ("" if actions else " max-lg:hidden")}
+            >{actions}<ChatButton /></div>
         </header>
         {
             if lined {
