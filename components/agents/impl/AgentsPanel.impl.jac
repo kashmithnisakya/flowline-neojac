@@ -110,6 +110,7 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
             if not sandbox and not loading {
                 <p
                     key="nohost"
+                    id="no-host"
                     data-no-host="true"
                     className="surface flex items-start gap-2 border-warning/60 bg-bg-elevated p-3 text-ui"
                 ><WarnIcon size={16} className="mt-0.5 shrink-0 text-warning" />

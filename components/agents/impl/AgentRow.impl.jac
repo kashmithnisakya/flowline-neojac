@@ -47,16 +47,11 @@ impl AgentRow(
         >
             <Switch
                 aria-label={"Turn the " + agent.name + " agent on"}
-                aria-describedby={"why-" + agent.id if dead else None}
+                aria-describedby={"no-host" if dead else None}
                 checked={agent.enabled}
                 disabled={busy or dead}
                 onCheckedChange={lambda (v: bool) { onToggle(v) }}
             />
-            {
-                if dead {
-                    <span key="why" id={"why-" + agent.id} className="sr-only">{NO_HOST}</span>
-                }
-            }
         </span>
     </div>;
 }

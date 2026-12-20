@@ -18,3 +18,7 @@ the name); from md up `md:row-start-auto` lets it flow, or the grid places the
 pinned cell first and every column shifts. The head and the rows are separate
 grids, so the last track is a fixed 3rem: an `auto` one would size to "On" in the
 head and to the switch in a row, and the columns would drift apart.
+
+A switch that cannot turn on says why in its cell's tooltip and is described by
+the page's own no-host notice (`#no-host`), so the reason is read once and not
+drawn twice.
