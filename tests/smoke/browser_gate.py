@@ -2124,8 +2124,9 @@ def scroll_strips_once(page) -> None:
     page.get_by_role("navigation", name="Pages", exact=True).get_by_role("button", name="More", exact=True).click()
     sheet = page.locator("[data-settings=window]")
     expect(sheet).to_have_attribute("data-section", "")
-    box = sheet.bounding_box()
-    assert (box["x"], box["y"], box["width"], box["height"]) == (0, 0, 390, 844), f"the Settings sheet is not the whole screen: {box}"
+    # The laid out box: the sheet scales in, and a box read then is smaller.
+    box = sheet.evaluate("el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]")
+    assert box == [0, 0, 390, 844], f"the Settings sheet is not the whole screen: {box}"
     rows = sheet.locator("[data-settings-item]")
     expect(rows).to_have_count(8)
     expect(sheet.get_by_role("link", name="Agents", exact=True)).to_be_visible()
