@@ -47,6 +47,9 @@ impl RoadmapTimeline(
         },
         [fromDate, weeks],
     );
+    useLayoutEffect(
+        lambda -> any { return watchBars(scroller.current); }, [shape, fromDate, weeks, placeholder]
+    );
     named = weeks if placeholder == 0 else 0;
     narrowest = str(52 * len(ticksOf(origin, named)));
 

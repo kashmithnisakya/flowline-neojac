@@ -3,8 +3,6 @@ impl RoadmapRow(
     first: str,
     last: str,
     blocked: bool,
-    color: str,
-    kind: str,
     win: dict[str, any],
     onOpen: Callable[[str], any],
 ) -> JsxElement {
@@ -14,6 +12,13 @@ impl RoadmapRow(
     dates = prettyDay(first) if first == last else prettyDay(first) + " to " + prettyDay(last);
     stuck = blocked and t.status != "Done";
     flags = (", " + lateWords if late else "") + (", blocked" if stuck else "");
+    behind = daysUntil(today, t.due_date) if late else 0;
+    words = t.title;
+    if t.status == "Done" {
+        words = "✓ " + t.title;
+    } elif late {
+        words = t.title + " · " + str(behind) + (" day late" if behind == 1 else " days late");
+    }
     return <button
         type="button"
         data-task-card={t.id}
@@ -28,10 +33,7 @@ impl RoadmapRow(
         />
         <LabelCell
             className="flex h-full items-center gap-2 group-hover:bg-[linear-gradient(var(--bg-hover),var(--bg-hover))]"
-        >
-            <StepIcon color={color} kind={kind} />
-            <span className="truncate text-ui font-medium">{t.title}</span>
-        </LabelCell>
+        ><span className="truncate text-ui font-medium">{t.title}</span></LabelCell>
         <span className="relative h-full flex-1 group-hover:bg-bg-hover">
             {
                 if win["showToday"] {
@@ -40,8 +42,10 @@ impl RoadmapRow(
             }
             <RoadmapBar
                 first={first}
-                last={last}
+                last={today if late and last < today else last}
                 win={win}
+                text={words}
+                due={last}
                 late={late}
                 done={t.status == "Done"}
                 blocked={blocked}

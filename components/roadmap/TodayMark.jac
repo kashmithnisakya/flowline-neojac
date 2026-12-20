@@ -1,3 +1,3 @@
-"""Today's accent line inside one roadmap row's timeline cell."""
+"""Today's ink line in one roadmap row, behind the row's bar."""
 
 def:pub TodayMark(left: str) -> JsxElement;

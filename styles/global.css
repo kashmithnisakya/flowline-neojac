@@ -1160,3 +1160,22 @@
         animation: none !important;
     }
 }
+
+/* polish: overview */
+/* A roadmap title that does not fit its bar sits beside it, as text on the
+   row rather than on the bar (`data-fit`, written by components/roadmap/barFit).
+   Outside @layer, so it beats the span's own padding and colour utilities. */
+[data-roadmap-bar][data-fit] > [data-bar-text] {
+    position: absolute;
+    padding-inline: 0;
+    color: var(--text-secondary);
+}
+[data-roadmap-bar="done"][data-fit] > [data-bar-text] {
+    color: var(--text-tertiary);
+}
+[data-roadmap-bar][data-fit="after"] > [data-bar-text] {
+    left: calc(100% + 8px);
+}
+[data-roadmap-bar][data-fit="before"] > [data-bar-text] {
+    right: calc(100% + 8px);
+}

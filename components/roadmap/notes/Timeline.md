@@ -16,3 +16,7 @@ Keep the groups' shape for the next first-load frame.
 
 When the grid overflows (a phone), open with today a third of the way
 across the visible weeks rather than at the window's left edge.
+
+Place each bar's title inside it or beside it once the widths are known
+(`watchBars`), in a layout effect so no frame shows a title cut in its bar
+that is about to move out of it.

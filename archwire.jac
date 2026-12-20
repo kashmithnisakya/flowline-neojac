@@ -940,15 +940,14 @@ graph import {
     components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis { LabelCell, LABEL_OFFSET }
     components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay, ticksOf, pct }
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
-    components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle }
+    components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle, dayNumber }
     components.ui.button ++> components.roadmap.RoadmapEmpty { Button }
     components.common.StepBadge ++> components.roadmap.RoadmapGroup { StepIcon }
     components.roadmap.RoadmapRow ++> components.roadmap.RoadmapGroup { RoadmapRow }
-    components.common.StepBadge ++> components.roadmap.RoadmapRow { StepIcon }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapRow { LabelCell }
     components.roadmap.RoadmapBar ++> components.roadmap.RoadmapRow { RoadmapBar }
     components.roadmap.TodayMark ++> components.roadmap.RoadmapRow { TodayMark }
-    lib.dates ++> components.roadmap.RoadmapRow { prettyDay, dueTone, dueLabel }
+    lib.dates ++> components.roadmap.RoadmapRow { prettyDay, dueTone, dueLabel, daysUntil }
     models ++> components.roadmap.RoadmapRow { TaskRow }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapSkeleton { LabelCell }
     components.ui.skeleton ++> components.roadmap.RoadmapSkeleton { Skeleton }
@@ -958,6 +957,7 @@ graph import {
     components.flowlines.controls ++> components.roadmap.RoadmapToolbar { Segmented }
     components.ui.button ++> components.roadmap.RoadmapToolbar { Button }
     components.roadmap.RoadmapAxis ++> components.roadmap.Timeline { RoadmapAxis, WeekLines }
+    components.roadmap.barFit ++> components.roadmap.Timeline { watchBars }
     components.roadmap.RoadmapGroup ++> components.roadmap.Timeline { RoadmapGroup }
     components.roadmap.RoadmapSkeleton ++> components.roadmap.Timeline { RoadmapSkeleton }
     components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay, ticksOf }
