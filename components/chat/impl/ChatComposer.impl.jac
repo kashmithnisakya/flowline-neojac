@@ -25,7 +25,7 @@ impl ChatComposer(
                         launch(onSend());
                     }
                 }}
-                className="h-8 min-w-0 flex-1 rounded-md border border-input bg-card px-2 text-ui placeholder:text-subtle focus-visible:outline-offset-[-1px] read-only:opacity-60"
+                className="field-halo h-8 min-w-0 flex-1 rounded-md border border-input bg-card px-2 text-ui placeholder:text-subtle read-only:opacity-60"
             />
             {
                 if fresh {

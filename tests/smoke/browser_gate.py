@@ -200,6 +200,7 @@ def run(page, tag: str) -> list[str]:
     landing_primary_once(page)
     landing_picture_once(page)
     landing_sections_once(page)
+    signin_page_once(page)
     step("signed out: an app page goes to sign-in")
     page.goto(f"{BASE}/board")
     page.wait_for_url("**/login")
@@ -269,12 +270,11 @@ def run(page, tag: str) -> list[str]:
     step("board: the GitHub and AI columns stay away while neither can fill")
     expect(page.locator("[data-board-heads]").get_by_text("Due", exact=True)).to_be_visible()
     shown = board_columns(page)
-    assert shown == {"Role": 0, "Due": 0}, f"the board's data columns are {shown}"
+    assert shown == {"Due": 0}, f"the board's data columns are {shown}"
 
-    # A wide row's spare room trails it, so Role stays beside the title; in
-    # a narrow board the title gives way before any other column does. Role
-    # holds a whole role name (176 px), so at 1280 px the title is 24 px short
-    # of its cap.
+    # A wide row's spare room trails it, so Due stays beside the title; in a
+    # narrow board the title gives way before any other column does. There is
+    # no Role column (R3 of the polish audit): the step's header names it.
     step("board: the title column stops at its cap and the spare room trails the row")
     for width, capped in ((1440, True), (1920, True), (1100, False)):
         page.set_viewport_size({"width": width, "height": 900})
@@ -285,7 +285,7 @@ def run(page, tag: str) -> list[str]:
             assert wide == grid["cap"] and tail > 40, f"at {width} px the row's tracks are {grid}"
         else:
             assert wide < grid["cap"] and tail == 40, f"at {width} px the row's tracks are {grid}"
-        assert grid["role_after_title"] == grid["gap"], f"at {width} px Role is not beside the title: {grid}"
+        assert grid["due_after_title"] == grid["gap"], f"at {width} px Due is not beside the title: {grid}"
     page.set_viewport_size({"width": 1280, "height": 900})
 
     # A header is the page's own colour over a hairline and sticks while its
@@ -321,13 +321,16 @@ def run(page, tag: str) -> list[str]:
     expect(doing.get_by_role("button", name=f"Add a task to {WORK}")).to_have_count(1)
     drop_on(page, title, WORK)
     expect(doing.get_by_role("button", name=title, exact=True)).to_be_visible()
-    # A row names the role that owns its step, and a step anyone holds names none (#194).
-    expect(doing.locator("[data-role-chip]").filter(visible=True)).to_have_text("Model Pilot Engineer")
+    # The step's header names the role that owns it, and no row repeats it
+    # (#194; the Role column went in R3 of the polish audit).
+    expect(doing.locator("[data-step-owner]")).to_have_text("Model Pilot Engineer")
+    expect(doing.locator("[data-task-row] [data-col]")).to_have_count(3)
+    expect(page.locator("[data-board-heads] [data-head]")).to_have_text(["Task", "Due", "GitHub", "AI"])
     shape = step_shapes(page)
     assert (shape[FIRST]["fold"], shape[WORK]["fold"]) == ("true", "false"), f"after the drop the steps are {shape}"
     drop_on(page, title, FIRST)
     expect(page.locator(f"[data-step][aria-label='{FIRST}']").get_by_role("button", name=title, exact=True)).to_be_visible()
-    expect(page.locator(f"[data-step][aria-label='{FIRST}'] [data-role-chip]")).to_have_count(0)
+    expect(page.locator(f"[data-step][aria-label='{FIRST}'] [data-step-owner]")).to_have_text("Anyone")
     expect(doing).to_have_attribute("data-fold", "true")
     move_motion_once(page, title)
 
@@ -537,6 +540,8 @@ def run(page, tag: str) -> list[str]:
     delete_task_once(page, tag, title)
     sidebar_count_once(page, title)
     keyboard_sheet_once(page, title)
+    board_header_once(page)
+    phone_swipe_once(page, title)
 
     step("flow line, roadmap and overview pages render")
     page.get_by_role("link", name="Flow line", exact=True).click()
@@ -576,9 +581,173 @@ def run(page, tag: str) -> list[str]:
     overview_worklist_once(page)
     overview_figures_once(page)
     load_failure_once(page)
+    phone_title_once(page)
     touch_targets_once(page)
     second_project_once(page)
     return []
+
+
+# The colour a token resolves to, as getComputedStyle reports a colour.
+TOKEN_COLOUR = """name => { const s = document.createElement('span'); s.style.color = `var(${name})`;
+    document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }"""
+
+HEAD_ROW = """() => {
+    const box = el => el && el.checkVisibility() ? el.getBoundingClientRect() : null;
+    const head = document.querySelector('.project-head');
+    const named = name => [...head.querySelectorAll('button, a, input')].find(e => e.checkVisibility()
+        && ((e.getAttribute('aria-label') || e.placeholder || e.innerText || '').trim().startsWith(name)));
+    const at = {};
+    for (const name of ['Board', 'Filter', 'Display', 'Search', 'New task', 'Chat']) {
+        const b = box(named(name));
+        at[name] = b ? {top: Math.round(b.top), left: Math.round(b.left), right: Math.round(b.right)} : null;
+    }
+    const title = [...document.querySelectorAll('.board-rows [data-task-open]')].find(e => e.checkVisibility());
+    return {at, title: title ? Math.round(title.getBoundingClientRect().top) : null,
+            wide: document.documentElement.scrollWidth};
+}"""
+
+
+def board_header_once(page) -> None:
+    # R12 of the polish audit: Filter, saved sets, Display and search join New
+    # task and Chat in the header's one row, as a Mac app's unified toolbar, so
+    # the work starts about 64 px higher; in less room the tools take a row of
+    # their own and nothing overlaps. The views are a segmented control, and the
+    # column heads draw their grips only while the pointer is over them.
+    step("board: the tools share the header's row at 1440 px and take their own row at 1280, with nothing overlapping")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    page.mouse.move(5, 895)
+    row = page.evaluate(HEAD_ROW)
+    tops = {name: at["top"] for name, at in row["at"].items() if at}
+    assert len(tops) == 6 and max(tops.values()) - min(tops.values()) <= 4, f"the header's items at 1440 px: {row}"
+    assert row["title"] is not None and row["title"] <= 180, f"the first task starts at {row['title']} px (was 235)"
+    expect(page.locator("[data-board-count]")).to_have_count(0)
+    track = page.locator("nav[aria-label='Project views']")
+    assert track.evaluate("e => getComputedStyle(e).backgroundColor") != "rgba(0, 0, 0, 0)", "the views are not a segmented track"
+    grip = page.locator("[data-board-heads] [role=separator] > span").first
+    assert grip.evaluate("e => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)", "a column grip shows at rest"
+    page.locator("[data-board-heads]").hover()
+    expect(grip).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.wait_for_timeout(300)
+    row = page.evaluate(HEAD_ROW)
+    at = row["at"]
+    assert at["Filter"]["top"] > at["New task"]["top"] + 20 and row["wide"] == 1280, f"the header at 1280 px: {row}"
+    assert at["Search"]["right"] <= 1280 and at["Display"]["right"] < at["Search"]["left"], f"the tools at 1280 px: {row}"
+
+    # R1 and R2: the primary button is ink, and a focused field draws a halo
+    # outside it and keeps its border. R16: a dialog arrives on --motion-sheet.
+    step("board: New task is ink, a focused field draws a halo, and a dialog arrives on the sheet's motion")
+    ink = page.evaluate(TOKEN_COLOUR, "--action")
+    new_task = page.get_by_role("button", name=re.compile("^New task")).filter(visible=True).first
+    expect(new_task).to_have_css("background-color", ink)
+    search = page.locator("[data-head-tools] label.field-halo").first
+    border = search.evaluate("e => getComputedStyle(e).borderTopColor")
+    search.locator("input").focus()
+    expect(search).to_have_css("box-shadow", re.compile(r"0px 0px 0px 3px"))
+    expect(search).to_have_css("border-top-color", border)
+    expect(search).to_have_css("outline-style", "none")
+    page.keyboard.press("Escape")
+    new_task.click()
+    dialog = page.locator("[data-new-task]")
+    expect(dialog).to_be_visible()
+    took = dialog.evaluate("e => getComputedStyle(e.closest('[data-slot=dialog-content]') || e).animationDuration")
+    assert took == "0.2s", f"the new task dialog arrives in {took}, not --motion-sheet"
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+
+
+def phone_swipe_once(page, title: str) -> None:
+    # R21 of the polish audit: below lg a row is swiped for Move and Done and
+    # held for the step menu, so the arrow is not drawn. Touch is dispatched
+    # through Chromium's own input, so the step runs in Chromium only.
+    if page.context.browser.browser_type.name != "chromium":
+        return
+    step("phone: a swiped row shows Move and Done, Done moves it, a long press opens the step menu, a tap opens it")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})
+
+    def touch(kind: str, x: float = 0, y: float = 0) -> None:
+        points = [] if kind == "touchEnd" else [{"x": x, "y": y}]
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    try:
+        row = page.locator("[data-task-row]").filter(has_text=title).first
+        expect(row.locator("[data-row-move-slot]")).to_have_css("opacity", "0")
+        box = row.bounding_box()
+        mid = box["y"] + box["height"] / 2
+        touch("touchStart", 330, mid)
+        for x in range(330, 130, -20):
+            touch("touchMove", x, mid)
+            page.wait_for_timeout(16)
+        touch("touchEnd")
+        acts = row.locator("[data-swipe-acts]")
+        expect(acts.get_by_role("button")).to_have_text(["Move", "Done"])
+        expect(page.locator("[data-task-sheet]")).to_have_count(0)
+        acts.get_by_role("button", name="Done", exact=True).click()
+        toast = page.locator("[data-sonner-toast]").filter(has_text="Moved to Done")
+        expect(toast).to_be_visible()
+        toast.get_by_role("button", name="Undo").click()
+        row = page.locator(f"[data-step][aria-label='{FIRST}'] [data-task-row]").filter(has_text=title).first
+        expect(row).to_be_visible()
+        box = row.bounding_box()
+        mid = box["y"] + box["height"] / 2
+        touch("touchStart", 200, mid)
+        page.wait_for_timeout(700)
+        touch("touchEnd")
+        expect(page.get_by_role("menu")).to_be_visible()
+        expect(page.locator("[data-task-sheet]")).to_have_count(0)
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("menu")).to_have_count(0)
+    finally:
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+        cdp.detach()
+        page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def phone_title_once(page) -> None:
+    # R6 of the polish audit: a phone shows a page's name once. The page's h1
+    # is the large title, and the bar's name shows only once it has scrolled
+    # under the bar.
+    step("phone: the Overview's h1 is the large title, and the bar's name shows once it scrolls away")
+    page.set_viewport_size({"width": 390, "height": 600})
+    page.goto(f"{BASE}/overview")
+    heading = page.get_by_role("heading", name="Overview", level=1)
+    expect(heading).to_be_visible()
+    expect(heading).to_have_css("font-size", "34px")
+    bar = page.locator("[data-phone-title]")
+    expect(bar).to_have_attribute("data-folded", "false")
+    expect(bar).to_have_css("opacity", "0")
+    page.evaluate("() => window.scrollTo(0, 400)")
+    expect(bar).to_have_attribute("data-folded", "true")
+    expect(bar).to_have_css("opacity", "1")
+    page.evaluate("() => window.scrollTo(0, 0)")
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def signin_page_once(page) -> None:
+    # R8 of the polish audit: since #192 Flowline sets the line, so the sign-in
+    # page says what a workspace is given; its picture has no dashed edge, and
+    # the privacy note sits under the button, in the form's card.
+    step("signed out: the sign-in page says Flowline's seven steps, draws nothing dashed, and keeps the note in its card")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(f"{BASE}/login")
+    expect(page.get_by_text("Seven steps from issue to Done.")).to_be_visible()
+    expect(page.get_by_text("Draw how your team works")).to_have_count(0)
+    expect(page.locator("[data-auth-line] > *")).to_have_count(7)
+    found = page.evaluate(DASHED, "body")
+    assert found == [], f"the sign-in page's dashed edges are {found}"
+    card = page.locator("[data-auth-card]")
+    expect(card.locator("[data-auth-private]")).to_have_text("Your workspace is private to your account.")
+    note, button = card.locator("[data-auth-private]").bounding_box(), card.get_by_role("button", name="Sign in", exact=True).bounding_box()
+    assert note["y"] > button["y"] + button["height"], f"the note {note} is not under the button {button}"
+    page.goto(f"{BASE}/login?mode=signup")
+    expect(page.get_by_text("add your people")).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def landing_footer_once(page) -> None:
@@ -663,7 +832,7 @@ def landing_picture_once(page) -> None:
 def landing_sections_once(page) -> None:
     # #199: the page sells only what ships. Its sections are the three the
     # header names, the line is Flowline's, and the only dashed edge is the
-    # role chip of the row an agent is working.
+    # AI chip of the row an agent is coding.
     step("signed out: the landing page is Product, How it works and FAQ, each a link that lands")
     page.goto(f"{BASE}/")
     nav = page.get_by_role("navigation", name="Page sections")
@@ -679,7 +848,7 @@ def landing_sections_once(page) -> None:
     question.locator("summary").click()
     expect(question).to_contain_text("Flowline sets the line")
     found = page.evaluate(DASHED, "main")
-    assert found == ["Model Pilot Engineer"], f"the landing page's dashed edges are {found}"
+    assert found == ["Coding"], f"the landing page's dashed edges are {found}"
 
 
 def delete_task_once(page, tag: str, kept: str) -> None:
@@ -728,24 +897,21 @@ def delete_task_once(page, tag: str, kept: str) -> None:
 def sidebar_count_once(page, title: str) -> None:
     # The sidebar's open count comes from the cached workspace, which a move
     # does not read again by itself: the count must follow with no reload.
-    # The toolbar once said "1 task" beside it, open and Done added up; it
-    # says each apart now, so its open figure is the sidebar's.
-    step("board: a move to Done drops the sidebar's open count at once, the toolbar agrees, and a move back restores both")
+    # The board prints no count of its own (R12 of the polish audit): the
+    # sidebar's is the one the page shows.
+    step("board: a move to Done drops the sidebar's open count at once, and a move back restores it")
     count = page.locator("aside[aria-label=Navigation] button", has_text="CI Project").locator("[data-open-count]")
-    shown = page.locator("[data-board-count]")
     expect(count).to_have_text("1 open")
-    expect(shown).to_have_text("1 open, 0 done")
+    expect(page.locator("[data-board-count]")).to_have_count(0)
     page.get_by_role("button", name=title, exact=True).first.click()
     sheet = page.locator("[data-task-sheet]")
     expect(sheet.get_by_label("Title", exact=True)).to_have_value(title)
     sheet.get_by_role("button", name="Move", exact=False).first.click()
     page.get_by_role("menuitem").filter(has_text="Done").first.click()
     expect(count).to_have_text("0 open")
-    expect(shown).to_have_text("0 open, 1 done")
     sheet.get_by_role("button", name="Move", exact=False).first.click()
     page.get_by_role("menuitem").filter(has_text=FIRST).first.click()
     expect(count).to_have_text("1 open")
-    expect(shown).to_have_text("1 open, 0 done")
     sheet.get_by_role("button", name="Close", exact=True).click()
     expect(sheet).to_be_hidden()
 
@@ -878,7 +1044,7 @@ def filter_panel_once(page) -> None:
     settle(page, "/board", "Board")
     opener = page.get_by_role("button", name=re.compile(r"^Filter( \d+)?$")).filter(visible=True).first
     panel = page.locator("[data-filter-panel]")
-    count = page.locator("[data-board-count]").filter(visible=True)
+    count = page.locator("[data-filter-panel] [data-panel-count]")
     chips = page.locator("button.toolbar-filter[aria-label^='Clear the']").filter(visible=True)
     row = lambda title: page.locator("[data-task-open]").filter(has_text=title).filter(visible=True)
 
@@ -1889,7 +2055,7 @@ def board_columns(page) -> dict:
     cell sits from its head (0 when they line up, None for a hidden cell)."""
     return page.evaluate("""() => {
         const row = document.querySelector('[data-task-row]');
-        const cellOf = {1: 0, 2: 1, 3: 2, 4: 3};
+        const cellOf = {1: 0, 2: 1, 3: 2};
         const out = {};
         for (const head of document.querySelectorAll('[data-board-heads] [data-head]')) {
             const i = Number(head.dataset.head);
@@ -2118,18 +2284,18 @@ def sheet_place(page) -> dict:
 
 def row_tracks(page) -> dict:
     """The first board row's grid: its tracks in px, the title's cap from the
-    stylesheet, the column gap, and how far Role starts after the title."""
+    stylesheet, the column gap, and how far Due starts after the title."""
     return page.evaluate("""() => {
         const row = document.querySelector('[data-task-row]');
         const style = getComputedStyle(row);
         const base = getComputedStyle(document.documentElement);
         const title = row.children[0].getBoundingClientRect();
-        const role = row.querySelector('[data-col="0"]').getBoundingClientRect();
+        const due = row.querySelector('[data-col="0"]').getBoundingClientRect();
         return {
             tracks: style.gridTemplateColumns.split(' ').map(parseFloat),
             cap: parseFloat(base.getPropertyValue('--row-title')) * parseFloat(base.fontSize),
             gap: parseFloat(style.columnGap),
-            role_after_title: Math.round(role.left - title.right),
+            due_after_title: Math.round(due.left - title.right),
         };
     }""")
 
@@ -2163,9 +2329,10 @@ def answer_with(rows: list):
 
 
 def role_chip_working_once(page, task_id: str) -> None:
-    # #196: while a role's agent codes a task, the row's role chip is drawn as
-    # AI's work, dashed teal. Only the row's state is stood in.
-    step("board: the role of a task its agent is coding is drawn dashed, as AI's work")
+    # #196: while a role's agent codes a task, the row says so as AI's work,
+    # dashed teal. Since R3 of the polish audit that is the AI column's chip:
+    # the row has no role chip. Only the row's state is stood in.
+    step("board: a task its agent is coding shows Coding in the AI column, dashed, as AI's work")
 
     def coding(node) -> None:
         if isinstance(node, dict):
@@ -2186,16 +2353,15 @@ def role_chip_working_once(page, task_id: str) -> None:
     page.route("**/BoardSnapshot", answer)
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
-    chip = page.locator(f"[data-task-row='{task_id}'] [data-role-chip]").filter(visible=True)
-    expect(chip).to_have_attribute("data-working", "true")
-    expect(chip).to_have_text("Model Pilot Engineer")
+    chip = page.locator(f"[data-task-row='{task_id}'] [data-col='2'] .ai-chip").filter(visible=True)
+    expect(chip).to_have_text("Coding")
+    expect(page.locator("[data-role-chip]")).to_have_count(0)
     edges = chip.evaluate("e => [getComputedStyle(e).borderTopStyle, getComputedStyle(e).borderTopColor]")
     ai = page.evaluate("() => { const s = document.createElement('span'); s.style.color = 'var(--ai)';"
                        " document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }")
-    assert edges == ["dashed", ai], f"a working role's chip is drawn {edges}, not dashed in {ai}"
-    rest = page.locator("[data-role-chip]:not([data-working])").filter(visible=True)
-    if rest.count():
-        assert rest.first.evaluate("e => getComputedStyle(e).borderTopStyle") != "dashed", "an idle role is dashed"
+    assert edges == ["dashed", ai], f"a coding task's chip is drawn {edges}, not dashed in {ai}"
+    found = page.evaluate(DASHED, f"[data-task-row='{task_id}']")
+    assert found == ["Coding"], f"the coding row's dashed edges are {found}"
     page.unroute_all(behavior="wait")
 
 
@@ -2289,7 +2455,23 @@ def chat_once(page) -> None:
     expect(launcher).to_have_attribute("aria-pressed", "true")
     composer = panel.locator("[data-chat-input]")
     expect(composer).to_be_focused()
-    expect(panel.locator("[data-chat-repo]")).to_be_visible()
+    # R22 of the polish audit: a new chat opens on three questions it answers, a
+    # question fills the composer and sends nothing, the head names no model,
+    # and the repository is a chip in the composer's row.
+    expect(panel.locator("[data-chat-start]")).to_have_text(re.compile("^Ask about "))
+    expect(panel.locator("[data-chat-suggest]")).to_have_text(
+        ["What is late, and why?", "What waits on review?", "Write today's standup"])
+    panel.locator("[data-chat-suggest]").last.click()
+    expect(composer).to_have_value("Write today's standup")
+    assert not started, f"a question sent itself: {started}"
+    head = panel.evaluate("p => p.firstElementChild.innerText")
+    assert "SDK" not in head and "onnet" not in head, f"the chat's head still names the model: {head!r}"
+    repo = panel.locator("[data-chat-repo]")
+    expect(repo).to_have_text("+ Repository")
+    repo.click()
+    expect(repo).to_have_attribute("aria-pressed", "true")
+    repo.click()
+    expect(repo).to_have_attribute("aria-pressed", "false")
     side = panel.bounding_box()
     assert round(side["x"] + side["width"]) == 1280 and round(side["height"]) == 900, f"the docked chat is {side}"
 

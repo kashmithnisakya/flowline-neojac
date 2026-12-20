@@ -65,6 +65,7 @@ impl StepHeader(
             if owner {
                 <span
                     key="owner"
+                    data-step-owner={owner}
                     className="hidden truncate text-meta text-text-tertiary sm:inline"
                 >{"Anyone" if owner == "anyone" else owner}</span>
             }
