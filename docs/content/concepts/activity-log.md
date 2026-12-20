@@ -64,7 +64,7 @@ links and note.
 
 ## Where the log is read
 
-- The task sheet's **Travel so far** reads one task's entries
+- The task sheet's **Travel** reads one task's entries
   (`ListLogEntries` with `task_id`).
 - The Overview counts entries per week and per weekday (`logs`
   inside `OverviewSnapshot`), from the days' tallies.

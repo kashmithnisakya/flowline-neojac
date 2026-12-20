@@ -23,7 +23,7 @@ is in the activity log.
 
 ## Connect
 
-1.  **Make a token.** Open **Workspace**, then **MCP**, and choose **New
+1.  **Make a token.** Open **Settings** (⌘,), then **MCP**, and choose **New
     token**. Name it after where it will live (`Claude on my laptop`) and
     pick its access. Start with `Read only`.
 
@@ -66,7 +66,7 @@ is in the activity log.
 
 ## Revoke
 
-**Workspace**, **MCP**, then **Revoke** on the token's row. The client loses
+**Settings**, **MCP**, then **Revoke** on the token's row. The client loses
 access at its next call. The row also shows when the token was last used.
 
 ## Limits

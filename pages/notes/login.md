@@ -5,6 +5,10 @@ line on the right. Signup asks for credentials only; the setup wizard names the
 workspace. jacSignup does NOT create a session: sign up, check success, then log
 in. The submit button stays enabled and validation shows under its field.
 
+The sign-in buttons, the form and the privacy note under its button sit in one
+card (R8 of the polish audit), so the form does not float alone in half the
+window and the note is read where the person decides.
+
 Implementations for the sign-in and sign-up page.
 
 ## LoginPage

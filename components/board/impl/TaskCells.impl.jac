@@ -28,31 +28,22 @@ impl roleOf(owner: str) -> str {
     return "" if owner == "anyone" else owner;
 }
 
-impl RoleChip(role: str, working: bool = False) -> JsxElement {
-    return <span
-        data-role-chip={role}
-        data-working={"true" if working else None}
-        className={"role-chip" + (" role-chip-ai" if working else "")}
-        title={(role + ": its agent is working on this") if working else role}
-    ><span className="truncate">{role}</span></span>;
-}
-
-impl TaskCells(task: TaskRow, today: str, role: str) -> JsxElement {
+impl TaskCells(task: TaskRow, today: str) -> JsxElement {
     num = ghNumber(task);
     due = dueWords(task.due_date, task.status, today);
     return <>
-        <span data-col="0" className="flex min-w-0 items-center">
+        <span
+            data-col="0"
+            className={"num flex min-w-0 items-center gap-1 text-meta " + ("font-medium text-danger" if isLate(task, today) else ("font-medium text-text-primary" if due == "Today" else "text-text-secondary"))}
+        >
             {
-                if role {
-                    <RoleChip key="role" role={role} working={task.ai_state == "coding"} />
+                if isLate(task, today) {
+                    <ClockIcon key="late" />
                 }
             }
+            <span className="truncate">{due}</span>
         </span>
-        <span
-            data-col="1"
-            className={"num truncate text-meta " + ("font-medium text-danger" if isLate(task, today) else ("font-medium text-text-primary" if due == "Today" else "text-text-secondary"))}
-        >{due}</span>
-        <span data-col="2" className="min-w-0 truncate">
+        <span data-col="1" className="min-w-0 truncate">
             {
                 if num > 0 {
                     <a
@@ -71,6 +62,6 @@ impl TaskCells(task: TaskRow, today: str, role: str) -> JsxElement {
                 }
             }
         </span>
-        <span data-col="3" className="flex min-w-0 items-center"><AiChip task={task} /></span>
+        <span data-col="2" className="flex min-w-0 items-center"><AiChip task={task} /></span>
     </>;
 }

@@ -47,7 +47,7 @@ impl ColumnHeads -> JsxElement {
     }
     return <div
         data-board-heads="true"
-        className={"sticky top-(--line-h) z-30 hidden h-(--heads-h) items-center gap-x-3 bg-bg-canvas pr-2 pl-8 text-meta font-medium text-text-tertiary lg:grid " + GROUP_COLUMNS}
+        className={"group/heads sticky top-(--line-h) z-30 -mb-3 hidden h-(--heads-h) items-center gap-x-3 material pr-2 pl-8 text-meta font-medium text-text-tertiary lg:grid " + GROUP_COLUMNS}
     >
         <span aria-hidden="true" />
         {

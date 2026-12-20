@@ -1,10 +1,5 @@
-"""Done per week across every project over the last eight weeks, with its loading, failed and empty states."""
+"""The Overview's Throughput card: this week's moves to Done as seven day bars, or a note with nothing to count."""
 
 def:pub ThroughputChart(
-    labels: list[str],
-    finished: list[int],
-    added: list[int],
-    pending: bool = False,
-    failed: bool = False,
-    onRetry: any = None,
+    days: list[dict[str, any]], pending: bool = False, note: str = ""
 ) -> JsxElement;

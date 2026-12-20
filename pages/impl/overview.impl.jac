@@ -11,7 +11,7 @@ impl clampInt(v: any, low: int, high: int, fallback: int) -> int {
 }
 
 impl cachedShape -> dict[str, any] {
-    fallback: dict[str, any] = {"chart": False, "groups": [4], "projects": 3};
+    fallback: dict[str, any] = {"groups": [4], "projects": 3};
     try {
         raw = localStorage.getItem(OVERVIEW_SHAPE_KEY) or "";
         if not raw {
@@ -25,7 +25,6 @@ impl cachedShape -> dict[str, any] {
             }
         }
         return {
-            "chart": bool(parsed["chart"]),
             "groups": groups if len(groups) > 0 else [4],
             "projects": clampInt(parsed["projects"], 1, 8, 3),
         };
@@ -49,11 +48,6 @@ impl mondayOf(iso: str) -> str {
     d = new(Date, iso + "T00:00:00");
     offset = int((d.getDay() + 6) % 7);
     return shiftDay(iso, -offset);
-}
-
-impl lastOf(xs: list[any], n: int) -> list[any] {
-    start = len(xs) - n;
-    return [x for (i, x) in enumerate(xs) if i >= start];
 }
 
 impl page -> JsxPage {
@@ -458,26 +452,29 @@ impl page -> JsxPage {
             "failed" if dueFailed else ("ok" if dueLoaded else "pending"),
         ),
     );
-    doneLabels: list[str] = [prettyDay(w) for w in lastOf(doneWeeks.weeks if doneWeeks else [], 8)];
-    doneCounts: list[int] = lastOf(doneWeeks.finished if doneWeeks else [], 8);
-    addedCounts: list[int] = lastOf(doneWeeks.added if doneWeeks else [], 8);
-    anyDone = countAll(weekDone) + countAll(doneSpark) > 0;
     dayRows: list[dict[str, any]] = [];
     for i in range(7) {
-        if i < 5 or weekDone[i] > 0 or todayIdx >= 5 {
-            dayRows.append({
-                "name": DAY_NAMES[i],
-                "label": DAY_LABELS[i],
-                "value": weekDone[i],
-                "future": i > todayIdx,
-                "today": i == todayIdx,
-            });
-        }
+        dayRows.append({
+            "name": DAY_NAMES[i],
+            "label": DAY_LABELS[i],
+            "value": weekDone[i],
+            "future": i > todayIdx,
+            "today": i == todayIdx,
+        });
     }
-    chartState = "loading" if loading else ("chart" if anyDone else "none");
-    chartNote = "Tasks moved to Done per day. Days still ahead are outlined."
-        if chartState != "none"
-        else "Nothing has moved to Done in four weeks, so there is no day chart yet.";
+    needCount: dict[str, int] = {};
+    for g in groups {
+        needCount[g["key"]] = len(g["rows"]) + (g["more"] if g["more"] > 0 else 0);
+    }
+    headline = headlineParts(
+        overdueCount,
+        needCount["blocked"] if "blocked" in needCount else 0,
+        needCount["review"] if "review" in needCount else 0,
+        needCount["due"] if "due" in needCount else 0,
+    );
+    subtitle = "Every project · week of "
+        + prettyDay(monday)
+        + (" · " + FIRST_WEEK if firstWeek(doneWeeks) else "");
     projRows: list[dict[str, any]] = [];
     for p in activeProjects {
         pid = jid(p);
@@ -506,22 +503,14 @@ impl page -> JsxPage {
     for g in groups {
         groupRows.append(len(g["rows"]) if len(g["rows"]) < NEEDS_CAP else NEEDS_CAP);
     }
-    shapeStamp = str(chartState == "chart")
-        + "|"
-        + ",".join([str(n) for n in groupRows])
-        + "|"
-        + str(len(activeProjects));
+    shapeStamp = ",".join([str(n) for n in groupRows]) + "|" + str(len(activeProjects));
     useEffect(
         lambda -> any {
             if shapeReady {
                 try {
                     localStorage.setItem(
                         OVERVIEW_SHAPE_KEY,
-                        JSON.stringify({
-                            "chart": chartState == "chart",
-                            "groups": groupRows,
-                            "projects": len(activeProjects),
-                        }),
+                        JSON.stringify({"groups": groupRows, "projects": len(activeProjects)}),
                     );
                 } except Exception as e {
                     groupRows = groupRows;
@@ -597,8 +586,7 @@ impl page -> JsxPage {
 
     historyProjects = [[jid(p), p.name] for p in activeProjects];
     shape = cachedShape();
-    zones = "grid gap-4 @min-[60rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] "
-        "@min-[60rem]:items-start";
+    zones = "grid gap-4 @min-[60rem]:grid-cols-2";
     side = "flex min-w-0 flex-col gap-4";
     def overTime(pending: bool) -> JsxElement {
         return <OverTime
@@ -614,25 +602,16 @@ impl page -> JsxPage {
                 placeholder={pending}
                 placeholderRows={shape["projects"]}
             />
-            <div className="grid min-w-0 @min-[52rem]:col-span-2">
-                <ThisWeek
-                    days={[] if pending else dayRows}
-                    chartState={("loading" if shape["chart"] else "none") if pending else chartState}
-                    chartNote={"" if pending else chartNote}
-                    placeholder={pending}
-                />
-            </div>
         </OverTime>;
     }
 
     def loadFrame -> JsxElement {
         return <div key="sk" className="flex flex-col gap-4" aria-busy="true">
+            <Headline parts={[]} placeholder={True} />
             <OverviewFigures figures={[]} placeholder={True} />
             <div className={zones}>
                 <NeedsYou groups={[]} placeholder={True} placeholderRows={shape["groups"]} />
-                <div className={side}>
-                    <ThroughputChart labels={[]} finished={[]} added={[]} pending={True} />
-                </div>
+                <div className={side}><ThroughputChart days={[]} pending={True} /></div>
             </div>
             {overTime(True)}
         </div>;
@@ -641,7 +620,7 @@ impl page -> JsxPage {
     return <div className="@container flex flex-col gap-4">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="page-title">Overview</h1>
-            <span className="meta">{"Every project, week of " + prettyDay(monday)}</span>
+            <span className="meta">{subtitle}</span>
             <ChatButton className="ml-auto" />
         </header>
         <Reveal ready={not loading} frame={loadFrame()}>
@@ -662,7 +641,7 @@ impl page -> JsxPage {
                         }}
                     />
                 } elif early {
-                    <div key="first" className={zones}>
+                    <div key="first" className={zones + " @min-[60rem]:items-start"}>
                         {
                             if sharedLoaded {
                                 <FirstRun key="list" title={checklistTitle} items={checklist} />
@@ -679,10 +658,11 @@ impl page -> JsxPage {
                                 </div>
                             }
                         }
-                        <ThisWeek key="note" days={[]} note={earlyNote} />
+                        <ThroughputChart key="note" days={[]} note={earlyNote} />
                     </div>
                 } else {
                     <div key="body" className="flex flex-col gap-4">
+                        <Headline parts={headline} />
                         <OverviewFigures figures={figures} />
                         <AgentsWeek monday={monday} />
                         <div className={zones}>
@@ -702,14 +682,7 @@ impl page -> JsxPage {
                                         />
                                     }
                                 }
-                                <ThroughputChart
-                                    labels={doneLabels}
-                                    finished={doneCounts}
-                                    added={addedCounts}
-                                    pending={not doneWeeks and historyLoading}
-                                    failed={not doneWeeks and historyFailed}
-                                    onRetry={loadHistory}
-                                />
+                                <ThroughputChart days={dayRows} />
                             </div>
                         </div>
                         {overTime(False)}

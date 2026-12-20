@@ -1,55 +1,26 @@
 # geometry
 
-Canvas geometry shared by FlowCanvas and the flow line page impl, in ONE
-module so the page's fit and pan and the drawing cannot drift apart.
-Positions persist in canvas px; everything drawn is in SCREEN px (position times zoom), so text and
-strokes keep their size at every zoom and only the layout scales.
+Canvas geometry shared by the lane view (FlowCanvas, lanes) and the flow
+line page impl, in ONE module so the page's fit and pan and the drawing
+cannot drift apart. Everything drawn is in SCREEN px (position times zoom),
+so text and strokes keep their size at every zoom and only the layout
+scales. The Flow view is one line with no zoom (`lineplan`); the free-form
+drawing that read the saved positions went with R18.
 
 ## NODE_W
 
 The footprint a step claims in canvas px. What is drawn inside it is
-sized in screen px by the zoom's detail level, see nodeRects.
+sized in screen px by the zoom's detail level, see laneRects.
 
 Below LOW a node shows its name; up to HIGH also count and kind;
 above HIGH the first task titles as well.
 
 Node anatomy in screen px.
 
-## stepXY
-
-The position a step is actually drawn at: its live override, else persisted.
-
 ## nodeTitles
 
 The first task titles a node shows at high detail, and whether "N more"
 follows. Shared so the page's hit test sizes nodes as the canvas draws them.
-
-## nodeRects
-
-Screen rect [left, top, w, h] of every step, relative to the pan origin.
-`ox` shifts x (the lane view's fixed label gutter); `footH` is the canvas-px
-footprint height the box centres on. `need` is the width a node's text wants:
-a node grows to it while it stays clear of the nodes beside it.
-
-A flow card adds its owner's row; a lane's card has the lane to say it.
-
-Split the gap to any node on the same band evenly, so two
-growing neighbours can never meet.
-
-## link
-
-The curve between two screen rects, leaving and entering through the borders
-that face each other along the dominant axis. `twoWay` parts an A to B / B to
-A pair by a fixed screen offset; `shift` reports the side it took (-1 or 1).
-
-Everything the branches write starts here: a first assignment inside
-an `if` is block-scoped in the compiled JS.
-
-The stroke stops at the arrow's base so the round cap cannot poke out.
-
-## cubicAt
-
-Point and unit normal on a cubic [x0 y0 x1 y1 x2 y2 x3 y3] at t.
 
 ## polySamples
 

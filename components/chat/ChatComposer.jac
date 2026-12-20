@@ -1,4 +1,4 @@
-"""The chat's composer: one line for the message, Send, and on a new chat the switch that adds the repository."""
+"""The chat's composer: one line for the message, on a new chat the chip that adds the repository, and Send."""
 
 glob SEND_PATH: str = "M3 8h9.5M9 4.5 12.5 8 9 11.5";
 

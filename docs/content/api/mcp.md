@@ -32,7 +32,7 @@ sequenceDiagram
 ### Who is calling
 
 The caller sends an access token as a bearer token. A token is made on the
-Workspace page's MCP section (or by `CreateAccessToken` below), belongs to
+Settings window's MCP section (or by `CreateAccessToken` below), belongs to
 one workspace, and is `read` or `write`. A signed-in session's token is not
 an access token and is refused here; an access token is refused everywhere
 else.
@@ -169,7 +169,7 @@ changed, because [`UpdateTask`](tasks.md) overwrites every field it is sent.
 
 ## Access tokens
 
-The three walkers behind the Workspace page's MCP section. They take a
+The three walkers behind the Settings window's MCP section. They take a
 signed-in session like every other walker; an access token cannot call them,
 so a client can never make itself another token.
 

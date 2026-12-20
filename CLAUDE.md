@@ -440,7 +440,7 @@ setup writes. The app asks for no personal name and tracks no people
   (a board move into or out of Done, a save or delete from the sheet on the
   flow line page and the roadmap): it reads
   `ListProjects` into the cached view and fires `flowline:workspace`, so the
-  sidebar's count and the Workspace page's table follow at once. The board's
+  sidebar's count and the Settings window's Projects table follow at once. The board's
   own save and delete need no call: they reload with the workspace. Recognition can vary between
   builds, so `tests/smoke/api_gate.py` asserts the served table per build
   (the readers cacheable, the task lists not, the mutators writing) and
@@ -499,7 +499,7 @@ setup writes. The app asks for no personal name and tracks no people
   `ListStepTasks` lists the same working set (`done_days`), so a done step
   shows recent Done the way the board's column does; the count's pass over
   that set also keeps each step's first two titles (`StepView.task_titles`,
-  the panel's order), so the flow line page's close zoom reads them off
+  the panel's order), so the Lanes view's close zoom reads them off
   the line and makes no request.
   The Overview adds up history through `TaskCounts` and its snapshot's
   tallies rather than loading it; `TaskTotals.done_by_day` (this week's
@@ -847,20 +847,24 @@ File-based routing, one file a route, flat under `pages/`:
 | `/` | `pages/index.jac` | public landing page |
 | `/login` | `pages/login.jac` | public; `?mode=signup` opens the signup tab |
 | `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/agent`, `/workspace`, `/setup` | `pages/<name>.jac` | signed in: the layout sends anyone else to `/login` |
-| `/github` | `pages/github.jac` | the GitHub App's callback and setup URL: renders the Workspace page on its GitHub section |
+| `/github` | `pages/github.jac` | the GitHub App's callback and setup URL: the Overview with the Settings window open on GitHub |
 
 - **`/` sells only what ships** (#199): `components/landing/` draws the hero beside a
   picture of the board (`BoardShot` from md up, `PhoneShot` below, both from
-  `shotData`), three promises (`FeatureCards`, `#product`), How it works (`#how`) and
+  `shotData`: step headers with their owner and no Role column, an AI chip in the AI
+  cell), three promises (`FeatureCards`, `#product`), How it works (`#how`) and
   the questions (`Faq`, `#faq`); the header's `SECTIONS` name those three. A new
   capability changes the copy when it lands, never before.
 - **`pages/layout.jac` is path-aware**: app chrome renders only for
   authenticated, non-public paths (`PUBLIC_PATHS`), otherwise the landing page
   would show two navs. The chrome lives in `components/chrome/`:
-  a left sidebar at lg (1024px) and up (the workspace name, search, Overview,
-  AI, the Projects list, then Workspace and the account card with the theme
-  and Sign out), and below lg a 48px header (`--phone-bar`) over a four-tab bar
-  (Overview, Project, Chat, More). On a project page that header holds the project's
+  a left sidebar at lg (1024px) and up, a material (`.material-sidebar`): at its top the
+  workspace menu (`WorkspaceMenu`, the workspace's name as its trigger: the email inside,
+  Settings ⌘,, an Appearance submenu and Sign out; there is no account card, R11), then
+  search, Overview, Agents, the Projects list, and at its foot the Settings gear. Below lg
+  a 48px header (`--phone-bar`) over a four-tab bar (Overview, Project, Chat, More, which
+  opens Settings); the header opens the same workspace menu, and outside a project its
+  title shows only once the page's h1 has scrolled under it (R6). On a project page that header holds the project's
   name and picker (`PhoneProject`) and, on the board, New task. **A project's views are tabs, not sidebar pages:** Board, Flow line and
   Roadmap share `components/common/ProjectHead` (the project's name, which is the
   picker, and the tabs, each a route). On the board and the roadmap it is
@@ -882,52 +886,66 @@ File-based routing, one file a route, flat under `pages/`:
   the button is pressed while it is open (`flipChat`, and the layout's
   `tellChatShown`). The palette's "Ask the chat" (`openChat(text)`, the
   `flowline:chat` event) opens it with the composer filled in and sends nothing.
-  The Overview has no standup button (#216). It polls `ListChatEvents` every 1.5s while a chat is open,
+  The Overview has no standup button (#216): a fresh chat offers three questions
+  (`SUGGESTIONS` in `ChatLog`, "Write today's standup" the last), each filling the
+  composer and sending nothing, and its head names no model, which the history's
+  foot does (R22); the repository is a chip in the composer's row
+  (`data-chat-repo`). It polls `ListChatEvents` every 1.5s while a chat is open,
   shows `Waiting` ("Starting the agent", then what it is doing, and Stop, which is
   `StopChat`), and keeps the open chat's id in this browser (`CHAT_KEY`, one of the
   session keys). Ask, its proposals, voice input and `services/assistant` went with
   it.
   `/setup` gets only the setup bar (mark and Sign out).
-- **`/workspace` is every setting, one section at a time**: Organization,
-  Projects, Roles (read only, #193: each role and the steps it owns under a
-  "Set by Flowline" chip; there is no People section, and `?tab=people` opens
-  Organization), GitHub, MCP (the access tokens an AI client connects with:
-  `McpSection`, which shows a new token once, in `McpTokenDialog`) and
-  Preferences (the theme) as panels from
-  `components/workspace/`; a rail picks the section drawn and `?tab=<section>`
-  names it. Only the chosen section is mounted, so GitHub starts only when opened.
-  **`/ai` is everything AI** (`pages/(auth)/ai.jac`, `components/ai/`): the state
-  card above its tabs (`AiState`: whether AI is on, what that means, and the switch,
-  `AiSwitch`, `SetAiEnabled`; turning it on asks first through `ConsentDialog`,
-  and `WhatIsSent` says what leaves the server, including that the chat does not
-  depend on this switch), then its tabs (below). The roles' AI responsibilities,
-  their table and the review service's status went with #195. While AI is off and
-  nothing has run, the Runs tab gives "What is sent" the main column and Activity
-  the side one.
+- **Settings is a window, every setting one section at a time** (R13,
+  `components/settings/`, `lib/settings`): the layout mounts `SettingsWindow` once, a
+  centred window from md up (the section list on the sidebar's colour, the section on
+  the page's) and below md a full-screen sheet in the iOS Settings pattern. ⌘,, the
+  sidebar's gear, the workspace menu, the phone's More tab and ⌘K's "Settings ›" rows
+  open it, all through `openSettings(section, ask)` (`SETTINGS_EVENT`), which changes no
+  address; a path change closes it. Its sections (`SETTINGS_SECTIONS`) are General (the
+  organization's name), Projects, Flow line & roles (read only, #193: each role and the
+  steps it owns beside a "Set by Flowline" lock, R9; there is no People section), AI (the
+  switch, the Anthropic key, the daily token limit and What is sent: `AiSection`), GitHub,
+  MCP (the access tokens an AI client connects with: `McpSection`, which shows a new
+  token once, in `McpTokenDialog`), Appearance and Account. Only the chosen section is
+  mounted, so GitHub starts only when opened. The window has no Chat button: ⌘/ opens the
+  chat over it as a sheet. `/workspace?tab=<section>` and `/github` draw the Overview with
+  the window open on the section the address names (`askedSettings`; `OLD_TABS` maps
+  organization and people to General, preferences to Appearance, key and models to AI),
+  and closing it there goes back, or to `/overview`. A plain click on a link to either
+  address opens the window instead (`settingsLink`, the layout's capture-phase
+  listener), so the page under it stays.
   A section is a `SectionPanel`: its title and one line of help above one white
   group of rows, and what adds a row is the group's last row, `AddRow` (#81).
-  The page loads one `GetWorkspace` and hands the Projects and Roles
+  `SettingsPane` loads one `GetWorkspace` and hands the Projects and Roles
   sections their lists as props (open counts are the projects' own
-  tallies), so a jump between sections is a scroll, not a request; a section's write
-  calls `forgetWorkspace()` and awaits the page's `loadAll` (`onChanged`)
-  rather than refetching a list of its own. `/github` opens this page on the
-  GitHub section (`initialTab` reads the path), where `GithubSection`
-  finishes an install round trip and moves the address to
-  `/workspace?tab=github`; the section's own list view rides in `?view=`.
-- **`/ai` is titled Agents and has three tabs** (`?tab=agents|key|runs`, an old
-  `?tab=models` opens Key; `AiTabs`): Agents (`components/agents/AgentsPanel`: `AgentTable`
+  tallies), so a jump between sections is not a request; a section's write
+  calls `forgetWorkspace()` and awaits the pane's `loadAll` (`onChanged`)
+  rather than refetching a list of its own. `GithubSection` finishes an install
+  round trip from `/github` and writes `/workspace?tab=github` only on one of those
+  addresses (`onSettingsAddress`); its own list view rides in `?view=`.
+  **`/ai` is everything about the agents** (`pages/ai.jac`, `components/ai/`): one AI
+  row at the top (`AiState`: whether AI is on in one sentence, and the switch on its
+  trailing edge, `AiSwitch`, `SetAiEnabled`; turning it on asks first through
+  `ConsentDialog`; a switch that cannot turn on is described by the page's notice,
+  R5), then its views (below). The roles' AI responsibilities, their table and the
+  review service's status went with #195.
+- **`/ai` is titled Agents and has two views** (`?tab=agents|activity`, the old `runs`
+  opens Activity, and `key` or `models` open Settings › AI over the page; a segmented
+  control in the header): Agents (`components/agents/AgentsPanel`: `AgentTable`
   of `AgentRow`s, a row a role's agent with the steps it wakes on, its coding agent, its
   model, today's runs and its switch; `AgentCard` under it for the picked row, with
   Edit, which opens `AgentSheet` (brief, model, repository, commands), and Open canvas;
   `OlderAgents` for the agents made by hand before; `KeyNeeded` when a switch is
-  refused for want of a key; `lib/agents` for drafts and names), Key (`KeysPanel`,
-  `ProviderCard` for Anthropic alone, `LimitsCard`: the daily token limit) and Runs
-  (`RunList`, the workspace's runs from `ListAgentRuns`, polled while one is open,
-  beside `WhatIsSent`). The sidebar and the palette call the page Agents. Elsewhere:
-  the Workspace page's Roles section has an Agent column (`RoleView.agent_id`,
+  refused for want of a key; `lib/agents` for drafts and names, `modelShort` naming a
+  model in the interface's face, "Sonnet 5.5") and Activity (`RunList`, the workspace's
+  runs from `ListAgentRuns`, polled while one is open). The key, the limit and What is
+  sent are in Settings › AI; a switch flipped there sends `AI_CHANGED` and the page reads
+  its state again. The sidebar and the palette call the page Agents. Elsewhere:
+  Settings' Flow line & roles section has an Agent column (`RoleView.agent_id`,
   `agent_on`), the Overview an "Agents this week" panel (`components/dashboard/
-  AgentsWeek`, drawn only while an agent ran this week) and a board row's role chip
-  is dashed teal (`.role-chip-ai`) while its task's `ai_state` is `coding`.
+  AgentsWeek`, drawn only while an agent ran this week) and a board row's AI cell
+  is a dashed teal "Coding" chip (`.ai-chip`) while its task's `ai_state` is `coding`.
   **`/agent?id=`** (`pages/agent.jac`, `components/agents/canvas/`) is one
   agent's setup as six fixed nodes in a run's order (`AGENT_CANVAS_NODES`: When,
   Brief, ACP agent, Allowed, Ask, Result), joined by dashed teal arrows drawn from
@@ -984,8 +1002,7 @@ File-based routing, one file a route, flat under `pages/`:
   **`lib/dates.jac`** owns the calendar rules (`todayIso`, `daysUntil`,
   `dueTone`, `dueLabel`): the board row, the step header and the overview
   all derive "overdue" from it, so change it there or nowhere.
-- **`components/common/`** holds the shared bits: `Avatar.jac` (initials
-  avatars on eight fixed fills hashed from the name, for the account card), `KindGlyph.jac` (a step kind as a glyph), `StepName.jac` (a
+- **`components/common/`** holds the shared bits: `KindGlyph.jac` (a step kind as a glyph), `StepName.jac` (a
   step's swatch plus name), `StepBadge.jac` (a step as a solid pill, plus
   `stepWash` / `stepInk` / `stepSolid` class helpers), `ProjectLine.jac`
   (the project picker above a scoped page's title), `CommandPalette.jac`
@@ -993,7 +1010,8 @@ File-based routing, one file a route, flat under `pages/`:
 - **A strip that scrolls sideways is a `.scroll-strip`** (`styles/global.css`)
   watched by `lib/strip`: `watchStrip` writes `data-more` for the sides that
   hold more, which the CSS fades, and `showItem` brings an item clear of the
-  fade. The step line and the Workspace tabs on a phone are the two (#102).
+  fade. The step line is the one (#102); the flow line's line view fades its cut
+  side the same way (`.line-fade`, R18).
 - **A failed load says which kind of failure it was.** A page's load
   handler keeps `failureOf(e)` (`lib/failure.jac`: `offline`, `unreachable`,
   `server`, `refused`, `page`, read off the runtime's `RemoteError` class)
@@ -1007,16 +1025,21 @@ File-based routing, one file a route, flat under `pages/`:
   sheet and the chat. `--bg-surface` (`bg-muted`) is for a table's head, a track or
   an inset group, never a card (#89).
 - **The visual system lives in `styles/global.css`.** One token layer
-  (`--bg-*`, `--text-*`, `--border-*`, `--accent`, `--danger`, `--ai`,
-  `--status-*`, `--project-*`, `--avatar-*`, both themes) with the shadcn
+  (`--bg-*`, `--text-*`, `--border-*`, `--accent`, `--action`, `--danger`, `--ai`,
+  `--status-*`, `--project-*`, both themes) with the shadcn
   names aliased onto it, so `components/ui/` follows unedited. Geist for UI,
   Geist Mono only for data (`brand/` still draws the og image in Archivo and
-  Plex). The accent is for the primary button, focus rings, checked
-  controls and the logo only. Below lg every control answers for 44px (`--tap`), by padding nobody
+  Plex). The accent is for the logo, checked controls and the focus halo
+  (`--focus-halo`, 3 px outside a field whose border keeps its colour) only; the
+  primary button is ink (`--action`, inverted in the dark theme), High priority is
+  ink and a late date is red beside `ClockIcon` (R1, R2). Pinned bars, the sidebar,
+  popovers and menus are a material (`.material`, `.material-sidebar`: the colour at
+  72% with a blur, R19), and floating layers share one layered `--shadow-float`
+  (R16). Below lg every control answers for 44px (`--tap`), by padding nobody
   sees: the rule is in `.claude/rules/ui.md`. Toolbar controls are 28px with one solid
   border, and every control that draws a box is 28, 32 or 40px tall from lg up (#88: the gate's
   `control_heights_once` measures it); radius steps by role (4 kbd, 6 controls and rows, 8 menus, 12
-  dialogs), and only avatars, dots and progress bars are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
+  dialogs), and only avatars, dots, progress bars and the roadmap's Today pill are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
   `.toolbar-filter`, `.data-table`, `.step-swatch` ...) are defined there;
   the two that dress registry primitives sit outside `@layer` so they beat
   the primitives' utilities. Nothing renders below 12px, labels are
@@ -1040,17 +1063,20 @@ File-based routing, one file a route, flat under `pages/`:
   (`bg-step-sky`). A new colour key needs a token in both palettes, and its
   key is what persists (`rose` renders orchid, clear of the andon red).
 - **One task sheet everywhere.** `components/board/TaskDialog` is a right-side
-  sheet for an existing task (route breadcrumb, Move menu, properties, the AI
-  runs, notes, checklist, and "Travel so far" from `ListLogEntries` with
-  `task_id`). It shows Step (with the step's owner role beside "step N of M"),
-  Due and Priority and any field with a value;
-  an empty one is a chip that reveals its row (`OPTIONAL_FIELDS`), and the foot
+  sheet for an existing task (route breadcrumb, Move menu, a 22 px title edited in
+  place, properties, the AI runs, notes, checklist, and "Travel" from
+  `ListLogEntries` with `task_id`). It reads as the task, not a form (R14): Step with
+  the owner role beside it ("step N of M" is its tooltip), Due with how late it is,
+  Priority and any field with a value; an empty one is a chip that reveals its row
+  (`OPTIONAL_FIELDS`). Change project is an item of the ••• menu. Notes are Markdown
+  until focused, then a borderless field that grows (`GrowText`), and the checklist
+  adds in its own last row (`ChecklistAdd`), where Enter opens the next item. The foot
   with Save appears only once a field differs from how the sheet opened. A new
   task is `NewTaskDialog`, a short centred dialog the board alone opens; only the
   board passes `beside`: where `<main>` is at least 1056 px wide (`DOCK_MIN`: a 1280 px
   window, or 1640 px with the chat docked) the sheet docks as a full-height pane with no
   scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
-  rows reflow, down to title and Role under 620 px of board (`--row-cols-lean`); in
+  rows reflow, down to title and Due under 620 px of board (`--row-cols-lean`); in
   less room it covers the board at full height behind a scrim. Clicking a step on the flow line
   page docks `StepTasksPanel` beside the diagram, or floats it over the diagram where the canvas would keep under 600 px (a bottom sheet on
   phones), and a row opens the sheet on the same form dict and the same
@@ -1111,7 +1137,10 @@ File-based routing, one file a route, flat under `pages/`:
   and the server drops any other key.
 - **The board is the flow line's steps, stacked.** `components/board/`:
   `FilterBar` (one Filter popover, every facet a list with counts, active
-  filters as chips, then search and Display), `StepGroup` (a `StepHeader`, then its rows; a drop
+  filters as chips, then Display and search; from md up it is drawn in
+  `ProjectHead`'s row through its `tools` prop, `place="head"`, which wraps under
+  the tabs below 1120 px of header, R12, and the toolbar has no count line), `StepGroup` (a `StepHeader` naming its step, its count and the
+  step's owner role, `data-step-owner`, "Anyone" for a step anyone holds, then its rows; a drop
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
   names its step as a section title (17 px) and indents its rows 24 px, under
@@ -1125,10 +1154,13 @@ File-based routing, one file a route, flat under `pages/`:
   `TaskTitle` (`data-task-open`, what code focuses) and the arrow; then `TaskCells` from
   lg up on the `ROW_COLUMNS` grid under `ColumnHeads`, or `TaskMetaLine`
   below lg (one line of facts under the title: every row there is 64px, #101), and `RowMove`, the step menu, mounted only while open). A row is quiet at rest:
-  its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
-  where the pointer cannot hover; a checklist is `ChecklistCount` (the ring beside its count), and
-  the Role cell is `RoleChip`, the step's owner (`roleOf` in `TaskCells` turns `anyone` into
-  no chip).
+  from lg up its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
+  where the pointer cannot hover; below lg a row is swiped left for Move and Done
+  (`RowSwipe`, the numbers in `swipeMath`) and held for the step menu, and its arrow is
+  clipped to a pixel, the menu's anchor and the screen reader's button (R21). A checklist is
+  `ChecklistCount` (the ring beside its count), and a late date carries `ClockIcon`. A row has
+  no Role cell (R3): its step's header names the owner, and `roleOf` in `TaskCells` is only
+  the page's `roleOfRow` for the role filter.
   Tailwind only sees class names written out whole in source, so a
   responsive variant is its own literal (`ROW_COLUMNS`), never built by
   string replacement. The rows answer the room they have, not the window: under
@@ -1139,11 +1171,11 @@ File-based routing, one file a route, flat under `pages/`:
   the head, the cells and the track together (`--row-cols-plain`, `--row-cols-bare`); a new cell in
   either column needs its `data-col`. The grid's widths are the `--row-cols` variable
   (default in `styles/global.css`); `ColumnHeads` lets the user resize the
-  four data columns (Role, Due, GitHub, AI; a High flag and the checklist
+  three data columns (Due, GitHub, AI; a High flag and the checklist
   count sit beside the title) (a double-click fits one to the cells tagged
   `data-col`, the Display menu resets) and keeps them in this browser
-  (`columnWidths.jac`, whose key is `-v3` since Role took People's place at 176 px). The title's track stops at `--row-title` (40rem) and the spare room
-  trails the row (the last track is `minmax(40px, 1fr)`), so Role and Due stay beside the
+  (`columnWidths.jac`, whose key is `-v4` since the Role column went, R3). The title's track stops at `--row-title` (40rem) and the spare room
+  trails the row (the last track is `minmax(40px, 1fr)`), so Due stays beside the
   title on a wide screen; in a narrow board the title gives way first, as before.
 - **Board deep links**: `/board?task=<id>` opens a task, `/board?new=1` the
   new-task sheet (setup lands there after applying the flow line); an already
@@ -1155,8 +1187,12 @@ File-based routing, one file a route, flat under `pages/`:
   or a copy of it slides toward a step that is out of view or draws no rows
   (Done, closed) and that step flashes in the line bar. Nothing runs under
   reduced motion. The time and the curves are the motion tokens in
-  `styles/global.css` (`--motion-*`, `--ease-*`), which nothing else reads yet
-  (#94). A new way to move a task goes through `moveTo`, or it jumps.
+  `styles/global.css` (`--motion-*`, `--ease-*`), which also time every dialog's,
+  sheet's and menu's entrance (R16) (#94). A new way to move a task goes through
+  `moveTo`, or it jumps. Opening a task flies the row's title onto the sheet's
+  (`flyTitle`, from the board's `showTask`, which every way of opening a task goes
+  through) on `--motion-sheet` and `--ease-sheet`, never under reduced motion; a new
+  way to open a task goes through `showTask` (R20).
 - **A log line names no person** (#194, the field went in #199): a move line
   names the step's owner role instead (`owner_tail`: `Moved to Ready ·
   Product Engineer`).
@@ -1449,45 +1485,58 @@ the landing page as a visitor (its three sections, each a header link that lands
 questions saying Flowline sets the line, a dashed edge only on the chip of a row an agent
 works, a footer of links only, no stand-in text, and on a phone one filled button on its
 first screen and a phone's own picture of the board),
-sign up, finish setup's one centred card, which names the seven steps it gives
+sign in on one card with its privacy line under the button and a picture of seven
+solid steps, sign up, finish setup's one centred card, which names the seven steps it gives
 every workspace (`SETUP_TEMPLATE`, the Software team), create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
-drop, a row naming its step's owner role (and none on a step anyone holds), a moved row
+drop, a step's header naming its owner role ("Anyone" on a step anyone holds) and no
+Role column, the header's tools on its own row at 1440 and wrapping at 1280, New task in
+ink, a field's halo and a dialog on the sheet's motion, a moved row
 travelling to its new place and still under reduced motion, the step
 line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
 header, every row 64 px and two lines, and every control on every page answering for
-44 by 44 px), the task sheet docked beside the list, the Keyboard sheet that ? opens,
+44 by 44 px, a row swiped for Move and Done and held for the step menu, the Overview's h1
+the large title that folds into the bar), the task sheet docked beside the list and read
+as a document (a 22 px title, notes that grow and render, an add row, travel in words),
+the row's title flying to it, the Keyboard sheet that ? opens,
 with every key under this machine's names, the
 flow line, roadmap and overview, the
 workspace cache, a card as the raised surface in both themes, every page's text at
-one of the six sizes and every control that draws a box at 28, 32 or 40 px, the Workspace page's
-title at one height in every section, a cut strip fading on its cut side (the step
-line, a phone's Workspace tabs), the AI page's state card and switch, an agent for each
+one of the six sizes and every control that draws a box at 28, 32 or 40 px, the Settings
+window (⌘,, its gear and the workspace menu open it, its size, nav and title held still in
+every section, ⌘K finding a section by what it holds, an old `/workspace?tab=` link
+opening it over the page, ⌘/ opening the chat over it, and on a phone its list then one
+section), the workspace menu (the email inside, Appearance, Sign out), a cut strip fading
+on its cut side (the step line), the Agents page's AI row and switch, an agent for each
 role that owns a step, off, one edited in its sheet (the app's own dropdown for its
 model), its switch with no key, its canvas's six nodes, its brief edited there and saved
-without losing another page's edit, and read back in the sheet, each role
-naming its agent on the Workspace page, the Overview's agents this week, a role drawn
+without losing another page's edit, and read back in the sheet, the canvas and its
+inspector filling the window with Save only once there is something to save, each role
+naming its agent in Settings, the Overview's agents this week, a row's AI cell drawn
 dashed while its agent codes, the chat (its button at the top right of every page's
-header, the docked panel, an answer and its steps, ⌘/, New, no standup button, the
-phone's sheet;
+header, the docked panel, a fresh chat's three questions that fill the composer, no
+model in its head, the repository chip, an answer and its steps, ⌘/, New, no standup
+button, the phone's sheet;
 the server's replies stood in), an MCP token made and
-revoked on the Workspace page, no dashed edge on anything that is not AI's work, then
+revoked in Settings, no dashed edge on anything that is not AI's work, then
 GitHub's install redirect against the
 stub with exactly one `CompleteGithubInstall`, two filter sets
 saved on the board and one renamed, the Filter popover (every facet with its counts, Role first,
 the keyboard, Due kept on the account, a facet typed into search), a row's AI chip
 catching up when its sheet finds the run ended and a
 coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
-the flow line fitted with each label on its arrow, a
+the flow line as one line in the board's order, a side step hung under its host, each
+label at its arc's top and clear of the others, no dashed path, a
 step opened beside the line, the flow line page view only (Set by Flowline, no
 editor, and a step that opens its work and a row that opens the task sheet),
-the Workspace page's Roles read only beside the steps each owns and People's old
-address on Organization, the roadmap opened on the weeks that hold its work with no
-person on a bar and, on a phone, as a list by week,
-the Overview's figures with how each moved on last week, and last a second project: a page
+Settings' roles read only beside the steps each owns and People's old
+address on General, the roadmap opened on the weeks that hold its work with no
+person on a bar, each bar titled in it or beside it and Today in ink, and, on a phone, as
+a list by week, the Overview's sentence, its figures at 34 px with how each moved on last
+week, one Throughput card and History's cards ending together, and last a second project: a page
 opened before one is picked, and the board's New task). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit

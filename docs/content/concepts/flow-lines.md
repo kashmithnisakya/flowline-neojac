@@ -218,8 +218,8 @@ carry an empty `step_id`. Both fallbacks below are load-bearing.
 ## Handoffs follow roles
 
 A step's `owner` is a role name such as `Model Pilot Engineer`, and a task's
-role is the owner of the step it is on: the board shows it in the Role column
-and filters by it. A task has no people (#194). When `MoveTask` moves a task
+role is the owner of the step it is on: the board names it once, in the step's
+group header, and filters by it. A task has no people (#194). When `MoveTask` moves a task
 **onto a different step** with an owner, the log line names the role
 (`Moved to Building · Model Pilot Engineer`); a step whose owner is `anyone`
 names none. Reordering a task within its own step is never a handoff.
@@ -231,7 +231,7 @@ The steps, the arrows and the roles are fixed:
 | Change | What happens |
 | --- | --- |
 | A step or an arrow | Nothing can change one: no walker writes them but `SeedWorkspace`, and it writes only into an empty line. |
-| A role | Nothing can change one: the four come with the line (`SeedWorkspace`), and the Workspace page lists them read only. |
+| A role | Nothing can change one: the four come with the line (`SeedWorkspace`), and Settings' Flow line & roles section lists them read only. |
 | A task's step | Every move still goes through the entry rules and writes `step_id` and `status` together. |
 
 The walkers are documented in the [Flow lines API](../api/flow-lines.md).

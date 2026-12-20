@@ -70,7 +70,7 @@ impl McpSection -> JsxElement {
         section="mcp"
         title="MCP server"
         help="Tokens that let an AI client read this workspace, or read and change its tasks."
-        count={"" if loading else str(len(tokens))}
+        count={"" if loading or len(tokens) == 0 else str(len(tokens))}
         flush={True}
     >
         <div>

@@ -6,4 +6,5 @@ is raised, ringed or accent coloured.
 
 ## isCurrent
 
-A page is current on its own path and below it; /github is Workspace.
+A page is current on its own path and below it. /workspace and /github draw
+the Overview under the Settings window, so they count as the Overview.

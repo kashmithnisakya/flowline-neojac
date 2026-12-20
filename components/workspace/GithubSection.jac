@@ -1,4 +1,4 @@
-"""The Workspace page's GitHub section: the App installation, the repositories it reads and their automations."""
+"""Settings › GitHub: the App installation, the repositories it reads and their automations."""
 
 import from "sonner" { toast }
 import from "react" { useEffect }

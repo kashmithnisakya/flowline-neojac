@@ -23,5 +23,6 @@ Everything `/overview` renders, in one call.
 
 `monday` anchors the week (this week when empty). "Today" is the server's UTC
 day. The open tasks and this week's Done are the only task rows it loads.
-The burn-up and throughput charts come from a separate call,
-[`TaskHistory`](tasks.md#taskhistory).
+The burn-up comes from a separate call,
+[`TaskHistory`](tasks.md#taskhistory); the Throughput card's day bars are this
+week's moves to Done, `done_by_day` of [`TaskCounts`](tasks.md#taskcounts).

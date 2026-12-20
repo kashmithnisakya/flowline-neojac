@@ -1118,6 +1118,7 @@ impl page -> JsxPage {
         dialogOpen = True;
     }
     def showTask(t: TaskRow) {
+        flyTitle(t.id);
         editingId = t.id;
         fresh = {
             "title": t.title,
@@ -1502,6 +1503,43 @@ impl page -> JsxPage {
         groupFold.append(foldTail);
     }
 
+    def filterTools(place: str) -> JsxElement {
+        return <FilterBar
+            roles={lineRoles}
+            role={fRole}
+            category={fCategory}
+            hideDone={hideDone}
+            onRole={setRoleFilter}
+            onCategory={setCategoryFilter}
+            onHideDone={lambda { hideDone = not hideDone; }}
+            categories={rowCategories}
+            spareCategories={[c for c in allCategories if c not in rowCategories]}
+            tags={allTags}
+            tag={fTag}
+            estimate={fEstimate}
+            onTag={lambda (v: str) { fTag = v; }}
+            onEstimate={lambda (v: str) { fEstimate = v; }}
+            priority={fPriority}
+            onPriority={lambda (v: str) { fPriority = v; }}
+            due={fDue}
+            onDue={lambda (v: str) { fDue = v; }}
+            tally={tally}
+            query={boardQuery}
+            onQuery={lambda (v: str) { boardQuery = v; }}
+            onClear={clearFilters}
+            openCount={openShown}
+            doneCount={shownCount - openShown}
+            doneAll={len(olderShown) > 0}
+            hiddenCount={hiddenByFilters}
+            hideEmpty={hideEmpty}
+            onHideEmpty={toggleEmpty}
+            onExpandAll={expandAll}
+            onCollapseAll={collapseAll}
+            sets={<FilterSetMenu sets={boardSets} activeId={activeSet} filters={nowFilters} onApply={applySet} onAll={showAllTasks} onSaved={absorbSet} onDeleted={dropSet} lastName={lastSetName} />}
+            place={place}
+        />;
+    }
+
     def expandAll {
         closed = [];
         doneOpen = True;
@@ -1535,6 +1573,7 @@ impl page -> JsxPage {
             project={fProject}
             view="board"
             lined={True}
+            tools={None if nothingLoaded or noFlowLine else filterTools("head")}
             actions={<BoardActions ghConnected={ghConnected} syncing={syncing} syncNote={syncNote} busy={loading} onSync={syncGithub} onNew={lambda { openCreate(""); }} filtersShown={filtersShown} filtersOn={filterCount} onFilters={None if nothingLoaded or noFlowLine else lambda { filtersShown = not filtersShown; }} />}
         >
             <LineBar
@@ -1586,42 +1625,8 @@ impl page -> JsxPage {
                 } else {
                     <div key="board" className="flex min-w-0 flex-col gap-3">
                         <div
-                            className={"flex flex-wrap items-center gap-2 max-lg:pt-2 max-md:pt-6" + ("" if filtersShown else " max-md:hidden")}
-                        >
-                            <FilterBar
-                                roles={lineRoles}
-                                role={fRole}
-                                category={fCategory}
-                                hideDone={hideDone}
-                                onRole={setRoleFilter}
-                                onCategory={setCategoryFilter}
-                                onHideDone={lambda { hideDone = not hideDone; }}
-                                categories={rowCategories}
-                                spareCategories={[c for c in allCategories if c not in rowCategories]}
-                                tags={allTags}
-                                tag={fTag}
-                                estimate={fEstimate}
-                                onTag={lambda (v: str) { fTag = v; }}
-                                onEstimate={lambda (v: str) { fEstimate = v; }}
-                                priority={fPriority}
-                                onPriority={lambda (v: str) { fPriority = v; }}
-                                due={fDue}
-                                onDue={lambda (v: str) { fDue = v; }}
-                                tally={tally}
-                                query={boardQuery}
-                                onQuery={lambda (v: str) { boardQuery = v; }}
-                                onClear={clearFilters}
-                                openCount={openShown}
-                                doneCount={shownCount - openShown}
-                                doneAll={len(olderShown) > 0}
-                                hiddenCount={hiddenByFilters}
-                                hideEmpty={hideEmpty}
-                                onHideEmpty={toggleEmpty}
-                                onExpandAll={expandAll}
-                                onCollapseAll={collapseAll}
-                                sets={<FilterSetMenu sets={boardSets} activeId={activeSet} filters={nowFilters} onApply={applySet} onAll={showAllTasks} onSaved={absorbSet} onDeleted={dropSet} lastName={lastSetName} />}
-                            />
-                        </div>
+                            className={("flex" if filtersShown else "hidden") + " flex-wrap items-center gap-2 pt-6 md:hidden"}
+                        >{filterTools("body")}</div>
                         {
                             if anyFilter and shownCount == 0 {
                                 <FilteredEmpty

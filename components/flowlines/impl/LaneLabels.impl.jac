@@ -29,7 +29,7 @@ impl LaneLabels(
                             <a
                                 key="name-link"
                                 href="/workspace?tab=roles"
-                                title="Roles in Workspace"
+                                title="Roles in Settings"
                                 className="flex min-w-0 items-center gap-1.5 text-ui leading-5 font-semibold text-foreground no-underline underline-offset-2 hover:underline"
                             >
                                 <span className={"step-swatch " + lr["dot"]} />

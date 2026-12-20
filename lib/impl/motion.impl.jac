@@ -9,11 +9,15 @@ impl token(name: str, fallback: str) -> str {
     return v or fallback;
 }
 
-impl moveTime -> float {
+impl msOf(name: str, fallback: str) -> float {
     w: any = window;
-    v = token("--motion-move", "260ms");
+    v = token(name, fallback);
     n = float(w.parseFloat(v));
     return n if v.endswith("ms") else n * 1000.0;
+}
+
+impl moveTime -> float {
+    return msOf("--motion-move", "260ms");
 }
 
 impl roomFoot -> float {
@@ -156,4 +160,114 @@ impl travel(taskId: str, toKey: str) {
     watch = new(w.MutationObserver, check);
     watch.observe(host, {"childList": True, "subtree": True});
     timer = w.setTimeout(lambda { watch.disconnect(); }, WATCH_MS);
+}
+
+impl lineOf(look: any) -> float {
+    w: any = window;
+    tall = float(w.parseFloat(look.lineHeight));
+    return tall if tall > 0 else float(w.parseFloat(look.fontSize)) * 1.25;
+}
+
+impl titleCopy(src: any, look: any, first: any) -> any {
+    ghost: any = document.createElement("div");
+    ghost.textContent = str(src.textContent);
+    ghost.setAttribute("data-title-flight", "true");
+    ghost.setAttribute("aria-hidden", "true");
+    top = float(first.top) + (float(first.height) - lineOf(look)) / 2.0;
+    ghost.style.cssText = (
+        "position:fixed;margin:0;padding:0;pointer-events:none;z-index:100;"
+        + "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform-origin:0 0;"
+        + "left:"
+        + str(first.left)
+        + "px;top:"
+        + str(top)
+        + "px;width:"
+        + str(first.width)
+        + "px;font-family:"
+        + str(look.fontFamily)
+        + ";font-size:"
+        + str(look.fontSize)
+        + ";font-weight:"
+        + str(look.fontWeight)
+        + ";line-height:"
+        + str(lineOf(look))
+        + "px;letter-spacing:"
+        + str(look.letterSpacing)
+        + ";color:"
+        + str(look.color)
+    );
+    return ghost;
+}
+
+impl landTitle(ghost: any, field: any, first: any, look: any) {
+    w: any = window;
+    sheet: any = field.closest("[data-task-sheet]");
+    box: any = field.getBoundingClientRect();
+    to: any = w.getComputedStyle(field);
+    dx = 0.0;
+    if sheet {
+        dx = float(sheet.getBoundingClientRect().left) - float(sheet.offsetLeft);
+    }
+    scale = float(w.parseFloat(to.fontSize)) / float(w.parseFloat(look.fontSize));
+    padLeft = float(w.parseFloat(to.paddingLeft));
+    padTop = float(w.parseFloat(to.paddingTop));
+    room = (float(box.width) - padLeft - float(w.parseFloat(to.paddingRight))) / scale;
+    top = float(first.top) + (float(first.height) - lineOf(look)) / 2.0;
+    goLeft = float(box.left) - dx + padLeft - float(first.left);
+    goTop = float(box.top) + padTop + (lineOf(to) - lineOf(look) * scale) / 2.0 - top;
+    document.body.appendChild(ghost);
+    wide = float(ghost.scrollWidth);
+    last = wide if wide < room else room;
+    time = msOf("--motion-sheet", "200ms");
+    ease = token("--ease-sheet", SHEET_EASE);
+    run: any = ghost.animate(
+        [
+            {"transform": "none", "width": str(first.width) + "px", "opacity": 1, "easing": ease},
+            {"opacity": 1, "offset": 0.75},
+            {
+                "transform": "translate("
+                    + str(goLeft)
+                    + "px, "
+                    + str(goTop)
+                    + "px) scale("
+                    + str(scale)
+                    + ")",
+                "width": str(last) + "px",
+                "opacity": 0,
+            },
+        ],
+        {"duration": time, "fill": "forwards"},
+    );
+    field.animate(
+        [{"opacity": 0}, {"opacity": 0, "offset": 0.75}, {"opacity": 1}], {"duration": time}
+    );
+    gone: any = lambda { ghost.remove(); };
+    run.addEventListener("finish", gone);
+    run.addEventListener("cancel", gone);
+}
+
+impl flyTitle(taskId: str) {
+    w: any = window;
+    src: any = document.querySelector('[data-task-row="' + taskId + '"] [data-task-open]');
+    if not src or still() {
+        return;
+    }
+    first: any = src.getBoundingClientRect();
+    if first.width < 1 or first.bottom < 0 or first.top > w.innerHeight {
+        return;
+    }
+    look: any = w.getComputedStyle(src);
+    ghost: any = titleCopy(src, look, first);
+    words = str(src.textContent).strip();
+    until = float(Date.now()) + float(WATCH_MS);
+    seek: any = None;
+    seek = lambda {
+        field: any = document.querySelector("[data-task-sheet] [data-task-title]");
+        if field and str(field.value).strip() == words {
+            landTitle(ghost, field, first, look);
+        } elif float(Date.now()) < until {
+            w.requestAnimationFrame(seek);
+        }
+    };
+    w.requestAnimationFrame(seek);
 }

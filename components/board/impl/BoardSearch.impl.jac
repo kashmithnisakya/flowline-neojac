@@ -1,6 +1,6 @@
 impl BoardSearch(query: str, onQuery: Callable[[str], any], className: str = "") -> JsxElement {
     return <label
-        className={"flex items-center gap-1 rounded-md border border-input bg-card px-2 text-ui focus-within:outline-2 focus-within:outline-ring " + className}
+        className={"field-halo flex items-center gap-1 rounded-md border border-input bg-card px-2 text-ui " + className}
     >
         <svg
             width={14}

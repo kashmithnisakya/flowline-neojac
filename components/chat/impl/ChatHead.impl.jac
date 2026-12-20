@@ -1,6 +1,5 @@
 impl ChatHead(
     title: any,
-    agent: str,
     working: bool,
     listing: bool,
     roomy: bool,
@@ -11,10 +10,7 @@ impl ChatHead(
     tall = "h-10 px-3" if roomy else "";
     return <div className="flex h-12 shrink-0 items-center gap-2 border-b pr-2 pl-4">
         <AiMark running={working} />
-        <div className="min-w-0 flex-1">
-            {title}
-            <p className="truncate text-meta text-muted-foreground">{agent}</p>
-        </div>
+        <div className="min-w-0 flex-1">{title}</div>
         <Button
             variant="ghost"
             size="sm"

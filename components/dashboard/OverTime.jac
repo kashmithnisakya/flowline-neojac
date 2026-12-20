@@ -1,4 +1,4 @@
-"""The Overview's History section: the burn-up and its table beside the panels the page passes in."""
+"""The Overview's History section: the burn-up and its table from the first week with data, beside the page's panels."""
 
 def total(xs: list[int]) -> int;
 

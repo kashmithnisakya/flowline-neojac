@@ -12,6 +12,7 @@ def:pub Panel(
     busy: bool = False,
     className: str = "",
     flush: bool = False,
+    fill: bool = False,
     children: any = None,
 ) -> JsxElement;
 

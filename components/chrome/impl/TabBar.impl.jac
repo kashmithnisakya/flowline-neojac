@@ -1,9 +1,12 @@
-impl TabBar(path: str, chatOpen: bool, onChat: Callable[[], any]) -> JsxElement {
+impl TabBar(
+    path: str, chatOpen: bool, settingsOpen: bool, onChat: Callable[[], any]
+) -> JsxElement {
     overview = isCurrent(path, "/overview");
     project = (
         isCurrent(path, "/board") or isCurrent(path, "/flowlines") or isCurrent(path, "/roadmap")
     );
-    more = isCurrent(path, "/workspace") or isCurrent(path, "/ai");
+    more = settingsOpen or isCurrent(path, "/ai") or isCurrent(path, "/agent");
+    overview = overview and not settingsOpen;
     return <nav
         aria-label="Pages"
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
@@ -32,12 +35,15 @@ impl TabBar(path: str, chatOpen: bool, onChat: Callable[[], any]) -> JsxElement 
         ><AiMark className="size-5!" />
                 Chat
             </button>
-        <Link
-            to="/workspace"
+        <button
+            type="button"
+            data-settings-open="true"
+            aria-haspopup="dialog"
             aria-current={"page" if more else None}
             className={TAB + (TAB_ON if more else TAB_OFF)}
+            onClick={lambda { openSettings("", ""); }}
         ><PageIcon name="more" size={20} />
                 More
-            </Link>
+            </button>
     </nav>;
 }

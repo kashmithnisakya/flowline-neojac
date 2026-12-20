@@ -95,4 +95,6 @@ def:pub triggerNote(trigger: str, wanted: str) -> str;
 def:pub ownerWord(owner: str) -> str;
 def:pub ruleWords(step: StepView) -> str;
 def:pub nodeCount(step: StepView) -> str;
+def:pub stationMeta(step: StepView) -> str;
+def:pub sentence(text: str) -> str;
 def:pub moveRefusal(steps: list[StepView], stepId: str, fromStep: str, due: str, pr: str) -> str;

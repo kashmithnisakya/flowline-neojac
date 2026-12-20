@@ -3,8 +3,8 @@ impl RolesSection(
 ) -> JsxElement {
     return <SectionPanel
         section="roles"
-        title="Roles"
-        help="Every workspace has these roles. Each owns the steps listed beside it, and has an agent that wakes on them."
+        title="Flow line & roles"
+        help="Each role owns the steps listed beside it, and has an agent that wakes on them."
         count={"" if loading else str(len(roles))}
         actions={<SetByFlowline note={ROLES_NOTE} />}
         flush={True}

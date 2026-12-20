@@ -3,6 +3,18 @@ impl askNewTask {
     w.dispatchEvent(new(w.CustomEvent, "flowline:new-task"));
 }
 
+impl titleGone -> bool {
+    doc: any = document;
+    bar: any = doc.querySelector("[data-phone-bar]");
+    floor = float(bar.getBoundingClientRect().bottom) if bar else 48.0;
+    for h in doc.querySelectorAll("main h1") {
+        if h.checkVisibility() {
+            return float(h.getBoundingClientRect().bottom) <= floor;
+        }
+    }
+    return True;
+}
+
 impl PhoneHeader(
     path: str,
     title: str,
@@ -13,8 +25,33 @@ impl PhoneHeader(
     onTheme: Callable[[str], any],
     onSignOut: Callable[[], any],
 ) -> JsxElement {
+    has folded: bool = True;
+
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            watch: any = None;
+            check: any = lambda { folded = titleGone(); };
+            w.addEventListener("scroll", check, {"passive": True});
+            main: any = document.querySelector("main");
+            if main and w.ResizeObserver {
+                watch = new(w.ResizeObserver, check);
+                watch.observe(main);
+            }
+            check();
+            return lambda {
+                w.removeEventListener("scroll", check);
+                if watch {
+                    watch.disconnect();
+                }
+            };
+        },
+        [path],
+    );
+
     return <header
-        className="sticky top-0 z-40 flex h-(--phone-bar) items-center border-b bg-background/95 pr-1.5 pl-4 backdrop-blur sm:pr-4 sm:pl-6 lg:hidden"
+        data-phone-bar="true"
+        className="sticky top-0 z-40 flex h-(--phone-bar) items-center border-b material pr-1.5 pl-4 sm:pr-4 sm:pl-6 lg:hidden"
     >
         <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
             {
@@ -25,9 +62,12 @@ impl PhoneHeader(
                         <Link to="/board" aria-label={(orgName or "flowline") + " home"}>
                             <Mark />
                         </Link>
-                        <span className="min-w-0 flex-1 truncate text-section font-semibold">
-                            {title}
-                        </span>
+                        <span
+                            data-phone-title="true"
+                            data-folded={"true" if folded else "false"}
+                            aria-hidden={None if folded else "true"}
+                            className="phone-title min-w-0 flex-1 truncate text-section font-semibold"
+                        >{title}</span>
                     </>
                 }
             }
@@ -55,10 +95,11 @@ impl PhoneHeader(
                 </button>
             }
         }
-        <AccountMenu
+        <WorkspaceMenu
             orgName={orgName}
             account={account}
             themeChoice={themeChoice}
+            mod=""
             onTheme={onTheme}
             onSignOut={onSignOut}
         />

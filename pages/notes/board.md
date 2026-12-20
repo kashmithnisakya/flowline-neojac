@@ -210,6 +210,9 @@ J/K with the sheet open: the next or previous card in board order.
 
 Empty inKey lands the task in the first column. openCreate and openEdit
 ask before replacing unsaved edits; showCreate and showTask replace.
+showTask is the one way every opening goes (a click, Enter, the palette,
+`?task=`, the sheet's family links), so it starts the title's flight to the
+sheet (`flyTitle` in `lib/motion`) before it writes the form.
 
 Categories are whatever the org has actually typed on its tasks.
 Every category the workspace uses, counted server-side: built from the

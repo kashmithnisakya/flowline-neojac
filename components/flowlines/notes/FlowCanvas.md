@@ -1,9 +1,11 @@
 # FlowCanvas
 
-The flow line as a diagram: step nodes over SVG transitions, purely
-presentational (positions, zoom and pan come in as data, every gesture is the
-page's). Everything is laid out in screen px from canvas px times the zoom, so
-text never shrinks: the zoom picks how much a node shows instead.
+The flow line's Lanes view: step cards in their owners' lanes over SVG
+transitions, purely presentational (positions, zoom and pan come in as data,
+every gesture is the page's). Everything is laid out in screen px from canvas
+px times the zoom, so text never shrinks: the zoom picks how much a node shows
+instead. The Flow view is `FlowLine`; this canvas drew it too, from the saved
+positions, until R18 of the polish audit.
 
 ## AI_CHIP_H
 
@@ -14,16 +16,6 @@ A card around its words: padding and border (26), icon and gap (22).
 Below this zoom the transitions keep their lines but drop their words:
 at a whole-line overview the chips would bury the steps.
 
-## MEASURE
-
-Measured text widths, keyed by font and text. Cleared once web fonts load.
-
-## textWidth
-
-Width of `text` in screen px for a CSS font shorthand. A canvas measures it;
-without one a per-character estimate stands in. Local to this component: a
-window-touching helper imported from another module is not exported.
-
 ## bandAnchors
 
 Label anchors kept inside the source lane's band ([lo, hi] for a chip's
@@ -32,8 +24,8 @@ along the part of the trunk inside the band: below or above the card row.
 
 ## FlowCanvas
 
-Lane view bands from lanes.jac. Non-empty flips lane mode: elbow wires,
-a fixed label column, and `live` holds the computed lane positions.
+Lane view bands from lanes.jac: elbow wires, a fixed label column, and
+`live` holds the computed lane positions. Text widths come from `measure`.
 
 Column per step from the same plan, and the label gutter's screen width.
 
@@ -49,7 +41,7 @@ Widths are measured on a canvas; once the web fonts arrive, measure
 again so chips fit their real text.
 
 What each card's words need (StepNode's anatomy): the name; above LOW
-detail the count line too, and in flow mode the owner's.
+detail the count line too. The lane says the owner.
 
 The SVG covers the drawing; a little slack keeps arrowheads and chips
 that sit past the last node inside it.
@@ -59,11 +51,6 @@ a chip placed under it would be hidden. It carries no 6px margin.
 
 The lane band each step sits in, in screen px, so a chip prefers the
 band its wire leaves from.
-
-+1 is above a flat stretch of wire and right of a steep
-one. A one-way chip prefers that side; a two-way pair takes
-the side its own curve was parted to, so the two labels
-land on opposite sides.
 
 Chip text and width, then one placement pass over every chip. The text is
 the arrow's name alone (#80): what it carries and what moves it are in the
@@ -77,3 +64,6 @@ A transition that moves work on its own says so after its words.
 
 Lane bands and labels in viewport px: the bands follow the pan, the
 label column stays pinned to the left edge.
+
+Every wire is solid (#90: a dashed path is AI's alone). A send-back is the soft
+wire colour and thinner, a forward arrow the line ink, as on the Flow view.

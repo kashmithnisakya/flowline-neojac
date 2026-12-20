@@ -18,9 +18,16 @@ impl StepTaskRow(task: TaskRow, today: str, onOpen: Callable[[str], any] = None)
             if task.due_date {
                 <span
                     key="due"
-                    className={"num shrink-0 text-meta whitespace-nowrap " + DUE_TINT[dueTone(task.due_date, task.status, today)]}
+                    className={"num flex shrink-0 items-center gap-1 text-meta whitespace-nowrap " + DUE_TINT[dueTone(task.due_date, task.status, today)]}
                     title={"Due " + prettyDay(task.due_date)}
-                >{dueLabel(task.due_date, task.status, today)}</span>
+                >
+                    {
+                        if dueTone(task.due_date, task.status, today) == "overdue" {
+                            <ClockIcon key="late" />
+                        }
+                    }
+                    {dueLabel(task.due_date, task.status, today)}
+                </span>
             }
         }
     </button>;

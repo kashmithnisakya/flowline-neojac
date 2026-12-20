@@ -43,7 +43,7 @@ neojac run flowline
 | `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | [GitHub sign-in](sso.md) (an OAuth app, not the GitHub App) | The sign-in page shows no GitHub button. |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` | The [GitHub integration](github-app.md) | The GitHub page says GitHub is not set up on this server instead of failing; `GithubStatus` names the missing ones. |
 | `GITHUB_APP_WEBHOOK_SECRET` | Verifying signed webhook deliveries | Every delivery is answered `401`. |
-| `FLOWLINE_SECRETS_KEY` | Sealing each workspace's own model key before it is stored. Any long random string, never changed afterwards | The Key tab cannot save a key. |
+| `FLOWLINE_SECRETS_KEY` | Sealing each workspace's own model key before it is stored. Any long random string, never changed afterwards | Settings › AI cannot save a key. |
 | `FLOWLINE_SANDBOX` | Starting [coding runs](../concepts/coding-runs.md): `docker` runs each in a container. **For test workspaces only**: read [Run a sandbox host](sandbox-host.md) first | No coding agents: the pages offer none and `SaveAgent` refuses one. |
 | `FLOWLINE_SANDBOX_IMAGE` | Another name for the sandbox's image | `flowline-bridge` |
 | `GRAFANA_ADMIN_PASSWORD` | `/metrics`: the password of its basic auth (user `admin`) | `/metrics` answers `404`. |

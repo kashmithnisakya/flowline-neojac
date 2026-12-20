@@ -8,6 +8,7 @@ impl AgentRow(
     onToggle: Callable[[bool], any],
 ) -> JsxElement {
     wakes = stepsText(agent.steps, steps);
+    dead = not sandbox and not agent.enabled;
     today = <span className="num text-ui text-muted-foreground">
         {str(agent.today) + (" run" if agent.today == 1 else " runs")}
     </span>;
@@ -35,18 +36,20 @@ impl AgentRow(
         <span role="cell" className="hidden truncate text-ui text-muted-foreground md:block">
             {codingAgent(agent.runner)}
         </span>
-        <span role="cell" className="num hidden font-mono text-ui md:block">
+        <span role="cell" className="hidden truncate text-ui md:block">
             {modelShort(agent.model)}
         </span>
         <span role="cell" className="hidden md:block">{today}</span>
         <span
             role="cell"
+            title={NO_HOST if dead else None}
             className="col-start-2 row-start-1 flex justify-end md:col-start-auto md:row-start-auto"
         >
             <Switch
                 aria-label={"Turn the " + agent.name + " agent on"}
+                aria-describedby={"no-host" if dead else None}
                 checked={agent.enabled}
-                disabled={busy or (not sandbox and not agent.enabled)}
+                disabled={busy or dead}
                 onCheckedChange={lambda (v: bool) { onToggle(v) }}
             />
         </span>

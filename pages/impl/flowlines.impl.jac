@@ -1,29 +1,3 @@
-def contentBounds(steps: list[StepView]) -> list[float] {
-    still: dict[str, list[float]] = {};
-    minX = 0.0;
-    minY = 0.0;
-    maxX = 0.0;
-    maxY = 0.0;
-    first = True;
-    for s in steps {
-        pos: list[float] = stepXY(s, still);
-        if first or pos[0] < minX {
-            minX = pos[0];
-        }
-        if first or pos[1] < minY {
-            minY = pos[1];
-        }
-        if first or pos[0] + NODE_W > maxX {
-            maxX = pos[0] + NODE_W;
-        }
-        if first or pos[1] + NODE_H > maxY {
-            maxY = pos[1] + NODE_H;
-        }
-        first = False;
-    }
-    return [minX, minY, maxX, maxY];
-}
-
 def laneTotal(
     steps: list[StepView],
     pose: dict[str, list[float]],
@@ -610,6 +584,9 @@ impl page -> JsxPage {
     }
     def zoomTo(z: float, sx: float, sy: float) {
         lanes = lineView == "lanes";
+        if not lanes {
+            return;
+        }
         target = clampZoom(z);
         if lanes and target < LANE_ZOOM_MIN {
             target = LANE_ZOOM_MIN;
@@ -754,30 +731,21 @@ impl page -> JsxPage {
     }
     def panRects(z: float) -> dict[str, list[float]] {
         laid: any = layoutRef.current;
+        if lineView != "lanes" {
+            return laid["rects"] if laid else {};
+        }
         need: dict[str, float] = {};
-        if laid {
-            need = laid["needLow"] if detailOf(z) == "low" else laid["needMid"];
+        if laid and "needLow" in laid {
+            need = laid["needLow"] if detailOf(z) == "low" else laid["needLane"];
         }
-        if lineView == "lanes" {
-            if laid and detailOf(z) != "low" {
-                need = laid["needLane"];
-            }
-            plan = lanePlan();
-            return laneRects(
-                steps, plan["positions"], plan["colOf"], z, stepTitles, need, laneLabelW() + 16.0
-            )["rects"];
-        }
-        still: dict[str, list[float]] = {};
-        return nodeRects(steps, still, z, stepTitles, 0.0, NODE_H, need);
+        plan = lanePlan();
+        return laneRects(
+            steps, plan["positions"], plan["colOf"], z, stepTitles, need, laneLabelW() + 16.0
+        )["rects"];
     }
     def drawnRects -> dict[str, list[float]] {
         laid: any = layoutRef.current;
-        if laid {
-            return laid["rects"];
-        }
-        z = float(zoomRef.current) if zoomRef.current else zoom;
-        noLive: dict[str, list[float]] = {};
-        return nodeRects(stepsRef.current or [], noLive, z, stepTitles, 0.0, NODE_H);
+        return laid["rects"] if laid else {};
     }
     def measureBox {
         view: any = viewportRef.current;
@@ -848,56 +816,31 @@ impl page -> JsxPage {
             panY = 0.0;
             lastFitRef.current = [best, 0.0, 0.0];
         } else {
-            bounds = contentBounds(steps);
-            spanW = bounds[2] - bounds[0];
-            spanH = bounds[3] - bounds[1];
-            mL = 0.0;
-            mT = 0.0;
-            mR = 0.0;
-            mB = 0.0;
-            if laid {
-                nb: list[float] = laid["nodes"];
-                eb: list[float] = laid["extent"];
-                mL = nb[0] - eb[0];
-                mT = nb[1] - eb[1];
-                mR = eb[2] - nb[2];
-                mB = eb[3] - nb[3];
-            }
-            padL = mL + 12.0 if mL + 12.0 > FIT_PAD else FIT_PAD;
-            padT = mT + 12.0 if mT + 12.0 > FIT_PAD else FIT_PAD;
-            padR = mR + 12.0 if mR + 12.0 > FIT_PAD else FIT_PAD;
-            padB = mB + 12.0 if mB + 12.0 > FIT_PAD else FIT_PAD;
-            availW = w - padL - padR;
-            availH = h - padT - padB;
-            if spanW <= 0.0 or spanH <= 0.0 or availW <= 0.0 or availH <= 0.0 {
-                return;
-            }
-            byW = availW / spanW;
-            byH = availH / spanH;
-            best = clampZoom(byW if byW < byH else byH);
-            if best > 1.0 {
-                best = 1.0;
-            }
-            for _ in range(6) {
-                drawn = contentBox(best);
-                overW = (drawn[2] - drawn[0]) / availW;
-                overH = (drawn[3] - drawn[1]) / availH;
-                over = overW if overW > overH else overH;
-                if over > 1.0 {
-                    best = clampZoom(best / over);
+            eb: list[float] = laid["extent"] if laid and "extent" in laid else [0.0, 0.0, 0.0, 0.0];
+            spanW = eb[2] - eb[0];
+            spanH = eb[3] - eb[1];
+            px = (w - spanW) / 2.0 - eb[0];
+            if spanW + 2.0 * FIT_PAD > w {
+                px = FIT_PAD - eb[0];
+                laidRects: dict[str, list[float]] = laid["rects"] if laid else {};
+                if peekId and peekId in laidRects {
+                    pr = laidRects[peekId];
+                    px = w / 2.0 - pr[0] - pr[2] / 2.0;
+                    if px > FIT_PAD - eb[0] {
+                        px = FIT_PAD - eb[0];
+                    }
+                    if px < w - FIT_PAD - eb[2] {
+                        px = w - FIT_PAD - eb[2];
+                    }
                 }
             }
-            zoomRef.current = best;
-            zoom = best;
-            box = contentBox(best);
-            cw = box[2] - box[0];
-            ch = box[3] - box[1];
-            px = padL + (availW - cw) / 2.0 - box[0] if cw <= availW + 4.0 else 12.0 - box[0] + mL;
-            py = padT + (availH - ch) / 2.0 - box[1] if ch <= availH + 4.0 else 12.0 - box[1] + mT;
+            py = (h - spanH) / 2.0 - eb[1] if spanH + 2.0 * FIT_PAD <= h else FIT_PAD - eb[1];
+            zoomRef.current = 1.0;
+            zoom = 1.0;
             panRef.current = [px, py];
             panX = px;
             panY = py;
-            lastFitRef.current = [best, px, py];
+            lastFitRef.current = [1.0, px, py];
         }
         fittedRef.current = True;
         if not refitRef.current {
@@ -933,6 +876,9 @@ impl page -> JsxPage {
         unit = 16.0 if e.deltaMode == 1 else 1.0;
         dx = float(e.deltaX) * unit;
         dy = float(e.deltaY) * unit;
+        if (e.ctrlKey or e.metaKey) and lineView != "lanes" {
+            return;
+        }
         if e.ctrlKey or e.metaKey {
             step = 0.0 - dy * 0.01;
             if step > 0.5 {
@@ -945,7 +891,7 @@ impl page -> JsxPage {
             zoomTo(z1 * (2.0 ** step), sx, sy);
             return;
         }
-        if e.shiftKey and dx == 0.0 {
+        if (e.shiftKey or lineView != "lanes") and dx == 0.0 {
             dx = dy;
             dy = 0.0;
         }
@@ -1105,7 +1051,6 @@ impl page -> JsxPage {
     }
 
     peeked = [s for s in steps if s.id == peekId];
-    noMoves: dict[str, list[float]] = {};
     activeProjects = [p for p in projects if p.active];
     showList = narrow and phoneView == "list";
     laneMode = lineView == "lanes";
@@ -1308,12 +1253,7 @@ impl page -> JsxPage {
     }
 
     return <div className="flex w-full min-w-0 flex-col gap-3">
-        <ProjectHead
-            projects={activeProjects}
-            project={projectId}
-            view="flowline"
-            actions={None if showFailed or showEmpty else <FlowTitle lineName={lineName} steps={len(steps)} transitions={linkCount} roles={rolesOwning} roleTotal={len(roleRows)} pending={loading} />}
-        />
+        <ProjectHead projects={activeProjects} project={projectId} view="flowline" />
         <Reveal ready={not loading} frame={loadFrame()} className="min-w-0">
             {
                 if showFailed {
@@ -1357,24 +1297,45 @@ impl page -> JsxPage {
                                                 onPointerUp={endDrag}
                                                 onPointerCancel={endDrag}
                                             >
-                                                <FlowCanvas
-                                                    steps={steps}
-                                                    live={lanePose if laneMode else noMoves}
-                                                    lanes={laneBands if laneMode else []}
-                                                    laneOf={laneOfStep}
-                                                    laneCols={laneColOf}
-                                                    laneLabelW={laneLabelW()}
-                                                    selectedId={peekId}
-                                                    zoom={zoom}
-                                                    panX={panX}
-                                                    panY={panY}
-                                                    stepTitles={stepTitles}
-                                                    canvasRef={canvasRef}
-                                                    layoutRef={layoutRef}
-                                                    viewportRef={viewportRef}
-                                                    onSelect={peekStep}
-                                                    onCanvasClick={closePeek}
-                                                />
+                                                {
+                                                    if laneMode {
+                                                        <FlowCanvas
+                                                            key="lanes"
+                                                            steps={steps}
+                                                            live={lanePose}
+                                                            lanes={laneBands}
+                                                            laneOf={laneOfStep}
+                                                            laneCols={laneColOf}
+                                                            laneLabelW={laneLabelW()}
+                                                            selectedId={peekId}
+                                                            zoom={zoom}
+                                                            panX={panX}
+                                                            panY={panY}
+                                                            stepTitles={stepTitles}
+                                                            canvasRef={canvasRef}
+                                                            layoutRef={layoutRef}
+                                                            viewportRef={viewportRef}
+                                                            onSelect={peekStep}
+                                                            onCanvasClick={closePeek}
+                                                        />
+                                                    } else {
+                                                        <FlowLine
+                                                            key="line"
+                                                            steps={steps}
+                                                            order={colKeys}
+                                                            selectedId={peekId}
+                                                            panX={panX}
+                                                            panY={panY}
+                                                            room={boxW - 2.0 * FIT_PAD}
+                                                            frameW={boxW}
+                                                            canvasRef={canvasRef}
+                                                            layoutRef={layoutRef}
+                                                            viewportRef={viewportRef}
+                                                            onSelect={peekStep}
+                                                            onCanvasClick={closePeek}
+                                                        />
+                                                    }
+                                                }
                                             </div>
                                             {
                                                 if not narrow
@@ -1431,16 +1392,13 @@ impl page -> JsxPage {
                                     </div>
                                 }
                             }
-                            {
-                                if not showList {
-                                    <FlowKey
-                                        key="legend"
-                                        usedKinds={usedKinds}
-                                        showBack={hasBack}
-                                        issues={issues}
-                                    />
-                                }
-                            }
+                            <FlowKey
+                                usedKinds={usedKinds}
+                                showBack={hasBack}
+                                issues={issues}
+                                factsOnly={showList}
+                                facts={<FlowFacts lineName={lineName} steps={len(steps)} transitions={linkCount} roles={rolesOwning} roleTotal={len(roleRows)} />}
+                            />
                         </div>
                     </div>
                 }
@@ -1454,7 +1412,7 @@ impl page -> JsxPage {
                 }
             }}
         >
-            <SheetContent side="bottom" className="max-h-[85dvh] gap-0 p-0">
+            <SheetContent side="bottom" showCloseButton={False} className="max-h-[85dvh] gap-0 p-0">
                 <SheetTitle className="sr-only">
                     {peeked[0].name if len(peeked) > 0 else "Step"}
                 </SheetTitle>
@@ -1473,7 +1431,6 @@ impl page -> JsxPage {
                             total={peekTotal}
                             hasMore={peekMore}
                             loadingMore={peekLoadingMore}
-                            closable={False}
                             onMore={morePeek}
                             scope={peekScope}
                             onOpenTask={openTask}

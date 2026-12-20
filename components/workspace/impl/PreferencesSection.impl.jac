@@ -19,11 +19,7 @@ impl PreferencesSection -> JsxElement {
         pref = value;
     }
 
-    return <SectionPanel
-        section="preferences"
-        title="Preferences"
-        help="Settings kept in this browser only."
-    >
+    return <SectionPanel section="appearance" title="Appearance" help="Kept in this browser only.">
         <div>
             <SettingRow
                 label="Theme"

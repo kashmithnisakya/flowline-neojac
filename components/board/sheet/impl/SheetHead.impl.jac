@@ -35,9 +35,10 @@ impl SheetHead(
     onDelete: Callable[[], any],
     onMenuClosed: Callable[[any], any],
     onClose: Callable[[], any],
+    onProject: Callable[[], any] = None,
 ) -> JsxElement {
     return <div
-        className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 max-lg:pr-1 pl-5"
+        className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 max-lg:pr-1 pl-4"
     >
         <div
             className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-meta whitespace-nowrap text-muted-foreground"
@@ -112,6 +113,20 @@ impl SheetHead(
                     className="w-44"
                     onCloseAutoFocus={onMenuClosed}
                 >
+                    {
+                        if onProject {
+                            <DropdownMenuItem
+                                key="project"
+                                disabled={saving}
+                                onSelect={lambda { onProject() }}
+                            >Change project</DropdownMenuItem>
+                        }
+                    }
+                    {
+                        if onProject {
+                            <DropdownMenuSeparator key="split" />
+                        }
+                    }
                     <DropdownMenuItem
                         variant="destructive"
                         disabled={saving}

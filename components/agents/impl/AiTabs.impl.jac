@@ -1,13 +1,18 @@
 impl AiTabs(tab: str, onTab: Callable[[str], any]) -> JsxElement {
-    return <div role="tablist" aria-label="AI" className="flex gap-0.5 overflow-x-auto border-b">
+    return <div
+        role="tablist"
+        aria-label="Agents view"
+        className="inline-flex h-7 gap-0.5 rounded-[7px] bg-bg-hover p-0.5"
+    >
         {
             for t in AI_TABS {
                 <button
                     key={t[0]}
                     type="button"
                     role="tab"
+                    tabIndex={0}
                     aria-selected={tab == t[0]}
-                    className={"-mb-px max-lg:min-h-[45px] border-b-2 px-3 py-1.5 text-ui whitespace-nowrap transition-colors " + ("border-foreground font-medium text-foreground" if tab == t[0] else "border-transparent text-muted-foreground hover:text-foreground")}
+                    className={"h-6 rounded-[5px] px-2.5 text-ui whitespace-nowrap transition-colors " + ("bg-card font-medium text-text-primary ring-1 ring-border" if tab == t[0] else "text-text-secondary hover:text-text-primary")}
                     onClick={lambda { onTab(t[0]) }}
                 >{t[1]}</button>
             }

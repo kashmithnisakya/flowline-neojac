@@ -1,4 +1,4 @@
-"""The Workspace page's Preferences section: this browser's theme, as one segmented control."""
+"""Settings › Appearance: this browser's theme, as one segmented control."""
 
 import from "react" { useEffect }
 

@@ -1,40 +1,56 @@
-impl Wire(dash: str = "") -> JsxElement {
-    return <svg width={22} height={8} aria-hidden="true" className="text-wire">
+impl Wire(soft: bool = False) -> JsxElement {
+    return <svg
+        width={22}
+        height={8}
+        aria-hidden="true"
+        className={"text-wire" if soft else "text-text-secondary"}
+    >
         <path
             d="M1 4 H21"
             stroke="currentColor"
-            strokeWidth={1.6}
+            strokeWidth={1.5 if soft else 2}
             strokeLinecap="round"
-            strokeDasharray={dash}
         />
     </svg>;
 }
 
-impl FlowKey(usedKinds: list[str], showBack: bool = False, issues: list[str] = []) -> JsxElement {
+impl FlowKey(
+    usedKinds: list[str],
+    showBack: bool = False,
+    issues: list[str] = [],
+    facts: JsxElement = None,
+    factsOnly: bool = False,
+) -> JsxElement {
     extra = len(issues) - 1;
     return <div
         aria-label="Key"
-        className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-t bg-card px-4 py-2 text-meta text-text-secondary"
+        className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t bg-card px-4 py-2 text-meta text-text-secondary"
     >
+        {facts}
         {
-            for k in usedKinds {
-                <span key={k} className="inline-flex items-center gap-1.5">
-                    <KindGlyph
-                        kind={k}
-                        size={14}
-                        className={KIND_TONE[k] if k in KIND_TONE else "text-subtle"}
-                    />
-                    {KIND_LABEL[k]}
-                </span>
-            }
-        }
-        <span className="inline-flex items-center gap-1.5"><Wire />
-                Moves forward
-            </span>
-        {
-            if showBack {
-                <span key="back" className="inline-flex items-center gap-1.5"><Wire dash="5 4" />
-                    Sends back, on purpose
+            if not factsOnly {
+                <span key="key" className="contents">
+                    {
+                        for k in usedKinds {
+                            <span key={k} className="inline-flex items-center gap-1.5">
+                                <KindGlyph
+                                    kind={k}
+                                    size={14}
+                                    className={KIND_TONE[k] if k in KIND_TONE else "text-subtle"}
+                                />
+                                {KIND_LABEL[k]}
+                            </span>
+                        }
+                    }
+                    <span className="inline-flex items-center gap-1.5"><Wire />Moves forward</span>
+                    {
+                        if showBack {
+                            <span key="back" className="inline-flex items-center gap-1.5"><Wire
+                                    soft={True}
+                                />Sends back or loops
+                            </span>
+                        }
+                    }
                 </span>
             }
         }
@@ -52,10 +68,17 @@ impl FlowKey(usedKinds: list[str], showBack: bool = False, issues: list[str] = [
                 </span>
             }
         }
-        <span className="ml-auto hidden items-center gap-1 text-text-tertiary md:inline-flex">
-                Drag to pan ·
-                <span className="kbd">F</span>
-                fits
-            </span>
+        {
+            if not factsOnly {
+                <span
+                    key="hint"
+                    className="ml-auto hidden items-center gap-1 text-text-tertiary md:inline-flex"
+                >
+                    Drag to pan ·
+                    <span className="kbd">F</span>
+                    fits
+                </span>
+            }
+        }
     </div>;
 }

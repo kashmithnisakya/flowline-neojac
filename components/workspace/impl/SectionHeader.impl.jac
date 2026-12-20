@@ -3,7 +3,7 @@ impl SectionHeader(
 ) -> JsxElement {
     return <div className="flex flex-col pb-3">
         <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-            <div className="flex min-w-0 flex-1 items-baseline gap-2">
+            <div className="flex min-h-7 min-w-0 flex-1 items-baseline gap-2">
                 <h2 id={id} className="page-title">{title}</h2>
                 {
                     if count {
@@ -19,7 +19,6 @@ impl SectionHeader(
                     >{actions}</div>
                 }
             }
-            <ChatButton />
         </div>
         {
             if help {

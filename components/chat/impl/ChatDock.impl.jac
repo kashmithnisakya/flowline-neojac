@@ -200,7 +200,6 @@ impl ChatDock(
         + modelShort((chat.model if chat else "") or ROLE_AGENT_MODEL);
     head = <ChatHead
         title={title}
-        agent={agent}
         working={state == "starting" or state == "answering"}
         listing={listing}
         roomy={narrow}
@@ -223,6 +222,7 @@ impl ChatDock(
                     chats={chats}
                     loaded={listed}
                     current={chatId}
+                    agent={agent}
                     onPick={lambda (picked: str) {
                         listing = False;
                         launch(loadChat(picked));
@@ -237,6 +237,10 @@ impl ChatDock(
                     repo={chat.repo if chat else ""}
                     roomy={narrow}
                     onStop={lambda { launch(stop()); }}
+                    onSuggest={lambda (q: str) {
+                        draft = q;
+                        window.setTimeout(lambda { focusComposer(); }, 30);
+                    }}
                 />
             }
         }

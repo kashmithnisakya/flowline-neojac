@@ -20,7 +20,14 @@ impl TaskMetaLine(
         <span className={"truncate " + ("shrink-0" if merged else "min-w-0 flex-1")}>
             <span
                 className={"font-medium text-destructive" if isLate(task, today) else ("text-foreground" if task.due_date and task.status != "Done" else "")}
-            >{dateFact(task, today)}</span>
+            >
+                {
+                    if isLate(task, today) {
+                        <ClockIcon key="late" className="mr-1 inline align-[-1px]" />
+                    }
+                }
+                {dateFact(task, today)}
+            </span>
             {
                 if task.checklist_total > 0 {
                     <span key="ck">

@@ -1,6 +1,6 @@
 # columnWidths
 
-The board's column widths (title, then role, due, GitHub, AI), kept in
+The board's column widths (title, then due, GitHub, AI), kept in
 this browser and applied as the --row-cols variable that
 every row and the column heads lay out on. A title width of 0 means its
 default: as wide as the row allows, up to --row-title in styles/global.css.
@@ -8,8 +8,9 @@ The columns sit left after the title and the slack goes to the end of the row.
 
 ## COLUMN_WIDTHS_KEY
 
-The key moved to v3 when People became Role, so widths kept for People do not
-size the wider Role column.
+The key moved to v3 when People became Role, and to v4 when the Role column
+went (the step header names the owner), so a kept list of five widths does
+not size three columns.
 
 The column a tight row drops (see .board-rows in styles/global.css).
 
@@ -28,8 +29,8 @@ Idempotent, so the heads can call it while rendering and the first paint
 already has the stored widths.
 
 Five grids are written, since a hidden column must take its track with it:
-all four data columns (--row-cols), without GitHub (-tight), without AI
-(-plain), without both (-bare) and Role alone (-lean, the list beside the
+all three data columns (--row-cols), without GitHub (-tight), without AI
+(-plain), without both (-bare) and Due alone (-lean, the list beside the
 docked task pane in a small window). The CSS picks one.
 
 ## resetWidths
@@ -42,6 +43,6 @@ The rendered width of column `idx` in the board's column heads.
 
 ## fitWidth
 
-The widest content of data column `idx` (1 is the role) across the rows on
+The widest content of data column `idx` (1 is the due date) across the rows on
 screen and its label, measured with a Range so truncated text reports its
 full width.

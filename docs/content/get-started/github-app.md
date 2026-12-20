@@ -32,7 +32,7 @@ Open <https://github.com/settings/apps/new> (or your organization's
 `https://flowline.example.com`.
 
 Installation events (`installation`, `installation_repositories`) are sent to
-every App without subscribing. `/github` renders the Workspace page on its
+every App without subscribing. `/github` opens the Settings window on its
 GitHub section, which finishes the install round trip; an App registered with
 `<ORIGIN>/workspace?tab=github` URLs works the same way.
 
@@ -87,8 +87,8 @@ GITHUB_APP_WEBHOOK_SECRET=...            # the same secret the webhook uses
 
 ## 3. Connect a workspace
 
-Restart the server with the variables exported, then open **Workspace**, then
-its **GitHub** section (`/workspace?tab=github`). While nothing is connected the page lists what the App will be able
+Restart the server with the variables exported, then open **Settings** (⌘,), then
+its **GitHub** section (`/workspace?tab=github` opens it too). While nothing is connected the page lists what the App will be able
 to do (read issues and pull requests in the repositories you pick, receive
 events when they change, write to an issue only when you create, close or
 reopen one from a task) beside **Connect GitHub**. GitHub asks which account

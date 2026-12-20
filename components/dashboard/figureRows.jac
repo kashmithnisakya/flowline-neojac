@@ -2,9 +2,15 @@
 
 glob:pub SPARK_WEEKS: int = 8;
 
-glob FIRST_WEEK: str = "first week of history";
+glob:pub FIRST_WEEK: str = "first week, trends start next Monday";
 
 def:pub changeNote(now: int, before: int) -> str;
+
+def:pub dataFrom(history: any) -> int;
+
+def:pub fromWeek(series: list[int], start: int) -> list[int];
+
+def:pub firstWeek(history: any) -> bool;
 
 def:pub lastWeeks(series: list[int], now: int) -> list[int];
 

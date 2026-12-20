@@ -42,6 +42,7 @@ impl FilterBar(
     onExpandAll: Callable[[], any] = None,
     onCollapseAll: Callable[[], any] = None,
     sets: any = None,
+    place: str = "head",
 ) -> JsxElement {
     has sheetOpen: bool = False,
         menuOpen: bool = False;
@@ -71,10 +72,9 @@ impl FilterBar(
         openCount, -1 if hideDone else doneCount, hiddenCount if anything else 0
     );
     doneLabel = "Done from last " + str(doneDays) + " days";
-    countNote = "" if hideDone or doneAll else "Done in the last " + str(doneDays) + " days";
 
-    return <div className="min-w-0 flex-1">
-        <div className="hidden flex-wrap items-center gap-2 md:flex">
+    if place == "head" {
+        return <div className="flex min-w-0 flex-1 items-center gap-2">
             <FilterMenu
                 facets={facets}
                 picked={picked}
@@ -102,25 +102,24 @@ impl FilterBar(
                     </button>
                 }
             }
-            <div className="ml-auto flex items-center gap-2">
-                <BoardSearch query={query} onQuery={onQuery} className="h-7 w-[210px]" />
-                <DisplayMenu
-                    hideDone={hideDone}
-                    hideEmpty={hideEmpty}
-                    doneLabel={doneLabel}
-                    onHideDone={onHideDone}
-                    onHideEmpty={onHideEmpty}
-                    onExpandAll={onExpandAll}
-                    onCollapseAll={onCollapseAll}
-                />
-                <span
-                    data-board-count="true"
-                    title={countNote}
-                    className="num text-meta whitespace-nowrap text-text-tertiary"
-                >{countLabel}</span>
-            </div>
-        </div>
-        <div className="flex items-center gap-2 md:hidden">
+            <DisplayMenu
+                hideDone={hideDone}
+                hideEmpty={hideEmpty}
+                doneLabel={doneLabel}
+                onHideDone={onHideDone}
+                onHideEmpty={onHideEmpty}
+                onExpandAll={onExpandAll}
+                onCollapseAll={onCollapseAll}
+            />
+            <BoardSearch
+                query={query}
+                onQuery={onQuery}
+                className="ml-auto h-7 w-[180px] min-w-24 shrink"
+            />
+        </div>;
+    }
+    return <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
             <BoardSearch query={query} onQuery={onQuery} className="h-11 min-w-0 flex-1" />
             <Button
                 variant="outline"

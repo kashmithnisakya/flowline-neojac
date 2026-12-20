@@ -6,7 +6,7 @@ impl StepListRow(
 ) -> JsxElement {
     c = colorKey(step.color);
     owner = step.owner.strip() if step.owner else "";
-    blurb = step.blurb.strip() if step.blurb else "";
+    blurb = sentence(step.blurb);
     return <li className="flex flex-col">
         <button
             type="button"

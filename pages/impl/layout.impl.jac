@@ -8,6 +8,10 @@ impl layout -> JsxLayout {
         keysOpen: bool = False,
         wide: bool = False,
         narrow: bool = False,
+        settingsOpen: bool = False,
+        settingsSection: str = "",
+        settingsAsk: str = "",
+        chatOver: bool = False,
         prevPath: Ref[any] = Ref(),
         popped: Ref[any] = Ref();
 
@@ -72,6 +76,50 @@ impl layout -> JsxLayout {
         setThemePref(pref);
         themeChoice = pref;
     }
+    def showSettings(section: str, ask: str) {
+        settingsSection = sectionNamed(section) if section else "";
+        settingsAsk = ask;
+        settingsOpen = True;
+    }
+    def pickSection(section: str) {
+        settingsSection = section;
+        if section and onSettingsAddress() {
+            blank: dict[str, any] = {};
+            window.history.replaceState(blank, "", "/workspace?tab=" + section);
+        }
+    }
+    def shutSettings(o: bool) {
+        settingsOpen = o;
+        if o {
+            return;
+        }
+        settingsAsk = "";
+        chatOver = False;
+        if onSettingsAddress() {
+            w: any = window;
+            held: any = w.history.state;
+            if held and getattr(held, "idx", 0) {
+                w.history.back();
+            } else {
+                blank: dict[str, any] = {};
+                w.history.replaceState(blank, "", "/overview");
+                w.dispatchEvent(new(w.PopStateEvent, "popstate"));
+            }
+        }
+    }
+    def flipChatPanel {
+        if settingsOpen and wide {
+            if chatOpen and chatOver {
+                chatOpen = False;
+                chatOver = False;
+            } else {
+                chatOver = True;
+                chatOpen = True;
+            }
+            return;
+        }
+        chatOpen = not chatOpen;
+    }
 
     loc = useLocation();
     path = str(loc.pathname);
@@ -97,6 +145,36 @@ impl layout -> JsxLayout {
     );
     useEffect(
         lambda {
+            if path in SETTINGS_PATHS and loggedIn {
+                params: any = new(window.URLSearchParams, str(loc.search));
+                wanted = askedSettings(path, str(loc.search));
+                showSettings(wanted, "new" if params.get("new") else "");
+            }
+        },
+        [path, str(loc.search)],
+    );
+    useEffect(
+        lambda {
+            if path not in SETTINGS_PATHS {
+                settingsOpen = False;
+                settingsAsk = "";
+                chatOver = False;
+            }
+        },
+        [path],
+    );
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            if loggedIn {
+                w.addEventListener("click", settingsLink, True);
+            }
+            return lambda { w.removeEventListener("click", settingsLink, True); };
+        },
+        [loggedIn],
+    );
+    useEffect(
+        lambda {
             if prevPath.current == "/setup" and path != "/setup" {
                 launch(loadMe());
             }
@@ -113,9 +191,12 @@ impl layout -> JsxLayout {
             title = p["label"];
         }
     }
+    if path in SETTINGS_PATHS {
+        title = "Overview";
+    }
     mod = modKey();
     openPalette = lambda { paletteOpen = True; };
-    toggleChat = lambda { chatOpen = not chatOpen; };
+    toggleChat = lambda { flipChatPanel(); };
     showKeys = lambda (force: bool) { keysOpen = force or not keysOpen; };
 
     if path not in PUBLIC_PATHS and not jacIsLoggedIn() {
@@ -141,6 +222,7 @@ impl layout -> JsxLayout {
             account={account}
             themeChoice={themeChoice}
             mod={mod}
+            settingsOpen={settingsOpen}
             onSearch={openPalette}
             onTheme={pickTheme}
             onSignOut={logout}
@@ -167,14 +249,35 @@ impl layout -> JsxLayout {
         </div>
         <ChatDock
             open={chatOpen}
-            onOpenChange={lambda (o: bool) { chatOpen = o; }}
-            docked={wide}
+            onOpenChange={lambda (o: bool) {
+                chatOpen = o;
+                if not o {
+                    chatOver = False;
+                }
+            }}
+            docked={wide and not chatOver}
             narrow={narrow}
         />
-        <TabBar path={path} chatOpen={chatOpen} onChat={toggleChat} />
+        <TabBar path={path} chatOpen={chatOpen} settingsOpen={settingsOpen} onChat={toggleChat} />
+        <SettingsWindow
+            open={settingsOpen}
+            section={settingsSection}
+            ask={settingsAsk}
+            narrow={narrow}
+            account={account}
+            onOpenChange={shutSettings}
+            onSection={pickSection}
+            onAsked={lambda { settingsAsk = ""; }}
+            onSignOut={logout}
+        />
         <CommandPalette open={paletteOpen} onOpenChange={lambda (o: bool) { paletteOpen = o; }} />
         <KeyboardSheet open={keysOpen} onOpenChange={lambda (o: bool) { keysOpen = o; }} />
-        <Shortcuts onPalette={openPalette} onChat={toggleChat} onKeys={showKeys} />
+        <Shortcuts
+            onPalette={openPalette}
+            onChat={toggleChat}
+            onKeys={showKeys}
+            onSettings={lambda { showSettings("", ""); }}
+        />
         <ChromeEvents
             onRenamed={lambda (name: str) {
                 orgName = name;
@@ -183,6 +286,7 @@ impl layout -> JsxLayout {
             onTheme={lambda { themeChoice = getThemePref(); }}
             onChat={lambda { chatOpen = True; }}
             onFlip={toggleChat}
+            onSettings={showSettings}
             onWide={lambda (v: bool) { wide = v; }}
             onNarrow={lambda (v: bool) { narrow = v; }}
         />

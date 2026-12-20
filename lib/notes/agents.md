@@ -16,7 +16,8 @@ When an agent wakes, in words.
 
 ## modelShort
 
-A model as the one word a row shows: haiku, sonnet or opus.
+A model as a person names it: `anthropic:claude-sonnet-5-5` is "Sonnet 5.5"
+(R5). A date in the identifier is dropped; an unknown name is shown as it is.
 
 ## stepsText
 
