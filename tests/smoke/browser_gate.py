@@ -2186,6 +2186,18 @@ def workspace_sections_once(page) -> None:
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
 
+    step("settings: a plain link to an old Settings address opens the window there, and the page stays")
+    # The roadmap's empty state, the Overview's checklist and a lane's role still
+    # link /workspace?tab=...; a click opens the window over the page it is on.
+    page.evaluate("""() => { const a = document.createElement('a'); a.href = '/workspace?tab=mcp';
+        a.textContent = 'Old MCP link'; a.dataset.gateLink = 'true'; document.querySelector('main').prepend(a); }""")
+    page.locator("[data-gate-link]").click()
+    expect(page.locator("[data-settings=window][data-section=mcp]")).to_be_visible()
+    assert page.evaluate("window.location.pathname") == "/overview", "the link left the page under the window"
+    page.keyboard.press("Escape")
+    expect(window).to_have_count(0)
+    page.evaluate("() => document.querySelector('[data-gate-link]')?.remove()")
+
     step("settings: ⌘K finds a Settings section by what it holds, and opens the window on it")
     page.keyboard.press("ControlOrMeta+k")
     box = page.get_by_label("Search pages, actions and tasks", exact=True)
