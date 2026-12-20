@@ -1927,12 +1927,15 @@ def workspace_sections_once(page) -> None:
     found.click()
     expect(box).to_be_hidden()
     expect(page.locator("[data-settings=window][data-section=mcp]")).to_be_visible()
+    # An Escape inside the palette's 100 ms exit can be lost, so wait it out.
+    expect(page.locator("[role=dialog]:not([data-settings])")).to_have_count(0)
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
     page.keyboard.press("ControlOrMeta+k")
     box.fill("settings")
     page.get_by_role("option").filter(has_text=re.compile(r"^Settings$")).first.click()
     expect(page.locator("[data-settings=window][data-section=general]")).to_be_visible()
+    expect(page.locator("[role=dialog]:not([data-settings])")).to_have_count(0)
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
 
@@ -1944,6 +1947,7 @@ def workspace_sections_once(page) -> None:
     expect(menu).to_contain_text("@")
     menu.get_by_role("menuitem", name=re.compile("^Settings")).click()
     expect(page.locator("[data-settings=window][data-section=general]")).to_be_visible()
+    expect(menu).to_have_count(0)
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
 
