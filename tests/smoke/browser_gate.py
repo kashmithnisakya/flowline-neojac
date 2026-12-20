@@ -1284,8 +1284,8 @@ def ai_agent_canvas_once(page) -> None:
     expect(panel.get_by_text("Pick a node to see its setting.", exact=False)).to_be_visible()
     # R23: the canvas and its inspector take the window's height, and Discard
     # and Save are drawn only once there is something to save.
-    fill = page.evaluate("""() => [innerHeight, ...['[data-canvas=agent]', '[aria-label="Selected node"]']
-        .map(s => Math.round(document.querySelector(s).getBoundingClientRect().bottom))]""")
+    fill = page.evaluate("""() => [innerHeight, ...[document.querySelector('[data-canvas=agent]').parentElement,
+        document.querySelector('[aria-label="Selected node"]')].map(e => Math.round(e.getBoundingClientRect().bottom))]""")
     assert all(fill[0] - 72 <= b <= fill[0] for b in fill[1:]), f"the canvas or its inspector stops short of the window: {fill}"
     for gone in ("Save", "Discard"):
         expect(page.get_by_role("button", name=gone, exact=True)).to_have_count(0)
