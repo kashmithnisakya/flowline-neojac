@@ -86,12 +86,28 @@ impl statusOf(a: AgentView, models: list[list[str]], sandbox: bool) -> list[str]
 }
 
 impl modelShort(model: str) -> str {
-    for word in ["haiku", "sonnet", "opus"] {
-        if word in model {
-            return word;
+    name = model.split(":")[-1] if model else "";
+    family = "";
+    digits: list[str] = [];
+    for part in name.split("-") {
+        if part in ["haiku", "sonnet", "opus", "fable"] {
+            family = part[:1].upper() + part[1:];
+        } elif len(part) > 0 and len(part) <= 2 {
+            numeric = True;
+            for c in part {
+                if c not in "0123456789" {
+                    numeric = False;
+                }
+            }
+            if numeric {
+                digits.append(part);
+            }
         }
     }
-    return model.split(":")[-1] if model else "No model";
+    if family {
+        return (family + " " + ".".join(digits)).strip();
+    }
+    return name or "No model";
 }
 
 impl stepsText(stepIds: list[str], steps: list[StepView]) -> str {

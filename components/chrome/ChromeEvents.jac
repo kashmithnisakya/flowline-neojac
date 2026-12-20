@@ -1,4 +1,4 @@
-"""The window events the chrome follows: a rename, a theme change, opening or flipping the chat, the viewport bands."""
+"""The window events the chrome follows: a rename, the theme, the chat, the Settings window, the viewport bands."""
 
 import from "react" { useEffect }
 
@@ -9,4 +9,5 @@ def:pub ChromeEvents(
     onFlip: Callable[[], any],
     onWide: Callable[[bool], any],
     onNarrow: Callable[[bool], any],
+    onSettings: Callable[[str, str], any],
 ) -> JsxElement;

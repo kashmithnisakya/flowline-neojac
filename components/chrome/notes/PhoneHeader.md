@@ -2,7 +2,7 @@
 
 The phone header below lg, 48 px (`--phone-bar`). On a project page (`SCOPED`)
 it holds the project and its picker, elsewhere the mark and the page's name;
-then search, New task on the board, and the account menu. The chat sits in the tab
+then search, New task on the board, and the workspace menu (`WorkspaceMenu`). The chat sits in the tab
 bar.
 
 Elsewhere the page's own h1 is the large title (34 px below lg, styles/

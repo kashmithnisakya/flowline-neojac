@@ -1,4 +1,4 @@
-"""The phone header below lg: the mark, the current page's name, search and the account menu."""
+"""The phone header below lg: the mark, the current page's name, search and the workspace menu."""
 
 import from "@jac/runtime" { Link }
 import from "react" { useEffect }

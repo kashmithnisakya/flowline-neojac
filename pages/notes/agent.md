@@ -5,6 +5,11 @@ nodes (#198), a panel for the picked node, and one Save. Brief, ACP agent and
 Allowed are the fields the edit sheet has; When, Ask and Result are read only.
 Stateful shell: data here, parts under components/agents/canvas.
 
+From lg up the canvas and its panel fill the window's height (R23); the page is
+the window less `<main>`'s own padding (4rem). Discard and Save appear only once
+something differs from the agent as loaded, as on the task sheet; Reset layout
+stays.
+
 Implementations for an agent's canvas.
 
 ## AgentPage.load

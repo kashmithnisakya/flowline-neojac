@@ -1,4 +1,5 @@
 # SettingRow
 
-A settings row: label and one line of help on the left, the control at the
-right; it wraps on a phone. Rows sit together under one panel with hairlines.
+A settings row, 48 px at least: the label and one line of help on the left, the
+control on the trailing edge, as in macOS System Settings; it wraps on a phone.
+Rows sit together under one panel with hairlines.

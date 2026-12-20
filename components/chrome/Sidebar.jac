@@ -1,9 +1,6 @@
-"""The left sidebar at lg and up: the workspace, search, Overview, AI, the projects, Workspace and the account."""
+"""The left sidebar at lg and up: the workspace menu, search, Overview, Agents, the projects, and Settings."""
 
-import from "@jac/runtime" { Link }
-
-glob WORKSPACE: dict[str, str] = {"key": "workspace", "label": "Workspace", "to": "/workspace"},
-     OVERVIEW: dict[str, str] = {"key": "overview", "label": "Overview", "to": "/overview"};
+glob OVERVIEW: dict[str, str] = {"key": "overview", "label": "Overview", "to": "/overview"};
 
 def:pub Sidebar(
     path: str,
@@ -11,6 +8,7 @@ def:pub Sidebar(
     account: str,
     themeChoice: str,
     mod: str,
+    settingsOpen: bool,
     onSearch: Callable[[], any],
     onTheme: Callable[[str], any],
     onSignOut: Callable[[], any],

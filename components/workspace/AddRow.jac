@@ -1,4 +1,4 @@
-"""A group's last row on the Workspace page: one button that adds a row to the group."""
+"""A group's last row in a Settings section: one button that adds a row to the group."""
 
 import from "react" { useEffect }
 

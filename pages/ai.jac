@@ -1,4 +1,4 @@
-"""The Agents page, at /ai: the state card, then the role agents, the Anthropic key, and the workspace's runs."""
+"""The Agents page, at /ai: the AI switch as one row, then the role agents or their activity."""
 
 import from "react" { useEffect }
 import from "sonner" { toast }

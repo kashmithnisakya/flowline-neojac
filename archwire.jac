@@ -73,6 +73,7 @@ graph import {
     components.agents.AgentSheet ++> components.agents.AgentsPanel { AgentSheet }
     components.agents.OlderAgents ++> components.agents.AgentsPanel { OlderAgents }
     components.agents.KeyNeeded ++> components.agents.AgentsPanel { KeyNeeded }
+    components.common.glyphs ++> components.agents.AgentsPanel { WarnIcon }
     lib.agents ++> components.agents.AgentsPanel { draftOf, saveAgentEdits }
     lib.dates ++> components.agents.AgentsPanel { todayIso }
     lib.run ++> components.agents.AgentsPanel { launch, together }
@@ -93,22 +94,6 @@ graph import {
     lib.run ++> components.agents.KeyField { launch }
     components.common.glyphs ++> components.agents.KeyNeeded { WarnIcon }
     components.ui.button ++> components.agents.KeyNeeded { Button }
-    components.agents.LimitsCard ++> components.agents.KeysPanel { LimitsCard }
-    components.agents.ProviderCard ++> components.agents.KeysPanel { ProviderCard }
-    components.common.glyphs ++> components.agents.KeysPanel { WarnIcon }
-    components.ui.skeleton ++> components.agents.KeysPanel { Skeleton }
-    lib.workspace ++> components.agents.KeysPanel { forgetWorkspace }
-    models ++> components.agents.KeysPanel { AiKeys }
-    services.agents.keys ++> components.agents.KeysPanel {
-        ListAiKeys,
-        SaveProviderKey,
-        RemoveProviderKey,
-        TestProvider,
-        SaveAiLimits,
-    }
-    components.ui.button ++> components.agents.LimitsCard { Button }
-    components.ui.input ++> components.agents.LimitsCard { Input }
-    components.ui.label ++> components.agents.LimitsCard { Label }
     components.workspace.icons ++> components.agents.PickChip { IconCheck }
     components.ui.select ++> components.agents.PickMenu {
         Select,
@@ -117,9 +102,6 @@ graph import {
         SelectContent,
         SelectItem,
     }
-    components.agents.KeyField ++> components.agents.ProviderCard { KeyField }
-    components.ui.button ++> components.agents.ProviderCard { Button }
-    models ++> components.agents.ProviderCard { ProviderView }
     components.agents.canvas.CanvasEdges ++> components.agents.canvas.AgentCanvas { CanvasEdges }
     components.agents.canvas.CanvasNode ++> components.agents.canvas.AgentCanvas { CanvasNode }
     lib.canvas ++> components.agents.canvas.AgentCanvas {
@@ -540,20 +522,25 @@ graph import {
     lib.run ++> components.board.sheet.SheetNotes { launch }
     lib.dates ++> components.board.taskFacts { daysUntil, prettyDay, dueTone }
     models ++> components.board.taskFacts { TaskRow }
-    components.common.Avatar ++> components.chrome.AccountMenu { Avatar }
-    components.common.CommandPalette ++> components.chrome.AccountMenu { PageIcon }
-    components.ui.dropdown_menu ++> components.chrome.AccountMenu {
+    components.common.CommandPalette ++> components.chrome.WorkspaceMenu { PageIcon }
+    components.ui.dropdown_menu ++> components.chrome.WorkspaceMenu {
         DropdownMenu,
         DropdownMenuTrigger,
         DropdownMenuContent,
         DropdownMenuItem,
         DropdownMenuLabel,
         DropdownMenuSeparator,
+        DropdownMenuShortcut,
+        DropdownMenuSub,
+        DropdownMenuSubTrigger,
+        DropdownMenuSubContent,
         DropdownMenuRadioGroup,
         DropdownMenuRadioItem,
     }
-    lib.theme ++> components.chrome.AccountMenu { THEME_CHOICES }
+    lib.settings ++> components.chrome.WorkspaceMenu { openSettings }
+    lib.theme ++> components.chrome.WorkspaceMenu { THEME_CHOICES }
     lib.chat ++> components.chrome.ChromeEvents { CHAT_EVENT, CHAT_FLIP_EVENT }
+    lib.settings ++> components.chrome.ChromeEvents { SETTINGS_EVENT }
     lib.run ++> components.chrome.ChromeEvents { launch }
     components.ui.dialog ++> components.chrome.KeyboardSheet {
         Dialog,
@@ -563,7 +550,7 @@ graph import {
         DialogDescription,
     }
     lib.keys ++> components.chrome.KeyboardSheet { KEY_GROUPS, keyName, keySpoken, rowsOf }
-    components.chrome.AccountMenu ++> components.chrome.PhoneHeader { AccountMenu }
+    components.chrome.WorkspaceMenu ++> components.chrome.PhoneHeader { WorkspaceMenu }
     components.chrome.Mark ++> components.chrome.PhoneHeader { Mark }
     components.chrome.PhoneProject ++> components.chrome.PhoneHeader { PhoneProject }
     components.chrome.SidebarProjects ++> components.chrome.PhoneHeader { SCOPED }
@@ -580,13 +567,18 @@ graph import {
     lib.auth ++> components.chrome.Shortcuts { jacIsLoggedIn }
     lib.keys ++> components.chrome.Shortcuts { typingIn }
     lib.run ++> components.chrome.Shortcuts { launch }
-    components.chrome.AccountMenu ++> components.chrome.Sidebar { AccountMenu }
-    components.chrome.Mark ++> components.chrome.Sidebar { Mark }
+    components.chrome.WorkspaceMenu ++> components.chrome.Sidebar { WorkspaceMenu }
     components.chrome.SidebarAi ++> components.chrome.Sidebar { SidebarAi }
-    components.chrome.SidebarLink ++> components.chrome.Sidebar { SidebarLink }
+    components.chrome.SidebarLink ++> components.chrome.Sidebar {
+        SidebarLink,
+        ITEM,
+        ITEM_ON,
+        ITEM_OFF,
+    }
     components.chrome.SidebarProjects ++> components.chrome.Sidebar { SidebarProjects }
     components.common.CommandPalette ++> components.chrome.Sidebar { PageIcon }
     lib.keys ++> components.chrome.Sidebar { keyHint }
+    lib.settings ++> components.chrome.Sidebar { openSettings }
     components.chrome.SidebarLink ++> components.chrome.SidebarAi {
         ITEM,
         ITEM_ON,
@@ -979,6 +971,7 @@ graph import {
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
     components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
     models ++> components.projects.ProjectTable { Project, RepoView }
+    components.ui.button ++> components.projects.ProjectTable { Button }
     components.common.glyphs ++> components.roadmap.AgendaRow { ClockIcon }
     components.common.StepBadge ++> components.roadmap.AgendaRow { StepIcon }
     components.roadmap.WeekBar ++> components.roadmap.AgendaRow { WeekBar }
@@ -1173,7 +1166,6 @@ graph import {
     components.ui.button ++> components.workspace.McpTokenRow { Button }
     lib.dates ++> components.workspace.McpTokenRow { prettyDay }
     models ++> components.workspace.McpTokenRow { AccessTokenView }
-    components.common.AiMark ++> components.workspace.OrganizationSection { AiMark }
     components.common.glyphs ++> components.workspace.OrganizationSection { Spinner }
     components.ui.button ++> components.workspace.OrganizationSection { Button }
     components.ui.input ++> components.workspace.OrganizationSection { Input }
@@ -1223,8 +1215,6 @@ graph import {
     }
     components.workspace.icons ++> components.workspace.RowActions { IconMore }
     components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
-    lib.run ++> components.workspace.WorkspaceRail { launch }
-    lib.strip ++> components.workspace.WorkspaceRail { watchStrip, showItem }
     constants ++> lib.agents { AGENT_TOOLS, AGENT_EVENTS, AI_PROVIDERS }
     services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
     models ++> lib.agents { AgentView, StepView }
@@ -1273,13 +1263,13 @@ graph import {
     components.agents.AgentsPanel ++> pages.ai { AgentsPanel }
     components.chat.ChatButton ++> pages.ai { ChatButton }
     components.agents.AiTabs ++> pages.ai { AiTabs, AI_TABS }
-    components.agents.KeysPanel ++> pages.ai { KeysPanel }
     components.ai.AiState ++> pages.ai { AiState }
     components.ai.RunList ++> pages.ai { RunList }
-    components.ai.WhatIsSent ++> pages.ai { WhatIsSent }
     components.common.LoadFailed ++> pages.ai { LoadFailed }
     lib.failure ++> pages.ai { failureOf }
-    lib.run ++> pages.ai { together }
+    lib.run ++> pages.ai { together, launch }
+    lib.settings ++> pages.ai { openSettings }
+    components.settings.AiSection ++> pages.ai { AI_CHANGED }
     lib.session ++> pages.ai { AI_SHAPE_KEY }
     lib.workspace ++> pages.ai { forgetWorkspace }
     models ++> pages.ai { AgentRunLine, AgentRunPage, AiSettings }
@@ -1414,6 +1404,8 @@ graph import {
     lib.auth ++> pages.layout { jacIsLoggedIn, jacLogout }
     lib.keys ++> pages.layout { modKey }
     lib.run ++> pages.layout { launch }
+    lib.settings ++> pages.layout { SETTINGS_PATHS, askedSettings, onSettingsAddress, sectionNamed }
+    components.settings.SettingsWindow ++> pages.layout { SettingsWindow }
     lib.session ++> pages.layout {
         cachedOrgName,
         cachedAccount,
@@ -1517,16 +1509,7 @@ graph import {
     lib.workspace ++> pages.setup { forgetWorkspace }
     services.flowlines.flowlines ++> pages.setup { GetFlowLine, SeedWorkspace }
     services.projects.projects ++> pages.setup { ListProjects, SaveProject }
-    components.workspace.GithubSection ++> pages.workspace { GithubSection }
-    components.workspace.McpSection ++> pages.workspace { McpSection }
-    components.workspace.OrganizationSection ++> pages.workspace { OrganizationSection }
-    components.workspace.PreferencesSection ++> pages.workspace { PreferencesSection }
-    components.workspace.ProjectsSection ++> pages.workspace { ProjectsSection }
-    components.workspace.RolesSection ++> pages.workspace { RolesSection }
-    components.workspace.WorkspaceRail ++> pages.workspace { WorkspaceRail }
-    components.workspace.sections ++> pages.workspace { SECTIONS, askedSection, currentFromAddress }
-    lib.workspace ++> pages.workspace { loadWorkspace }
-    models ++> pages.workspace { Project, RoleView, RepoView, StepView }
+    pages.overview ++> pages.workspace { page as OverviewPage }
     constants ++> services.agents.agents { AGENT_LIMITS }
     models ++> services.agents.agents {
         Task,
@@ -2189,8 +2172,75 @@ graph import {
     components.common.AiMark ++> components.landing.BoardShot { AiMark }
     components.common.StepBadge ++> components.landing.BoardShot { StepIcon }
     components.common.StepBadge ++> components.board.StepHeadName { StepIcon }
-    components.chat.ChatButton ++> components.workspace.SectionHeader { ChatButton }
     lib.chat ++> components.chat.ChatButton { chatShown, CHAT_STATE_EVENT, flipChat }
     components.common.AiMark ++> components.chat.ChatButton { AiMark }
     lib.keys ++> components.chat.ChatButton { keyHint, modKey }
+    lib.settings ++> components.chrome.TabBar { openSettings }
+    lib.settings ++> components.chrome.SidebarProjects { openSettings }
+    lib.settings ++> components.common.CommandPalette { SETTINGS_SECTIONS, openSettings }
+    lib.settings ++> components.workspace.GithubSection { onSettingsAddress }
+    components.common.CommandPalette ++> components.settings.SettingsWindow { PageIcon }
+    components.settings.SettingsNav ++> components.settings.SettingsWindow { SettingsNav }
+    components.settings.SettingsPane ++> components.settings.SettingsWindow { SettingsPane }
+    components.ui.dialog ++> components.settings.SettingsWindow {
+        Dialog,
+        DialogContent,
+        DialogTitle,
+    }
+    lib.run ++> components.settings.SettingsWindow { launch }
+    components.chrome.SidebarLink ++> components.settings.SettingsNav { ITEM, ITEM_ON, ITEM_OFF }
+    components.common.AiMark ++> components.settings.SettingsNav { AiMark }
+    components.common.CommandPalette ++> components.settings.SettingsNav { PageIcon }
+    lib.settings ++> components.settings.SettingsNav { SETTINGS_GROUPS, SETTINGS_SECTIONS }
+    lib.workspace ++> components.settings.SettingsNav { cachedProjects }
+    components.settings.AccountSection ++> components.settings.SettingsPane { AccountSection }
+    components.settings.AiSection ++> components.settings.SettingsPane { AiSection }
+    components.workspace.GithubSection ++> components.settings.SettingsPane { GithubSection }
+    components.workspace.McpSection ++> components.settings.SettingsPane { McpSection }
+    components.workspace.OrganizationSection ++> components.settings.SettingsPane {
+        OrganizationSection,
+    }
+    components.workspace.PreferencesSection ++> components.settings.SettingsPane {
+        PreferencesSection,
+    }
+    components.workspace.ProjectsSection ++> components.settings.SettingsPane { ProjectsSection }
+    components.workspace.RolesSection ++> components.settings.SettingsPane { RolesSection }
+    lib.workspace ++> components.settings.SettingsPane { loadWorkspace }
+    models ++> components.settings.SettingsPane { Project, RoleView, RepoView, StepView }
+    components.ai.AiSwitch ++> components.settings.AiSection { AiSwitch }
+    components.common.AiMark ++> components.settings.AiSection { AiMark }
+    components.common.glyphs ++> components.settings.AiSection { WarnIcon }
+    components.settings.AiKeyRow ++> components.settings.AiSection { AiKeyRow }
+    components.settings.AiLimitRow ++> components.settings.AiSection { AiLimitRow }
+    components.settings.AiSentRow ++> components.settings.AiSection { AiSentRow }
+    components.ui.button ++> components.settings.AiSection { Button }
+    components.ui.skeleton ++> components.settings.AiSection { Skeleton }
+    components.workspace.SectionHeader ++> components.settings.AiSection { SectionHeader }
+    components.workspace.SettingRow ++> components.settings.AiSection { SettingRow }
+    lib.run ++> components.settings.AiSection { together }
+    lib.workspace ++> components.settings.AiSection { forgetWorkspace }
+    models ++> components.settings.AiSection { AiKeys, AiSettings }
+    services.agents.agents ++> components.settings.AiSection { GetAiSettings }
+    services.agents.keys ++> components.settings.AiSection { ListAiKeys }
+    components.agents.KeyField ++> components.settings.AiKeyRow { KeyField }
+    components.ui.button ++> components.settings.AiKeyRow { Button }
+    components.workspace.SettingRow ++> components.settings.AiKeyRow { SettingRow }
+    lib.run ++> components.settings.AiKeyRow { launch }
+    models ++> components.settings.AiKeyRow { ProviderView }
+    services.agents.keys ++> components.settings.AiKeyRow {
+        SaveProviderKey,
+        RemoveProviderKey,
+        TestProvider,
+    }
+    components.ui.input ++> components.settings.AiLimitRow { Input }
+    components.workspace.SettingRow ++> components.settings.AiLimitRow { SettingRow }
+    lib.run ++> components.settings.AiLimitRow { launch }
+    services.agents.keys ++> components.settings.AiLimitRow { SaveAiLimits }
+    components.ai.WhatIsSent ++> components.settings.AiSentRow { WhatIsSent }
+    components.common.CommandPalette ++> components.settings.AiSentRow { PageIcon }
+    components.common.CommandPalette ++> components.settings.AccountSection { PageIcon }
+    components.ui.button ++> components.settings.AccountSection { Button }
+    components.workspace.SectionPanel ++> components.settings.AccountSection { SectionPanel }
+    components.workspace.SettingRow ++> components.settings.AccountSection { SettingRow }
+    lib.run ++> components.settings.AccountSection { launch }
 }

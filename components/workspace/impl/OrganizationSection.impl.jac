@@ -48,15 +48,11 @@ impl OrganizationSection -> JsxElement {
 
     changed = draft.strip() != saved;
     blank = changed and not draft.strip();
-    return <SectionPanel
-        section="organization"
-        title="Organization"
-        help="The name this workspace goes by, and the way to its AI settings."
-    >
+    return <SectionPanel section="general" title="General" help="The name this workspace goes by.">
         <div>
             <SettingRow
                 label="Name"
-                hint="Shown in the top bar and the account menu."
+                hint="Shown at the top of the sidebar and in its menu."
                 htmlFor="org-name"
             >
                 {
@@ -126,13 +122,6 @@ impl OrganizationSection -> JsxElement {
                         </form>
                     }
                 }
-            </SettingRow>
-            <SettingRow label="Agents" hint="One agent for each role, the key and the runs">
-                <Button asChild={True} variant="outline" size="sm">
-                    <Link to="/ai"><AiMark />
-                            Open Agents
-                        </Link>
-                </Button>
             </SettingRow>
         </div>
     </SectionPanel>;

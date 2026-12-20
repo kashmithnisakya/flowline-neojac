@@ -1,0 +1,23 @@
+# settings
+
+The Settings window (R13 of the polish audit) is one modal over whatever page is
+open. The layout hosts it; anything opens it with `openSettings(section, ask)`,
+which sends `SETTINGS_EVENT`. Opening it in the app changes no address.
+
+## SETTINGS_PATHS
+
+`/workspace?tab=<section>` and `/github` still work: their page draws the
+Overview and opens the window on the section the address names
+(`askedSettings`), and closing the window there moves to `/overview`. The GitHub
+App's callback is `/github`, so a section that writes the address (GitHub's list
+view) does so only on one of these paths (`onSettingsAddress`).
+
+## OLD_TABS
+
+The names the Workspace page and the Agents page's Key tab used, so an old link
+lands on the section that took their place.
+
+## ask
+
+A one-shot request for the opened section: `new` opens Projects' New project
+dialog (the sidebar's plus).

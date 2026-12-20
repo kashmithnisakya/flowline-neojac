@@ -40,31 +40,15 @@ glob:pub NAV_PAGES: list[dict[str, str]] = [
         "keywords": "timeline schedule plan dates",
     },
     {
-        "key": "workspace",
-        "label": "Workspace",
-        "to": "/workspace",
-        "group": "setup",
-        "keywords": "organization roles projects team",
+        "key": "settings",
+        "label": "Settings",
+        "to": "settings:",
+        "group": "settings",
+        "keywords": "preferences workspace organization configure",
     },
 ];
 
-glob WORKSPACE_TABS: list[dict[str, str]] = [
-         {
-             "key": "github",
-             "label": "GitHub",
-             "to": "/workspace?tab=github",
-             "group": "setup",
-             "keywords": "issues pull requests repositories sync",
-         },
-         {
-             "key": "preferences",
-             "label": "Preferences",
-             "to": "/workspace?tab=preferences",
-             "group": "setup",
-             "keywords": "settings theme dark light appearance",
-         },
-     ],
-     ACTIONS: list[dict[str, str]] = [
+glob ACTIONS: list[dict[str, str]] = [
          {"key": "new-task", "label": "New task", "keywords": "create add card"},
          {
              "key": "chat",

@@ -34,13 +34,24 @@ impl ProjectsSection(
         saving: bool = False;
 
     useEffect(
-        lambda {
+        lambda -> any {
+            timer: any = 0;
             if askNew {
-                openCreate();
-                if onAsked {
-                    onAsked();
-                }
+                timer = window.setTimeout(
+                    lambda {
+                        openCreate();
+                        if onAsked {
+                            onAsked();
+                        }
+                    },
+                    0,
+                );
             }
+            return lambda {
+                if timer {
+                    window.clearTimeout(timer);
+                }
+            };
         },
         [askNew],
     );
@@ -167,7 +178,6 @@ impl ProjectsSection(
         section="projects"
         title="Projects"
         help="Every task belongs to one project. The board and the roadmap show one at a time."
-        count={"" if loading else str(len(active))}
         flush={True}
     >
         <Reveal ready={not loading} frame={loadFrame()}>

@@ -149,8 +149,11 @@ impl page -> JsxPage {
     }
     status = statusOf(agent, models, sandbox);
     dirty = moved or edited;
-    return <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+    return <div
+        data-agent-page=""
+        className="flex min-w-0 flex-col gap-3 lg:h-[calc(100dvh-4rem)] lg:min-h-[560px]"
+    >
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Link
                 to="/ai?tab=agents"
                 className="inline-flex h-7 items-center rounded-sm px-2 text-ui text-muted-foreground hover:bg-accent"
@@ -176,16 +179,33 @@ impl page -> JsxPage {
                 <Button variant="outline" onClick={lambda { resetLayout(); }}>
                         Reset layout
                     </Button>
-                <Button variant="outline" disabled={not dirty} onClick={lambda { discard(); }}>
-                        Discard
-                    </Button>
-                <Button disabled={saving or not dirty} onClick={lambda { launch(save()); }}>
-                    {"Saving…" if saving else "Save"}
-                </Button>
+                {
+                    if dirty {
+                        <Button
+                            key="discard"
+                            variant="outline"
+                            disabled={saving}
+                            onClick={lambda { discard(); }}
+                        >Discard</Button>
+                    }
+                }
+                {
+                    if dirty or saving {
+                        <Button
+                            key="save"
+                            aria-disabled={saving}
+                            onClick={lambda {
+                                if not saving {
+                                    launch(save());
+                                }
+                            }}
+                        >{"Saving…" if saving else "Save"}</Button>
+                    }
+                }
                 <ChatButton />
             </div>
         </div>
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_290px]">
+        <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_290px]">
             <AgentCanvas
                 agent={agent}
                 draft={draft}
@@ -197,7 +217,7 @@ impl page -> JsxPage {
                 onMove={moveNode}
                 onDropped={lambda { moved = True; }}
             />
-            <aside className="surface p-3" aria-label="Selected node">
+            <aside className="surface min-h-0 overflow-y-auto p-3" aria-label="Selected node">
                 <NodeInspector
                     agent={agent}
                     draft={draft}

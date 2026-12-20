@@ -26,6 +26,11 @@ restores. Instant, because the page's scroll-behavior is smooth.
 
 Leaving /setup rereads the name the wizard just saved.
 
+Settings is a window over the page and changes no address, except on
+/workspace and /github, which open it for old links and the GitHub App. A
+path change to any other page closes it, so a link inside it needs no close
+of its own (a close there would step history back under the link).
+
 ## Shell.loadMe
 
 The organization name and the signed-in identity, through the one

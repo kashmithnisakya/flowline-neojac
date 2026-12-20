@@ -10,7 +10,7 @@ impl AgentCanvas(
     onDropped: Callable[[], any],
 ) -> JsxElement {
     return <div
-        className="relative min-h-[470px] overflow-auto rounded-md border bg-card"
+        className="relative h-full min-h-[470px] overflow-auto rounded-md border bg-card"
         style={{"backgroundImage": "radial-gradient(var(--border-strong) 1px, transparent 1px)", "backgroundSize": "20px 20px"}}
     >
         <div

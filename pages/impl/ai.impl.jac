@@ -2,8 +2,8 @@ impl tabFromAddress -> str {
     w: any = window;
     params: any = new(w.URLSearchParams, w.location.search);
     wanted = str(params.get("tab") or "");
-    if wanted == "models" {
-        wanted = "key";
+    if wanted == "runs" {
+        wanted = "activity";
     }
     for t in AI_TABS {
         if t[0] == wanted {
@@ -67,6 +67,22 @@ impl page -> JsxPage {
     async can with entry {
         await loadAll();
     }
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            params: any = new(w.URLSearchParams, str(w.location.search));
+            asked = str(params.get("tab") or "");
+            if asked == "key" or asked == "models" {
+                blank: dict[str, any] = {};
+                w.history.replaceState(blank, "", "/ai?tab=agents");
+                openSettings("ai", "");
+            }
+            onChanged = lambda (e: any) { launch(loadSettings()); };
+            w.addEventListener(AI_CHANGED, onChanged);
+            return lambda { w.removeEventListener(AI_CHANGED, onChanged); };
+        },
+        [],
+    );
     useEffect(
         lambda -> any {
             timer: any = 0;
@@ -197,12 +213,6 @@ impl page -> JsxPage {
     }
     on = enabled if ready else shape["on"];
     quiet = (not enabled and not hasRuns) if ready else shape["quiet"];
-    sent = <section key="sent" className="surface bg-bg-elevated" aria-label="What is sent">
-        <div className="flex min-h-11 items-center border-b px-4">
-            <h2 className="text-section font-semibold">What is sent</h2>
-        </div>
-        <div className="px-4 py-3"><WhatIsSent roomy={quiet} /></div>
-    </section>;
     runs = <RunList
         key="activity"
         rows={rows}
@@ -220,6 +230,7 @@ impl page -> JsxPage {
     return <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="page-title">Agents</h1>
+            <AiTabs tab={tab} onTab={pickTab} />
             {
                 if dailyLimit > 0 {
                     <span key="used" className="num text-meta text-text-tertiary">
@@ -236,23 +247,11 @@ impl page -> JsxPage {
             loading={not ready}
             onChanged={reloadSettings}
         />
-        <AiTabs tab={tab} onTab={pickTab} />
         {
             if tab == "agents" {
-                <AgentsPanel key="agents" onGoKeys={lambda { pickTab("key"); }} />
-            } elif tab == "key" {
-                <KeysPanel key="key" />
+                <AgentsPanel key="agents" onGoKeys={lambda { openSettings("ai", ""); }} />
             } else {
-                <div
-                    key="runs"
-                    className="flex flex-wrap items-start gap-4"
-                    data-ai-layout={"quiet" if quiet else "busy"}
-                >
-                    <div className="min-w-0 flex-[3_1_560px]">{sent if quiet else runs}</div>
-                    <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-4">
-                        {runs if quiet else sent}
-                    </div>
-                </div>
+                <div key="activity" data-ai-layout={"quiet" if quiet else "busy"}>{runs}</div>
             }
         }
     </div>;
