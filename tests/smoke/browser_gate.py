@@ -3125,8 +3125,8 @@ def load_failure_once(page) -> None:
         page.unroute(snapshot)
     # Both pages' code is in memory after these two clicks, so going offline
     # fails only the data.
-    page.get_by_role("link", name="Workspace", exact=True).filter(visible=True).first.click()
-    expect(page.get_by_role("heading", name="Workspace", exact=True).filter(visible=True).first).to_be_visible()
+    page.get_by_role("link", name=re.compile(r"^Agents")).filter(visible=True).first.click()
+    expect(page.get_by_role("heading", name="Agents", exact=True).filter(visible=True).first).to_be_visible()
     page.context.set_offline(True)
     try:
         page.get_by_role("link", name="Overview", exact=True).click()
