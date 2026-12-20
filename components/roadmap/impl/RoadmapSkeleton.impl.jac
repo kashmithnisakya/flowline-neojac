@@ -24,16 +24,18 @@ impl RoadmapSkeleton(fallback: int) -> JsxElement {
             for (gi, n) in enumerate(cachedGroups(fallback)) {
                 <div key={"pg" + str(gi)}>
                     <div
-                        className="relative flex h-9 items-center border-b border-border-subtle bg-bg-surface px-3"
-                    ><Skeleton className="h-3.5 w-24" /></div>
+                        className="relative flex h-9 items-center gap-2 border-b border-border bg-card px-3"
+                    >
+                        <Skeleton className="size-3.5 shrink-0 rounded-full" />
+                        <Skeleton className="h-4 w-28" />
+                    </div>
                     {
                         for i in range(n) {
                             <div
                                 key={"ph" + str(i)}
                                 className="flex h-10 max-lg:h-[45px] w-full items-center border-b border-border-subtle"
                             >
-                                <LabelCell className="flex h-full items-center gap-2">
-                                    <Skeleton className="size-3.5 shrink-0 rounded-full" />
+                                <LabelCell className="flex h-full items-center">
                                     <Skeleton className={"h-3.5 " + PH_WIDTHS[(gi + i) % 4]} />
                                 </LabelCell>
                                 <span className="relative h-full flex-1">

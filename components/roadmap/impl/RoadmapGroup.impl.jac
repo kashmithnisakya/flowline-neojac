@@ -11,11 +11,13 @@ impl RoadmapGroup(
         data-step={group["key"]}
         className="scroll-mt-[calc(var(--phone-bar)+var(--line-h))] lg:scroll-mt-(--line-h)"
     >
-        <div className="relative flex h-9 items-center border-b border-border-subtle bg-bg-surface">
-            <span className="sticky left-0 z-20 flex items-center gap-2 px-3 text-ui font-semibold">
-                <StepIcon color={color} kind={kind} />
-                {group["name"]}
-                <span className="num font-normal text-text-tertiary">{str(len(items))}</span>
+        <div className="relative flex h-9 items-center border-b border-border bg-card">
+            <span className="sticky left-0 z-20 flex min-w-0 items-center gap-2 px-3">
+                <StepIcon color={color} kind={kind} size={14} />
+                <span className="flex min-w-0 items-baseline gap-2">
+                    <span className="section-title truncate">{group["name"]}</span>
+                    <span className="num text-ui text-text-tertiary">{str(len(items))}</span>
+                </span>
             </span>
         </div>
         {
@@ -26,8 +28,6 @@ impl RoadmapGroup(
                     first={it["first"]}
                     last={it["last"]}
                     blocked={blocked or it["t"].status == "Blocked"}
-                    color={color}
-                    kind={kind}
                     win={win}
                     onOpen={onOpen}
                 />

@@ -1,8 +1,9 @@
 # overview
 
-flowline - Overview: four figures, what needs someone now beside done per week,
-then a quieter History. A workspace with nothing to count gets a
-first-run checklist instead; the impl annex documents each read.
+flowline - Overview: one sentence of what needs someone now, four figures,
+the worklist beside this week's throughput, then History. A workspace with
+nothing to count gets a first-run checklist instead; the impl annex documents
+each read.
 
 Implementations for the Overview page.
 
@@ -14,13 +15,9 @@ dict cell, so a function never rebinds a glob.
 
 ## cachedShape
 
-The panels' shape on the last visit (the day chart, rows per worklist
-group, project rows), so the first-load frame reserves the
+The panels' shape on the last visit (rows per worklist group, project
+rows), so the first-load frame reserves the
 same space the loaded page will take.
-
-## lastOf
-
-The last `n` of a week series, oldest first.
 
 ## OverviewPage
 

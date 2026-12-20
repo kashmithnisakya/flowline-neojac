@@ -702,6 +702,7 @@ graph import {
     components.common.KindGlyph ++> components.dashboard.FirstRun { KindGlyph }
     components.dashboard.Panel ++> components.dashboard.FirstRun { Panel }
     components.ui.button ++> components.dashboard.FirstRun { Button }
+    components.ui.skeleton ++> components.dashboard.Headline { Skeleton }
     components.ui.select ++> components.dashboard.HistoryFilters {
         Select,
         SelectTrigger,
@@ -719,6 +720,7 @@ graph import {
     components.dashboard.BurnUpChart ++> components.dashboard.OverTime { BurnUpChart }
     components.dashboard.HistoryTable ++> components.dashboard.OverTime { HistoryTable }
     components.dashboard.Panel ++> components.dashboard.OverTime { Panel }
+    components.dashboard.figureRows ++> components.dashboard.OverTime { dataFrom, fromWeek }
     components.ui.skeleton ++> components.dashboard.OverTime { Skeleton }
     lib.dates ++> components.dashboard.OverTime { prettyDay }
     components.dashboard.Spark ++> components.dashboard.OverviewFigures { Spark }
@@ -730,14 +732,9 @@ graph import {
         ProjectLegend,
     }
     components.ui.skeleton ++> components.dashboard.ProjectBars { Skeleton }
-    components.dashboard.DayChart ++> components.dashboard.ThisWeek { DayChart }
-    components.dashboard.Panel ++> components.dashboard.ThisWeek { Panel }
-    components.ui.skeleton ++> components.dashboard.ThisWeek { Skeleton }
-    components.dashboard.Panel ++> components.dashboard.ThroughputChart { Panel, PANEL_LINK }
-    components.dashboard.WeekBars ++> components.dashboard.ThroughputChart { WeekBars }
+    components.dashboard.DayChart ++> components.dashboard.ThroughputChart { DayChart }
+    components.dashboard.Panel ++> components.dashboard.ThroughputChart { Panel }
     components.ui.skeleton ++> components.dashboard.ThroughputChart { Skeleton }
-    lib.run ++> components.dashboard.ThroughputChart { launch }
-    components.dashboard.ChartTip ++> components.dashboard.WeekBars { ChartTip }
     lib.dates ++> components.dashboard.figureRows { daysUntil }
     models ++> components.dashboard.figureRows { TaskRow }
     constants ++> components.dashboard.needsRows { STATUS_KIND, KIND_COLORS }
@@ -954,15 +951,14 @@ graph import {
     components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis { LabelCell, LABEL_OFFSET }
     components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay, ticksOf, pct }
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
-    components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle }
+    components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle, dayNumber }
     components.ui.button ++> components.roadmap.RoadmapEmpty { Button }
     components.common.StepBadge ++> components.roadmap.RoadmapGroup { StepIcon }
     components.roadmap.RoadmapRow ++> components.roadmap.RoadmapGroup { RoadmapRow }
-    components.common.StepBadge ++> components.roadmap.RoadmapRow { StepIcon }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapRow { LabelCell }
     components.roadmap.RoadmapBar ++> components.roadmap.RoadmapRow { RoadmapBar }
     components.roadmap.TodayMark ++> components.roadmap.RoadmapRow { TodayMark }
-    lib.dates ++> components.roadmap.RoadmapRow { prettyDay, dueTone, dueLabel }
+    lib.dates ++> components.roadmap.RoadmapRow { prettyDay, dueTone, dueLabel, daysUntil }
     models ++> components.roadmap.RoadmapRow { TaskRow }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapSkeleton { LabelCell }
     components.ui.skeleton ++> components.roadmap.RoadmapSkeleton { Skeleton }
@@ -972,6 +968,7 @@ graph import {
     components.flowlines.controls ++> components.roadmap.RoadmapToolbar { Segmented }
     components.ui.button ++> components.roadmap.RoadmapToolbar { Button }
     components.roadmap.RoadmapAxis ++> components.roadmap.Timeline { RoadmapAxis, WeekLines }
+    components.roadmap.barFit ++> components.roadmap.Timeline { watchBars }
     components.roadmap.RoadmapGroup ++> components.roadmap.Timeline { RoadmapGroup }
     components.roadmap.RoadmapSkeleton ++> components.roadmap.Timeline { RoadmapSkeleton }
     components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay, ticksOf }
@@ -1403,14 +1400,20 @@ graph import {
     components.common.LoadFailed ++> pages.overview { LoadFailed }
     components.common.Reveal ++> pages.overview { Reveal }
     components.dashboard.FirstRun ++> pages.overview { FirstRun }
+    components.dashboard.Headline ++> pages.overview { Headline, headlineParts }
     components.dashboard.HistoryFilters ++> pages.overview { HistoryFilters }
     components.dashboard.NeedsYou ++> pages.overview { NeedsYou }
     components.dashboard.OverTime ++> pages.overview { OverTime }
     components.dashboard.OverviewFigures ++> pages.overview { OverviewFigures }
     components.dashboard.ProjectBars ++> pages.overview { ProjectBars }
-    components.dashboard.ThisWeek ++> pages.overview { ThisWeek }
     components.dashboard.ThroughputChart ++> pages.overview { ThroughputChart }
-    components.dashboard.figureRows ++> pages.overview { figureRows, lateFigure, daysLate }
+    components.dashboard.figureRows ++> pages.overview {
+        figureRows,
+        lateFigure,
+        daysLate,
+        firstWeek,
+        FIRST_WEEK,
+    }
     components.dashboard.needsRows ++> pages.overview {
         DAY_LABELS,
         relDay,

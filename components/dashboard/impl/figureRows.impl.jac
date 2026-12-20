@@ -5,6 +5,25 @@ impl changeNote(now: int, before: int) -> str {
     return ("up " if now > before else "down ") + str(abs(now - before)) + " on last week";
 }
 
+impl dataFrom(history: any) -> int {
+    count = len(history.scope) if history else 0;
+    for i in range(count) {
+        if history.scope[i] > 0 {
+            return i;
+        }
+    }
+    return count;
+}
+
+impl fromWeek(series: list[int], start: int) -> list[int] {
+    return [v for (i, v) in enumerate(series) if i >= start];
+}
+
+impl firstWeek(history: any) -> bool {
+    count = len(history.scope) if history else 0;
+    return count >= 2 and history.scope[count - 2] == 0;
+}
+
 impl lastWeeks(series: list[int], now: int) -> list[int] {
     count = len(series);
     weeks: list[int] = [];
@@ -98,17 +117,20 @@ impl figureRows(
         "Added this week", str(added) if added >= 0 else ("-" if addedFailed else "…"), waiting
     );
     openRow = plainFigure("Open", str(openNow), waiting);
-    if known and history.scope[count - 2] == 0 {
-        doneRow["note"] = FIRST_WEEK;
-        addedRow["note"] = FIRST_WEEK;
-        openRow["note"] = FIRST_WEEK;
-    } elif known {
+    if known and not firstWeek(history) {
+        start = dataFrom(history);
         stock = [history.scope[i] - history.done[i] for i in range(count)];
-        doneRow = withTrend(doneRow, done, history.finished, "Done per week", True);
+        doneRow = withTrend(
+            doneRow, done, fromWeek(history.finished, start), "Done per week", True
+        );
         if added >= 0 {
-            addedRow = withTrend(addedRow, added, history.added, "Added per week", True);
+            addedRow = withTrend(
+                addedRow, added, fromWeek(history.added, start), "Added per week", True
+            );
         }
-        openRow = withTrend(openRow, openNow, stock, "Open at each week's end", False);
+        openRow = withTrend(
+            openRow, openNow, fromWeek(stock, start), "Open at each week's end", False
+        );
     }
     return [doneRow, addedRow, openRow, late];
 }
