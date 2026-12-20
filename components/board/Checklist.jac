@@ -1,4 +1,4 @@
-"""The task sheet's checklist: add, check, rename and remove, each written at once through its own walker."""
+"""The task sheet's checklist: a count, one row an item and an add row, each write sent at once through its walker."""
 
 import from "sonner" { toast }
 

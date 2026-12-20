@@ -401,7 +401,9 @@ impl TaskDialog(
         active: any = document.activeElement;
         sheet: any = document.querySelector("[data-task-sheet]");
         tag = str(active.tagName or "").lower() if active else "";
-        if (tag == "input" or tag == "textarea") and sheet and not sheet.contains(active) {
+        if active and active.closest("[data-checklist-new], [data-checklist-rename]") {
+            e.preventDefault();
+        } elif (tag == "input" or tag == "textarea") and sheet and not sheet.contains(active) {
             e.preventDefault();
         } elif isDirty() {
             e.preventDefault();

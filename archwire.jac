@@ -248,8 +248,8 @@ graph import {
     lib.run ++> components.board.BoardSearch { launch }
     components.ui.skeleton ++> components.board.BoardSkeleton { Skeleton }
     lib.session ++> components.board.BoardSkeleton { STEPS_KEY }
-    components.ui.checkbox ++> components.board.Checklist { Checkbox }
-    components.ui.input ++> components.board.Checklist { Input }
+    components.board.ChecklistAdd ++> components.board.Checklist { ChecklistAdd }
+    components.board.ChecklistRow ++> components.board.Checklist { ChecklistRow }
     lib.run ++> components.board.Checklist { launch }
     models ++> components.board.Checklist { TaskView }
     services.tasks.tasks ++> components.board.Checklist {
@@ -257,6 +257,9 @@ graph import {
         SetChecklistItem,
         RemoveChecklistItem,
     }
+    lib.run ++> components.board.ChecklistAdd { launch }
+    components.ui.checkbox ++> components.board.ChecklistRow { Checkbox }
+    lib.run ++> components.board.ChecklistRow { launch }
     components.board.ColumnGuide ++> components.board.ColumnHandle { ColumnGuide }
     lib.run ++> components.board.ColumnHandle { launch }
     components.board.ColumnHandle ++> components.board.ColumnHeads { ColumnHandle }
