@@ -1181,7 +1181,7 @@ def agent_sheet_once(page) -> None:
     expect(page.get_by_text(f"Saved the {agent['name']} agent", exact=True)).to_be_visible()
     expect(sheet).to_be_hidden()
     expect(card).to_contain_text("Implement {task.title}, and say what is left.")
-    expect(card).to_contain_text(re.compile(r"Commands:\s*npm test, npm run lint"))
+    expect(card.locator("dt", has_text="Commands").locator("xpath=following-sibling::dd[1]")).to_have_text("npm test, npm run lint")
     page.reload()
     expect(page.locator(f"[data-agent-row='{agent['id']}']")).to_contain_text("Haiku 5.5")
 
