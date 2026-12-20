@@ -33,3 +33,4 @@ def:pub sectionNamed(tab: str) -> str;
 def:pub sectionLabel(section: str) -> str;
 def:pub onSettingsAddress -> bool;
 def:pub askedSettings(path: str, search: str) -> str;
+def:pub settingsLink(e: any);

@@ -164,6 +164,16 @@ impl layout -> JsxLayout {
         [path],
     );
     useEffect(
+        lambda -> any {
+            w: any = window;
+            if loggedIn {
+                w.addEventListener("click", settingsLink, True);
+            }
+            return lambda { w.removeEventListener("click", settingsLink, True); };
+        },
+        [loggedIn],
+    );
+    useEffect(
         lambda {
             if prevPath.current == "/setup" and path != "/setup" {
                 launch(loadMe());

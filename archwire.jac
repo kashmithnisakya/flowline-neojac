@@ -1404,7 +1404,13 @@ graph import {
     lib.auth ++> pages.layout { jacIsLoggedIn, jacLogout }
     lib.keys ++> pages.layout { modKey }
     lib.run ++> pages.layout { launch }
-    lib.settings ++> pages.layout { SETTINGS_PATHS, askedSettings, onSettingsAddress, sectionNamed }
+    lib.settings ++> pages.layout {
+        SETTINGS_PATHS,
+        askedSettings,
+        onSettingsAddress,
+        sectionNamed,
+        settingsLink,
+    }
     components.settings.SettingsWindow ++> pages.layout { SettingsWindow }
     lib.session ++> pages.layout {
         cachedOrgName,

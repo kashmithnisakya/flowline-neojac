@@ -12,6 +12,14 @@ Overview and opens the window on the section the address names
 App's callback is `/github`, so a section that writes the address (GitHub's list
 view) does so only on one of these paths (`onSettingsAddress`).
 
+## settingsLink
+
+The layout's capture-phase click listener. A plain click on a link to one of
+`SETTINGS_PATHS` opens the window on the section it names instead, so a link
+written as `/workspace?tab=projects` (the roadmap's empty state, the Overview's
+checklist, a lane's role) does not swap the page under the window. A click with
+a modifier, or a link to a new tab, keeps the address.
+
 ## OLD_TABS
 
 The names the Workspace page and the Agents page's Key tab used, so an old link

@@ -40,3 +40,25 @@ impl askedSettings(path: str, search: str) -> str {
     }
     return "general";
 }
+
+impl settingsLink(e: any) {
+    if e.defaultPrevented
+        or int(e.button) != 0
+        or e.metaKey
+        or e.ctrlKey
+        or e.shiftKey
+        or e.altKey
+    {
+        return;
+    }
+    w: any = window;
+    a: any = e.target.closest("a[href]") if e.target and e.target.closest else None;
+    if not a or str(a.target) == "_blank" or str(a.origin) != str(w.location.origin) {
+        return;
+    }
+    if str(a.pathname) not in SETTINGS_PATHS {
+        return;
+    }
+    e.preventDefault();
+    openSettings(askedSettings(str(a.pathname), str(a.search)));
+}
