@@ -1,5 +1,5 @@
-impl pad2(n: int) -> str {
-    return ("0" + str(n))[-2:];
+impl clockOf(d: any) -> str {
+    return str(d.toLocaleTimeString([], {"hour": "numeric", "minute": "2-digit"}));
 }
 
 impl stampOf(row: LogEntry, today: str) -> str {
@@ -12,11 +12,31 @@ impl stampOf(row: LogEntry, today: str) -> str {
     }
     local = new(Date, d.getTime() - d.getTimezoneOffset() * 60000);
     day = local.toISOString()[:10];
-    clock = pad2(int(d.getHours())) + ":" + pad2(int(d.getMinutes()));
-    if daysUntil(day, today) > -7 {
-        return DAY_SHORT[int(d.getDay())] + " " + str(int(d.getDate())) + " " + clock;
+    ago = daysUntil(day, today);
+    if ago == 0 {
+        return "Today, " + clockOf(d);
     }
-    return prettyDay(day) + " " + clock;
+    if ago == -1 {
+        return "Yesterday, " + clockOf(d);
+    }
+    if ago > -7 {
+        return DAY_SHORT[int(d.getDay())] + ", " + clockOf(d);
+    }
+    if day[:4] != today[:4] {
+        return prettyDay(day) + ", " + day[:4];
+    }
+    return prettyDay(day) + ", " + clockOf(d);
+}
+
+impl exactOf(row: LogEntry) -> str {
+    d = new(Date, (row.at or (row.date + "T00:00:00")));
+    if isNaN(d.getTime()) {
+        return row.at or row.date;
+    }
+    if not row.at {
+        return str(d.toLocaleDateString([], {"dateStyle": "full"}));
+    }
+    return str(d.toLocaleString([], {"dateStyle": "full", "timeStyle": "medium"}));
 }
 
 impl byStamp(row: LogEntry) -> str {
@@ -51,19 +71,19 @@ impl TravelLog(taskId: str, since: str = "", refreshKey: str = "") -> JsxElement
     }
 
     today = todayIso();
-    return <section className="grid gap-2" hidden={len(rows) == 0} aria-label="Travel so far">
-        <h3 className="text-ui font-semibold">Travel so far</h3>
-        <ol className="border-t">
+    return <section className="grid" hidden={len(rows) == 0} aria-label="Travel">
+        <h3 className="flex min-h-8 items-center text-ui font-semibold">Travel</h3>
+        <ol>
             {
                 for row in rows {
                     <li
                         key={jid(row)}
-                        className="grid grid-cols-[6.25rem_minmax(0,1fr)] gap-2.5 border-b py-2 text-ui leading-snug"
+                        className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-start gap-x-3 py-1 text-ui"
                     >
-                        <time
-                            className="num pt-px text-meta text-subtle"
-                            dateTime={row.at or row.date}
-                        >{stampOf(row, today)}</time>
+                        <span
+                            aria-hidden="true"
+                            className="flex h-[18px] items-center justify-center"
+                        ><span className="size-[7px] rounded-full bg-text-tertiary" /></span>
                         <span className="min-w-0 break-words">
                             {row.activity}
                             {
@@ -74,6 +94,11 @@ impl TravelLog(taskId: str, since: str = "", refreshKey: str = "") -> JsxElement
                                 }
                             }
                         </span>
+                        <time
+                            className="num pt-px text-meta whitespace-nowrap text-subtle"
+                            dateTime={row.at or row.date}
+                            title={exactOf(row)}
+                        >{stampOf(row, today)}</time>
                     </li>
                 }
             }
