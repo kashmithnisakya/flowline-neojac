@@ -3,8 +3,10 @@
 One role's agent as a row: the role's name (a button that picks the row for
 the card under the table), the steps it wakes on, the coding agent, its model,
 today's runs and its switch. Today is the AI's dashed chip while a run is
-working. The switch cannot turn an agent on where the server has no sandbox
-host, and still turns one off. On a phone the middle columns fold into a meta
+working. The model is named in the interface face ("Sonnet 5.5", `modelShort`),
+not as an identifier. The switch cannot turn an agent on where the server has no
+sandbox host, and still turns one off; a dead switch says why in its cell's
+tooltip and to a screen reader (`NO_HOST`, R5). On a phone the middle columns fold into a meta
 line under the name.
 
 The name's button truncates an inner span, not itself: `truncate` is

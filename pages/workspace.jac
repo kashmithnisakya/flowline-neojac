@@ -1,7 +1,3 @@
-"""The Workspace page, at /workspace: every setting, one section at a time."""
-
-import from "@jac/runtime" { useLocation }
-import from "react" { useEffect }
-import from "sonner" { toast }
+"""The old Workspace page, at /workspace: the Overview, with the Settings window open on the section the address names."""
 
 def:pub page -> JsxPage;

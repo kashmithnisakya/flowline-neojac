@@ -106,26 +106,22 @@ impl AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement {
         shown = [mine[0]];
     }
     return <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-            <p className="text-ui text-muted-foreground">
-                    One agent for each role. Each runs through the Agent Client Protocol, in a sandbox, on your Anthropic key.
-                </p>
-            <p className="meta">
-                    For now a run reads the repository and reports what it would change. It changes no file and opens no pull request.
-                </p>
-        </div>
         {
             if not sandbox and not loading {
-                <p key="nohost" className="meta" data-no-host="true">
-                        This server is not set up to run agents, so none can be turned on.
-                    </p>
+                <p
+                    key="nohost"
+                    data-no-host="true"
+                    className="surface flex items-start gap-2 border-warning/60 bg-bg-elevated p-3 text-ui"
+                ><WarnIcon size={16} className="mt-0.5 shrink-0 text-warning" />
+                    This server is not set up to run agents, so none can be turned on.
+                </p>
             }
         }
         {
             if needKey {
                 <KeyNeeded
                     key="key"
-                    text="An agent runs on your own Anthropic key, and none is saved yet. Save it under Key, then turn the agent on."
+                    text="An agent runs on your own Anthropic key, and none is saved yet. Save it in Settings › AI, then turn the agent on."
                     onGoKeys={onGoKeys}
                 />
             }

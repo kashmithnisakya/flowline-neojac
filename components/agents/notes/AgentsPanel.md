@@ -1,11 +1,12 @@
 # AgentsPanel
 
-The Agents tab: the role agents, the picked one's card, the older agents and
-the edit sheet. It loads the workspace (steps, repositories), the agents and
+The Agents view: the role agents, the picked one's card, the older agents and
+the edit sheet. What a run does is said once, on the AI row above (R5); a server
+with no sandbox host is a solid notice with the warning hairline. It loads the workspace (steps, repositories), the agents and
 the key together, and reloads the agents after a write.
 
-A switch refused for want of the key shows KeyNeeded, which goes to the Key
-tab; any other refusal is a toast.
+A switch refused for want of the key shows KeyNeeded, which opens Settings › AI;
+any other refusal is a toast.
 
 ## AgentsPanel.save
 

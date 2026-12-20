@@ -19,7 +19,6 @@ impl SectionHeader(
                     >{actions}</div>
                 }
             }
-            <ChatButton />
         </div>
         {
             if help {

@@ -1,4 +1,4 @@
-"""The Workspace page's Projects section: create, rename, link a repository, archive."""
+"""Settings › Projects: create, rename, link a repository, archive."""
 
 import from "react" { useEffect }
 import from "sonner" { toast }

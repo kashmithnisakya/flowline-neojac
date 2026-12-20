@@ -119,7 +119,7 @@ impl GithubSection(
     }
     can with (repoId, listOpen, tab, searchQuery) entry {
         w: any = window;
-        if repoId and listOpen {
+        if repoId and listOpen and onSettingsAddress() {
             qs = "?tab=github&repo=" + repoId + "&view=" + tab;
             if searchQuery {
                 qs = qs + "&q=" + encodeURIComponent(searchQuery);
@@ -131,7 +131,7 @@ impl GithubSection(
 
     async def boot {
         w: any = window;
-        params: any = new(w.URLSearchParams, w.location.search);
+        params: any = new(w.URLSearchParams, w.location.search if onSettingsAddress() else "");
         installation = params.get("installation_id") or "";
         state = params.get("state") or "";
         code = params.get("code") or "";
@@ -739,8 +739,10 @@ impl GithubSection(
     }
     def closeList {
         listOpen = False;
-        blank: dict[str, any] = {};
-        window.history.replaceState(blank, "", "/workspace?tab=github");
+        if onSettingsAddress() {
+            blank: dict[str, any] = {};
+            window.history.replaceState(blank, "", "/workspace?tab=github");
+        }
     }
     def runSearch {
         searchQuery = searchDraft.strip();

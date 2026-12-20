@@ -8,5 +8,5 @@ A count follows a task write at once because the writer calls
 A count reads "16 open", never a bare number: the board's toolbar beside it
 counts open and Done apart, and its open figure is this one while no filter
 is on.
-The "+" opens the Workspace page's Projects section on its New project dialog:
-a `flowline:new-project` event when that page is open, `?new=1` otherwise.
+The "+" opens Settings › Projects on its New project dialog, over the page
+that is open (`openSettings("projects", "new")`).

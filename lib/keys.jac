@@ -10,6 +10,7 @@ glob:pub KEY_GROUPS: list[list[str]] = [
 glob:pub KEY_ROWS: list[list[str]] = [
     ["anywhere", "mod+K", "Search or jump"],
     ["anywhere", "mod+/", "Open or close the chat"],
+    ["anywhere", "mod+,", "Open Settings"],
     ["anywhere", "?", "Show this list"],
     ["anywhere", "Esc", "Close what is open"],
     ["board", "N", "New task"],
@@ -34,6 +35,7 @@ glob SHOWN: dict[str, str] = {"Enter": "↵"};
 
 glob SPOKEN: dict[str, str] = {
     "/": "Slash",
+    ",": "Comma",
     "?": "Question mark",
     "+": "Plus",
     "-": "Minus",

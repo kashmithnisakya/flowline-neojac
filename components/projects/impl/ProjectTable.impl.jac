@@ -91,14 +91,12 @@ impl ProjectTable(
                                 }
                                 {
                                     if len([x for x in repos if x.project_id == jid(p)]) == 0 {
-                                        <button
+                                        <Button
                                             key="link"
-                                            type="button"
-                                            className="text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                            variant="outline"
+                                            size="sm"
                                             onClick={lambda { onEdit(p) }}
-                                        >
-                                        Link a repository
-                                    </button>
+                                        >Link a repository</Button>
                                     }
                                 }
                             </div>

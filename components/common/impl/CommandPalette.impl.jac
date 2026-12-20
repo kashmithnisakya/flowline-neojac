@@ -67,12 +67,19 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                     <path d="M8 17h3.5a3 3 0 0 0 3-3v-4a3 3 0 0 1 1.5-2.6" />
                     <circle cx={19} cy={7} r={3} fill="currentColor" stroke="none" />
                 </g>
-            } elif name == "workspace" {
-                <g key="workspace">
-                    <circle cx={6} cy={5.75} r={2.25} />
-                    <path d="M2.25 13.25c0-2.2 1.7-3.75 3.75-3.75s3.75 1.55 3.75 3.75" />
-                    <path d="M10.75 3.6a2.1 2.1 0 0 1 0 4.2M11.75 9.6c1.2.4 2 1.6 2 3.65" />
+            } elif name == "settings" {
+                <g key="settings" strokeWidth={1.4}>
+                    <circle cx={8} cy={8} r={2.2} />
+                    <path
+                        d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"
+                    />
                 </g>
+            } elif name == "close" {
+                <path key="close" d="m4 4 8 8M12 4l-8 8" />
+            } elif name == "back" {
+                <path key="back" d="M10 3.5 5.5 8l4.5 4.5" />
+            } elif name == "forward" {
+                <path key="forward" d="M6 3.5 10.5 8 6 12.5" />
             } elif name == "github" {
                 <path
                     key="github"
@@ -219,6 +226,9 @@ impl CommandPalette(
     }
 
     def isCurrent(to: str) -> bool {
+        if to.startswith("settings:") {
+            return False;
+        }
         parts = to.split("?");
         search = str(location.search or "");
         if location.pathname != parts[0] {
@@ -227,12 +237,25 @@ impl CommandPalette(
         if len(parts) > 1 {
             return parts[1] in search;
         }
-        return "tab=preferences" not in search;
+        return True;
     }
 
     darkNow = isDarkNow();
     noKeys = touchOnly();
-    pageItems = [p for p in NAV_PAGES + WORKSPACE_TABS if matches(p["label"], p["keywords"], q)];
+    sectionItems: list[dict[str, str]] = [];
+    for sec in SETTINGS_SECTIONS {
+        said = "Settings › " + sec[1];
+        if q and matches(said, sec[3], q) {
+            sectionItems.append({
+                "key": "settings-" + sec[0],
+                "label": said,
+                "to": "settings:" + sec[0],
+                "group": "settings",
+                "keywords": sec[3],
+            });
+        }
+    }
+    pageItems = [p for p in NAV_PAGES if matches(p["label"], p["keywords"], q)] + sectionItems;
     actionItems: list[dict[str, str]] = [];
     for a in ACTIONS {
         label = a["label"];
@@ -311,7 +334,13 @@ impl CommandPalette(
 
     async def runItem(index: int) {
         if index < nPages {
-            go(pageItems[index]["to"], "", "");
+            to = pageItems[index]["to"];
+            if to.startswith("settings:") {
+                close();
+                openSettings(to[9:], "");
+            } else {
+                go(to, "", "");
+            }
             return;
         }
         index = index - nPages;
@@ -455,7 +484,7 @@ impl CommandPalette(
                                         onClick={lambda { runItem(i) }}
                                     >
                                         <PageIcon
-                                            name={p["key"]}
+                                            name={"settings" if p["group"] == "settings" else p["key"]}
                                             className="text-muted-foreground"
                                         />
                                         <span className="truncate">{p["label"]}</span>

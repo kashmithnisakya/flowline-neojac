@@ -1,6 +1,5 @@
-"""The Workspace page's Organization section: the organization's name, and the way to the AI page."""
+"""Settings › General: the name the workspace goes by."""
 
-import from "@jac/runtime" { Link }
 import from "sonner" { toast }
 
 def:pub OrganizationSection -> JsxElement;

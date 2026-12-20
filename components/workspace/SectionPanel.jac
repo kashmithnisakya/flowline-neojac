@@ -1,4 +1,4 @@
-"""One section of the Workspace page: its header, then one white group of rows."""
+"""One section of the Settings window: its header, then one white group of rows."""
 
 glob:pub FLUSH: str = "overflow-hidden [&_.surface]:rounded-none [&_.surface]:border-0 "
     "[&_.surface]:bg-transparent";

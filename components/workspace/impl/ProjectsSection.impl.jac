@@ -167,7 +167,6 @@ impl ProjectsSection(
         section="projects"
         title="Projects"
         help="Every task belongs to one project. The board and the roadmap show one at a time."
-        count={"" if loading else str(len(active))}
         flush={True}
     >
         <Reveal ready={not loading} frame={loadFrame()}>

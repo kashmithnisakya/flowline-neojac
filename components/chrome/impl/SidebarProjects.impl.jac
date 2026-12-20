@@ -32,12 +32,7 @@ impl SidebarProjects(path: str) -> JsxElement {
     }
 
     def newProject {
-        w: any = window;
-        if str(w.location.pathname) == "/workspace" {
-            w.dispatchEvent(new(w.CustomEvent, "flowline:new-project"));
-        } else {
-            navigate("/workspace?tab=projects&new=1");
-        }
+        openSettings("projects", "new");
     }
 
     def choose(id: str) {

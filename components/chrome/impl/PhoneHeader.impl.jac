@@ -55,10 +55,11 @@ impl PhoneHeader(
                 </button>
             }
         }
-        <AccountMenu
+        <WorkspaceMenu
             orgName={orgName}
             account={account}
             themeChoice={themeChoice}
+            mod=""
             onTheme={onTheme}
             onSignOut={onSignOut}
         />

@@ -1,24 +1,23 @@
 # ai
 
-flowline - AI page (/ai): everything AI in one place. The state card with the
-switch, above the tabs; then the agents, models and keys, and the workspace's runs
-beside what is sent. It polls while a run is open. Stateful shell: data here, the parts
-under components/ai.
+flowline - Agents page (/ai): the AI switch as one row at the top (`AiState`),
+then a segmented control in the header between the role agents and Activity,
+the workspace's runs. It polls while a run is open. Stateful shell: data here,
+the parts under components/ai and components/agents.
 
-The Runs tab has two arrangements. While AI is off and nothing has run (`quiet`),
-"What is sent" has the main column, since it is what a person reads before turning
-AI on, and the empty Activity sits in the side column. Otherwise Activity leads.
-A filter never changes the arrangement: `hasRuns` follows the unfiltered list only.
+The key, the daily limit and "What is sent" are in Settings › AI (R13): an old
+`?tab=key` or `?tab=models` opens that section over the Agents view. A switch
+flipped there sends `AI_CHANGED`, and the page reads its state again.
 
 ## keptShape, keepShape
 
 What this browser last drew (`AI_SHAPE_KEY`: on, off or quiet), so the first frame
-is the loaded one: the card's words and the arrangement. `ready` is the first load only; `loading` also
+is the loaded one: the card's words. `ready` is the first load only; `loading` also
 covers a change of filter, which must not fall back to the kept shape.
 
 ## tabFromAddress
 
-The tab the address names (?tab=models), else the agents.
+The view the address names (`?tab=activity`, or `runs`, its old name), else the agents.
 
 ## AiPage
 

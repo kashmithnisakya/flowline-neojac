@@ -1,5 +1,8 @@
 impl Shortcuts(
-    onPalette: Callable[[], any], onChat: Callable[[], any], onKeys: Callable[[bool], any]
+    onPalette: Callable[[], any],
+    onChat: Callable[[], any],
+    onKeys: Callable[[bool], any],
+    onSettings: Callable[[], any],
 ) -> JsxElement {
     useEffect(
         lambda -> any {
@@ -13,6 +16,9 @@ impl Shortcuts(
                     } elif key == "/" or e.code == "Slash" {
                         e.preventDefault();
                         launch(onChat());
+                    } elif key == "," or e.code == "Comma" {
+                        e.preventDefault();
+                        launch(onSettings());
                     }
                 } elif live
                     and e.key == "?"
