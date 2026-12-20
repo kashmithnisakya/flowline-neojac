@@ -2508,12 +2508,16 @@ FLOW_SHAPE = """() => {
   const view = document.querySelector('[data-canvas=flow]');
   const box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
   const nodes = [...view.querySelectorAll('[data-step]')].map((el) => {
-    const name = el.querySelector('.truncate');
-    return { name: name.textContent, box: box(el), cut: name.scrollWidth > name.clientWidth + 0.5 };
+    const name = el.querySelector('[data-name]'), mark = box(el.querySelector('button > svg'));
+    return { name: name.textContent, box: box(el), cut: name.scrollWidth > name.clientWidth + 0.5,
+             x: (mark[0] + mark[2]) / 2, y: (mark[1] + mark[3]) / 2,
+             core: [mark[0] + 7, mark[1] + 7, mark[2] - 7, mark[3] - 7],
+             words: [...el.querySelectorAll('button > span')].map(box) };
   });
+  const wires = [...view.querySelectorAll('[data-wire]')].map((g) => ({ key: g.dataset.wire, path: g.querySelector('path') }));
   // How far a wire comes to a box: 0 where it runs through it.
   const reach = (path, b) => {
-    if (!path) return null;
+    if (!path) return Infinity;
     const m = path.getScreenCTM(), length = path.getTotalLength();
     let best = Infinity;
     for (let i = 0; i <= 80; i++) {
@@ -2524,22 +2528,26 @@ FLOW_SHAPE = """() => {
     return best;
   };
   const chips = [...view.querySelectorAll('[data-chip=label]')].map((el) => {
-    const key = el.dataset.for, cut = key.indexOf('>');
-    const path = view.querySelector(`[data-wire="${key}"] path`);
-    const twin = view.querySelector(`[data-wire="${key.slice(cut + 1)}>${key.slice(0, cut)}"] path`);
-    const b = box(el), own = reach(path, b);
-    return { text: el.textContent, on: own === 0, own, other: reach(twin, b), more: el.dataset.more === 'yes' };
+    const key = el.dataset.for, b = box(el);
+    const own = reach((wires.find((w) => w.key === key) || {}).path, b);
+    const other = Math.min(Infinity, ...wires.filter((w) => w.key !== key).map((w) => reach(w.path, b)));
+    return { text: el.textContent, box: b, own, other, more: el.dataset.more === 'yes' };
   });
   const panel = document.querySelector('[data-panel=step-tasks]');
-  return { frame: box(view), nodes, chips, panel: panel ? box(panel) : null };
+  const fade = view.querySelector('[data-more]');
+  return { frame: box(view), nodes, chips, panel: panel ? box(panel) : null, more: fade ? fade.dataset.more : '',
+           dashed: [...view.querySelectorAll('path')].filter((p) => getComputedStyle(p).strokeDasharray !== 'none').length };
 }"""
 
 
 def flow_fit_once(page) -> None:
     # The line once fitted 24 px from its frame and kept its zoom when the
     # frame changed, a label sat beside its arrow with three facts on it, and
-    # an open step covered the steps under it (#80).
-    step("flow line: fitted with room, each label on its arrow, and a step opened beside the line")
+    # an open step covered the steps under it (#80). The steps zig-zagged over
+    # the canvas, send-backs were dashed and two labels touched (R18, R10):
+    # it is one line in the board's order now, a side step hung under the step
+    # it leaves, every other arrow an arc with its label at the top.
+    step("flow line: one line in the board's order, each label on its arrow, and a step opened beside it")
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(f"{BASE}/flowlines")
     settle(page, "/flowlines", "Flow line")
@@ -2553,16 +2561,39 @@ def flow_fit_once(page) -> None:
                 if n["box"][0] < left + room or n["box"][1] < top + room
                 or n["box"][2] > right - room or n["box"][3] > bottom - room]
 
+    def meets(a: list, b: list, gap: float = 0) -> bool:
+        return a[0] < b[2] + gap and b[0] < a[2] + gap and a[1] < b[3] + gap and b[1] < a[3] + gap
+
     shape = page.evaluate(FLOW_SHAPE)
     assert shape["frame"][2] - shape["frame"][0] >= 1000, f"the canvas is {shape['frame']}: is the chat open?"
     assert not inside(shape, 44), f"{inside(shape, 44)} sit under 44 px from the frame"
+    assert not [n["name"] for n in shape["nodes"] if n["cut"]], f"a station's name is cut: {shape['nodes']}"
+    assert shape["dashed"] == 0, f"{shape['dashed']} dashed paths on the line: a dashed edge is AI's alone (#90)"
+
+    # The board's order (canvas x, then sort_order) left to right on one line;
+    # a side step (every arrow in from one step, every arrow out back to it)
+    # hangs under that step instead.
+    steps = api(page, "GetFlowLine", {"with_counts": False})
+    order = [st["name"] for st in sorted(sorted(steps, key=lambda st: st["sort_order"]), key=lambda st: st["x"])]
+    line_y = min(n["y"] for n in shape["nodes"])
+    on_line = [n for n in shape["nodes"] if abs(n["y"] - line_y) < 1]
+    below = {n["name"]: n for n in shape["nodes"] if n["y"] > line_y + 40}
+    assert len(on_line) + len(below) == len(shape["nodes"]), f"a station is off the line: {shape['nodes']}"
+    drawn = [n["name"] for n in sorted(on_line, key=lambda n: n["x"])]
+    assert drawn == [name for name in order if name not in below], f"the line reads {drawn}, the board {order}"
+    assert list(below) == ["Design"], f"the side steps are {list(below)}, expected Design under Building"
+    host = next(n for n in on_line if n["name"] == "Building")
+    assert abs(below["Design"]["x"] - host["x"]) < 2, "Design does not hang under Building"
+
     assert shape["chips"], "the line shows no label"
-    # A two-way pair runs 14 px apart, so its labels sit against the outside
-    # of their own wires (placeChips): beside its own, nearer it than the partner.
     for chip in shape["chips"]:
-        beside = chip["other"] is not None and chip["own"] <= 12 and chip["own"] < chip["other"]
-        assert chip["on"] or beside, f"the label {chip['text']!r} is off its own arrow: {chip}"
+        assert chip["own"] <= 12 and chip["own"] < chip["other"], f"the label {chip['text']!r} is off its own arrow: {chip}"
         assert " · " not in chip["text"], f"the label {chip['text']!r} carries more than the arrow's name"
+        for other in shape["chips"]:
+            assert other is chip or not meets(chip["box"], other["box"], 2), f"{chip['text']!r} touches {other['text']!r}"
+        for n in shape["nodes"]:
+            for b in [n["core"], *n["words"]]:
+                assert not meets(chip["box"], b), f"the label {chip['text']!r} sits on {n['name']}"
 
     # What the label used to carry is in its card, by mouse and by keyboard.
     chip = canvas.locator("[data-chip=label][data-more=yes]").filter(has_text="changes requested")
@@ -2571,7 +2602,7 @@ def flow_fit_once(page) -> None:
     expect(card).to_contain_text("moves when a review requests changes.")
     page.mouse.move(8, 8)
     expect(card).to_have_count(0)
-    page.get_by_role("button", name="Fit", exact=True).focus()
+    page.get_by_role("button", name="Lanes", exact=True).focus()
     for _ in range(60):
         page.keyboard.press("Tab")
         if page.evaluate("() => document.activeElement.dataset.chip === 'label'"
@@ -2582,14 +2613,19 @@ def flow_fit_once(page) -> None:
     page.keyboard.press("Escape")
     expect(card).to_have_count(0)
 
-    # An open step takes its room beside the line, and the line fits again.
-    canvas.locator("[data-step] button").first.click()
+    # An open step takes its room beside the line and stays in view: a line
+    # wider than what is left pans sideways (it keeps its text size) and fades
+    # the side that holds more.
+    canvas.locator(f"[data-step] button[aria-label^='{WORK},']").click()
     expect(page.locator("[data-dock=step] [data-panel=step-tasks]")).to_be_visible()
     page.wait_for_timeout(600)
     shape = page.evaluate(FLOW_SHAPE)
     assert shape["panel"][0] >= shape["frame"][2] - 1, f"the step panel {shape['panel']} covers the canvas {shape['frame']}"
-    assert not inside(shape, 12), f"{inside(shape, 12)} are out of the canvas beside the panel"
-    canvas.locator("[data-step] button").first.click()
+    opened = next(n for n in shape["nodes"] if n["name"] == WORK)
+    assert not [name for name in inside({**shape, "nodes": [opened]}, 12)], f"{WORK} is out of the canvas beside the panel"
+    if inside(shape, 0):
+        assert shape["more"], f"{inside(shape, 0)} are cut by the frame with no fade to say so"
+    canvas.locator(f"[data-step] button[aria-label^='{WORK},']").click()
     expect(page.locator("[data-panel=step-tasks]")).to_have_count(0)
 
 
@@ -2600,6 +2636,20 @@ def flow_view_only_once(page) -> None:
     page.goto(f"{BASE}/flowlines")
     settle(page, "/flowlines", "Flow line")
     expect(page.locator("[data-set-by=flowline]")).to_have_text("Set by Flowline")
+    # R9: a lock and plain text, not a box beside real toggles.
+    boxed = page.locator("[data-set-by=flowline]").evaluate(
+        "el => { const c = getComputedStyle(el); return parseFloat(c.borderTopWidth) + parseFloat(c.borderLeftWidth)"
+        " + (c.backgroundColor === 'rgba(0, 0, 0, 0)' ? 0 : 1); }")
+    assert boxed == 0, "Set by Flowline is drawn as a box"
+    expect(page.locator("[data-set-by=flowline] svg")).to_have_count(1)
+    # R10: dashes are AI's (#90), in the lanes as on the line.
+    page.get_by_role("button", name="Lanes", exact=True).click()
+    expect(page.locator("[data-canvas=flow][data-view=lanes]")).to_be_visible()
+    dashed = page.evaluate("() => [...document.querySelectorAll('[data-canvas=flow] path')]"
+                           ".filter((p) => getComputedStyle(p).strokeDasharray !== 'none').length")
+    assert dashed == 0, f"the lanes draw {dashed} dashed paths"
+    page.get_by_role("button", name="Flow", exact=True).click()
+    expect(page.locator("[data-canvas=flow][data-view=line]")).to_be_visible()
     main = page.locator("main")
     for word in ("Edit", "Add step", "Templates", "Tidy", "Edit step"):
         expect(main.get_by_role("button", name=word, exact=True)).to_have_count(0)
@@ -2608,6 +2658,14 @@ def flow_view_only_once(page) -> None:
     panel = page.locator("[data-panel=step-tasks]")
     expect(panel).to_be_visible()
     expect(panel.get_by_role("button", name="Edit step", exact=True)).to_have_count(0)
+    # R18: Open on Board is in the panel's head beside close, the description
+    # reads as a sentence, and what a task needs to enter is in the settings.
+    head = panel.locator("h2").locator("..")
+    expect(head.get_by_role("link", name="Open on Board", exact=True)).to_be_visible()
+    expect(head.get_by_role("button", name="Close", exact=True)).to_be_visible()
+    said = panel.locator("p").first.inner_text()
+    assert said[:1].isupper() and said.rstrip().endswith((".", "?", "!")), f"the step's description {said!r} is no sentence"
+    expect(panel.get_by_text("To enter", exact=True)).to_be_visible()
     row = panel.get_by_role("button", name=re.compile("Built by AI"))
     expect(row).to_be_visible()
     row.click()
