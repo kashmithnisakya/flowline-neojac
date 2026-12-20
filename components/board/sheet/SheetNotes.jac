@@ -1,4 +1,4 @@
-"""The task sheet's notes: rendered once written, a textarea while editing, a skeleton until they load."""
+"""The task sheet's notes: Markdown until focused, then a borderless field that grows; a skeleton until they load."""
 
 def:pub SheetNotes(
     notes: str,

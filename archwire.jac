@@ -380,6 +380,7 @@ graph import {
     components.board.TravelLog ++> components.board.TaskDialog { TravelLog }
     components.board.sheet.AddFields ++> components.board.TaskDialog { AddFields }
     components.board.sheet.DeleteTaskDialog ++> components.board.TaskDialog { DeleteTaskDialog }
+    components.board.sheet.GrowText ++> components.board.TaskDialog { GrowText }
     components.board.sheet.IssueMaker ++> components.board.TaskDialog { IssueMaker }
     components.board.sheet.LinkRow ++> components.board.TaskDialog { LinkRow }
     components.board.sheet.PropRow ++> components.board.TaskDialog {
@@ -518,7 +519,7 @@ graph import {
     components.common.Markdown ++> components.board.sheet.SheetNotes { Markdown }
     components.ui.button ++> components.board.sheet.SheetNotes { Button }
     components.ui.skeleton ++> components.board.sheet.SheetNotes { Skeleton }
-    components.ui.textarea ++> components.board.sheet.SheetNotes { Textarea }
+    components.board.sheet.GrowText ++> components.board.sheet.SheetNotes { GrowText }
     lib.run ++> components.board.sheet.SheetNotes { launch }
     lib.dates ++> components.board.taskFacts { daysUntil, prettyDay, dueTone }
     models ++> components.board.taskFacts { TaskRow }

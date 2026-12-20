@@ -456,14 +456,13 @@ impl TaskDialog(
                         <SheetDescription className="sr-only">
                             {"The task's properties, notes and history."}
                         </SheetDescription>
-                        <Input
+                        <GrowText
                             data-task-title="true"
                             aria-label="Title"
                             placeholder="What needs doing?"
-                            className="-mx-2 h-auto w-[calc(100%+1rem)] border-transparent bg-transparent px-2 py-1 text-section leading-snug font-semibold hover:bg-bg-hover md:text-section"
-                            style={{"fontWeight": 600}}
+                            className="-mx-2 w-[calc(100%+1rem)]! rounded-md px-2 py-1 text-page font-semibold tracking-[-0.015em] text-foreground hover:bg-bg-hover focus:bg-transparent"
                             value={form["title"]}
-                            onChange={lambda (e: any) { onField("title", e.target.value) }}
+                            onChange={lambda (e: any) { onField("title", e.target.value.replace("\n", " ")) }}
                             onKeyDown={lambda (e: any) {
                                 if e.key == "Enter" and not getattr(e.nativeEvent, "isComposing", False) {
                                     e.preventDefault();
