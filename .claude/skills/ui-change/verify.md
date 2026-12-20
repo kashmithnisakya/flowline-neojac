@@ -48,6 +48,7 @@ it, and say in the PR what was skipped.
 | A task waiting on review, a blocked task | The Overview's lists and its headline sentence (#69, R17) |
 | A workspace in its first week | One line in the Overview's subtitle, charts from the first week with data (R7) |
 | Two or more projects | Scope, the default project, the sidebar's counts |
+| Every Settings section, from ⌘, and from an old `/workspace?tab=` address | The window keeps its size, nav and title; the page under it stays (R13) |
 | GitHub and AI off, then on | Columns that come and go |
 
 ## States

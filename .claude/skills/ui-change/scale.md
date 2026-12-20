@@ -82,6 +82,7 @@ tables. Never add a value that is on none.
 | The board's column heads, pinned under the step line | 1.75rem | `--heads-h` |
 | The row grid | the icon, the title, Due 84, GitHub 84, AI 132 and the trailing room; five variants, by which columns show (no Role column since R3) | `--row-cols`, `-tight`, `-plain`, `-bare`, `-lean` |
 | The board's header row | one row from 1120 px of header up, the tools wrapping under the tabs below it (R12) | `.project-head`, a container query |
+| The Settings window | 880 by at most 720 px from md up, a 200 px section list beside the section; below md a full-screen sheet (R13) | `SettingsWindow` |
 | The phone layout | below lg (1024 px) | |
 | Reading text | at most 66ch (the audit's target) | |
 

@@ -130,6 +130,19 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   chip on each row (#194, R3).
 - **An action is a menu item, not a chip among fields.** The task sheet's
   Change project is in its ••• menu (R14).
+- **What a person cannot change says so in words, not a box.** "Set by
+  Flowline" is a lock and plain text (`SetByFlowline`), never a chip that reads
+  as a button (R9).
+- **Save shows only when there is something to save**: the task sheet's foot
+  and the agent canvas's Save and Discard appear once a field differs (R14,
+  R23). A setting in Settings saves as it is left, with no Save button, as iOS
+  Settings does (`AiLimitRow`, R13).
+- **A switch sits on its row's trailing edge, under one sentence.** A switch
+  that cannot turn on is described by the notice that says why
+  (`aria-describedby`), never a hidden copy of it (R5).
+- **The account is a menu, not a card.** The workspace's name at the sidebar's
+  top opens the workspace menu: the email whole inside it, Settings, Appearance
+  and Sign out (`WorkspaceMenu`, R11).
 - **A field that writes the task's own words draws no box.** The sheet's title
   and notes are borderless and grow with their text (`GrowText`); focus shows the
   caret, and written notes show as Markdown until focused (R14).
@@ -203,8 +216,13 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   `data-folded`). A page has one h1 (R6).
 - **A pinned column is pinned where it already sits.** Its sticky `top` is the
   offset its container gives it. A larger one slides it down beside anything
-  taller than itself, and only there: the Workspace rail sat at y 14 beside a
-  short section and y 24 beside a long one (#81).
+  taller than itself, and only there: the old Workspace page's rail sat at y 14
+  beside a short section and y 24 beside a long one (#81).
+- **Settings is one window over the page you are on** (R13). Opening it changes
+  no address, only the chosen section is mounted, and the window keeps one size,
+  its nav and its section's title in place across sections. An old address
+  (`/workspace?tab=`) opens it on that section, and a link to one opens the
+  window rather than the page under it (`settingsLink`).
 - **On a phone the work starts above y 160** (390 x 844, the board's first task).
   A control nobody has asked for waits behind an icon, and the icon says when it
   is doing something: a closed filter row that hides tasks shows its count (#99).

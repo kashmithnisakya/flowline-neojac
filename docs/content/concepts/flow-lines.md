@@ -231,7 +231,7 @@ The steps, the arrows and the roles are fixed:
 | Change | What happens |
 | --- | --- |
 | A step or an arrow | Nothing can change one: no walker writes them but `SeedWorkspace`, and it writes only into an empty line. |
-| A role | Nothing can change one: the four come with the line (`SeedWorkspace`), and the Workspace page lists them read only. |
+| A role | Nothing can change one: the four come with the line (`SeedWorkspace`), and Settings' Flow line & roles section lists them read only. |
 | A task's step | Every move still goes through the entry rules and writes `step_id` and `status` together. |
 
 The walkers are documented in the [Flow lines API](../api/flow-lines.md).
