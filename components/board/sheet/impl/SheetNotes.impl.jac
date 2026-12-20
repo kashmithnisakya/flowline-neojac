@@ -15,10 +15,13 @@ impl SheetNotes(
         }
         launch(onEdit(True));
     }
-    def caretToEnd(e: any) {
+    def startField(e: any) {
         field: any = e.target;
         end = len(str(field.value or ""));
         field.setSelectionRange(end, end);
+        if not editing {
+            launch(onEdit(True));
+        }
     }
     def stopWriting {
         if notes and notes.strip() {
@@ -53,7 +56,7 @@ impl SheetNotes(
                     placeholder="Write here. Markdown works."
                     value={notes}
                     autoFocus={editing}
-                    onFocus={caretToEnd}
+                    onFocus={startField}
                     onChange={lambda (e: any) { launch(onChange(e.target.value)); }}
                     onBlur={stopWriting}
                 />
