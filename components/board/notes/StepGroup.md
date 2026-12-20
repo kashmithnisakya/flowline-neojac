@@ -6,6 +6,9 @@ group passes its history footer.
 
 ## StepGroup
 
+The rows sit 24 px in (`pl-6`), so a row's icon is under its step's icon and
+not under the chevron (#214). ColumnHeads moves by the same 24 px.
+
 The rows are a list. `role="list"` is explicit because Safari stops calling a
 list one when it is drawn without bullets.
 

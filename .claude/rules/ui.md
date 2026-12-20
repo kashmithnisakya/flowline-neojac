@@ -101,7 +101,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   pictures (#78). An empty cell that means "anyone" stays empty: a task on a
   step anyone holds shows no role chip (#194).
 - **Chrome is the page's own colour over a hairline**: no filled bands, washes
-  or tinted headers (#76).
+  or tinted headers (#76). With no fill, type and indent set a group apart:
+  a step header names its step as a section title (17 px) over 13 px rows,
+  and the rows sit indented under the step's icon, not the chevron (#214).
 - **Colour is information.** A step's colour shows on its 14 px icon only, the
   accent on the primary button, focus rings, checked controls and the logo
   only, and dashed teal means AI only (#90). One primary button in a view

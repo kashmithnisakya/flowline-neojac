@@ -18,7 +18,7 @@ impl StepHeader(
         {
             if empty {
                 <div key="title" className="flex min-w-0 items-center gap-2 py-1">
-                    <span aria-hidden="true" className="w-3.5 shrink-0" />
+                    <span aria-hidden="true" className="w-4 shrink-0" />
                     <StepHeadName
                         label={label}
                         color={color}
@@ -36,8 +36,8 @@ impl StepHeader(
                     className="-mx-1 flex min-w-0 items-center gap-2 rounded-md px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <svg
-                        width={14}
-                        height={14}
+                        width={16}
+                        height={16}
                         viewBox="0 0 16 16"
                         aria-hidden="true"
                         className={"shrink-0 text-text-tertiary transition-transform" + (" rotate-90" if open else "")}

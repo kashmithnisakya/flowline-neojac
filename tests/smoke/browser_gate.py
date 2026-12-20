@@ -5,8 +5,8 @@ stand-in text), sign up, finish setup's one
 centred card, which gives every workspace the Software team flow line, land
 on the board with the create dialog open, create a task from the board's New task button and see its card survive
 a reload, see the GitHub and AI columns stay away until each can fill
-and the title column stop at its cap, see step headers carry no fill and an
-empty step stand as its header alone, which takes a dropped task (the drag is
+and the title column stop at its cap, see step headers carry no fill, name
+their step a size above the rows' titles over rows indented under it, and an empty step stand as its header alone, which takes a dropped task (the drag is
 sent as drag events, the one step that is not a real click or keystroke), see the
 step line stay pinned while the board scrolls, mark the step in view and jump
 to a step on a click, see a row keep its move arrow for hover and keyboard
@@ -291,11 +291,25 @@ def run(page, tag: str) -> list[str]:
     # A header is the page's own colour over a hairline and sticks while its
     # rows scroll; a step with no task is that header alone, its count 0 and
     # no chevron, still a drop target (#211: it was a 30 px sentence).
-    step("board: step headers carry no fill, and an empty step is its header alone and takes a drop")
+    step("board: step headers carry no fill, name their step above the rows' size, and an empty step is its header alone and takes a drop")
     shape = step_shapes(page)
     head = shape[FIRST]
     assert (head["fold"], head["filled"], head["hairline"], head["sticky"]) == ("false", False, True, True), (
         f"the {FIRST} header is {head}")
+    # A step's name is a section title, so a group reads apart from its rows (#214).
+    row_px = page.evaluate("() => parseFloat(getComputedStyle(document.querySelector('.board-rows [data-task-open]')).fontSize)")
+    assert (head["name_px"], row_px) == (17, 13), f"the {FIRST} name is {head['name_px']} px over rows of {row_px} px"
+    # Its rows sit indented under it: a row's icon under the step's, not under the chevron (#214).
+    xs = page.evaluate("""(label) => {
+        const group = document.querySelector(`.board-rows [data-step][aria-label="${label}"]`);
+        const head = group.firstElementChild;
+        const name = [...head.querySelectorAll('span')].find(s => s.textContent.trim() === label);
+        const icon = [...head.querySelectorAll('svg')]
+            .filter(s => s.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
+        const mid = el => { const r = el.getBoundingClientRect(); return Math.round(r.left + r.width / 2); };
+        return {step: mid(icon), row: mid(group.querySelector('[data-task-row] svg'))};
+    }""", FIRST)
+    assert abs(xs["step"] - xs["row"]) <= 1, f"a {FIRST} row's icon is centred at {xs['row']} px, its step's at {xs['step']} px"
     for name in FLOW[1:]:
         empty = shape[name]
         assert (empty["fold"], empty["height"], empty["filled"], empty["hairline"], empty["sticky"]) == (
@@ -1890,14 +1904,17 @@ def board_columns(page) -> dict:
 
 def step_shapes(page) -> dict:
     """Each step group on the board, by name: whether it is empty (its header
-    alone), its height, and whether its header is filled, sits over a hairline
-    and is sticky."""
+    alone), its height, whether its header is filled, sits over a hairline and
+    is sticky, and the size of the step's name in px."""
     return page.evaluate("""() => {
         const canvas = getComputedStyle(document.body).backgroundColor;
         const out = {};
         for (const group of document.querySelectorAll('.board-rows [data-step]')) {
             const head = getComputedStyle(group.firstElementChild);
-            out[group.getAttribute('aria-label')] = {
+            const label = group.getAttribute('aria-label');
+            const name = [...group.firstElementChild.querySelectorAll('span')].find(s => s.textContent.trim() === label);
+            out[label] = {
+                name_px: name ? parseFloat(getComputedStyle(name).fontSize) : null,
                 fold: group.dataset.fold || null,
                 height: Math.round(group.getBoundingClientRect().height),
                 filled: ![canvas, 'rgba(0, 0, 0, 0)'].includes(head.backgroundColor),
