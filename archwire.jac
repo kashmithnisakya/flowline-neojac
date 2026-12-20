@@ -247,8 +247,8 @@ graph import {
     lib.run ++> components.board.BoardSearch { launch }
     components.ui.skeleton ++> components.board.BoardSkeleton { Skeleton }
     lib.session ++> components.board.BoardSkeleton { STEPS_KEY }
-    components.ui.checkbox ++> components.board.Checklist { Checkbox }
-    components.ui.input ++> components.board.Checklist { Input }
+    components.board.ChecklistAdd ++> components.board.Checklist { ChecklistAdd }
+    components.board.ChecklistRow ++> components.board.Checklist { ChecklistRow }
     lib.run ++> components.board.Checklist { launch }
     models ++> components.board.Checklist { TaskView }
     services.tasks.tasks ++> components.board.Checklist {
@@ -256,6 +256,9 @@ graph import {
         SetChecklistItem,
         RemoveChecklistItem,
     }
+    lib.run ++> components.board.ChecklistAdd { launch }
+    components.ui.checkbox ++> components.board.ChecklistRow { Checkbox }
+    lib.run ++> components.board.ChecklistRow { launch }
     components.board.ColumnGuide ++> components.board.ColumnHandle { ColumnGuide }
     lib.run ++> components.board.ColumnHandle { launch }
     components.board.ColumnHandle ++> components.board.ColumnHeads { ColumnHandle }
@@ -390,6 +393,7 @@ graph import {
     components.board.TravelLog ++> components.board.TaskDialog { TravelLog }
     components.board.sheet.AddFields ++> components.board.TaskDialog { AddFields }
     components.board.sheet.DeleteTaskDialog ++> components.board.TaskDialog { DeleteTaskDialog }
+    components.board.sheet.GrowText ++> components.board.TaskDialog { GrowText }
     components.board.sheet.IssueMaker ++> components.board.TaskDialog { IssueMaker }
     components.board.sheet.LinkRow ++> components.board.TaskDialog { LinkRow }
     components.board.sheet.PropRow ++> components.board.TaskDialog {
@@ -419,6 +423,7 @@ graph import {
         SheetTitle,
         SheetDescription,
     }
+    lib.dates ++> components.board.TaskDialog { todayIso, daysUntil }
     lib.run ++> components.board.TaskDialog { launch }
     constants ++> components.board.TaskDialog { BAD_PR, is_pr_link }
     models ++> components.board.TaskDialog {
@@ -525,11 +530,12 @@ graph import {
         DropdownMenuTrigger,
         DropdownMenuContent,
         DropdownMenuItem,
+        DropdownMenuSeparator,
     }
     components.common.Markdown ++> components.board.sheet.SheetNotes { Markdown }
     components.ui.button ++> components.board.sheet.SheetNotes { Button }
     components.ui.skeleton ++> components.board.sheet.SheetNotes { Skeleton }
-    components.ui.textarea ++> components.board.sheet.SheetNotes { Textarea }
+    components.board.sheet.GrowText ++> components.board.sheet.SheetNotes { GrowText }
     lib.run ++> components.board.sheet.SheetNotes { launch }
     lib.dates ++> components.board.taskFacts { daysUntil, prettyDay, dueTone }
     models ++> components.board.taskFacts { TaskRow }
@@ -1272,7 +1278,7 @@ graph import {
         readBoardFilters,
         keepBoardFilters,
     }
-    lib.motion ++> pages.board { travel }
+    lib.motion ++> pages.board { travel, flyTitle }
     lib.project ++> pages.board { currentProject, pickProject }
     lib.run ++> pages.board { launch, together }
     lib.utils ++> pages.board { fmtEstimate, parseEstimate }

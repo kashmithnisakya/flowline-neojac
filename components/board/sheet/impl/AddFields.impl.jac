@@ -10,14 +10,7 @@ impl AddFields(labels: list[list[str]], onReveal: Callable[[str], any]) -> JsxEl
                     type="button"
                     onClick={lambda { onReveal(f[0]) }}
                     className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-meta text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
-                >
-                    {
-                        if f[0] != "project" {
-                            <span key="plus" aria-hidden="true">+</span>
-                        }
-                    }
-                    {f[1]}
-                </button>
+                ><span aria-hidden="true">+</span>{f[1]}</button>
             }
         }
     </div>;

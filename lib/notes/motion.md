@@ -1,13 +1,17 @@
 # motion
 
-What a move on the board looks like (#94). A move is written to the page at
-once, so without this the row is simply somewhere else, often out of view.
-`travel` is called before that write and shows the change when the page has
-drawn it. Nothing here runs under reduced motion.
+What a move on the board looks like (#94), and where an opened task comes
+from (R20 of the polish audit). A move is written to the page at once, so
+without this the row is simply somewhere else, often out of view. `travel` is
+called before that write and shows the change when the page has drawn it;
+`flyTitle` is called before the board opens a task and carries the row's title
+to the sheet's. Nothing here runs under reduced motion.
 
 The time and the curves are the motion tokens in `styles/global.css`:
 `--motion-move`, `--ease-spring` for a row that lands and `--ease-accelerate`
-for one that leaves. The globs are only what is used when a token is missing.
+for one that leaves; `--motion-sheet` and `--ease-sheet` for the title, the
+sheet's own time and curve. The globs are only what is used when a token is
+missing.
 
 ## SLIDE_PX
 
@@ -15,7 +19,12 @@ How far a row slides toward a step that is out of view before it is gone.
 
 ## WATCH_MS
 
-How long `travel` waits for the page to draw the move before it gives up.
+How long `travel` waits for the page to draw the move, and `flyTitle` for the
+sheet to show the title, before it gives up.
+
+## msOf
+
+A time token in milliseconds, whether it is written in ms or s.
 
 ## travel
 
@@ -70,3 +79,29 @@ element and not the last one a loop looked at.
 
 Flashes the step's tab in the line bar and its track in the phone's strip,
 whichever is on screen.
+
+## flyTitle
+
+Call it before the write that opens the task. It keeps where the row's title
+is and how it is set, then looks each frame (before the frame is painted) for
+the sheet's title holding the same words, and hands over to `landTitle`. A row
+that is not on screen, or no title within `WATCH_MS`, flies nothing.
+
+## titleCopy
+
+A copy of the row's title in the row's own type, fixed over it, one line,
+cut with an ellipsis, hidden from assistive tech and from the pointer.
+
+## landTitle
+
+Flies the copy to the first line of the sheet's title: it moves and scales by
+the two type sizes (13 to 22 px) on the sheet's curve, and in the last quarter
+it fades out as the real title fades in, so the change of weight and wrap is
+never seen. The sheet may still be sliding in: the place is measured where the
+sheet will rest (its layout box, `offsetLeft`, against the box it is drawn
+in). Its width runs from the row's cut title to the room the sheet's first
+line has.
+
+## lineOf
+
+A computed line height in px, or 1.25 times the size where it is `normal`.

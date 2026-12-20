@@ -1118,6 +1118,7 @@ impl page -> JsxPage {
         dialogOpen = True;
     }
     def showTask(t: TaskRow) {
+        flyTitle(t.id);
         editingId = t.id;
         fresh = {
             "title": t.title,
