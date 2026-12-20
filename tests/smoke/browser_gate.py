@@ -3558,12 +3558,20 @@ SHORT_TARGETS = """rootSel => {
         const bar = strip && strip.getBoundingClientRect();
         return bar && bar.width && el.closest('main') && y >= bar.bottom && y < bar.top + 44 ? strip : null;
     };
+    // Under 3 px, or inside a box clipped that small (a control kept for the
+    // screen reader only, as a phone row's Move), nothing is drawn to press.
+    const clipped = e => {
+        for (let a = e; a && a !== document.body; a = a.parentElement) {
+            if (a.getBoundingClientRect().width < 3 && (a === e || getComputedStyle(a).overflow !== 'visible')) return true;
+        }
+        return false;
+    };
     const short = [];
     let seen = 0;
     const at = [scrollX, scrollY];
     for (const el of root.querySelectorAll(CONTROL)) {
         if (!el.checkVisibility() || el.closest('[aria-hidden=true], [inert], p, [data-prose], [data-canvas=flow]')) continue;
-        if (el.getBoundingClientRect().width < 3) continue;
+        if (clipped(el)) continue;
         el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
         const b = el.getBoundingClientRect();
         const x = (Math.max(b.left, 0) + Math.min(b.right, innerWidth)) / 2;
