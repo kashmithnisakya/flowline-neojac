@@ -691,6 +691,7 @@ graph import {
     components.common.KindGlyph ++> components.dashboard.FirstRun { KindGlyph }
     components.dashboard.Panel ++> components.dashboard.FirstRun { Panel }
     components.ui.button ++> components.dashboard.FirstRun { Button }
+    components.ui.skeleton ++> components.dashboard.Headline { Skeleton }
     components.ui.select ++> components.dashboard.HistoryFilters {
         Select,
         SelectTrigger,
@@ -708,6 +709,7 @@ graph import {
     components.dashboard.BurnUpChart ++> components.dashboard.OverTime { BurnUpChart }
     components.dashboard.HistoryTable ++> components.dashboard.OverTime { HistoryTable }
     components.dashboard.Panel ++> components.dashboard.OverTime { Panel }
+    components.dashboard.figureRows ++> components.dashboard.OverTime { dataFrom, fromWeek }
     components.ui.skeleton ++> components.dashboard.OverTime { Skeleton }
     lib.dates ++> components.dashboard.OverTime { prettyDay }
     components.dashboard.Spark ++> components.dashboard.OverviewFigures { Spark }
@@ -719,14 +721,9 @@ graph import {
         ProjectLegend,
     }
     components.ui.skeleton ++> components.dashboard.ProjectBars { Skeleton }
-    components.dashboard.DayChart ++> components.dashboard.ThisWeek { DayChart }
-    components.dashboard.Panel ++> components.dashboard.ThisWeek { Panel }
-    components.ui.skeleton ++> components.dashboard.ThisWeek { Skeleton }
-    components.dashboard.Panel ++> components.dashboard.ThroughputChart { Panel, PANEL_LINK }
-    components.dashboard.WeekBars ++> components.dashboard.ThroughputChart { WeekBars }
+    components.dashboard.DayChart ++> components.dashboard.ThroughputChart { DayChart }
+    components.dashboard.Panel ++> components.dashboard.ThroughputChart { Panel }
     components.ui.skeleton ++> components.dashboard.ThroughputChart { Skeleton }
-    lib.run ++> components.dashboard.ThroughputChart { launch }
-    components.dashboard.ChartTip ++> components.dashboard.WeekBars { ChartTip }
     lib.dates ++> components.dashboard.figureRows { daysUntil }
     models ++> components.dashboard.figureRows { TaskRow }
     constants ++> components.dashboard.needsRows { STATUS_KIND, KIND_COLORS }
@@ -1392,14 +1389,20 @@ graph import {
     components.common.LoadFailed ++> pages.overview { LoadFailed }
     components.common.Reveal ++> pages.overview { Reveal }
     components.dashboard.FirstRun ++> pages.overview { FirstRun }
+    components.dashboard.Headline ++> pages.overview { Headline, headlineParts }
     components.dashboard.HistoryFilters ++> pages.overview { HistoryFilters }
     components.dashboard.NeedsYou ++> pages.overview { NeedsYou }
     components.dashboard.OverTime ++> pages.overview { OverTime }
     components.dashboard.OverviewFigures ++> pages.overview { OverviewFigures }
     components.dashboard.ProjectBars ++> pages.overview { ProjectBars }
-    components.dashboard.ThisWeek ++> pages.overview { ThisWeek }
     components.dashboard.ThroughputChart ++> pages.overview { ThroughputChart }
-    components.dashboard.figureRows ++> pages.overview { figureRows, lateFigure, daysLate }
+    components.dashboard.figureRows ++> pages.overview {
+        figureRows,
+        lateFigure,
+        daysLate,
+        firstWeek,
+        FIRST_WEEK,
+    }
     components.dashboard.needsRows ++> pages.overview {
         DAY_LABELS,
         relDay,

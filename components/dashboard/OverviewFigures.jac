@@ -1,12 +1,6 @@
-"""The Overview's four figures in one panel, two by two when narrow, each with its change and its line."""
+"""The Overview's four figures as cards, two by two when narrow: each value, its label, its change and its line."""
 
-glob FIGURE_LABELS: list[str] = ["Done this week", "Added this week", "Open", "Overdue"],
-     RULES: list[str] = [
-         "border-r border-b @min-[40rem]:border-b-0",
-         "border-b @min-[40rem]:border-r @min-[40rem]:border-b-0",
-         "border-r",
-         "",
-     ];
+glob FIGURE_LABELS: list[str] = ["Done this week", "Added this week", "Open", "Overdue"];
 
 def FigureNote(c: dict[str, any]) -> JsxElement;
 
