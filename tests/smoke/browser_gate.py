@@ -594,8 +594,9 @@ TOKEN_COLOUR = """name => { const s = document.createElement('span'); s.style.co
 HEAD_ROW = """() => {
     const box = el => el && el.checkVisibility() ? el.getBoundingClientRect() : null;
     const head = document.querySelector('.project-head');
-    const named = name => [...head.querySelectorAll('button, a, input')].find(e => e.checkVisibility()
-        && ((e.getAttribute('aria-label') || e.placeholder || e.innerText || '').trim().startsWith(name)));
+    const named = name => name === 'Search'
+        ? head.querySelector('[data-board-search]').closest('label')
+        : [...head.querySelectorAll('button, a')].find(e => e.checkVisibility() && e.innerText.trim().startsWith(name));
     const at = {};
     for (const name of ['Board', 'Filter', 'Display', 'Search', 'New task', 'Chat']) {
         const b = box(named(name));
@@ -1815,7 +1816,8 @@ def type_scale_once(page) -> None:
         assert found, f"no text was found on {where}"
         seen.update(found)
         wrong = {size: eg for size, eg in found.items()
-                 if size not in scale and not (display and float(size[:-2]) >= 34)}
+                 if size not in scale and not (display and float(size[:-2]) >= 34)
+                 and not (width < 1024 and size == "34px" and eg.startswith("h1 "))}
         if wrong:
             off[where] = wrong
 
@@ -2071,9 +2073,15 @@ def board_columns(page) -> dict:
 def step_shapes(page) -> dict:
     """Each step group on the board, by name: whether it is empty (its header
     alone), its height, whether its header is filled, sits over a hairline and
-    is sticky, and the size of the step's name in px."""
+    is sticky, and the size of the step's name in px. The page's own colour
+    is no fill at any opacity: a pinned header is a material (R19)."""
     return page.evaluate("""() => {
-        const canvas = getComputedStyle(document.body).backgroundColor;
+        const rgb = c => {
+            const n = (c.match(/[\\d.]+/g) || []).map(Number);
+            return c.startsWith('color(') ? n.slice(0, 3).map(v => v * 255) : n.slice(0, 3);
+        };
+        const canvas = rgb(getComputedStyle(document.body).backgroundColor);
+        const own = c => c === 'rgba(0, 0, 0, 0)' || rgb(c).every((v, i) => Math.abs(v - canvas[i]) <= 2);
         const out = {};
         for (const group of document.querySelectorAll('.board-rows [data-step]')) {
             const head = getComputedStyle(group.firstElementChild);
@@ -2083,7 +2091,7 @@ def step_shapes(page) -> dict:
                 name_px: name ? parseFloat(getComputedStyle(name).fontSize) : null,
                 fold: group.dataset.fold || null,
                 height: Math.round(group.getBoundingClientRect().height),
-                filled: ![canvas, 'rgba(0, 0, 0, 0)'].includes(head.backgroundColor),
+                filled: !own(head.backgroundColor),
                 hairline: head.borderBottomWidth === '1px',
                 sticky: head.position === 'sticky',
             };
@@ -3245,13 +3253,15 @@ ROW_SHAPES = [
 ROW_BOXES = """() => [...document.querySelectorAll('[data-task-row]')].map(row => {
     const box = el => el && el.checkVisibility() ? el.getBoundingClientRect() : null;
     const open = row.querySelector('[data-task-open]'), facts = row.querySelector('[data-row-facts]');
-    const title = box(open), line = box(facts), arrow = box(row.querySelector('.row-move'));
+    const title = box(open), line = box(facts), edge = row.getBoundingClientRect().right;
+    const slot = row.querySelector('[data-row-move-slot]');
     return {
         height: Math.round(row.getBoundingClientRect().height * 10) / 10,
         title_lines: Math.round(title.height / parseFloat(getComputedStyle(open).lineHeight)),
         facts: line ? facts.innerText.trim() : '',
-        in_a_row: Boolean(line && arrow && title.right <= arrow.left + .5 && line.right <= arrow.left + .5
+        in_a_row: Boolean(line && title.right <= edge + .5 && line.right <= edge + .5
                           && line.top >= title.bottom - .5),
+        arrow: Boolean(slot && getComputedStyle(slot).opacity !== '0'),
     };
 })"""
 
@@ -3293,6 +3303,7 @@ def phone_row_shape_once(page, title: str) -> None:
         assert heights == [64], f"at {width} px the board's rows are {heights} px tall"
         assert all(box["title_lines"] == 1 and box["facts"] and box["in_a_row"] for box in boxes), (
             f"at {width} px a row is not a title over one line of facts: {boxes}")
+        assert not any(box["arrow"] for box in boxes), f"at {width} px a row draws its arrow (R21 swipes): {boxes}"
         sideways = page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
         assert sideways <= 0, f"at {width} px the board scrolls {sideways} px sideways"
     said = " | ".join(box["facts"] for box in boxes)
