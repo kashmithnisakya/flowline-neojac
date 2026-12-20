@@ -501,6 +501,7 @@
         }
     }
     .phone-title {
+        pointer-events: none;
         transition: opacity var(--motion-menu) var(--ease-out);
     }
     .phone-title[data-folded="false"] {
@@ -824,8 +825,8 @@
     background-color: var(--bg-canvas);
 }
 /* Below lg a row is swiped for Move and Done and held for the step menu
-   (R21), so the arrow is not drawn: it stays in the page as the menu's anchor
-   and as the screen reader's Move button. The row's content slides by
+   (R21), so the arrow takes no room: it stays in the page, one clipped pixel, as
+   the menu's anchor and as the screen reader's Move button. The row's content slides by
    --swipe-x over its actions (RowSwipe); a finger on it moves it at once. */
 @media (max-width: 1023.98px) {
     [data-task-row] {
@@ -840,8 +841,11 @@
         transition: none;
     }
     [data-row-move-slot] {
-        opacity: 0;
-        pointer-events: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 }
 /* From lg up a row's move arrow shows while its row is hovered or focused and

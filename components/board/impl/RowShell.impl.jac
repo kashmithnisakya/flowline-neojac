@@ -11,13 +11,13 @@ impl RowShell(
         hint: str = "",
         dx: float = 0.0,
         sliding: bool = False,
-        touchRef: Ref[any] = Ref(None),
+        pressRef: Ref[any] = Ref(None),
         eatRef: Ref[bool] = Ref(False);
 
     acts = ACT_W * (2.0 if onDone else 1.0);
 
-    def touchDown(e: any) {
-        if e.pointerType != "touch" or not onPhone() {
+    def pressDown(e: any) {
+        if not onPhone() or int(e.button) != 0 {
             return;
         }
         held: dict[str, any] = {
@@ -37,11 +37,11 @@ impl RowShell(
             },
             LONG_MS,
         );
-        touchRef.current = held;
+        pressRef.current = held;
     }
 
-    def touchMove(e: any) {
-        held: any = touchRef.current;
+    def pressMove(e: any) {
+        held: any = pressRef.current;
         if not held {
             return;
         }
@@ -60,9 +60,9 @@ impl RowShell(
         }
     }
 
-    def touchUp(e: any) {
-        held: any = touchRef.current;
-        touchRef.current = None;
+    def pressUp(e: any) {
+        held: any = pressRef.current;
+        pressRef.current = None;
         if held {
             window.clearTimeout(held["timer"]);
             if held["mode"] == "x" {
@@ -136,12 +136,12 @@ impl RowShell(
         data-task-row={taskId}
         data-swiping={"true" if sliding else None}
         draggable={not onPhone()}
-        onPointerDown={touchDown}
-        onPointerMove={touchMove}
-        onPointerUp={touchUp}
-        onPointerCancel={touchUp}
+        onPointerDown={pressDown}
+        onPointerMove={pressMove}
+        onPointerUp={pressUp}
+        onPointerCancel={pressUp}
         onContextMenu={lambda (e: any) {
-            if touchRef.current or eatRef.current {
+            if pressRef.current or eatRef.current {
                 e.preventDefault();
             }
         }}
