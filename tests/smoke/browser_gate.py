@@ -3423,7 +3423,7 @@ ROW_BOXES = """() => [...document.querySelectorAll('[data-task-row]')].map(row =
         facts: line ? facts.innerText.trim() : '',
         in_a_row: Boolean(line && title.right <= edge + .5 && line.right <= edge + .5
                           && line.top >= title.bottom - .5),
-        arrow: Boolean(slot && getComputedStyle(slot).opacity !== '0'),
+        arrow: Boolean(slot && slot.getBoundingClientRect().width > 2 && getComputedStyle(slot).opacity !== '0'),
     };
 })"""
 
