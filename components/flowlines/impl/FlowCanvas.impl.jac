@@ -1,31 +1,3 @@
-impl textWidth(text: str, font: str, perChar: float) -> float {
-    key = font + "|" + text;
-    cache: dict[str, float] = MEASURE["cache"];
-    if key in cache {
-        return cache[key];
-    }
-    width = float(len(text)) * perChar;
-    w: any = window;
-    if w and w.document {
-        ctx: any = MEASURE["ctx"];
-        if not ctx {
-            cv: any = w.document.createElement("canvas");
-            ctx = cv.getContext("2d");
-            MEASURE["ctx"] = ctx;
-        }
-        if ctx {
-            ctx.font = font;
-            width = float(ctx.measureText(text).width);
-        }
-    }
-    cache[key] = width;
-    return width;
-}
-
-impl clearMeasure {
-    MEASURE["cache"] = {};
-}
-
 impl bandAnchors(anchors: list[list[float]], lo: float, hi: float) -> list[list[float]] {
     out: list[list[float]] = [];
     for an in anchors {
@@ -99,37 +71,24 @@ impl FlowCanvas(
     for s in steps {
         byId[s.id] = s;
     }
-    laneMode = len(lanes) > 0;
     detail = detailOf(zoom);
     needLow: dict[str, float] = {};
-    needMid: dict[str, float] = {};
     needLane: dict[str, float] = {};
     need: dict[str, float] = {};
     for s in steps {
         wantName = textWidth(s.name, NAME_FONT, 7.6);
         wantCount = textWidth(nodeCount(s), META_FONT, 6.6);
-        wantOwner = textWidth(ownerWord(s.owner), META_FONT, 6.6);
         wantRow = wantCount if wantCount > wantName else wantName;
         needLow[s.id] = wantName + NODE_CHROME;
         needLane[s.id] = wantRow + NODE_CHROME;
-        needMid[s.id] = (wantOwner if wantOwner > wantRow else wantRow) + NODE_CHROME;
-        if detail == "low" {
-            need[s.id] = needLow[s.id];
-        } else {
-            need[s.id] = needLane[s.id] if laneMode else needMid[s.id];
-        }
+        need[s.id] = needLow[s.id] if detail == "low" else needLane[s.id];
     }
-    rects: dict[str, list[float]] = {};
-    if laneMode {
-        rects = laneRects(
-            steps, live, laneCols, zoom, stepTitles, need, laneLabelW + 16.0
-        )["rects"];
-    } else {
-        rects = nodeRects(steps, live, zoom, stepTitles, 0.0, NODE_H, need);
-    }
+    rects: dict[str, list[float]] = laneRects(
+        steps, live, laneCols, zoom, stepTitles, need, laneLabelW + 16.0
+    )["rects"];
     svgW = 320.0;
     svgH = 240.0;
-    obstacles: list[list[float]] = [];
+    obstacles: list[list[float]] = [[-100000.0, -100000.0, 100006.0 + laneLabelW, 200000.0]];
     for s in steps {
         r = rects[s.id];
         if r[0] + r[2] + 240.0 > svgW {
@@ -141,9 +100,6 @@ impl FlowCanvas(
         drop = AI_CHIP_H if len(s.ai) > 0 else 0.0;
         obstacles.append([r[0] - 6.0, r[1] - 6.0, r[2] + 12.0, r[3] + 12.0 + drop]);
     }
-    if laneMode {
-        obstacles.append([-100000.0, -100000.0, 100006.0 + laneLabelW, 200000.0]);
-    }
     bandOf: dict[str, list[float]] = {};
     for ln in lanes {
         bandOf[str(ln["key"])] = [
@@ -152,66 +108,19 @@ impl FlowCanvas(
         ];
     }
 
-    links: list[dict[str, any]] = [];
-    if laneMode {
-        links = laneWires(steps, rects, 24.0, laneCols);
-        for l in links {
-            src = str(l["from"]);
-            anchors: list[list[float]] = l["anchors"];
-            if src in laneOf and laneOf[src] in bandOf {
-                band = bandOf[laneOf[src]];
-                l["band"] = band;
-                lo = band[0] + CHIP_H / 2.0 + 2.0;
-                hi = band[1] - CHIP_H / 2.0 - 2.0;
-                l["anchors"] = bandAnchors(anchors, lo, hi);
-            }
-            l["mx"] = anchors[0][0] if len(anchors) > 0 else 0.0;
-            l["my"] = anchors[0][1] if len(anchors) > 0 else 0.0;
+    links = laneWires(steps, rects, 24.0, laneCols);
+    for l in links {
+        src = str(l["from"]);
+        anchors: list[list[float]] = l["anchors"];
+        if src in laneOf and laneOf[src] in bandOf {
+            band = bandOf[laneOf[src]];
+            l["band"] = band;
+            lo = band[0] + CHIP_H / 2.0 + 2.0;
+            hi = band[1] - CHIP_H / 2.0 - 2.0;
+            l["anchors"] = bandAnchors(anchors, lo, hi);
         }
-    } else {
-        for s in steps {
-            for (i, nid) in enumerate(s.next_ids) {
-                if nid not in byId {
-                    continue;
-                }
-                target = byId[nid];
-                twoWay = s.id in target.next_ids;
-                curve = link(rects[s.id], rects[nid], twoWay);
-                pts: list[float] = curve["pts"];
-                side = float(curve["side"]);
-                pref = 1.0;
-                if twoWay {
-                    pref = 0.0 - side if curve["horizontal"] else side;
-                }
-                anchors: list[list[float]] = [];
-                for t in [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8] {
-                    at = cubicAt(pts, t);
-                    anx = at[2] if at[2] >= 0.0 else 0.0 - at[2];
-                    any_ = at[3] if at[3] >= 0.0 else 0.0 - at[3];
-                    anchors.append([at[0], at[1], anx, any_, pref]);
-                }
-                mid = cubicAt(pts, 0.5);
-                links.append({
-                    "key": s.id + ">" + nid,
-                    "from": s.id,
-                    "to": nid,
-                    "d": curve["d"],
-                    "arrow": curve["arrow"],
-                    "anchors": anchors,
-                    "samples": cubicSamples(pts),
-                    "mx": mid[0],
-                    "my": mid[1],
-                    "back": target.sort_order < s.sort_order,
-                    "label": s.next_labels[i] if i < len(s.next_labels) else "",
-                    "carries": s.next_carries[i] if i < len(s.next_carries) else "",
-                    "trigger": s.next_triggers[i] if i < len(s.next_triggers) else "",
-                    "github_label": s.next_github_labels[i]
-                        if i < len(s.next_github_labels)
-                        else "",
-                    "keep_label": s.next_keep_labels[i] if i < len(s.next_keep_labels) else False,
-                });
-            }
-        }
+        l["mx"] = anchors[0][0] if len(anchors) > 0 else 0.0;
+        l["my"] = anchors[0][1] if len(anchors) > 0 else 0.0;
     }
     showChips = zoom >= CHIP_MIN_ZOOM;
     for l in links {
@@ -286,7 +195,6 @@ impl FlowCanvas(
             "rects": rects,
             "need": need,
             "needLow": needLow,
-            "needMid": needMid,
             "needLane": needLane,
             "zoom": zoom,
             "nodes": [nx0, ny0, nx1, ny1],
@@ -327,8 +235,8 @@ impl FlowCanvas(
     return <div
         ref={viewportRef}
         data-canvas="flow"
-        className={"relative h-full w-full touch-none select-none overflow-hidden bg-background" + " cursor-grab active:cursor-grabbing"}
-        style={dict[str, any]() if laneMode else {"backgroundImage": "radial-gradient(var(--border-strong) 1px, transparent 1px)", "backgroundSize": "20px 20px", "backgroundPosition": str(panX) + "px " + str(panY) + "px"}}
+        data-view="lanes"
+        className="relative h-full w-full touch-none select-none overflow-hidden bg-background cursor-grab active:cursor-grabbing"
         onClick={lambda {
             if onCanvasClick {
                 launch(onCanvasClick());
@@ -361,16 +269,15 @@ impl FlowCanvas(
                         <g
                             key={l["key"]}
                             data-wire={l["key"]}
-                            className={("text-foreground" if l["lit"] else "text-wire") + (" opacity-30" if dimStep(l["from"]) and dimStep(l["to"]) else "")}
+                            className={("text-foreground" if l["lit"] else ("text-wire" if l["back"] else "text-text-secondary")) + (" opacity-30" if dimStep(l["from"]) and dimStep(l["to"]) else "")}
                         >
                             <path
                                 d={l["d"]}
                                 fill="none"
                                 stroke="currentColor"
-                                strokeWidth={2.2 if l["lit"] else 1.6}
+                                strokeWidth={(1.8 if l["back"] else 2.2) if l["lit"] else (1.25 if l["back"] else 1.6)}
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                strokeDasharray={"5 4" if l["back"] else ""}
                             />
                             <path d={l["arrow"]} fill="currentColor" stroke="none" />
                         </g>
@@ -410,7 +317,7 @@ impl FlowCanvas(
                         detail={detail}
                         titles={nodeTitles(s, stepTitles)}
                         showTitles={detail == "high" and s.id in stepTitles}
-                        showOwner={not laneMode}
+                        showOwner={False}
                         selected={selectedId == s.id}
                         dim={dimStep(s.id)}
                         onSelect={onSelect}
@@ -418,16 +325,11 @@ impl FlowCanvas(
                 }
             }
         </div>
-        {
-            if laneMode {
-                <LaneLabels
-                    key="lanelabels"
-                    rows={laneRows}
-                    left={labelLeft}
-                    width={laneLabelW}
-                    onHover={lambda (lane: str) { hoverLane = lane; }}
-                />
-            }
-        }
+        <LaneLabels
+            rows={laneRows}
+            left={labelLeft}
+            width={laneLabelW}
+            onHover={lambda (lane: str) { hoverLane = lane; }}
+        />
     </div>;
 }

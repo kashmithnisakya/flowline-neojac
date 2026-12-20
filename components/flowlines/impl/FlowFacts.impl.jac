@@ -15,13 +15,8 @@ impl rolesText(owning: int, total: int) -> str {
     );
 }
 
-impl FlowTitle(
-    lineName: str,
-    steps: int = 0,
-    transitions: int = 0,
-    roles: int = 0,
-    roleTotal: int = 0,
-    pending: bool = False,
+impl FlowFacts(
+    lineName: str, steps: int = 0, transitions: int = 0, roles: int = 0, roleTotal: int = 0
 ) -> JsxElement {
     summary = (
         plural(steps, "step")
@@ -30,11 +25,8 @@ impl FlowTitle(
         + ", "
         + rolesText(roles, roleTotal)
     );
-    if pending {
-        return <Skeleton className="h-3 w-52" />;
-    }
-    return <span className="flex min-w-0 items-center gap-1.5 text-meta">
+    return <span data-facts="" className="inline-flex min-w-0 items-center gap-1.5">
         <span className="truncate font-medium text-text-secondary">{lineName}</span>
-        <span className="meta whitespace-nowrap">{summary}</span>
+        <span className="whitespace-nowrap text-text-tertiary">{summary}</span>
     </span>;
 }

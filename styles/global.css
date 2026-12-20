@@ -1160,3 +1160,25 @@
         animation: none !important;
     }
 }
+
+/* polish: flow */
+/* The flow line's line view fades a side that holds more, as a scrolling strip
+   does (#102): a line wider than its frame pans sideways and never shrinks. */
+.line-fade {
+    --line-fade: 48px;
+}
+.line-fade[data-more="end"] {
+    mask-image: linear-gradient(to left, transparent, #000 var(--line-fade));
+}
+.line-fade[data-more="start"] {
+    mask-image: linear-gradient(to right, transparent, #000 var(--line-fade));
+}
+.line-fade[data-more="start end"] {
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--line-fade),
+        #000 calc(100% - var(--line-fade)),
+        transparent
+    );
+}

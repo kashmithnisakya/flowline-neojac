@@ -1,7 +1,5 @@
 """The sheet over the flow line for one step: the work sitting there, then its AI, settings and rules."""
 
-import from "@jac/runtime" { Link }
-
 def:pub StepTasksPanel(
     step: StepView,
     tasks: list[TaskRow],

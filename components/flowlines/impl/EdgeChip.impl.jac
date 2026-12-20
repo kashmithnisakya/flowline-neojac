@@ -10,6 +10,7 @@ impl EdgeChip(
     moves: str = "",
     lit: bool = False,
     dim: bool = False,
+    bare: bool = False,
 ) -> JsxElement {
     has shown: bool = False;
     box = {
@@ -18,13 +19,13 @@ impl EdgeChip(
         "width": str(width) + "px",
         "height": str(CHIP_H) + "px",
     };
-    look = CHIP_LOOK
-        + (
-            " border-border-strong text-foreground"
-                if lit
-                else " border-border text-muted-foreground"
-        )
-        + (" opacity-30" if dim else "");
+    tone = " border-border-strong text-foreground"
+        if lit
+        else " border-border text-muted-foreground";
+    if bare {
+        tone = " text-foreground" if lit else " text-text-tertiary";
+    }
+    look = (BARE_LOOK if bare else CHIP_LOOK) + tone + (" opacity-30" if dim else "");
     if not carries and not moves {
         return <span
             data-chip="label"
@@ -41,7 +42,7 @@ impl EdgeChip(
             data-for={wire}
             data-more="yes"
             aria-label={text + ", the arrow from " + route}
-            className={look + CHIP_FOCUS}
+            className={look + (BARE_FOCUS if bare else CHIP_FOCUS)}
             style={box}
             onClick={lambda (e: MouseEvent) {
                 e.stopPropagation();
