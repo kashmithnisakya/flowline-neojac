@@ -486,7 +486,7 @@ impl TaskDialog(
                             data-task-title="true"
                             aria-label="Title"
                             placeholder="What needs doing?"
-                            className="-mx-2 w-[calc(100%+1rem)]! rounded-md px-2 py-1 text-page font-semibold tracking-[-0.015em] text-foreground hover:bg-bg-hover focus:bg-transparent"
+                            className="-mx-2 w-[calc(100%+1rem)]! max-lg:min-h-11 rounded-md px-2 py-1 text-page font-semibold tracking-[-0.015em] text-foreground hover:bg-bg-hover focus:bg-transparent"
                             value={form["title"]}
                             onChange={lambda (e: any) { onField("title", e.target.value.replace("\n", " ")) }}
                             onKeyDown={lambda (e: any) {
