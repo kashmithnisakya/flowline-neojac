@@ -1851,9 +1851,11 @@ def control_heights_once(page) -> None:
         settings_at(page, key)
         measure(f"Settings › {key}", page)
     opened("/overview")
-    page.get_by_role("button", name="Workspace menu", exact=False).first.click()
+    trigger = page.locator("aside[aria-label=Navigation] button[aria-label^='Workspace menu']")
+    trigger.click()
     expect(page.get_by_role("menuitem", name=re.compile("^Settings")).first).to_be_visible()
-    measure("the workspace menu", page)
+    tall = trigger.bounding_box()["height"]
+    assert tall == 32, f"the workspace menu's trigger draws a {tall} px box while open"
     page.keyboard.press("Escape")
     visitor = page.context.browser.new_context(viewport={"width": 1280, "height": 900})
     out = visitor.new_page()
