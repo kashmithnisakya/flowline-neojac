@@ -34,13 +34,24 @@ impl ProjectsSection(
         saving: bool = False;
 
     useEffect(
-        lambda {
+        lambda -> any {
+            timer: any = 0;
             if askNew {
-                openCreate();
-                if onAsked {
-                    onAsked();
-                }
+                timer = window.setTimeout(
+                    lambda {
+                        openCreate();
+                        if onAsked {
+                            onAsked();
+                        }
+                    },
+                    0,
+                );
             }
+            return lambda {
+                if timer {
+                    window.clearTimeout(timer);
+                }
+            };
         },
         [askNew],
     );
