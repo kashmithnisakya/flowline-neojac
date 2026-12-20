@@ -114,17 +114,6 @@
     --step-emerald: #387A51;
     --step-slate: #6A726E;
 
-    /* Avatar fills: identity, not status. One fixed set for both themes,
-       each dark enough to carry white initials (>= 5.1:1). */
-    --avatar-1: #2E6C97;
-    --avatar-2: #5550AC;
-    --avatar-3: #8A5A00;
-    --avatar-4: #A34B83;
-    --avatar-5: #387A51;
-    --avatar-6: #4F5753;
-    --avatar-7: #B3261E;
-    --avatar-8: #245A80;
-
     /* Only floating layers cast a shadow: a hairline ring and three soft
        layers, so a menu sits on the page instead of floating in fog. */
     --shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06),
@@ -347,14 +336,6 @@
     --color-status-doing: var(--status-doing);
     --color-status-review: var(--status-review);
     --color-status-done: var(--status-done);
-    --color-avatar-1: var(--avatar-1);
-    --color-avatar-2: var(--avatar-2);
-    --color-avatar-3: var(--avatar-3);
-    --color-avatar-4: var(--avatar-4);
-    --color-avatar-5: var(--avatar-5);
-    --color-avatar-6: var(--avatar-6);
-    --color-avatar-7: var(--avatar-7);
-    --color-avatar-8: var(--avatar-8);
     --color-project-1: var(--project-1);
     --color-project-2: var(--project-2);
     --color-project-3: var(--project-3);
@@ -416,8 +397,9 @@
     --color-sidebar-ring: var(--sidebar-ring);
 
     /* Radius by role: 4 kbd/checkbox, 6 buttons/inputs/chips/rows, 8 menus
-       and popovers, 12 dialogs. Nothing is pill shaped except avatars and
-       status icons, which set rounded-full at the call site. */
+       and popovers, 12 dialogs. Nothing is pill shaped except dots,
+       progress, status icons and the roadmap's Today, which set rounded-full
+       at the call site. */
     --radius: 6px;
     --radius-xs: 4px;
     --radius-sm: 4px;

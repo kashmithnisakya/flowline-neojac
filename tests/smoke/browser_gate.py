@@ -2014,8 +2014,9 @@ def type_scale_once(page) -> None:
             opened(path)
             measure(f"{path} at {width}", page, figures=path == "/overview")
         for key in SETTINGS_KEYS:
+            # The window opens over the Overview, whose figures are 34 px (R17).
             settings_at(page, key)
-            measure(f"Settings › {key} at {width}", page)
+            measure(f"Settings › {key} at {width}", page, figures=True)
         visitor = page.context.browser.new_context(viewport={"width": width, "height": 900})
         out = visitor.new_page()
         for path in ("/", "/login", "/login?mode=signup"):
