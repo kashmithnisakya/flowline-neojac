@@ -17,7 +17,7 @@ its page falls on, not the whole range, and `total` comes from the days' counts.
 or inverted range, or a workspace with no log, reports an empty page.
 
 `task_id` (optional) keeps only that task's entries before paging, in one
-read across the range's days, and `total` and `has_more` count that task alone. The task sheet's **Travel so far** reads
+read across the range's days, and `total` and `has_more` count that task alone. The task sheet's **Travel** reads
 a task's history this way. An empty `task_id` returns every entry.
 
 ```bash

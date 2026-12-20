@@ -22,7 +22,7 @@ the same two values as `flow_name` and `template_key`.
 **Reports** one list of [`StepView`](types.md#stepview) in `sort_order`, each with
 `task_count` filled in (tasks placed by the board's fallback rules count too)
 and `task_titles`, the first two titles in the step's panel order (what a node
-shows at the flow line page's closest zoom). With no flow line, `[]`.
+shows at the Lanes view's closest zoom). With no flow line, `[]`.
 
 - The count is over the board's working set: open tasks plus Done tasks that
   reached Done in the last `done_days` (default 7), so the done step counts

@@ -41,8 +41,10 @@ A change is a number that moves, so get the number on unchanged `dev`.
 
 - Where the mockup breaks a rule, follow the rule: the audit's mockups colour
   bars and rings that the colour rule keeps neutral.
-- Prefer what exists (`RoleChip`, `ChecklistCount`, `StepHeader`,
-  `LoadFailed`, `Reveal`, `StepIcon`) to a new shape for the same meaning.
+- Prefer what exists (`ChecklistCount`, `StepHeader`, `LoadFailed`, `Reveal`,
+  `StepIcon`, `ClockIcon` for late, `GrowText` for words that are the task's
+  own, `.material` for a bar that pins, `.field-halo` for a field made by hand)
+  to a new shape for the same meaning.
 - A value from `scale.md` only. A new token goes in `styles/global.css` for
   both themes.
 
@@ -56,7 +58,10 @@ A change is a number that moves, so get the number on unchanged `dev`.
 - An effect that reruns when data changes must not drop what a click just set
   (#77: a reply that changed the counts ended a held mark).
 - Hide by opacity when the room must stay; hide by `display` only when the
-  track goes too.
+  track goes too. Something hidden by opacity still takes the pointer: give it
+  `pointer-events: none` too (R6).
+- A layer's entrance and exit come from the stylesheet's rules on the motion
+  tokens. Never set an `animation-duration` on a dialog, sheet or menu (R16).
 
 ## 5. Verify it
 

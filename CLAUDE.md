@@ -499,7 +499,7 @@ setup writes. The app asks for no personal name and tracks no people
   `ListStepTasks` lists the same working set (`done_days`), so a done step
   shows recent Done the way the board's column does; the count's pass over
   that set also keeps each step's first two titles (`StepView.task_titles`,
-  the panel's order), so the flow line page's close zoom reads them off
+  the panel's order), so the Lanes view's close zoom reads them off
   the line and makes no request.
   The Overview adds up history through `TaskCounts` and its snapshot's
   tallies rather than loading it; `TaskTotals.done_by_day` (this week's
@@ -851,7 +851,8 @@ File-based routing, one file a route, flat under `pages/`:
 
 - **`/` sells only what ships** (#199): `components/landing/` draws the hero beside a
   picture of the board (`BoardShot` from md up, `PhoneShot` below, both from
-  `shotData`), three promises (`FeatureCards`, `#product`), How it works (`#how`) and
+  `shotData`: step headers with their owner and no Role column, an AI chip in the AI
+  cell), three promises (`FeatureCards`, `#product`), How it works (`#how`) and
   the questions (`Faq`, `#faq`); the header's `SECTIONS` name those three. A new
   capability changes the copy when it lands, never before.
 - **`pages/layout.jac` is path-aware**: app chrome renders only for
@@ -882,7 +883,11 @@ File-based routing, one file a route, flat under `pages/`:
   the button is pressed while it is open (`flipChat`, and the layout's
   `tellChatShown`). The palette's "Ask the chat" (`openChat(text)`, the
   `flowline:chat` event) opens it with the composer filled in and sends nothing.
-  The Overview has no standup button (#216). It polls `ListChatEvents` every 1.5s while a chat is open,
+  The Overview has no standup button (#216): a fresh chat offers three questions
+  (`SUGGESTIONS` in `ChatLog`, "Write today's standup" the last), each filling the
+  composer and sending nothing, and its head names no model, which the history's
+  foot does (R22); the repository is a chip in the composer's row
+  (`data-chat-repo`). It polls `ListChatEvents` every 1.5s while a chat is open,
   shows `Waiting` ("Starting the agent", then what it is doing, and Stop, which is
   `StopChat`), and keeps the open chat's id in this browser (`CHAT_KEY`, one of the
   session keys). Ask, its proposals, voice input and `services/assistant` went with
@@ -926,8 +931,8 @@ File-based routing, one file a route, flat under `pages/`:
   beside `WhatIsSent`). The sidebar and the palette call the page Agents. Elsewhere:
   the Workspace page's Roles section has an Agent column (`RoleView.agent_id`,
   `agent_on`), the Overview an "Agents this week" panel (`components/dashboard/
-  AgentsWeek`, drawn only while an agent ran this week) and a board row's role chip
-  is dashed teal (`.role-chip-ai`) while its task's `ai_state` is `coding`.
+  AgentsWeek`, drawn only while an agent ran this week) and a board row's AI cell
+  is a dashed teal "Coding" chip (`.ai-chip`) while its task's `ai_state` is `coding`.
   **`/agent?id=`** (`pages/agent.jac`, `components/agents/canvas/`) is one
   agent's setup as six fixed nodes in a run's order (`AGENT_CANVAS_NODES`: When,
   Brief, ACP agent, Allowed, Ask, Result), joined by dashed teal arrows drawn from
@@ -1011,12 +1016,17 @@ File-based routing, one file a route, flat under `pages/`:
   `--status-*`, `--project-*`, `--avatar-*`, both themes) with the shadcn
   names aliased onto it, so `components/ui/` follows unedited. Geist for UI,
   Geist Mono only for data (`brand/` still draws the og image in Archivo and
-  Plex). The accent is for the primary button, focus rings, checked
-  controls and the logo only. Below lg every control answers for 44px (`--tap`), by padding nobody
+  Plex). The accent is for the logo, checked controls and the focus halo
+  (`--focus-halo`, 3 px outside a field whose border keeps its colour) only; the
+  primary button is ink (`--action`, inverted in the dark theme), High priority is
+  ink and a late date is red beside `ClockIcon` (R1, R2). Pinned bars, the sidebar,
+  popovers and menus are a material (`.material`, `.material-sidebar`: the colour at
+  72% with a blur, R19), and floating layers share one layered `--shadow-float`
+  (R16). Below lg every control answers for 44px (`--tap`), by padding nobody
   sees: the rule is in `.claude/rules/ui.md`. Toolbar controls are 28px with one solid
   border, and every control that draws a box is 28, 32 or 40px tall from lg up (#88: the gate's
   `control_heights_once` measures it); radius steps by role (4 kbd, 6 controls and rows, 8 menus, 12
-  dialogs), and only avatars, dots and progress bars are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
+  dialogs), and only avatars, dots, progress bars and the roadmap's Today pill are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
   `.toolbar-filter`, `.data-table`, `.step-swatch` ...) are defined there;
   the two that dress registry primitives sit outside `@layer` so they beat
   the primitives' utilities. Nothing renders below 12px, labels are
@@ -1040,17 +1050,20 @@ File-based routing, one file a route, flat under `pages/`:
   (`bg-step-sky`). A new colour key needs a token in both palettes, and its
   key is what persists (`rose` renders orchid, clear of the andon red).
 - **One task sheet everywhere.** `components/board/TaskDialog` is a right-side
-  sheet for an existing task (route breadcrumb, Move menu, properties, the AI
-  runs, notes, checklist, and "Travel so far" from `ListLogEntries` with
-  `task_id`). It shows Step (with the step's owner role beside "step N of M"),
-  Due and Priority and any field with a value;
-  an empty one is a chip that reveals its row (`OPTIONAL_FIELDS`), and the foot
+  sheet for an existing task (route breadcrumb, Move menu, a 22 px title edited in
+  place, properties, the AI runs, notes, checklist, and "Travel" from
+  `ListLogEntries` with `task_id`). It reads as the task, not a form (R14): Step with
+  the owner role beside it ("step N of M" is its tooltip), Due with how late it is,
+  Priority and any field with a value; an empty one is a chip that reveals its row
+  (`OPTIONAL_FIELDS`). Change project is an item of the ••• menu. Notes are Markdown
+  until focused, then a borderless field that grows (`GrowText`), and the checklist
+  adds in its own last row (`ChecklistAdd`), where Enter opens the next item. The foot
   with Save appears only once a field differs from how the sheet opened. A new
   task is `NewTaskDialog`, a short centred dialog the board alone opens; only the
   board passes `beside`: where `<main>` is at least 1056 px wide (`DOCK_MIN`: a 1280 px
   window, or 1640 px with the chat docked) the sheet docks as a full-height pane with no
   scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
-  rows reflow, down to title and Role under 620 px of board (`--row-cols-lean`); in
+  rows reflow, down to title and Due under 620 px of board (`--row-cols-lean`); in
   less room it covers the board at full height behind a scrim. Clicking a step on the flow line
   page docks `StepTasksPanel` beside the diagram, or floats it over the diagram where the canvas would keep under 600 px (a bottom sheet on
   phones), and a row opens the sheet on the same form dict and the same
@@ -1111,7 +1124,10 @@ File-based routing, one file a route, flat under `pages/`:
   and the server drops any other key.
 - **The board is the flow line's steps, stacked.** `components/board/`:
   `FilterBar` (one Filter popover, every facet a list with counts, active
-  filters as chips, then search and Display), `StepGroup` (a `StepHeader`, then its rows; a drop
+  filters as chips, then Display and search; from md up it is drawn in
+  `ProjectHead`'s row through its `tools` prop, `place="head"`, which wraps under
+  the tabs below 1120 px of header, R12, and the toolbar has no count line), `StepGroup` (a `StepHeader` naming its step, its count and the
+  step's owner role, `data-step-owner`, "Anyone" for a step anyone holds, then its rows; a drop
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
   names its step as a section title (17 px) and indents its rows 24 px, under
@@ -1125,10 +1141,13 @@ File-based routing, one file a route, flat under `pages/`:
   `TaskTitle` (`data-task-open`, what code focuses) and the arrow; then `TaskCells` from
   lg up on the `ROW_COLUMNS` grid under `ColumnHeads`, or `TaskMetaLine`
   below lg (one line of facts under the title: every row there is 64px, #101), and `RowMove`, the step menu, mounted only while open). A row is quiet at rest:
-  its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
-  where the pointer cannot hover; a checklist is `ChecklistCount` (the ring beside its count), and
-  the Role cell is `RoleChip`, the step's owner (`roleOf` in `TaskCells` turns `anyone` into
-  no chip).
+  from lg up its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
+  where the pointer cannot hover; below lg a row is swiped left for Move and Done
+  (`RowSwipe`, the numbers in `swipeMath`) and held for the step menu, and its arrow is
+  clipped to a pixel, the menu's anchor and the screen reader's button (R21). A checklist is
+  `ChecklistCount` (the ring beside its count), and a late date carries `ClockIcon`. A row has
+  no Role cell (R3): its step's header names the owner, and `roleOf` in `TaskCells` is only
+  the page's `roleOfRow` for the role filter.
   Tailwind only sees class names written out whole in source, so a
   responsive variant is its own literal (`ROW_COLUMNS`), never built by
   string replacement. The rows answer the room they have, not the window: under
@@ -1139,11 +1158,11 @@ File-based routing, one file a route, flat under `pages/`:
   the head, the cells and the track together (`--row-cols-plain`, `--row-cols-bare`); a new cell in
   either column needs its `data-col`. The grid's widths are the `--row-cols` variable
   (default in `styles/global.css`); `ColumnHeads` lets the user resize the
-  four data columns (Role, Due, GitHub, AI; a High flag and the checklist
+  three data columns (Due, GitHub, AI; a High flag and the checklist
   count sit beside the title) (a double-click fits one to the cells tagged
   `data-col`, the Display menu resets) and keeps them in this browser
-  (`columnWidths.jac`, whose key is `-v3` since Role took People's place at 176 px). The title's track stops at `--row-title` (40rem) and the spare room
-  trails the row (the last track is `minmax(40px, 1fr)`), so Role and Due stay beside the
+  (`columnWidths.jac`, whose key is `-v4` since the Role column went, R3). The title's track stops at `--row-title` (40rem) and the spare room
+  trails the row (the last track is `minmax(40px, 1fr)`), so Due stays beside the
   title on a wide screen; in a narrow board the title gives way first, as before.
 - **Board deep links**: `/board?task=<id>` opens a task, `/board?new=1` the
   new-task sheet (setup lands there after applying the flow line); an already
@@ -1155,8 +1174,12 @@ File-based routing, one file a route, flat under `pages/`:
   or a copy of it slides toward a step that is out of view or draws no rows
   (Done, closed) and that step flashes in the line bar. Nothing runs under
   reduced motion. The time and the curves are the motion tokens in
-  `styles/global.css` (`--motion-*`, `--ease-*`), which nothing else reads yet
-  (#94). A new way to move a task goes through `moveTo`, or it jumps.
+  `styles/global.css` (`--motion-*`, `--ease-*`), which also time every dialog's,
+  sheet's and menu's entrance (R16) (#94). A new way to move a task goes through
+  `moveTo`, or it jumps. Opening a task flies the row's title onto the sheet's
+  (`flyTitle`, from the board's `showTask`, which every way of opening a task goes
+  through) on `--motion-sheet` and `--ease-sheet`, never under reduced motion; a new
+  way to open a task goes through `showTask` (R20).
 - **A log line names no person** (#194, the field went in #199): a move line
   names the step's owner role instead (`owner_tail`: `Moved to Ready ·
   Product Engineer`).
@@ -1449,17 +1472,23 @@ the landing page as a visitor (its three sections, each a header link that lands
 questions saying Flowline sets the line, a dashed edge only on the chip of a row an agent
 works, a footer of links only, no stand-in text, and on a phone one filled button on its
 first screen and a phone's own picture of the board),
-sign up, finish setup's one centred card, which names the seven steps it gives
+sign in on one card with its privacy line under the button and a picture of seven
+solid steps, sign up, finish setup's one centred card, which names the seven steps it gives
 every workspace (`SETUP_TEMPLATE`, the Software team), create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
-drop, a row naming its step's owner role (and none on a step anyone holds), a moved row
+drop, a step's header naming its owner role ("Anyone" on a step anyone holds) and no
+Role column, the header's tools on its own row at 1440 and wrapping at 1280, New task in
+ink, a field's halo and a dialog on the sheet's motion, a moved row
 travelling to its new place and still under reduced motion, the step
 line pinned while the board scrolls, marking the step in view
 and jumping to a step on a click, the phone's board (the first task above y 160, the
 step strip's menu, search and filters behind their icon, the project picked in the
 header, every row 64 px and two lines, and every control on every page answering for
-44 by 44 px), the task sheet docked beside the list, the Keyboard sheet that ? opens,
+44 by 44 px, a row swiped for Move and Done and held for the step menu, the Overview's h1
+the large title that folds into the bar), the task sheet docked beside the list and read
+as a document (a 22 px title, notes that grow and render, an add row, travel in words),
+the row's title flying to it, the Keyboard sheet that ? opens,
 with every key under this machine's names, the
 flow line, roadmap and overview, the
 workspace cache, a card as the raised surface in both themes, every page's text at
@@ -1471,8 +1500,9 @@ model), its switch with no key, its canvas's six nodes, its brief edited there a
 without losing another page's edit, and read back in the sheet, each role
 naming its agent on the Workspace page, the Overview's agents this week, a role drawn
 dashed while its agent codes, the chat (its button at the top right of every page's
-header, the docked panel, an answer and its steps, ⌘/, New, no standup button, the
-phone's sheet;
+header, the docked panel, a fresh chat's three questions that fill the composer, no
+model in its head, the repository chip, an answer and its steps, ⌘/, New, no standup
+button, the phone's sheet;
 the server's replies stood in), an MCP token made and
 revoked on the Workspace page, no dashed edge on anything that is not AI's work, then
 GitHub's install redirect against the
@@ -1481,13 +1511,15 @@ saved on the board and one renamed, the Filter popover (every facet with its cou
 the keyboard, Due kept on the account, a facet typed into search), a row's AI chip
 catching up when its sheet finds the run ended and a
 coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
-the flow line fitted with each label on its arrow, a
+the flow line as one line in the board's order, a side step hung under its host, each
+label at its arc's top and clear of the others, no dashed path, a
 step opened beside the line, the flow line page view only (Set by Flowline, no
 editor, and a step that opens its work and a row that opens the task sheet),
 the Workspace page's Roles read only beside the steps each owns and People's old
 address on Organization, the roadmap opened on the weeks that hold its work with no
-person on a bar and, on a phone, as a list by week,
-the Overview's figures with how each moved on last week, and last a second project: a page
+person on a bar, each bar titled in it or beside it and Today in ink, and, on a phone, as
+a list by week, the Overview's sentence, its figures at 34 px with how each moved on last
+week, one Throughput card and History's cards ending together, and last a second project: a page
 opened before one is picked, and the board's New task). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit

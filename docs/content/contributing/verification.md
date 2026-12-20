@@ -120,14 +120,21 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        link that lands, the questions saying Flowline sets the line, a
        dashed edge only on the chip of a row an agent works, a footer of
        links only, and on a phone one filled button on the first screen and
-       a phone's own picture of the board), sign up,
+       a phone's own picture of the board), read the sign-in page's one card
+       and its seven solid steps, sign up,
        finish setup's one centred card, which names the seven steps it
        gives every workspace, land on the board
        with the new-task dialog open, create a task from the board and see
-       it survive a reload, see a row name the role that owns its step and
-       none on a step anyone holds, see a moved row travel to its new place and
+       it survive a reload, see each step's header name the role that owns it
+       ("Anyone" on a step anyone holds) and no Role column, the header's
+       tools on its own row at 1440 px and wrapping at 1280, New task in ink
+       and a field's focus halo, see a moved row travel to its new place and
        stay put under reduced motion, see a phone's rows keep one shape,
-       64 px and two lines, open the Keyboard sheet with ? and read every
+       64 px and two lines, swipe one for Move and Done and hold one for the
+       step menu, see the Overview's h1 fold into the phone's bar, read the
+       task sheet as a document (a 22 px title, notes that grow and render,
+       an add row, travel in words) and see a row's title fly to it, open
+       the Keyboard sheet with ? and read every
        key under this machine's names, save two filter sets on the board and rename
        one, filter from the Filter popover (every facet with its counts, Role
        among them,
@@ -144,22 +151,25 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        without losing an edit another page saved in between, and read it back
        in the sheet, see each role name its agent
        on the Workspace page and the Overview count the week's runs by agent,
-       see a role drawn dashed while its agent codes a task, open the chat from
+       see a row's AI cell drawn dashed while its agent codes a task, open the chat from
        the Chat button in its header, docked beside the page and as a phone's full-height
-       sheet, and see "Starting the agent" give way to the answer (stood in),
+       sheet, pick one of a fresh chat's three questions into the composer, and see
+       "Starting the agent" give way to the answer (stood in),
        and that nothing but AI's work wears a dashed edge, see the
-       flow line fitted with each label on its arrow and a step opened
+       flow line drawn as one line in the board's order, a side step hung
+       under its host and each label at its arc's top, and a step opened
        beside the line, check the flow line page is view only (Set by
        Flowline where Edit was, no Add step, Templates or Tidy, and a step
        opens its work, whose row opens the task sheet), check the
        Workspace page's Roles section is read only (Set by Flowline, each
        role beside the steps it owns) and that People's old address opens
        Organization, see the roadmap open on the weeks that hold
-       its work, with no people on its bars and today's line behind them, fit
+       its work, with no people on its bars, each bar titled, and Today in ink, fit
        it again from an empty window, and read it on a phone as a list by
        week, make an MCP access token on the
        Workspace page and see it answer at `/mcp` until it is revoked, then
-       read the Overview's figures with how each moved on last week,
+       read the Overview's sentence and its figures with how each moved on
+       last week, one Throughput card and History's cards ending together,
        see the Chat button at the top right of every page's header and no
        standup button, and
        land on GitHub's install redirect against the stub and check the
