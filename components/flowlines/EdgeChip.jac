@@ -3,7 +3,11 @@
 glob CHIP_LOOK: str = "absolute z-[11] flex items-center justify-center whitespace-nowrap "
          "rounded-md border bg-background text-meta leading-none",
      CHIP_FOCUS: str = " cursor-pointer outline-none hover:border-foreground hover:text-foreground "
-         "focus-visible:ring-2 focus-visible:ring-ring";
+         "focus-visible:ring-2 focus-visible:ring-ring",
+     BARE_LOOK: str = "absolute z-[11] flex items-center justify-center whitespace-nowrap "
+         "rounded-md text-meta leading-none",
+     BARE_FOCUS: str = " cursor-pointer outline-none hover:text-foreground focus-visible:ring-2 "
+         "focus-visible:ring-ring";
 
 def:pub EdgeChip(
     text: str,
@@ -17,4 +21,5 @@ def:pub EdgeChip(
     moves: str = "",
     lit: bool = False,
     dim: bool = False,
+    bare: bool = False,
 ) -> JsxElement;

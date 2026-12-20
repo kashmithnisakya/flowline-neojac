@@ -762,15 +762,10 @@ graph import {
     components.flowlines.LaneLabels ++> components.flowlines.FlowCanvas { LaneLabels }
     components.flowlines.StepNode ++> components.flowlines.FlowCanvas { StepNode }
     components.flowlines.geometry ++> components.flowlines.FlowCanvas {
-        NODE_H,
         CHIP_H,
         CHIP_PAD_X,
         detailOf,
-        nodeRects,
         nodeTitles,
-        link,
-        cubicAt,
-        cubicSamples,
         placeChips,
     }
     components.flowlines.kinds ++> components.flowlines.FlowCanvas {
@@ -778,7 +773,6 @@ graph import {
         CARRY_LABEL,
         colorKey,
         triggerNote,
-        ownerWord,
         nodeCount,
     }
     components.flowlines.lanes ++> components.flowlines.FlowCanvas {
@@ -786,13 +780,40 @@ graph import {
         laneRects,
         laneWires,
     }
+    components.flowlines.measure ++> components.flowlines.FlowCanvas {
+        textWidth,
+        clearMeasure,
+        CHIP_FONT,
+        NAME_FONT,
+        META_FONT,
+    }
     lib.run ++> components.flowlines.FlowCanvas { launch }
     models ++> components.flowlines.FlowCanvas { StepView }
+    components.flowlines.LineWires ++> components.flowlines.FlowLine { LineWires }
+    components.flowlines.Station ++> components.flowlines.FlowLine { Station }
+    components.flowlines.lineunits ++> components.flowlines.FlowLine { lineUnits, wireLooks }
+    components.flowlines.lineplan ++> components.flowlines.FlowLine { linePlan }
+    components.flowlines.measure ++> components.flowlines.FlowLine { clearMeasure }
+    lib.run ++> components.flowlines.FlowLine { launch }
+    models ++> components.flowlines.FlowLine { StepView }
+    components.flowlines.EdgeChip ++> components.flowlines.LineWires { EdgeChip }
+    components.flowlines.kinds ++> components.flowlines.lineunits {
+        CARRY_LABEL,
+        triggerNote,
+        stationMeta,
+    }
+    components.flowlines.lineplan ++> components.flowlines.lineunits { MARK_HALF }
+    components.flowlines.measure ++> components.flowlines.lineunits {
+        textWidth,
+        CHIP_FONT,
+        NAME_FONT,
+        META_FONT,
+    }
+    models ++> components.flowlines.lineunits { StepView }
     components.common.KindGlyph ++> components.flowlines.FlowKey { KindGlyph }
     components.common.glyphs ++> components.flowlines.FlowKey { WarnIcon }
     components.flowlines.kinds ++> components.flowlines.FlowKey { KIND_LABEL, KIND_TONE }
     components.ui.skeleton ++> components.flowlines.FlowSkeleton { Skeleton }
-    components.ui.skeleton ++> components.flowlines.FlowTitle { Skeleton }
     components.common.SetByFlowline ++> components.flowlines.FlowToolbar { SetByFlowline }
     components.flowlines.ViewSwitches ++> components.flowlines.FlowToolbar { ViewSwitches }
     components.flowlines.ZoomControls ++> components.flowlines.FlowToolbar { ZoomControls }
@@ -802,6 +823,17 @@ graph import {
     components.flowlines.kinds ++> components.flowlines.NodeMeta { ownerWord, nodeCount }
     models ++> components.flowlines.NodeMeta { StepView }
     components.common.AiMark ++> components.flowlines.StepAiCard { AiMark }
+    components.flowlines.StationMark ++> components.flowlines.Station { StationMark }
+    components.flowlines.StepAiChip ++> components.flowlines.Station { StepAiChip }
+    components.flowlines.kinds ++> components.flowlines.Station {
+        colorKey,
+        ownerWord,
+        nodeCount,
+        stationMeta,
+    }
+    lib.run ++> components.flowlines.Station { launch }
+    models ++> components.flowlines.Station { StepView }
+    components.common.StepBadge ++> components.flowlines.StationMark { stepIcon }
     components.common.AiMark ++> components.flowlines.StepAiChip { AiMark }
     components.flowlines.kinds ++> components.flowlines.StepFacts {
         KIND_LABEL,
@@ -814,7 +846,7 @@ graph import {
     models ++> components.flowlines.StepList { StepView }
     components.common.StepBadge ++> components.flowlines.StepListRow { StepBadge }
     components.flowlines.CountChip ++> components.flowlines.StepListRow { CountChip }
-    components.flowlines.kinds ++> components.flowlines.StepListRow { colorKey }
+    components.flowlines.kinds ++> components.flowlines.StepListRow { colorKey, sentence }
     lib.run ++> components.flowlines.StepListRow { launch }
     models ++> components.flowlines.StepListRow { StepView }
     components.common.StepBadge ++> components.flowlines.StepNode { StepIcon }
@@ -825,6 +857,7 @@ graph import {
     lib.run ++> components.flowlines.StepNode { launch }
     models ++> components.flowlines.StepNode { StepView }
     components.common.StepBadge ++> components.flowlines.StepSheetHead { StepIcon }
+    components.ui.button ++> components.flowlines.StepSheetHead { Button }
     components.flowlines.kinds ++> components.flowlines.StepSheetHead { colorKey }
     lib.run ++> components.flowlines.StepSheetHead { launch }
     models ++> components.flowlines.StepSheetHead { StepView }
@@ -840,6 +873,7 @@ graph import {
     components.flowlines.StepFacts ++> components.flowlines.StepTasksPanel { StepFacts }
     components.flowlines.StepSheetHead ++> components.flowlines.StepTasksPanel { StepSheetHead }
     components.flowlines.StepTaskList ++> components.flowlines.StepTasksPanel { StepTaskList }
+    components.flowlines.kinds ++> components.flowlines.StepTasksPanel { sentence }
     lib.dates ++> components.flowlines.StepTasksPanel { todayIso }
     models ++> components.flowlines.StepTasksPanel { StepView, TaskRow }
     components.flowlines.controls ++> components.flowlines.ViewSwitches { Segmented }
@@ -847,6 +881,7 @@ graph import {
     lib.run ++> components.flowlines.ZoomControls { launch }
     lib.run ++> components.flowlines.controls { launch }
     models ++> components.flowlines.geometry { StepView }
+    models ++> components.flowlines.lineplan { StepView }
     constants ++> components.flowlines.kinds { is_pr_link }
     models ++> components.flowlines.kinds { StepView }
     components.flowlines.geometry ++> components.flowlines.lanes {
@@ -1322,19 +1357,12 @@ graph import {
     components.flowlines.FlowCanvas ++> pages.flowlines { FlowCanvas }
     components.flowlines.FlowKey ++> pages.flowlines { FlowKey }
     components.flowlines.FlowSkeleton ++> pages.flowlines { FlowSkeleton }
-    components.flowlines.FlowTitle ++> pages.flowlines { FlowTitle }
+    components.flowlines.FlowFacts ++> pages.flowlines { FlowFacts }
+    components.flowlines.FlowLine ++> pages.flowlines { FlowLine }
     components.flowlines.FlowToolbar ++> pages.flowlines { FlowToolbar }
     components.flowlines.StepList ++> pages.flowlines { StepList }
     components.flowlines.StepTasksPanel ++> pages.flowlines { StepTasksPanel }
-    components.flowlines.geometry ++> pages.flowlines {
-        nodeRects,
-        stepXY,
-        clampZoom,
-        nextStop,
-        detailOf,
-        NODE_W,
-        NODE_H,
-    }
+    components.flowlines.geometry ++> pages.flowlines { clampZoom, nextStop, detailOf }
     components.flowlines.kinds ++> pages.flowlines { moveRefusal }
     components.flowlines.lanes ++> pages.flowlines {
         laneLayout,

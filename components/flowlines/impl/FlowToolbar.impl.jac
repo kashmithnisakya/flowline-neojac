@@ -23,7 +23,7 @@ impl FlowToolbar(
         />
         <span className="meta hidden min-w-0 md:inline">{HINT_VIEW}</span>
         {
-            if not showList {
+            if not showList and lineView == "lanes" {
                 <div key="zoom" className="ml-auto flex items-center">
                     <ZoomControls
                         zoom={zoom}

@@ -25,3 +25,7 @@ Two shapes, by what the chip can do:
 
 The button carries `tabIndex={0}`: Safari's Tab skips a native button without
 one (#97), and the card would be out of the keyboard's reach there.
+
+On the line view a label is `bare`: plain words over the arrow, no box and no
+fill, since nothing runs under them. Hover and focus still darken it and the
+card behaves the same.

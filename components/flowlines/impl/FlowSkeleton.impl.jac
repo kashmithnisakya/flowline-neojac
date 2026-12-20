@@ -3,23 +3,24 @@ impl FlowSkeleton(canvasH: str, showKey: bool = True) -> JsxElement {
         <div className="relative min-w-0" style={{"height": canvasH}}>
             <div className="absolute inset-0 flex items-center justify-center px-6">
                 {
-                    for i in range(3) {
-                        <div key={"n" + str(i)} className="flex items-center">
+                    for i in range(4) {
+                        <div key={"n" + str(i)} className="flex items-start">
                             {
                                 if i > 0 {
                                     <span
                                         key="w"
                                         aria-hidden="true"
-                                        className="h-0.5 w-8 shrink-0 bg-wire sm:w-16"
+                                        className="mt-3 h-0.5 w-8 shrink-0 bg-wire sm:w-16"
                                     />
                                 }
                             }
-                            <div
-                                className="flex h-[74px] w-[150px] shrink-0 flex-col justify-center gap-2 rounded-xl border border-border-strong bg-card px-3"
-                            >
-                                <Skeleton className="h-3.5 w-20" />
-                                <Skeleton className="h-3 w-24" />
-                                <Skeleton className="h-3 w-12" />
+                            <div className="flex w-24 shrink-0 flex-col items-center gap-2">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-6 rounded-full border-2 border-border-strong bg-card"
+                                />
+                                <Skeleton className="h-3.5 w-16" />
+                                <Skeleton className="h-3 w-20" />
                             </div>
                         </div>
                     }
@@ -31,7 +32,7 @@ impl FlowSkeleton(canvasH: str, showKey: bool = True) -> JsxElement {
                 <div
                     key="legend"
                     aria-label="Key"
-                    className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-t bg-card px-4 py-2"
+                    className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t bg-card px-4 py-2"
                 >
                     {
                         for i in range(4) {

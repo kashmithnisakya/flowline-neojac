@@ -1,8 +1,8 @@
-impl StepAiChip(names: list[str], compact: bool = False) -> JsxElement {
+impl StepAiChip(names: list[str], compact: bool = False, centred: bool = False) -> JsxElement {
     said = ", ".join(names);
     return <span
         data-step-ai=""
-        className="absolute top-full left-0 mt-1.5 flex max-w-full"
+        className={"absolute top-full mt-1.5 flex max-w-full " + ("left-1/2 -translate-x-1/2" if centred else "left-0")}
         onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
         onPointerDown={lambda (e: any) { e.stopPropagation(); }}
     >

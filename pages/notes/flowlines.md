@@ -3,8 +3,9 @@
 flowline - Flow line page (/flowlines): the project's header, then one framed
 diagram with a single toolbar, "Set by Flowline", Flow or Lanes. The line is
 given (#192): nothing here writes a step or an arrow, and a workspace with no
-steps gets one button that seeds the Software team line. Drag pans, ctrl or
-cmd + wheel and pinch zoom, F fits. Phones open on an ordered step list.
+steps gets one button that seeds the Software team line. Drag or a wheel
+pans, F fits; the lanes also zoom (ctrl or cmd + wheel, pinch). Phones open on
+an ordered step list.
 The checks under the key are advisory: an older workspace keeps its own line.
 
 Implementations for the Flow line page. Loaders and task writes reload through
@@ -27,9 +28,9 @@ How far past a frame edge a pan may carry the drawing's edge, in px.
 
 The org's roles, for the Lane view's labels.
 
-Viewer projection: "flow" renders the hand-drawn positions,
-"lanes" a computed swimlane layout (lane = owner role, column =
-flow depth). Persisted per browser.
+Viewer projection: "flow" draws one line in the board's order
+(`FlowLine`, R18), "lanes" a computed swimlane layout (lane = owner
+role, column = flow depth). Persisted per browser.
 
 The project on screen, one always: lib/project's pick, shared with
 the sidebar and the other pages. "" until the default is known.
@@ -75,11 +76,12 @@ Phone or not, from the same 640px breakpoint the layout uses.
 
 A project picked anywhere else (the sidebar) redraws this page.
 
-Wheel over the canvas: ctrl or cmd (and trackpad pinch) zooms around
-the pointer, a plain wheel pans. Native and non-passive, so the page
+Wheel over the canvas: on the lanes ctrl or cmd (and trackpad pinch)
+zooms around the pointer, a plain wheel pans; the line has no zoom and
+a plain wheel runs it sideways. Native and non-passive, so the page
 does not scroll or zoom underneath.
 
-Keys: F or 0 fits, + and - zoom, Space held turns a drag into a pan,
+Keys: F or 0 fits, + and - zoom the lanes, Space held turns a drag into a pan,
 Esc closes the task panel. Never while typing or while a dialog owns
 the keyboard; on the CAPTURE phase so Radix has not closed it yet.
 
@@ -88,7 +90,7 @@ Phones show the list unless the diagram was asked for.
 The lane projection, the SAME plan the fit measured (box size included),
 so the bands drawn are the bands fitted.
 
-Roles the line names as owners, for the heading's summary.
+Roles the line names as owners, for the key's summary.
 
 The task dialog offers exactly the steps the canvas shows, left to
 right, which is the order the board builds its columns in too.
@@ -154,7 +156,8 @@ A docked sheet covers nothing, so nothing slides.
 The step panel docks beside the canvas (`DOCK_W`) wherever that leaves
 the canvas `DOCK_ROOM`, measured on the canvas row, not the window: the chat
 takes width from the same row (#80, and the rule from #75). The canvas
-refits, so the whole line stays in view and no step is covered. In less
+refits, so no step is covered: a line that fits beside the panel is
+centred, a wider one centres the open step. In less
 room the panel floats over the right of the canvas at `PANEL_W`, as it
 always did.
 
@@ -197,10 +200,6 @@ ListStepTasks, so a save has to refresh both.
 The Lane view projection, recomputed on demand so the fit math and the
 render can never disagree. The phone list draws no lanes.
 
-## contentBounds
-
-The diagram's footprint in canvas px: [minX, minY, maxX, maxY].
-
 ## laneTotal
 
 Width of the lane columns at zoom z, with the text widths for its detail.
@@ -212,12 +211,13 @@ with the zoom, so a bisection finds it.
 
 ## FlowLinePage.drawnRects
 
-What the canvas drew last render; before the first one, the plain layout.
+What the drawing drew last render; nothing before the first one.
 
 ## FlowLinePage.panRects
 
-The node rects the canvas draws at zoom z, in pan-origin screen px, with
-the text widths it measured last.
+The rects the drawing puts each step at, in pan-origin screen px: the
+line's from its last render (it has no zoom), the lanes' at zoom z with the
+text widths it measured last.
 
 ## FlowLinePage.contentBox
 
@@ -244,6 +244,8 @@ a larger one keeps both of its edges at or past the frame's.
 
 ## FlowLinePage.zoomTo
 
+The line has no zoom: its words keep their size.
+
 Below this the lane bands get shorter than a card.
 
 The canvas point under (sx, sy) stays put. The lane label gutter is
@@ -266,21 +268,11 @@ Lanes: the widest zoom whose columns fit beside the label gutter,
 no taller than the bands at their natural height. The bands then
 grow to fill the box at exactly this zoom (lanePlan's hint).
 
-The nodes' box is fitted with `FIT_PAD` (48 px) on every side (#80). A
-label chip that hangs past the outer nodes by more than that keeps 12 px
-from the frame: the overhang is roughly the same screen px at any zoom,
-so the last render's is reserved.
-
-The hand-drawn line stops at 100%, past which its nodes only grow
-emptier.
-
-A card grows past its base width to fit its badge and owner, which
-the span above cannot see, so shrink until the drawn box fits.
-
-Centre the nodes in the room the padding leaves; a drawing wider or
-taller than that (a phone at the smallest zoom) starts at its first step
-instead of its middle. The 4 px of give is for the last pass's remainder:
-a node is as wide as its text, so the shrink never lands exactly.
+The line is drawn at its own size and centred in the frame, labels and
+arcs included (the last render's extent). One wider than the frame less
+`FIT_PAD` on each side starts at its first station, or centres the open
+step, and pans sideways from there (#80's rule that a view fits again when
+its frame changes still holds: the fit runs again and re-centres).
 
 The overhang at the new zoom is only known once it is drawn: fit once
 more on the next frame with those margins.
@@ -289,6 +281,8 @@ more on the next frame with those margins.
 
 Trackpad pinch arrives as ctrl + small deltas; a mouse wheel notch
 is about 100, so both land on a sensible step.
+
+On the line a vertical wheel runs it sideways, as shift does on the lanes.
 
 ## FlowLinePage.onKeyDown
 
