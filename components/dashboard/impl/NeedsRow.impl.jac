@@ -16,8 +16,15 @@ impl NeedsRow(row: dict[str, any]) -> JsxElement {
                 </span>
             </span>
             <time
-                className={"num text-right text-meta whitespace-nowrap " + ("text-danger" if row["late"] else "text-text-tertiary")}
-            >{row["time"]}</time>
+                className={"num flex items-center justify-end gap-1 text-meta whitespace-nowrap " + ("text-danger" if row["late"] else "text-text-tertiary")}
+            >
+                {
+                    if row["late"] {
+                        <ClockIcon key="late" />
+                    }
+                }
+                {row["time"]}
+            </time>
         </Link>
     </li>;
 }

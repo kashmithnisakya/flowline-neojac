@@ -33,6 +33,11 @@ impl AgendaRow(it: dict[str, any], today: str, onOpen: Callable[[str], any]) -> 
                 >{t.title}</span>
                 <span className="mt-0.5 block truncate text-meta leading-4 text-text-secondary">
                     <span className={"num" + (" font-medium text-danger" if late else "")}>
+                        {
+                            if late {
+                                <ClockIcon key="late" className="mr-1 inline align-[-1px]" />
+                            }
+                        }
                         {when}
                     </span>
                     {" · " + step + (" · Blocked" if stuck and it["kind"] != "blocked" else "")}

@@ -557,13 +557,17 @@ impl TaskDialog(
                                             <span
                                                 key="late"
                                                 data-sheet-late="true"
-                                                className="truncate text-ui text-destructive"
+                                                className="flex min-w-0 items-center gap-1 text-ui text-destructive"
                                             >
-                                                {"· "
-                                                    + str(lateBy)
-                                                    + (
-                                                        " day late" if lateBy == 1 else " days late"
-                                                    )}
+                                                <ClockIcon />
+                                                <span className="truncate">
+                                                    {str(lateBy)
+                                                        + (
+                                                            " day late"
+                                                                if lateBy == 1
+                                                                else " days late"
+                                                        )}
+                                                </span>
                                             </span>
                                         }
                                     }

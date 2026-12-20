@@ -408,6 +408,7 @@ graph import {
     components.board.sheet.SheetNotes ++> components.board.TaskDialog { SheetNotes }
     components.common.DatePicker ++> components.board.TaskDialog { DatePicker }
     components.common.PriorityIcon ++> components.board.TaskDialog { PriorityIcon }
+    components.common.glyphs ++> components.board.TaskDialog { ClockIcon }
     components.common.StepName ++> components.board.TaskDialog { StepName }
     components.ui.input ++> components.board.TaskDialog { Input }
     components.ui.select ++> components.board.TaskDialog {
@@ -717,6 +718,7 @@ graph import {
         SelectItem,
     }
     components.dashboard.NeedsRow ++> components.dashboard.NeedsGroup { NeedsRow }
+    components.common.glyphs ++> components.dashboard.NeedsRow { ClockIcon }
     components.common.StepBadge ++> components.dashboard.NeedsRow { StepIcon }
     components.dashboard.NeedsGroup ++> components.dashboard.NeedsYou { NeedsGroup }
     components.dashboard.Panel ++> components.dashboard.NeedsYou { Panel, PANEL_LINK }
@@ -941,6 +943,7 @@ graph import {
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
     components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
     models ++> components.projects.ProjectTable { Project, RepoView }
+    components.common.glyphs ++> components.roadmap.AgendaRow { ClockIcon }
     components.common.StepBadge ++> components.roadmap.AgendaRow { StepIcon }
     components.roadmap.WeekBar ++> components.roadmap.AgendaRow { WeekBar }
     components.roadmap.agenda ++> components.roadmap.AgendaRow { whenOf }
