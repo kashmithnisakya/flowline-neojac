@@ -865,6 +865,7 @@ graph import {
     components.ui.skeleton ++> components.flowlines.StepTaskList { Skeleton }
     lib.run ++> components.flowlines.StepTaskList { launch }
     models ++> components.flowlines.StepTaskList { TaskRow }
+    components.common.glyphs ++> components.flowlines.StepTaskRow { ClockIcon }
     components.common.PriorityIcon ++> components.flowlines.StepTaskRow { PriorityIcon }
     lib.dates ++> components.flowlines.StepTaskRow { dueTone, dueLabel, prettyDay }
     lib.run ++> components.flowlines.StepTaskRow { launch }
