@@ -34,9 +34,12 @@ read the flow line's count of roles beside its key, find the flow line set by
 Flowline with nothing to edit and a step that opens its work and a row the
 task sheet, find the Workspace page's roles set by Flowline, each beside the
 steps it owns and none to edit, and People's old address on Organization, see the roadmap
-open on the weeks that hold its work with no people on its bars and today's line
-behind them, change its size and fit it again from an empty window, open the
-Overview with a task waiting on review and a blocked one,
+open on the weeks that hold its work with no people on its bars, each bar
+carrying its title, a late one hatched only past its due date and today an ink
+pill over a line behind them, change its size and fit it again from an empty
+window, open the Overview with a task waiting on review and a blocked one, read
+its first sentence, its figures as cards and one Throughput card that ends with
+the worklist,
 then fail its load three ways and read what the panel says, press around
 every control of every page on a phone and find 44 by 44 px, and last add a
 second project and see a page opened before one is picked draw and New task
@@ -1637,19 +1640,21 @@ TYPE_SIZES = """() => {
 
 def type_scale_once(page) -> None:
     # Issue #86: text was drawn at 12, 12.5, 12.8, 13, 13.5 and 14 px side by
-    # side. Six sizes now, by role; 34 px and up is for the pages a visitor sees.
-    step("type: every page draws its text at 12, 13, 15, 17 or 22 px, and a visitor's pages at 34 and up too")
+    # side. Six sizes now, by role; 34 px and up is for the pages a visitor sees,
+    # and 34 for the Overview's figures (R17).
+    step("type: every page draws its text at 12, 13, 15, 17 or 22 px, the Overview's figures and a visitor's pages at 34 too")
     scale = {"12px", "13px", "15px", "17px", "22px"}
     off: dict[str, dict] = {}
     seen: set[str] = set()
 
-    def measure(where: str, on, display: bool = False) -> None:
+    def measure(where: str, on, display: bool = False, figures: bool = False) -> None:
         on.wait_for_timeout(400)
         found = on.evaluate(TYPE_SIZES)
         assert found, f"no text was found on {where}"
         seen.update(found)
         wrong = {size: eg for size, eg in found.items()
-                 if size not in scale and not (display and float(size[:-2]) >= 34)}
+                 if size not in scale and not (display and float(size[:-2]) >= 34)
+                 and not (figures and size == "34px")}
         if wrong:
             off[where] = wrong
 
@@ -1670,7 +1675,7 @@ def type_scale_once(page) -> None:
                      "/workspace?tab=organization", "/workspace?tab=projects",
                      "/workspace?tab=roles", "/workspace?tab=github", "/workspace?tab=mcp"):
             opened(path)
-            measure(f"{path} at {width}", page)
+            measure(f"{path} at {width}", page, figures=path == "/overview")
         visitor = page.context.browser.new_context(viewport={"width": width, "height": 900})
         out = visitor.new_page()
         for path in ("/", "/login", "/login?mode=signup"):
@@ -2647,7 +2652,8 @@ def role_names_once(page) -> None:
 
 
 # What the roadmap draws: its week labels, each bar with the weeks it lies in,
-# any faces and its words, and what is on top where today's line crosses it.
+# any faces and its words, and what is on top where today's line crosses it;
+# the colours of today's pill and line, and each step's header.
 ROADMAP = """() => {
     const seen = e => e.getClientRects().length > 0;
     const box = e => e.getBoundingClientRect();
@@ -2668,10 +2674,21 @@ ROADMAP = """() => {
                 inside: b.left >= box(weeks[0]).left - 1 && b.right <= box(weeks.at(-1)).right + 1,
                 faces: [...bar.querySelectorAll('[role=img]')].filter(seen).map(e => e.getAttribute('aria-label')),
                 crossed, over: crossed ? !!document.elementFromPoint(x, b.top + b.height / 2).closest('[data-roadmap-bar]') : null,
-                solid: !/rgba\\(.*, 0?\\.?\\d+\\)$/.test(getComputedStyle(bar).backgroundColor)};
+                solid: !/rgba\\(.*, 0?\\.?\\d+\\)$/.test(getComputedStyle(bar).backgroundColor),
+                words: (bar.querySelector('[data-bar-text]') || {}).textContent || '', fit: bar.dataset.fit || 'in',
+                image: getComputedStyle(bar).backgroundImage, line: line ? getComputedStyle(line).backgroundColor : null};
     });
     hit.remove();
-    return {labels: weeks.map(e => e.innerText.trim()), bars};
+    const probe = document.body.appendChild(document.createElement('span'));
+    probe.style.color = 'var(--text-primary)';
+    const ink = getComputedStyle(probe).color;
+    probe.remove();
+    const pill = document.querySelector('[data-roadmap-today]');
+    const heads = [...document.querySelectorAll('[role=group][data-step]')].filter(seen).map(g => g.firstElementChild);
+    return {labels: weeks.map(e => e.innerText.trim()), bars, ink, pill: pill ? getComputedStyle(pill).backgroundColor : null,
+            card: getComputedStyle(head.closest('.surface')).backgroundColor,
+            heads: heads.map(h => ({fill: getComputedStyle(h).backgroundColor,
+                                    size: getComputedStyle(h.querySelector('.section-title')).fontSize}))};
 }"""
 
 
@@ -2715,6 +2732,23 @@ def roadmap_fit_once(page) -> None:
     assert bars["Starts the roadmap"]["tone"] == "late" and "overdue" in bars["Starts the roadmap"]["tip"], f"{bars}"
     assert drawn["labels"].count("Today") == 1, f"today is named {drawn['labels'].count('Today')} times"
     assert held["crossed"] and held["over"] and held["solid"], f"today's line shows through a bar: {held}"
+
+    # R15 and R1: a bar said nothing, so the eye crossed the page from a title
+    # to its bar; done looked like open; an overdue bar was outlined red as a
+    # whole, beside an accent Today and an accent line.
+    step("roadmap: each bar carries its title, a late one is hatched past its due date, Today is ink, a step is a hairline and its name")
+    assert all(bar["words"].startswith(bar["title"]) for bar in drawn["bars"]), (
+        f"a bar does not carry its title: {[(b['title'], b['words']) for b in drawn['bars']]}")
+    assert held["fit"] == "in", f"a short title is not inside its bar: {held}"
+    late = bars["Starts the roadmap"]
+    assert re.search(r" · \d+ days late$", late["words"]), f"the late bar says {late['words']!r}"
+    assert drawn["labels"].index("Today") in late["weeks"], f"the late bar stops before today: {late['weeks']}"
+    assert "repeating-linear-gradient" in late["image"] and late["image"].startswith("linear-gradient"), (
+        f"the late bar is not hatched past its due date: {late['image']}")
+    assert drawn["pill"] == drawn["ink"] and held["line"] == drawn["ink"], (
+        f"today is drawn in {drawn['pill']} over a {held['line']} line, not ink {drawn['ink']}")
+    assert drawn["heads"] and all(h["fill"] == drawn["card"] and h["size"] == "17px" for h in drawn["heads"]), (
+        f"a step's header is not a hairline and a 17 px name on the card: {drawn['heads']}")
 
     step("roadmap: 4, 8 and 12 weeks beside Today, and an empty window offers the fit again")
     sizes = page.get_by_role("group", name="How many weeks")
@@ -2885,7 +2919,7 @@ def overview_figures_once(page) -> None:
         return tile(name).locator("[data-figure-note]")
 
     def value(name: str) -> int:
-        return int(tile(name).locator(".page-title").inner_text())
+        return int(tile(name).locator("[data-figure-value]").inner_text())
 
     step("overview: each figure says how it moved on last week and draws its last eight weeks")
     first = (api(page, "ListProjects", {}) or [{}])[0]
@@ -2905,35 +2939,66 @@ def overview_figures_once(page) -> None:
     expect(tile("Overdue").locator("svg")).to_have_count(0)
     expect(note("Overdue")).to_have_text(re.compile(r"^oldest is \d+ days late$"))
     assert int(note("Overdue").inner_text().split()[2]) >= 3, note("Overdue").inner_text()
-    # A direction is not good or bad here: its line reads in the label's grey.
+    # A direction is not good or bad here: its line reads in its note's grey.
     tints = tile("Done this week").evaluate(
-        "cell => [cell.querySelector('dt'), cell.querySelector('[data-figure-note]'), cell.querySelector('svg')]"
+        "cell => [cell.querySelector('[data-figure-note]'), cell.querySelector('svg')]"
         ".map(part => getComputedStyle(part).color)")
-    assert len(set(tints)) == 1, f"the Done figure's label, note and line are tinted {tints}"
+    assert len(set(tints)) == 1, f"the Done figure's note and line are tinted {tints}"
 
-    step("overview: History's two cards share a row height, and This week takes the row under them")
+    # R17: the page opened on four tiles, with the finding in the second card;
+    # Done per week drew eight weeks for one bar and ended 24 px above the card
+    # beside it; the Projects card was two thirds empty; History read grey.
+    step("overview: a sentence leads, the figures are cards, and one Throughput card ends with the worklist")
     close = page.get_by_role("button", name="Close the chat", exact=True)
     if close.is_visible():
         close.click()
     page.set_viewport_size({"width": 1440, "height": 900})
-    boxes = [page.locator("main section").filter(has=page.get_by_role("heading", name=name, exact=True))
-             .last.bounding_box() for name in ("Burn-up", "Projects", "This week")]
-    assert boxes[0]["y"] == boxes[1]["y"], f"History's cards are not side by side: {boxes}"
-    assert abs(boxes[0]["height"] - boxes[1]["height"]) < 1, f"History's cards differ in height: {boxes}"
-    span = boxes[1]["x"] + boxes[1]["width"] - boxes[0]["x"]
-    assert boxes[2]["y"] > boxes[0]["y"] + boxes[0]["height"] and abs(boxes[2]["width"] - span) < 1, \
-        f"This week does not take the row under them: {boxes}"
-    expect(page.get_by_role("heading", name="Updates this week", exact=True)).to_have_count(0)
+    late_n = value("Overdue")
+    headline = page.locator("main [data-overview-headline]")
+    expect(headline).to_have_text(re.compile(
+        rf"^{late_n} tasks? (is|are) late(, | and ).*blocked.* on review\.$"))
+    ink = page.evaluate("() => { const p = document.body.appendChild(document.createElement('span'));"
+                        " p.style.color = 'var(--text-primary)'; const c = getComputedStyle(p).color; p.remove(); return c; }")
+    red = tile("Overdue").locator("[data-figure-value]").evaluate("e => getComputedStyle(e).color")
+    assert headline.locator("span span").first.evaluate("e => getComputedStyle(e).color") == red != ink, \
+        "the sentence's late part is not the Overdue figure's red"
+    cards = [tile(name).evaluate("e => { const r = e.getBoundingClientRect(), v = e.querySelector('[data-figure-value]')"
+                                 ".getBoundingClientRect(), l = e.querySelector('dt').getBoundingClientRect();"
+                                 " return {x: r.x, w: r.width, border: getComputedStyle(e).borderTopWidth,"
+                                 " size: getComputedStyle(e.querySelector('[data-figure-value]')).fontSize,"
+                                 " below: l.top >= v.bottom - 1}; }")
+             for name in ("Done this week", "Added this week", "Open", "Overdue")]
+    assert all(c["border"] != "0px" and c["size"] == "34px" and c["below"] for c in cards), \
+        f"a figure is not a card of a 34 px value over its label: {cards}"
+    assert all(b["x"] >= a["x"] + a["w"] + 7 for a, b in zip(cards, cards[1:])), f"the figures touch: {cards}"
+    def card(name: str):
+        return page.locator("main section").filter(has=page.get_by_role("heading", name=name, exact=True)).last
+    needs, through = card("Needs someone now").bounding_box(), card("Throughput").bounding_box()
+    assert abs(needs["y"] - through["y"]) < 1 and abs(needs["y"] + needs["height"] - through["y"] - through["height"]) < 1, \
+        f"the worklist and Throughput do not end together: {needs} {through}"
+    expect(card("Throughput").locator("[data-day]")).to_have_count(7)
+    for gone in ("Done per week", "This week", "Updates this week"):
+        expect(page.get_by_role("heading", name=gone, exact=True)).to_have_count(0)
+    history_head = page.get_by_role("heading", name="History", exact=True)
+    assert history_head.evaluate("e => getComputedStyle(e).color") == ink, "History's heading is not ink"
+    spare = card("Projects").evaluate(
+        "s => s.getBoundingClientRect().bottom - s.lastElementChild.lastElementChild.getBoundingClientRect().bottom")
+    assert spare <= 18, f"the Projects card runs {spare} px past its rows"
+    # R7: the stood-in history starts with four empty weeks, which are not drawn.
+    expect(page.locator("main details table tbody tr")).to_have_count(8)
     page.set_viewport_size({"width": 1280, "height": 900})
 
-    step("overview: a workspace in its first week says so, and draws no line")
+    step("overview: a workspace in its first week says so once, in the subtitle, and draws no line")
     page.unroute("**/TaskHistory")
     page.route("**/TaskHistory", history(new))
     page.goto(f"{BASE}/overview")
     settle(page, "/overview", "Overview")
+    expect(page.locator("main h1 + .meta")).to_have_text(re.compile(r"· first week, trends start next Monday$"))
     for name in ("Done this week", "Added this week", "Open"):
-        expect(note(name)).to_have_text("first week of history")
+        expect(note(name)).to_have_text("")
+    expect(page.locator("main").get_by_text("first week of history")).to_have_count(0)
     expect(page.locator("main [data-figure] svg")).to_have_count(0)
+    expect(card("Burn-up")).to_contain_text("First week: 37 tasks so far, 27 of them done.")
     page.unroute("**/TaskHistory")
 
 
