@@ -49,7 +49,10 @@ impl AiSection -> JsxElement {
             }
         }
         <div className="surface mb-4 bg-bg-elevated">
-            <SettingRow label="AI agents" hint="Queue a run when a task lands on an agent's step">
+            <SettingRow
+                label="AI agents"
+                hint="Queue a run when a task lands on an agent's step. The chat works either way."
+            >
                 <AiSwitch
                     enabled={enabled}
                     loading={not ready}

@@ -4,7 +4,6 @@ import from "@jac/runtime" { Link }
 import from "sonner" { toast }
 
 glob:pub AI_CHANGED: str = "flowline:ai-changed",
-         AI_HELP: str = ("Agents run on your own Anthropic key. While AI is off, a task that lands "
-             "on a step starts no run. The chat works either way.");
+         AI_HELP: str = "Agents run on your own Anthropic key, within a daily limit.";
 
 def:pub AiSection -> JsxElement;
