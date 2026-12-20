@@ -537,6 +537,8 @@ def run(page, tag: str) -> list[str]:
     delete_task_once(page, tag, title)
     sidebar_count_once(page, title)
     keyboard_sheet_once(page, title)
+    sheet_document_once(page, title)
+    title_flight_once(page, title)
 
     step("flow line, roadmap and overview pages render")
     page.get_by_role("link", name="Flow line", exact=True).click()
@@ -812,6 +814,100 @@ def keyboard_sheet_once(page, title: str) -> None:
     other.keyboard.press("?")
     expect(other.locator("[data-keyboard-sheet] [data-key-row='mod+K'] kbd")).to_have_text(f"{theirs}K")
     other.close()
+
+
+def sheet_document_once(page, title: str) -> None:
+    # R14 of the polish audit: the sheet read as a form of bordered fields. The
+    # title is page type and edited in place, the notes are a field with no
+    # border that grows and shows Markdown once left, the checklist adds in its
+    # own last row and Enter opens the next, and travel says when in words.
+    step("sheet: a 22 px title, notes that grow and render, an add row that opens the next, travel in words")
+    pane = page.locator("[data-task-sheet]")
+    page.get_by_role("button", name=title, exact=True).first.click()
+    field = pane.get_by_label("Title", exact=True)
+    expect(field).to_have_value(title)
+    look = field.evaluate("el => [el.tagName, getComputedStyle(el).fontSize, getComputedStyle(el).borderTopWidth]")
+    assert look == ["TEXTAREA", "22px", "0px"], f"the title is {look}"
+    notes, written = pane.locator("[data-notes-field]"), pane.locator("[data-notes-view]")
+    expect(notes.or_(written)).to_be_visible()
+    (written if written.count() else notes).click()
+    expect(notes).to_be_focused()
+    expect(notes).to_have_attribute("placeholder", "Write here. Markdown works.")
+    assert notes.evaluate("el => getComputedStyle(el).borderTopWidth + ' ' + getComputedStyle(el).resize") == "0px none"
+    notes.fill("One line")
+    low = notes.bounding_box()["height"]
+    notes.fill("**Four** lines\nof notes\nthat grow\nthe field")
+    tall = notes.bounding_box()["height"]
+    assert tall > low + 40, f"the notes field is {tall} px tall with four lines, {low} px with one"
+    pane.get_by_role("heading", name="Checklist", exact=True).click()
+    expect(pane.locator("[data-notes-view] strong")).to_have_text("Four")
+    checklist = pane.get_by_role("region", name="Checklist", exact=True)
+    had = checklist.get_by_role("checkbox").count()
+    pane.get_by_role("button", name="Add item", exact=True).click()
+    line = pane.get_by_label("New checklist item", exact=True)
+    expect(line).to_be_focused()
+    for item in ("First item", "Second item"):
+        line.fill(item)
+        line.press("Enter")
+        expect(pane.get_by_role("checkbox", name=f"Done: {item}", exact=True)).to_be_visible()
+        expect(line).to_be_focused()
+        expect(line).to_have_value("")
+    line.press("Escape")
+    expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
+    expect(pane.get_by_role("button", name="Add item", exact=True)).to_be_visible()
+    expect(checklist.get_by_text(re.compile(rf"^\d+ of {had + 2}$"))).to_be_visible()
+    stamp = pane.get_by_role("region", name="Travel", exact=True).locator("time").first
+    expect(stamp).to_have_text(re.compile(r"^Today, \d"))
+    assert re.search(r"\d{4}", stamp.get_attribute("title") or ""), f"the tooltip {stamp.get_attribute('title')!r} has no year"
+
+    # Change project is an action, so it is in the menu, and it opens the picker.
+    expect(pane.get_by_role("button", name="Change project", exact=True)).to_have_count(0)
+    pane.get_by_role("button", name="More actions", exact=True).click()
+    page.get_by_role("menuitem", name="Change project", exact=True).click()
+    expect(page.get_by_role("listbox")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("listbox")).to_have_count(0)
+    expect(pane.get_by_role("combobox", name="Project", exact=True)).to_be_visible()
+    for item in ("First item", "Second item"):
+        pane.get_by_role("button", name=f"Remove {item}", exact=True).click()
+        expect(pane.get_by_role("checkbox", name=f"Done: {item}", exact=True)).to_have_count(0)
+    pane.get_by_role("button", name="Close", exact=True).click()
+    pane.get_by_role("button", name="Discard", exact=True).click()
+    expect(pane).to_be_hidden()
+
+
+def title_flight_once(page, title: str) -> None:
+    # R20 of the polish audit: the sheet arrived from nowhere. The row's title
+    # flies to the sheet's and lands on its first line; nothing flies under
+    # reduced motion.
+    step("sheet: the row's title flies onto the sheet's title, and not under reduced motion")
+    watch = """() => { window.__flight = null; const t0 = performance.now();
+        const look = () => { const g = document.querySelector('[data-title-flight]');
+            if (g) { const r = g.getBoundingClientRect(); window.__flight = [r.left, r.top, r.height]; }
+            if (performance.now() - t0 < 1500) requestAnimationFrame(look); };
+        requestAnimationFrame(look); }"""
+    pane = page.locator("[data-task-sheet]")
+    opener = page.get_by_role("button", name=title, exact=True).first
+    for motion in ("no-preference", "reduce"):
+        page.emulate_media(reduced_motion=motion)
+        page.evaluate(watch)
+        opener.click()
+        field = pane.get_by_label("Title", exact=True)
+        expect(field).to_have_value(title)
+        page.wait_for_timeout(700)
+        expect(page.locator("[data-title-flight]")).to_have_count(0)
+        assert field.evaluate("el => getComputedStyle(el).opacity") == "1"
+        last = page.evaluate("window.__flight")
+        if motion == "reduce":
+            assert last is None, f"under reduced motion the title flew: {last}"
+        else:
+            assert last, "the row's title did not fly to the sheet"
+            box = field.evaluate("el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el);"
+                                 " return [r.left + parseFloat(s.paddingLeft), r.top + parseFloat(s.paddingTop)]; }")
+            assert abs(last[0] - box[0]) < 4 and abs(last[1] - box[1]) < 6, f"the title landed at {last}, the field's text is at {box}"
+        page.keyboard.press("Escape")
+        expect(pane).to_have_count(0)
+    page.emulate_media(reduced_motion="no-preference")
 
 
 def filter_sets_once(page) -> None:
