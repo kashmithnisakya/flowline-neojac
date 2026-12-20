@@ -1,19 +1,15 @@
 # TaskCells
 
-A board row's data cells from lg up: the role, due date, the GitHub number and
-the AI chip, on the same grid as the column heads. The role is the owner of the
-row's step, which every row of a step group shares; a step anyone may own
-leaves the cell empty.
+A board row's data cells from lg up: the due date, the GitHub number and the AI
+chip, on the same grid as the column heads. The role that owns the row's step
+is not a cell: every row of a group shares it and the step header names it once
+(R3 of the polish audit), so the title gets the room. A coding agent at work
+shows as the AI column's dashed "Coding" chip.
 
 ## roleOf
 
-The role a step's owner names: "" for `anyone`, so the cell stays empty.
-
-## RoleChip
-
-The role as a solid chip, cut with an ellipsis where the column is narrow,
-with the whole name as its title. Item 6 draws it dashed while the role's
-agent works on the task.
+The role a step's owner names: "" for `anyone`. The board's role facet reads
+it (`roleOfRow`); no row draws it.
 
 ## githubColumn
 
@@ -31,7 +27,7 @@ column come or go.
 
 ## GROUP_COLUMNS
 
-The row grid: glyph, title, the four cells, the move button. The widths are
+The row grid: glyph, title, the three cells, the move button. The widths are
 --row-cols (styles/global.css), which ColumnHeads resizes.
 
 The same grid from lg up, written out whole so Tailwind generates it.

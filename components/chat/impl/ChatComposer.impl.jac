@@ -8,23 +8,8 @@ impl ChatComposer(
     onSend: Callable[[], any],
 ) -> JsxElement {
     return <div
-        className="shrink-0 grid gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="shrink-0 grid border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-        {
-            if fresh {
-                <label
-                    key="repo"
-                    className="flex w-fit items-center gap-2 text-meta text-text-tertiary max-lg:min-h-11"
-                ><Switch
-                        size="sm"
-                        data-chat-repo="true"
-                        checked={withRepo}
-                        onCheckedChange={lambda (v: bool) { onRepo(v); }}
-                    />
-                        With the repository
-                    </label>
-            }
-        }
         <div className="flex items-center gap-2">
             <input
                 data-chat-input="true"
@@ -42,6 +27,20 @@ impl ChatComposer(
                 }}
                 className="h-8 min-w-0 flex-1 rounded-md border border-input bg-card px-2 text-ui placeholder:text-subtle focus-visible:outline-offset-[-1px] read-only:opacity-60"
             />
+            {
+                if fresh {
+                    <button
+                        key="repo"
+                        type="button"
+                        data-chat-repo="true"
+                        aria-pressed={withRepo}
+                        title="The chat's sandbox clones the project's repository when it starts"
+                        onClick={lambda { onRepo(not withRepo); }}
+                        className={"toolbar-filter shrink-0 max-lg:min-h-11" + (" text-text-primary" if withRepo else "")}
+                        data-active={"true" if withRepo else None}
+                    >{("✓ " if withRepo else "+ ") + "Repository"}</button>
+                }
+            }
             <Button
                 variant="outline"
                 size="icon"

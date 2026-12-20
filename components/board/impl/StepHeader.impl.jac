@@ -13,7 +13,7 @@ impl StepHeader(
     note: str = "",
 ) -> JsxElement {
     return <div
-        className="step-head sticky top-[calc(var(--phone-bar)+var(--line-h))] z-20 flex h-9 items-center gap-2 border-b border-border bg-bg-canvas pr-1 pl-2 lg:top-[calc(var(--line-h)+var(--heads-h))]"
+        className="step-head material sticky top-[calc(var(--phone-bar)+var(--line-h))] z-20 flex h-9 items-center gap-2 border-b border-border pr-1 pl-2 lg:top-[calc(var(--line-h)+var(--heads-h))]"
     >
         {
             if empty {
@@ -79,9 +79,10 @@ impl StepHeader(
         }
         {
             if overdue > 0 {
-                <span key="late" className="text-meta font-medium text-danger">
-                    {str(overdue) + " overdue"}
-                </span>
+                <span
+                    key="late"
+                    className="inline-flex items-center gap-1 text-meta font-medium text-danger"
+                ><ClockIcon />{str(overdue) + " overdue"}</span>
             }
         }
         <span aria-hidden="true" className="min-w-11 flex-1 lg:hidden" />

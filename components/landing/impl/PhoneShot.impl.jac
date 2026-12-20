@@ -7,8 +7,10 @@ impl PhoneRow(row: ShotRow) -> JsxElement {
         <span className="truncate font-medium">{row.title}</span>
         <span className="col-start-3 row-span-2 row-start-1 flex">
             {
-                if row.role {
-                    <RoleChip key="role" role={row.role} working={row.working} />
+                if row.working {
+                    <span key="ai" className="ai-chip"><AiMark running={True} />
+                        Coding
+                    </span>
                 }
             }
         </span>
@@ -28,7 +30,7 @@ impl PhoneRow(row: ShotRow) -> JsxElement {
 impl PhoneShot -> JsxElement {
     return <div
         role="img"
-        aria-label="The Flowline board on a phone with sample tasks: the Building and Ready steps of one project, each task with the role that owns its step."
+        aria-label="The Flowline board on a phone with sample tasks: the Building and Ready steps of one project, each under the role that owns it."
         className="lp-shot md:hidden"
     >
         <div
@@ -48,6 +50,9 @@ impl PhoneShot -> JsxElement {
                             <span className="num text-meta font-normal text-text-tertiary">
                                 {str(SHOT_STEPS[i].count)}
                             </span>
+                            <span
+                                className="ml-auto truncate text-meta font-normal text-text-secondary"
+                            >{SHOT_STEPS[i].owner}</span>
                         </div>
                         {
                             for r in SHOT_ROWS {

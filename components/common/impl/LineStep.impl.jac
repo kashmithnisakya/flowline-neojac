@@ -33,7 +33,9 @@ impl LineStep(
         >
             <StepIcon color={color} kind={kind} size={14} />
             {label}
-            <span className="num font-normal text-text-tertiary">{str(count)}</span>
+            <span key={"n" + str(count)} className="num count-in font-normal text-text-tertiary">
+                {str(count)}
+            </span>
             {
                 if ai {
                     <span key="ai" className="flex" title="An AI agent runs on this step">

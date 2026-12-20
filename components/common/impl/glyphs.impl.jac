@@ -53,3 +53,18 @@ impl OfflineIcon(size: int = 14, className: str = "") -> JsxElement {
         <path d="m2 2 20 20" />
     </svg>;
 }
+
+impl ClockIcon(size: int = 12, className: str = "") -> JsxElement {
+    return <svg
+        className={"shrink-0 " + className}
+        width={size}
+        height={size}
+        viewBox="0 0 12 12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    ><circle cx={6} cy={6} r={4.6} /><path d="M6 3.4V6l1.8 1.2" /></svg>;
+}

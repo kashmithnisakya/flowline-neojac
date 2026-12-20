@@ -182,7 +182,6 @@ graph import {
     components.ui.skeleton ++> components.ai.RunList { Skeleton }
     models ++> components.ai.RunList { AgentRunLine }
     components.ui.button ++> components.chat.ChatComposer { Button }
-    components.ui.switch ++> components.chat.ChatComposer { Switch }
     lib.run ++> components.chat.ChatComposer { launch }
     components.chat.ChatComposer ++> components.chat.ChatDock { ChatComposer }
     components.chat.ChatHead ++> components.chat.ChatDock { ChatHead }
@@ -360,20 +359,31 @@ graph import {
     lib.run ++> components.board.RowMove { launch }
     models ++> components.board.RowMove { TaskRow }
     lib.run ++> components.board.RowShell { launch }
+    components.board.RowSwipe ++> components.board.RowShell { RowSwipe }
+    components.board.swipeMath ++> components.board.RowShell {
+        ACT_W,
+        LONG_MS,
+        SLOP,
+        onPhone,
+        slideTo,
+        restAt,
+    }
+    lib.run ++> components.board.RowSwipe { launch }
     components.board.RowShell ++> components.board.StepDrop { DRAG_TYPE }
     lib.run ++> components.board.StepDrop { launch }
     components.board.StepDrop ++> components.board.StepGroup { StepDrop }
     components.board.StepHeader ++> components.board.StepGroup { StepHeader }
-    components.board.TaskCells ++> components.board.StepGroup { roleOf }
     components.board.TaskLine ++> components.board.StepGroup { TaskLine }
     models ++> components.board.StepGroup { TaskRow }
     components.board.StepAdd ++> components.board.StepHeader { StepAdd }
     components.board.StepHeadName ++> components.board.StepHeader { StepHeadName }
     components.common.AiMark ++> components.board.StepHeader { AiMark }
+    components.common.glyphs ++> components.board.StepHeader { ClockIcon }
     components.board.AiChip ++> components.board.TaskCells { AiChip }
     components.board.GitHubChip ++> components.board.TaskCells { ghNumber, ghHref }
     components.board.taskFacts ++> components.board.TaskCells { dueWords, isLate }
     models ++> components.board.TaskCells { TaskRow, StepView }
+    components.common.glyphs ++> components.board.TaskCells { ClockIcon }
     components.board.AgentRuns ++> components.board.TaskDialog { AgentRuns }
     components.board.Checklist ++> components.board.TaskDialog { ChecklistEditor }
     components.board.MoveMenu ++> components.board.TaskDialog { routeFrom }
@@ -431,6 +441,7 @@ graph import {
     components.board.AiChip ++> components.board.TaskMetaLine { AiChip }
     components.board.GitHubChip ++> components.board.TaskMetaLine { GitHubChip, ghNumber }
     components.board.taskFacts ++> components.board.TaskMetaLine { dateFact, isLate }
+    components.common.glyphs ++> components.board.TaskMetaLine { ClockIcon }
     components.common.ProgressRing ++> components.board.TaskMetaLine { ChecklistCount }
     models ++> components.board.TaskMetaLine { TaskRow }
     components.common.PriorityIcon ++> components.board.TaskTitle { PriorityIcon }
@@ -902,7 +913,7 @@ graph import {
     components.landing.BoardShot ++> components.landing.Hero { BoardShot }
     components.ui.button ++> components.landing.Hero { Button }
     components.common.StepBadge ++> components.landing.PhoneShot { StepIcon }
-    components.board.TaskCells ++> components.landing.PhoneShot { RoleChip }
+    components.common.AiMark ++> components.landing.PhoneShot { AiMark }
     components.landing.shotData ++> components.landing.PhoneShot { ShotRow, SHOT_STEPS, SHOT_ROWS }
     components.ui.button ++> components.landing.PrimaryCta { Button }
     components.landing.SiteMenu ++> components.landing.SiteFooter { DOCS_URL, REPO_URL }
@@ -2133,8 +2144,8 @@ graph import {
     lib.agents ++> components.agents.canvas.InspectAgent { modelOptions }
     components.agents.PickMenu ++> components.agents.canvas.InspectAgent { PickMenu }
     components.ui.label ++> components.agents.canvas.InspectAgent { Label }
-    components.landing.shotData ++> components.landing.BoardShot { SHOT_STEPS, SHOT_ROWS }
-    components.board.TaskCells ++> components.landing.BoardShot { RoleChip }
+    components.landing.shotData ++> components.landing.BoardShot { ShotRow, SHOT_STEPS, SHOT_ROWS }
+    components.common.AiMark ++> components.landing.BoardShot { AiMark }
     components.common.StepBadge ++> components.landing.BoardShot { StepIcon }
     components.common.StepBadge ++> components.board.StepHeadName { StepIcon }
     components.chat.ChatButton ++> components.workspace.SectionHeader { ChatButton }

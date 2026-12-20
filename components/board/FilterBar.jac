@@ -1,4 +1,4 @@
-"""The board's toolbar: the Filter popover with its active chips, saved sets, the title filter, Display and the count."""
+"""The board's tools: the Filter popover with its active chips, saved sets, Display and the title filter."""
 
 glob PRIORITY_ROWS: list[list[str]] = [["High", "High"], ["Medium", "Medium"], ["Low", "Low"]],
      ESTIMATE_ROWS: list[list[str]] = [["yes", "Estimated"], ["no", "Unestimated"]];
@@ -38,4 +38,5 @@ def:pub FilterBar(
     onExpandAll: Callable[[], any] = None,
     onCollapseAll: Callable[[], any] = None,
     sets: any = None,
+    place: str = "head",
 ) -> JsxElement;

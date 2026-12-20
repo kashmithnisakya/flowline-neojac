@@ -63,13 +63,22 @@
     --text-tertiary: #6A6A63;
     --text-disabled: #A8A8A1;
 
-    /* The brand orange, and the only accent. Light takes the deep cut, so a
-       white label clears 4.5:1; dark takes the bright cut with a dark label. */
+    /* The brand orange, and the only accent: the logo, a checked control and
+       the focus halo. Light takes the deep cut, so a white label clears 4.5:1;
+       dark takes the bright cut with a dark label. */
     --accent: #BF3F0B;
     --accent-hover: #A93708;
     --accent-pressed: #8E2E05;
     --on-accent: #FFFFFF;
     --focus-ring: rgb(191 63 11 / 0.55);
+    --focus-halo: rgb(191 63 11 / 0.28);
+
+    /* The primary action is ink, so red means late, blocked or "this
+       deletes" and nothing else (the polish audit's R1). */
+    --action: #1C1C1A;
+    --action-hover: #34342F;
+    --action-pressed: #45453F;
+    --on-action: #FFFFFF;
 
     --danger: #B3261E;
 
@@ -116,8 +125,10 @@
     --avatar-7: #B3261E;
     --avatar-8: #245A80;
 
-    /* Only floating layers cast a shadow. */
-    --shadow-float: 0 8px 24px rgb(0 0 0 / 0.14);
+    /* Only floating layers cast a shadow: a hairline ring and three soft
+       layers, so a menu sits on the page instead of floating in fog. */
+    --shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06),
+        0 6px 14px rgb(0 0 0 / 0.08), 0 18px 40px rgb(0 0 0 / 0.10);
     --scrim: rgb(20 20 19 / 0.40);
     /* Legacy names kept as aliases: there is one float level now, not two. */
     --float-1: var(--shadow-float);
@@ -148,6 +159,12 @@
     --accent-pressed: #E06A2C;
     --on-accent: #1B1109;
     --focus-ring: rgb(240 122 58 / 0.55);
+    --focus-halo: rgb(240 122 58 / 0.28);
+
+    --action: #EDEDEA;
+    --action-hover: #D9D9D5;
+    --action-pressed: #C6C6C1;
+    --on-action: #161615;
 
     --danger: #F0595E;
 
@@ -175,15 +192,16 @@
     --step-emerald: #79C08E;
     --step-slate: #A3ABA7;
 
-    --shadow-float: 0 8px 24px rgb(0 0 0 / 0.35);
+    --shadow-float: 0 0 0 0.5px rgb(255 255 255 / 0.10), 0 1px 2px rgb(0 0 0 / 0.30),
+        0 6px 14px rgb(0 0 0 / 0.30), 0 18px 40px rgb(0 0 0 / 0.40);
     --scrim: rgb(0 0 0 / 0.55);
     --float-1: var(--shadow-float);
     --float-2: var(--shadow-float);
 }
 
-/* The board row grid: glyph, title, four data columns, move button; the
-   others drop GitHub (tight), AI (plain), both (bare) or all but Role
-   (lean). ColumnHeads overrides them with this browser's widths. The title
+/* The board row grid: glyph, title, three data columns (Due, GitHub, AI:
+   the step's header names its owner), move button; the others drop GitHub
+   (tight), AI (plain), both (bare) or all but Due (lean). ColumnHeads overrides them with this browser's widths. The title
    stops at --row-title and the spare room trails the row. */
 :root {
     --row-title: 40rem;
@@ -192,11 +210,11 @@
     --phone-bar: 3rem;
     --line-h: 1.25rem;
     --heads-h: 1.75rem;
-    --row-cols: 28px minmax(0, var(--row-title)) 176px 84px 84px 132px minmax(40px, 1fr);
-    --row-cols-tight: 28px minmax(0, var(--row-title)) 176px 84px 132px minmax(40px, 1fr);
-    --row-cols-plain: 28px minmax(0, var(--row-title)) 176px 84px 84px minmax(40px, 1fr);
-    --row-cols-bare: 28px minmax(0, var(--row-title)) 176px 84px minmax(40px, 1fr);
-    --row-cols-lean: 28px minmax(0, var(--row-title)) 176px minmax(40px, 1fr);
+    --row-cols: 28px minmax(0, var(--row-title)) 84px 84px 132px minmax(40px, 1fr);
+    --row-cols-tight: 28px minmax(0, var(--row-title)) 84px 132px minmax(40px, 1fr);
+    --row-cols-plain: 28px minmax(0, var(--row-title)) 84px 84px minmax(40px, 1fr);
+    --row-cols-bare: 28px minmax(0, var(--row-title)) 84px minmax(40px, 1fr);
+    --row-cols-lean: 28px minmax(0, var(--row-title)) 84px minmax(40px, 1fr);
 }
 
 /* Motion, one table for the app (#94): what moves, for how long, on which
@@ -214,6 +232,7 @@
     --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
     --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
     --ease-spring: cubic-bezier(0.3, 1.25, 0.45, 1);
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 /* What is pinned: the phone's header (--phone-bar) and, under it, the step
    line (--line-h), a thin strip below lg and the named steps from there. From
@@ -235,8 +254,8 @@
     --card-foreground: var(--text-primary);
     --popover: var(--bg-elevated);
     --popover-foreground: var(--text-primary);
-    --primary: var(--accent);
-    --primary-foreground: var(--on-accent);
+    --primary: var(--action);
+    --primary-foreground: var(--on-action);
     --secondary: var(--bg-surface);
     --secondary-foreground: var(--text-primary);
     --muted: var(--bg-surface);
@@ -248,8 +267,8 @@
     --ring: var(--accent);
     --sidebar: var(--bg-sidebar);
     --sidebar-foreground: var(--text-primary);
-    --sidebar-primary: var(--accent);
-    --sidebar-primary-foreground: var(--on-accent);
+    --sidebar-primary: var(--action);
+    --sidebar-primary-foreground: var(--on-action);
     --sidebar-accent: var(--bg-selected);
     --sidebar-accent-foreground: var(--text-primary);
     --sidebar-border: var(--border-subtle);
@@ -263,7 +282,7 @@
     --series-open: var(--border-strong);
     --series-active: var(--status-doing);
     --series-blocked: var(--danger);
-    --series-today: var(--accent);
+    --series-today: var(--text-primary);
     --chart-1: var(--status-done);
     --chart-2: var(--status-doing);
     --chart-3: var(--status-review);
@@ -436,7 +455,7 @@
         scroll-behavior: smooth;
     }
     ::selection {
-        background: color-mix(in oklab, var(--primary) 22%, transparent);
+        background: color-mix(in oklab, var(--accent) 22%, transparent);
     }
     /* Keyboard focus: a 2px primary outline. A focus-visible utility at the
        call site still wins, being in a later layer. */
@@ -474,6 +493,19 @@
     .page-title {
         @apply font-display text-page font-semibold tracking-[-0.02em];
     }
+    /* Below lg a page's own h1 is its large title, as on iOS: the phone bar's
+       title shows only once the h1 has scrolled under the bar (R6). */
+    @media (max-width: 1023px) {
+        main h1.page-title {
+            @apply text-display font-bold;
+        }
+    }
+    .phone-title {
+        transition: opacity var(--motion-menu) var(--ease-out);
+    }
+    .phone-title[data-folded="false"] {
+        opacity: 0;
+    }
     /* One muted line under a page title. */
     .page-subtitle {
         @apply text-ui text-muted-foreground;
@@ -505,14 +537,14 @@
         line-height: 1;
         color: var(--text-tertiary);
     }
-    /* Inside a primary button the chip sits on the accent, so it darkens the
-       accent rather than drawing its own border. The slot matters: a menu
-       item is data-variant="default" too (#8). */
+    /* Inside a primary button the chip sits on the ink, so it tints the
+       ink rather than drawing its own border. The slot matters: a menu item
+       is data-variant="default" too (#8). */
     [data-slot="button"][data-variant="default"] .kbd,
     .kbd-on-accent {
         border-color: transparent;
-        background: rgb(0 0 0 / 0.14);
-        color: var(--on-accent);
+        background: color-mix(in srgb, var(--on-action) 18%, transparent);
+        color: var(--on-action);
     }
     /* Numbers, dates, times, ids and counts. Tabular figures so columns of
        digits line up, in the UI family: monospace is not a UI typeface, and
@@ -592,31 +624,15 @@
         background: transparent;
         color: var(--text-secondary);
     }
-    /* A step's role on a board row: a solid chip that cuts its name. */
-    .role-chip {
-        display: inline-flex;
-        align-items: center;
-        min-width: 0;
-        max-width: 100%;
-        height: 22px;
-        padding-inline: 0.5rem;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        color: var(--text-secondary);
-        font-size: 12px;
-        white-space: nowrap;
-    }
-    /* The role's agent is working the task: the AI's dashed teal (#196). */
-    .role-chip-ai {
-        border: 1px dashed var(--ai);
-        background: var(--ai-wash);
-    }
     /* The step line: a project's steps under its header, pinned while the
        page scrolls (under the phone's header below lg). The tracks side by
        side are the line; each fills with its share of the busiest step. */
     .line-strip {
-        @apply sticky top-(--phone-bar) z-30 -my-3 bg-bg-canvas lg:top-0 lg:-mt-1 lg:mb-0 lg:pt-1;
+        @apply sticky top-(--phone-bar) z-30 -my-3 lg:top-0 lg:-mt-1 lg:-mb-3 lg:pt-1;
         height: var(--line-h);
+        background-color: color-mix(in srgb, var(--bg-canvas) 72%, transparent);
+        -webkit-backdrop-filter: blur(16px) saturate(1.6);
+        backdrop-filter: blur(16px) saturate(1.6);
     }
     /* The step line below lg: a 4px track a step, the one in view taller and
        darker. The whole strip is one button that lists the steps. */
@@ -807,8 +823,29 @@
 [data-travel]:not(.bg-bg-selected) {
     background-color: var(--bg-canvas);
 }
-/* A row's move arrow shows while its row is hovered or focused and while its
-   menu is open. A touch screen has no hover, so there it always shows. */
+/* Below lg a row is swiped for Move and Done and held for the step menu
+   (R21), so the arrow is not drawn: it stays in the page as the menu's anchor
+   and as the screen reader's Move button. The row's content slides by
+   --swipe-x over its actions (RowSwipe); a finger on it moves it at once. */
+@media (max-width: 1023.98px) {
+    [data-task-row] {
+        touch-action: pan-y;
+        -webkit-touch-callout: none;
+    }
+    [data-task-row] > :not([data-swipe-acts]) {
+        translate: var(--swipe-x, 0px) 0;
+        transition: translate var(--motion-sheet) var(--ease-sheet);
+    }
+    [data-task-row][data-swiping] > * {
+        transition: none;
+    }
+    [data-row-move-slot] {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+/* From lg up a row's move arrow shows while its row is hovered or focused and
+   while its menu is open. A pointer that cannot hover always sees it. */
 @media (hover: hover) and (pointer: fine) {
     .row-move {
         opacity: 0;
@@ -829,12 +866,12 @@
     .board-rows[data-github="off"][data-ai="off"] > * {
         --row-cols: var(--row-cols-bare);
     }
-    .board-rows[data-github="off"] [data-task-row] [data-col="2"],
-    .board-rows[data-github="off"] [data-proposal] [data-col="2"],
-    .board-rows[data-github="off"] [data-head="3"],
-    .board-rows[data-ai="off"] [data-task-row] [data-col="3"],
-    .board-rows[data-ai="off"] [data-proposal] [data-col="3"],
-    .board-rows[data-ai="off"] [data-head="4"] {
+    .board-rows[data-github="off"] [data-task-row] [data-col="1"],
+    .board-rows[data-github="off"] [data-proposal] [data-col="1"],
+    .board-rows[data-github="off"] [data-head="2"],
+    .board-rows[data-ai="off"] [data-task-row] [data-col="2"],
+    .board-rows[data-ai="off"] [data-proposal] [data-col="2"],
+    .board-rows[data-ai="off"] [data-head="3"] {
         display: none;
     }
     @container (max-width: 859px) {
@@ -844,9 +881,9 @@
         .board-rows[data-ai="off"] > * {
             --row-cols: var(--row-cols-bare);
         }
-        .board-rows [data-task-row] [data-col="2"],
-        .board-rows [data-proposal] [data-col="2"],
-        .board-rows [data-head="3"] {
+        .board-rows [data-task-row] [data-col="1"],
+        .board-rows [data-proposal] [data-col="1"],
+        .board-rows [data-head="2"] {
             display: none;
         }
     }
@@ -855,7 +892,7 @@
             display: none;
         }
     }
-    /* Beside the docked task pane in a small window: the title and Role only. */
+    /* Beside the docked task pane in a small window: the title and Due only. */
     @container (max-width: 619px) {
         .board-rows > *,
         .board-rows[data-github="off"] > *,
@@ -866,9 +903,9 @@
         .board-rows [data-task-row] [data-col="1"],
         .board-rows [data-proposal] [data-col="1"],
         .board-rows [data-head="2"],
-        .board-rows [data-task-row] [data-col="3"],
-        .board-rows [data-proposal] [data-col="3"],
-        .board-rows [data-head="4"] {
+        .board-rows [data-task-row] [data-col="2"],
+        .board-rows [data-proposal] [data-col="2"],
+        .board-rows [data-head="3"] {
             display: none;
         }
     }
@@ -1041,7 +1078,7 @@
     border-color: transparent;
 }
 [data-slot="button"][data-variant="default"]:not(:disabled):active {
-    background-color: var(--accent-pressed);
+    background-color: var(--action-pressed);
 }
 /* disabled is neutral everywhere: a faded accent reads as a live control */
 [data-slot="button"]:disabled {
@@ -1071,22 +1108,47 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
 }
-/* Fields draw it over their own border: an offset outline gets clipped by
-   the scrolling body of a dialog or sheet. */
+/* A focused field keeps its border and wears a halo outside it, 3px of the
+   accent at 28%, so focus never reads as an error (R2). */
 [data-slot="input"]:focus-visible,
 [data-slot="textarea"]:focus-visible,
-[data-slot="select-trigger"]:focus-visible {
+[data-slot="select-trigger"]:focus-visible,
+.field-halo:focus-visible,
+.field-halo:focus-within {
     border-color: var(--input);
-    outline-offset: -1px;
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-halo);
+}
+/* A checked control keeps the brand's orange; the primary button is ink. */
+[data-slot="checkbox"][data-state="checked"] {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+[data-slot="switch"][data-state="checked"] {
+    background-color: var(--accent);
+}
+.dark [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] {
+    background-color: var(--on-accent);
+}
+/* A press answers at once: the background eases in --motion-press and the
+   button gives a little under the finger (R16). */
+[data-slot="button"] {
+    transition: background-color var(--motion-press) var(--ease-out),
+        border-color var(--motion-press) var(--ease-out),
+        color var(--motion-press) var(--ease-out),
+        transform var(--motion-press) var(--ease-out);
+}
+[data-slot="button"]:not(:disabled):active {
+    transform: scale(0.98);
 }
 [data-slot="button"]:not(:disabled),
 [data-slot="tabs-trigger"] {
     cursor: pointer;
 }
-/* The primary variant ships no <button> hover (only [a]:hover). Mixing in
-   the foreground darkens rust in light and lightens it in dark. */
+/* The primary variant ships no <button> hover (only [a]:hover). */
 [data-slot="button"][data-variant="default"]:not(:disabled):hover {
-    background-color: var(--accent-hover);
+    background-color: var(--action-hover);
 }
 
 /* Below lg the registry's own padding gives way to the thumb's 44px, and a
@@ -1139,6 +1201,89 @@
 }
 @keyframes strip-flash {
     20% { background-color: var(--text-primary); transform: scaleY(2.5); }
+}
+
+
+/* Entrances (R16): a dialog scales up from 0.97 and a sheet slides in from its
+   edge, on --motion-sheet and the sheet curve; a menu grows from its trigger in
+   --motion-menu. What leaves goes quicker and accelerates. The registry's own
+   keyframes run: these set only their time, curve and distance. */
+:is([data-slot="dialog-content"], [data-slot="dialog-overlay"], [data-slot="sheet-content"],
+    [data-slot="sheet-overlay"])[data-state="open"] {
+    --tw-duration: var(--motion-sheet);
+    --tw-ease: var(--ease-sheet);
+}
+[data-slot="dialog-content"][data-state="open"] {
+    --tw-enter-scale: 0.97;
+}
+[data-slot="sheet-content"][data-side="right"] {
+    --tw-enter-translate-x: 100%;
+    --tw-exit-translate-x: 100%;
+}
+[data-slot="sheet-content"][data-side="bottom"] {
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"])[data-state="open"] {
+    --tw-duration: var(--motion-menu);
+    --tw-ease: var(--ease-out);
+    --tw-enter-scale: 0.96;
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"])[data-side="bottom"] {
+    --tw-enter-translate-y: -4px;
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"])[data-side="top"] {
+    --tw-enter-translate-y: 4px;
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="dialog-content"],
+    [data-slot="dialog-overlay"], [data-slot="sheet-content"], [data-slot="sheet-overlay"])[data-state="closed"] {
+    --tw-duration: var(--motion-menu);
+    --tw-ease: var(--ease-accelerate);
+}
+/* A project page's header is one row while it has the room, as a Mac app's
+   unified toolbar is (R12); in less (the chat or the task pane docked, a small
+   window) the page's tools take a row under it. Outside the layers, so it
+   beats the tools' own flex-1. */
+.project-head {
+    container: project-head / inline-size;
+}
+@container project-head (max-width: 1119px) {
+    .project-head > [data-head-tools] {
+        order: 1;
+        flex: 1 1 100%;
+    }
+}
+
+/* A count that changes cross-fades in (keyed on its value). */
+@keyframes count-in {
+    from { opacity: 0; }
+}
+.count-in {
+    animation: count-in var(--motion-count) var(--ease-out);
+}
+
+/* Materials (R19): what is pinned or floats is the colour under it at 72%
+   with a blur, so what passes underneath shows through. Still the page's own
+   colour over a hairline (#76). */
+.material {
+    background-color: color-mix(in srgb, var(--bg-canvas) 72%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+}
+.material-sidebar {
+    background-color: color-mix(in srgb, var(--bg-sidebar) 72%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"]) {
+    background-color: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
 }
 
 /* Motion is for state changes only, and none of it survives reduced motion

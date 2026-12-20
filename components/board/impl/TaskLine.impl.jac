@@ -6,7 +6,6 @@ impl TaskLine(
     selected: bool,
     columnKey: str,
     doneKey: str,
-    role: str,
     route: dict[str, any],
     onOpen: Callable[[TaskRow], any],
     onMove: Callable[[TaskRow, str], any],
@@ -21,7 +20,8 @@ impl TaskLine(
         onOpen={lambda { onOpen(task) }}
         onMoveKey={lambda { moveOpen = True; }}
         onDropBeside={onDropBeside}
-        className={"relative grid cursor-pointer gap-1 rounded-md pr-11 pl-2 select-none max-lg:h-16 max-lg:grid-cols-[minmax(0,1fr)] max-lg:content-center max-lg:gap-x-3 max-lg:gap-y-0.5 hover:bg-bg-hover has-[[data-task-open]:focus-visible]:ring-2 has-[[data-task-open]:focus-visible]:ring-focus-ring lg:h-10 lg:items-center lg:gap-x-3 lg:pr-2 " + ROW_COLUMNS + (" bg-bg-selected" if selected else "")}
+        onDone={None if doneKey == "" or columnKey == doneKey else lambda { onMove(task, doneKey) }}
+        className={"relative grid cursor-pointer gap-1 rounded-md pr-2 pl-2 select-none max-lg:h-16 max-lg:grid-cols-[minmax(0,1fr)] max-lg:content-center max-lg:gap-x-3 max-lg:gap-y-0.5 hover:bg-bg-hover has-[[data-task-open]:focus-visible]:ring-2 has-[[data-task-open]:focus-visible]:ring-focus-ring lg:h-10 lg:items-center lg:gap-x-3 lg:pr-2 " + ROW_COLUMNS + (" bg-bg-selected" if selected else "")}
     >
         <TaskTitle task={task} color={color} kind={kind} alert={alertLine(task, today)} />
         <TaskMetaLine
@@ -31,10 +31,9 @@ impl TaskLine(
             merged={merged}
             onMarkDone={lambda (tid: str) { onMove(task, doneKey) }}
         />
-        <span className="hidden lg:contents">
-            <TaskCells task={task} today={today} role={role} />
-        </span>
+        <span className="hidden lg:contents"><TaskCells task={task} today={today} /></span>
         <span
+            data-row-move-slot="true"
             className="absolute inset-y-0 right-1.5 flex items-center lg:static lg:block lg:justify-self-end"
         >
             <RowMove

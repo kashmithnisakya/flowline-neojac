@@ -13,7 +13,9 @@ Tab stop of its own; its `tabIndex={0}` is for Safari (see TaskTitle).
 
 ## TRIGGER
 
-`row-move` is what styles/global.css hides at rest: the arrow shows while its
-row is hovered or holds keyboard focus and while its menu is open. Where the
-pointer cannot hover (a touch screen) it always shows. It is hidden by opacity,
-so its track stays and nothing moves when it appears.
+`row-move` is what styles/global.css hides at rest: from lg up the arrow shows
+while its row is hovered or holds keyboard focus and while its menu is open,
+and where the pointer cannot hover it always shows. It is hidden by opacity,
+so its track stays and nothing moves when it appears. Below lg it is not drawn
+at all (R21): a swipe and a long press replace it, and it stays in the page as
+the menu's anchor and as the screen reader's Move button.

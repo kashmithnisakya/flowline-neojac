@@ -1,6 +1,6 @@
 impl PriorityIcon(priority: str = "Medium", size: int = 14) -> JsxElement {
     n = LEVEL.get(priority, 2);
-    tone = "text-danger" if priority == "High" else "text-text-tertiary";
+    tone = "text-text-primary" if priority == "High" else "text-text-tertiary";
     return <svg
         className={"shrink-0 " + tone}
         width={size}
