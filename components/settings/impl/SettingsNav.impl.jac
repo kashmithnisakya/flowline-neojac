@@ -6,7 +6,7 @@ impl SettingsNav(
     if phone {
         return <nav aria-label="Settings sections" className="flex flex-col gap-6">
             <div className="surface bg-bg-elevated">
-                <Link to="/ai" className={ROW} onClick={lambda { onClose(); }}>
+                <Link to="/ai" className={ROW}>
                     <AiMark />
                     <span className="flex-1">Agents</span>
                     <PageIcon name="forward" className="text-text-tertiary" />

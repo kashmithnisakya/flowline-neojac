@@ -7,4 +7,4 @@ glob:pub AI_CHANGED: str = "flowline:ai-changed",
          AI_HELP: str = ("Agents run on your own Anthropic key. While AI is off, a task that lands "
              "on a step starts no run. The chat works either way.");
 
-def:pub AiSection(onLeave: Callable[[], any]) -> JsxElement;
+def:pub AiSection -> JsxElement;

@@ -1,4 +1,4 @@
-impl AiSection(onLeave: Callable[[], any]) -> JsxElement {
+impl AiSection -> JsxElement {
     has view: AiKeys | None = None,
         enabled: bool = False,
         ready: bool = False;
@@ -90,7 +90,7 @@ impl AiSection(onLeave: Callable[[], any]) -> JsxElement {
         <div className="surface bg-bg-elevated">
             <SettingRow label="The agents and their runs are on the Agents page.">
                 <Button asChild={True} variant="outline" size="sm">
-                    <Link to="/ai" onClick={lambda { onLeave(); }}><AiMark />Open Agents</Link>
+                    <Link to="/ai"><AiMark />Open Agents</Link>
                 </Button>
             </SettingRow>
         </div>

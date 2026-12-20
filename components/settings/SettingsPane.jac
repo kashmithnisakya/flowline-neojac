@@ -3,10 +3,5 @@
 import from "sonner" { toast }
 
 def:pub SettingsPane(
-    section: str,
-    ask: str,
-    account: str,
-    onAsked: Callable[[], any],
-    onSignOut: Callable[[], any],
-    onLeave: Callable[[], any],
+    section: str, ask: str, account: str, onAsked: Callable[[], any], onSignOut: Callable[[], any]
 ) -> JsxElement;

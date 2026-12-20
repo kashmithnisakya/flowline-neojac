@@ -155,6 +155,16 @@ impl layout -> JsxLayout {
     );
     useEffect(
         lambda {
+            if path not in SETTINGS_PATHS {
+                settingsOpen = False;
+                settingsAsk = "";
+                chatOver = False;
+            }
+        },
+        [path],
+    );
+    useEffect(
+        lambda {
             if prevPath.current == "/setup" and path != "/setup" {
                 launch(loadMe());
             }

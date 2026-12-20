@@ -14,7 +14,7 @@ impl WorkspaceMenu(
         <button
             type="button"
             aria-label={"Workspace menu, " + name}
-            className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-bg-hover data-[state=open]:bg-bg-hover"
+            className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-bg-hover data-[state=open]:bg-bg-hover"
         >
             {tile}
             <span className="min-w-0 flex-1 truncate text-ui font-semibold">{name}</span>
