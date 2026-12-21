@@ -22,5 +22,4 @@ def:pub StepGroup(
     fold: str = "",
     footer: any = None,
     owner: str = "",
-    ai: list[str] = [],
 ) -> JsxElement;

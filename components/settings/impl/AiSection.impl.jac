@@ -1,11 +1,9 @@
 impl AiSection -> JsxElement {
     has view: AiKeys | None = None,
-        enabled: bool = False,
-        ready: bool = False;
+        started: bool = False;
 
     async can with entry {
-        await together([loadKeys(), loadSwitch()]);
-        ready = True;
+        await together([loadKeys(), loadStarted()]);
     }
 
     async def loadKeys {
@@ -16,12 +14,12 @@ impl AiSection -> JsxElement {
             toast.error("Could not load the AI settings");
         }
     }
-    async def loadSwitch {
+    async def loadStarted {
         try {
             result = await (root spawn GetAiSettings());
             settings: AiSettings | None = result.reports[0] if result.reports else None;
             if settings {
-                enabled = settings.enabled;
+                started = settings.enabled;
             }
         } except Exception as e {
             toast.error("Could not load the AI settings");
@@ -29,7 +27,7 @@ impl AiSection -> JsxElement {
     }
     async def changed {
         forgetWorkspace();
-        await together([loadKeys(), loadSwitch()]);
+        await together([loadKeys(), loadStarted()]);
         w: any = window;
         w.dispatchEvent(new(w.CustomEvent, AI_CHANGED));
     }
@@ -49,22 +47,9 @@ impl AiSection -> JsxElement {
             }
         }
         <div className="surface mb-4 bg-bg-elevated">
-            <SettingRow
-                label="AI agents"
-                hint="Queue a run when a task lands on an agent's step. The chat works either way."
-            >
-                <AiSwitch
-                    enabled={enabled}
-                    loading={not ready}
-                    describedBy="section-title-ai"
-                    onChanged={changed}
-                />
-            </SettingRow>
             {
                 if view is None {
-                    <div key="wait" className="border-t px-4 py-3">
-                        <Skeleton className="h-8 w-full" />
-                    </div>
+                    <div key="wait" className="px-4 py-3"><Skeleton className="h-8 w-full" /></div>
                 }
             }
             {
@@ -73,6 +58,8 @@ impl AiSection -> JsxElement {
                         key={p.key + p.key_last}
                         provider={p}
                         secretsReady={view.secrets_ready}
+                        sandbox={view.sandbox_ready}
+                        started={started}
                         onChanged={changed}
                     />
                 }
@@ -89,7 +76,9 @@ impl AiSection -> JsxElement {
                 }
             }
         </div>
-        <div className="surface mb-4 bg-bg-elevated"><AiSentRow /></div>
+        <div className="surface mb-4 bg-bg-elevated">
+            <AiSentRow maker={providers[0].name if len(providers) > 0 else "the provider"} />
+        </div>
         <div className="surface bg-bg-elevated">
             <SettingRow label="The agents and their runs are on the Agents page.">
                 <Button asChild={True} variant="outline" size="sm">

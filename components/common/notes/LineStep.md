@@ -8,8 +8,8 @@ The count is keyed on its value, so a new count fades in (`.count-in`,
 `--motion-count`) and a move reads as a change on the line (R16 of the polish
 audit).
 
-The step in view is the selected pill (`aria-current="location"`), a step with
-no task is muted, and a step an AI agent runs on carries the AI mark.
+The step in view is the selected pill (`aria-current="location"`) and a step with
+no task is muted. No step carries the AI mark: every owned one has an agent (#222).
 The fill is neutral: a step's colour stays on its status icon.
 
 ## LOAD_FLOOR

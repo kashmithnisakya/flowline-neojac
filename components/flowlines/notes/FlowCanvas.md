@@ -7,11 +7,11 @@ px times the zoom, so text never shrinks: the zoom picks how much a node shows
 instead. The Flow view is `FlowLine`; this canvas drew it too, from the saved
 positions, until R18 of the polish audit.
 
-## AI_CHIP_H
-
-The AI chip's drop below a card: its 22px and a 6px gap.
+## NODE_CHROME
 
 A card around its words: padding and border (26), icon and gap (22).
+
+## CHIP_MIN_ZOOM
 
 Below this zoom the transitions keep their lines but drop their words:
 at a whole-line overview the chips would bury the steps.

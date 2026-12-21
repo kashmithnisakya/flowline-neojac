@@ -149,6 +149,21 @@ A repository cannot widen what the agent in it may do. Its own agent settings
 sandbox it works in reaches three addresses and holds none of the server's secrets
 ([Run a sandbox host](../get-started/sandbox-host.md#what-a-sandbox-is)).
 
+### Agents start when a person says so
+
+Flowline sends nothing to a model provider until someone in the workspace has pressed
+**Start agents**, or written to the chat, with a key of the workspace's own.
+
+- What it means is said beside the key field: the provider bills the workspace, and
+  sees the task and the code an agent reads. **What is sent** lists it whole.
+- A key that was saved while AI was off starts nothing by itself, an update of
+  Flowline included.
+- Removing the key is the way to stop. It cancels the runs that are working, and the
+  sandbox that held the key is removed with each.
+- No agent has a switch, so an agent runs on every step its role owns once they start.
+  A run costs the workspace money, and 50 runs and 500,000 tokens a day is the most
+  it can start on (the tokens are the workspace's to change).
+
 ### A skill file is words, not permission
 
 A role's [skill file](../api/ai-agents.md#the-skill-file) says what its agent should

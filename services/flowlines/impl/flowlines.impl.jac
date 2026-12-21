@@ -57,7 +57,7 @@ impl read_flow_line(
     ensure_arrows(holder);
     views: list[StepView] = [];
     line_steps = [box --> [?:WorkflowStep]];
-    ai_on = ai_enabled(holder);
+    ai_on = agents_started(holder);
     for st in line_steps {
         view = step_view(st, line_steps);
         if ai_on {

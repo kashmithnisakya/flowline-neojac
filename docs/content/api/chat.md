@@ -9,8 +9,8 @@ Source: `services/agents/chat.jac`.
 !!! info "What the chat needs"
 
     A server with a [sandbox host](../get-started/sandbox-host.md) and a
-    workspace with an Anthropic key ([AI agents](ai-agents.md)). It does not
-    depend on the AI switch. It reads and changes nothing: its token on
+    workspace with an Anthropic key ([AI agents](ai-agents.md)). The agents need
+    not have been started. It reads and changes nothing: its token on
     [`/mcp`](mcp.md) offers the reading tools only.
 
 No walker here waits on the model. A message is stored, the chat's sandbox
@@ -26,6 +26,7 @@ walker that changes a chat answers `{"ok": true, "chat": ChatView}`.
 | `too_long` | The message is over 4,000 characters |
 | `no_sandbox` | The server has no sandbox host |
 | `no_key` | The workspace has no Anthropic key |
+| `key_refused` | Anthropic refused the saved key, and it has not been replaced |
 | `no_tokens` | The workspace's daily token budget is used up |
 | `no_repo` | "With the repository" on a project with no repository |
 | `busy` | A message while the last one is still being answered |

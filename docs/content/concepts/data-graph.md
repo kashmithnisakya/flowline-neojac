@@ -42,7 +42,7 @@ flowchart LR
 | --- | --- |
 | `root ++> Projects ++> Project ++> Task` | A task's project **is** its container. Every task has exactly one project, and moving a task to another project re-homes it. |
 | `root ++> Roles ++> Role` | Org-level roles. A step names the one that owns it, and a task's role is its step's owner. |
-| `root ++> AgentRuns ++> AgentRun` | One run of an agent on a task: its status and result, what the task sheet shows. A review run from before #195 stays as history. The box also carries the workspace's AI switch, off until someone turns it on. |
+| `root ++> AgentRuns ++> AgentRun` | One run of an agent on a task: its status and result, what the task sheet shows. A review run from before #195 stays as history. The box also carries `enabled`, the record that a person started the agents: set by `StartAgents`, cleared with the last key. |
 | `AgentRuns ++> ChatSession ++> RunEvent` | One [chat](../api/chat.md): its messages (`asks`), how many are answered, and its session's state. Its events are a coding run's kind, plus a `turn` that ends each answer. A workspace keeps its 20 newest. |
 | `AgentRun ++> RunEvent` | One thing a coding run did: a plan, a step, a message or a notice. The [run API](../api/run-api.md) writes them. Only a server with a [sandbox host](../get-started/sandbox-host.md) has [coding runs](coding-runs.md). |
 | `root ++> Agents ++> Agent` | An [AI agent](../api/ai-agents.md): the role it plays, the steps it wakes on, its tools and its model. |

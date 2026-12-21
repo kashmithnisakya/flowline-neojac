@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Smoke test for AI agents against a running server: the AI switch, the
-workspace's own Anthropic key (sealed, never reported, the only provider), the
-agent each role is given (#196: fixed role, steps and duty, an edit of the
-rest, and no switching on without a key and a sandbox host) and its skill file
-(#222: Flowline's text for the role until the workspace writes its own), a
-project's main repository, another workspace sees none of it, and the run API refuses every caller without a run token. Coding runs are acp_gate's. Reuses webhook_gate's
-helpers. Usage: agents_gate.py [base_url] [stub_url]"""
+"""Smoke test for AI agents against a running server: that nothing starts them
+but a key and a person (#222: no switch, and Start agents refuses with nothing
+kept where the server has no sandbox host, as this one), the workspace's own
+Anthropic key (sealed, never reported, the only provider), the agent each role
+is given (#196: fixed role, steps and duty, an edit of the rest) and its skill
+file (Flowline's text for the role until the workspace writes its own), a
+project's main repository, another workspace sees none of it, and the run API
+refuses every caller without a run token. Coding runs are acp_gate's. Reuses
+webhook_gate's helpers. Usage: agents_gate.py [base_url] [stub_url]"""
 import base64
 import json
 import os
@@ -103,33 +105,56 @@ def no_ai_lines(task_id):
     return [a for a in task_log(task_id) if " AI " in a or "AI code review" in a]
 
 
-def switch_suite():
-    """The switch reads back, and with every agent off nothing queues or is logged."""
+def served(module, name, body=None):
+    """The status of a walker at a path the server may no longer declare."""
+    return req(wg.BASE, "POST", f"/__jac/spawn/api/{module}/{name}", {"fields": body or {}})[0]
+
+
+def start_suite():
+    """Agents start with a key and a person, and until then a move queues nothing and logs nothing."""
     wg.login("agents")
     pid = project()
     line = seeded()
     bid, rid = line.get("Building", {}).get("id", ""), line.get("In review", {}).get("id", "")
     check("the two steps", bool(bid and rid), line)
-    check("a fresh workspace has AI off", walker("GetAiSettings").get("enabled") is False)
+    fresh = walker("GetAiSettings")
+    check("a fresh workspace's agents have not started", fresh.get("enabled") is False
+          and fresh.get("enabled_at") == "" and fresh.get("came_on") == [], fresh)
     made = walker("CreateTask", {"title": "Add rate limits", "project_id": pid, "step_id": bid})
     t = update(made, pr_link=f"https://github.com/{REPO}/pull/7")
     tid = t.get("id", "")
     check("a task on Building with a linked PR", t.get("pr_link", "").endswith("/pull/7"), t)
     move(tid, rid)
-    check("with AI off, a move queues nothing and logs no AI", runs(tid) == [] and no_ai_lines(tid) == [],
+    check("until they start, a move queues nothing and logs no AI", runs(tid) == [] and no_ai_lines(tid) == [],
           task_log(tid))
-    on = walker("SetAiEnabled", {"enabled": True})
-    check("the switch turns on and reads back", on.get("enabled") is True
-          and walker("GetAiSettings").get("enabled") is True, on)
+    check("the two switches are gone", [served("services.agents.agents", "SetAiEnabled", {"enabled": True}),
+                                        served("services.agents.crew", "SetAgentEnabled")] == [404, 404])
+    refused = {
+        "no key": walker("StartAgents", {"provider": "anthropic"}),
+        "another provider": walker("StartAgents", {"provider": "openai", "api_key": SECRET}),
+        "not a key": walker("StartAgents", {"provider": "anthropic", "api_key": "short"}),
+        "no sandbox host": walker("StartAgents", {"provider": "anthropic", "api_key": SECRET}),
+    }
+    check("Start agents needs a key, its provider and a server that can run them",
+          {k: v.get("error") for k, v in refused.items()} == {
+              "no key": "no_key", "another provider": "unknown_provider", "not a key": "bad_key",
+              "no sandbox host": "no_sandbox"} and all(v.get("message") for v in refused.values()), refused)
+    now, keys = walker("GetAiSettings"), walker("ListAiKeys")
+    check("  and a refusal keeps nothing, not even the key", now == fresh
+          and not any(p.get("connected") or p.get("key_last") for p in keys.get("providers", [])), (now, keys))
+    walker("SaveProviderKey", {"provider": "anthropic", "api_key": SECRET})
     move(tid, bid)
     landed = move(tid, rid)
-    check("with AI on and every agent off, a move queues nothing and logs no AI",
-          runs(tid) == [] and no_ai_lines(tid) == [] and landed.get("ai_state") == "", task_log(tid))
+    check("a key saved on its own starts nothing", walker("GetAiSettings").get("enabled") is False
+          and runs(tid) == [] and no_ai_lines(tid) == [] and landed.get("ai_state") == "", task_log(tid))
+    check("the note about agents that came on is told once, and to nobody here",
+          walker("SeenAlwaysOn").get("ok") is True and walker("GetAiSettings").get("came_on") == [])
     check("  and no step carries an AI mark", all(st.get("ai") == [] for st in flow_steps().values()), flow_steps())
     check("  and the AI page lists no run", walker("ListAgentRuns").get("rows") == [])
     home = wg.TOKEN
     wg.login("agents-b")
-    check("another workspace has its own switch, off", walker("GetAiSettings").get("enabled") is False)
+    check("another workspace has neither its key nor a start", walker("GetAiSettings").get("enabled") is False
+          and not any(p.get("connected") for p in walker("ListAiKeys").get("providers", [])))
     check("  and sees none of the task's runs", runs(tid) == [])
     wg.TOKEN = home
 
@@ -139,20 +164,19 @@ def agents():
 
 
 def agent_suite():
-    """Each role that owns a step has its own agent, made off by the seed: its
-    role, steps and duty are fixed, its brief and model are the workspace's to
-    edit, it runs on the workspace's own Anthropic key (no other provider takes
-    one, and the key is never reported), and it cannot be switched on where the
-    server has no sandbox host. Needs FLOWLINE_SECRETS_KEY on the server."""
+    """Each role that owns a step has its own agent, made by the seed: its role,
+    steps and duty are fixed, its skill file and model are the workspace's to
+    edit, and it runs on the workspace's own Anthropic key (no other provider
+    takes one, and the key is never reported). Needs FLOWLINE_SECRETS_KEY on the
+    server."""
     wg.login("agents-byok")
     project()
     line = seeded()
     owners = {st["owner"] for st in line.values() if st.get("owner") and st["owner"] != "anyone"}
     made = agents()
-    check("agent: the seed made one agent for each role that owns a step, all off",
+    check("agent: the seed made one agent for each role that owns a step, and none has a switch",
           sorted(a.get("name") for a in made) == sorted(owners)
-          and all(a.get("enabled") is False and a.get("for_role") is True for a in made),
-          [(a.get("name"), a.get("enabled")) for a in made])
+          and all("enabled" not in a and a.get("for_role") is True for a in made), made)
     check("agent: a second read makes no more", [a.get("id") for a in agents()] == [a.get("id") for a in made])
     builder = next((a for a in made if line.get("Building", {}).get("id", "") in a.get("steps", [])), {})
     role = seeded_role(line.get("Building", {}).get("owner", ""))
@@ -168,7 +192,6 @@ def agent_suite():
           and all(f"## When a task lands on {names[s]}\n" in own[a["name"]] for a in made for s in a["steps"]), own)
     check("skill: and none of them says what a run cannot do yet", all(len(t) < 8000 and "pull request with" not in t
           and "{task" not in t for t in own.values()), own)
-    walker("SetAiEnabled", {"enabled": True})
     keys = walker("ListAiKeys")
     check("agent: the server can seal a key", keys.get("secrets_ready") is True and keys.get("models") == [], keys)
     check("agent: Anthropic is the only provider", [p.get("key") for p in keys.get("providers", [])]
@@ -187,12 +210,14 @@ def agent_suite():
         "no duty": walker("SaveAgent", {**edit, "duties": []}).get("error"),
         "another provider": walker("SaveAgent", {**edit, "model": "openai:gpt-4o-mini"}).get("error"),
         "a model not listed": walker("SaveAgent", {**edit, "model": "anthropic:claude-2"}).get("error"),
+        "no model": walker("SaveAgent", {**edit, "model": ""}).get("error"),
         "two-line command": walker("SaveAgent", {**edit, "commands": ["make\ntest"]}).get("error"),
     }
     check("agent: an edit cannot make an agent or change its role, steps or duty",
           refused == {"no id": "not_found", "another role": "fixed_by_role", "other steps": "fixed_by_role",
                       "no duty": "fixed_by_role", "another provider": "bad_model",
-                      "a model not listed": "bad_model", "two-line command": "bad_commands"}, refused)
+                      "a model not listed": "bad_model", "no model": "bad_model",
+                      "two-line command": "bad_commands"}, refused)
     saved = walker("SaveAgent", {**edit, "name": "Renamed", "tools": ["read_pr"], "runner": "other"}).get("agent") or {}
     joined = edit["prompt"] + "\n\n" + edit["rules"]
     check("agent: an edit keeps the skill file, the model and the commands, and nothing else",
@@ -216,16 +241,16 @@ def agent_suite():
     check("agent: the old ways to add or delete an agent, or draw its canvas, are gone",
           [req(wg.BASE, "POST", f"/__jac/spawn/api/services.agents.crew/{gone}", {"fields": {"agent_id": aid}})[0]
            for gone in ("DeleteAgent", "SaveAgentCanvas")] == [404, 404])
-    refused = walker("SetAgentEnabled", {"agent_id": aid, "enabled": True})
-    check("agent: cannot be switched on without a key", refused.get("error") == "no_model", refused)
-
     walker("SaveProviderKey", {"provider": "anthropic", "api_key": SECRET})
     seen = json.dumps([walker("ListAiKeys"), agents()])
     check("agent: the key is never reported, only its last four", SECRET not in seen and SECRET[-4:] in seen, seen[:200])
-    refused = walker("SetAgentEnabled", {"agent_id": aid, "enabled": True})
-    check("agent: and with a key, still not on a server with no sandbox host",
-          refused.get("error") == "no_sandbox" and walker("ListAiKeys").get("sandbox_ready") is False, refused)
-    check("agent: so no step carries an AI mark", all(st.get("ai") == [] for st in flow_steps().values()))
+    check("agent: a saved key is not refused until Anthropic says so, and this server has no sandbox host",
+          walker("ListAiKeys")["providers"][0].get("refused_at") == ""
+          and walker("ListAiKeys").get("sandbox_ready") is False, walker("ListAiKeys"))
+    refused = walker("StartAgents", {"provider": "anthropic"})
+    check("agent: so they still cannot start", refused.get("error") == "no_sandbox"
+          and walker("GetAiSettings").get("enabled") is False, refused)
+    check("agent: and no step carries an AI mark", all(st.get("ai") == [] for st in flow_steps().values()))
 
     home = wg.TOKEN
     wg.login("agents-byok-b")
@@ -237,10 +262,11 @@ def agent_suite():
     check("agent: another workspace has agents of its own and none of these",
           len(theirs) == len(made) and not {a.get("id") for a in theirs} & {a.get("id") for a in made}
           and not any(p.get("connected") for p in walker("ListAiKeys").get("providers", [])))
-    for name, body in (("SaveAgent", edit), ("SetAgentEnabled", {"agent_id": aid, "enabled": False})):
-        foreign = walker(name, body)
-        check(f"agent: another workspace's {name} is refused", foreign.get("error") == "not_found", foreign)
+    foreign = walker("SaveAgent", edit)
+    check("agent: another workspace's SaveAgent is refused", foreign.get("error") == "not_found", foreign)
+    walker("RemoveProviderKey", {"provider": "anthropic"})
     wg.TOKEN = home
+    check("agent: and a key it removes is only its own", walker("ListAiKeys")["providers"][0].get("connected") is True)
     now = next((a for a in agents() if a.get("id") == aid), {})
     check("  and the agent is as it was", (now.get("model"), now.get("prompt")) == (edit["model"], joined), now)
 
@@ -295,7 +321,7 @@ def run_api_suite():
 def main() -> int:
     if not check("server ready within timeout", wg.wait_ready()):
         return 2
-    switch_suite()
+    start_suite()
     agent_suite()
     main_repo_suite()
     run_api_suite()

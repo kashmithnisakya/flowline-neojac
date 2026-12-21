@@ -14,7 +14,6 @@ impl StepStrip(
     kinds: list[str],
     colors: list[str],
     counts: list[int],
-    ai: list[bool],
     peak: int,
     current: str,
     onPick: Callable[[str], any],
@@ -85,7 +84,6 @@ impl StepStrip(
                         count={counts[i]}
                         peak={peak}
                         current={key == current}
-                        ai={i < len(ai) and ai[i]}
                         onPick={lambda (picked: str) { goRef.current = picked; }}
                     />
                 }

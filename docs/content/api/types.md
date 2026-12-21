@@ -46,9 +46,9 @@ write.
 
 ::: obj StepView h3
 
-## AI switch and runs
+## Agents' state and runs
 
-The workspace's AI switch and its agents' runs. `AGENT_LIMITS` caps what one
+Whether the workspace's agents have started, and their runs. `AGENT_LIMITS` caps what one
 workspace's AI may do, and `RUN_NAMES` names a run's kind on the pages.
 
 ::: obj AiSettings h3

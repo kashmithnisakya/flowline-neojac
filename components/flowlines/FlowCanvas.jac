@@ -2,8 +2,7 @@
 
 import from "react" { useEffect }
 
-glob AI_CHIP_H: float = 28.0,
-     NODE_CHROME: float = 48.0,
+glob NODE_CHROME: float = 48.0,
      CHIP_MIN_ZOOM: float = 0.36;
 def bandAnchors(anchors: list[list[float]], lo: float, hi: float) -> list[list[float]];
 

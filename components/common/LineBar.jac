@@ -20,5 +20,4 @@ def:pub LineBar(
     kinds: list[str],
     colors: list[str],
     counts: list[int],
-    ai: list[bool] = [],
 ) -> JsxElement;

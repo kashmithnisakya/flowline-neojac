@@ -68,7 +68,7 @@ machine. A server without one has no coding agents and no chat.
 
     | Variable | Sets | If missing |
     | --- | --- | --- |
-    | `FLOWLINE_SANDBOX` | `docker` starts each sandbox as a container | No coding agents: the Agents page says so and `SetAgentEnabled` refuses to turn one on |
+    | `FLOWLINE_SANDBOX` | `docker` starts each sandbox as a container | No coding agents: the Agents page says so and `StartAgents` refuses |
     | `FLOWLINE_SANDBOX_IMAGE` | Another name for the image | `flowline-bridge` |
     | `JAC_AUTH_ORIGIN` | The address a sandbox calls back to, which is also the one people reach the app at | The address the server listens on |
 
@@ -80,13 +80,13 @@ machine. A server without one has no coding agents and no chat.
         `JAC_FLOWLINE_LISTEN=0.0.0.0:8000`, which also opens it to your
         network.
 
-4.  **Turn an agent on.** In the app, open **Settings** (⌘,), then **AI**, and
-    save your Anthropic key. Turn AI on, and connect a public repository under
-    **Settings**, **GitHub**. Then, on the **Agents** page, switch on the agent
-    of the role that owns the step you will move a task to (Model Pilot
-    Engineer owns Building): every role has one, made off. What it does is its
-    [skill file](../api/ai-agents.md#the-skill-file), beside it. In a project with
-    several repositories, pick the main one under **Settings**, **Projects**.
+4.  **Start the agents.** Connect a public repository under **Settings** (⌘,),
+    **GitHub**. Then open the **Agents** page, paste your Anthropic key and press
+    **Start agents**. Every role's agent is on from then, and each one runs when a
+    task lands on a step of its role (Model Pilot Engineer owns Building). What it
+    does is its [skill file](../api/ai-agents.md#the-skill-file), beside it. In a
+    project with several repositories, pick the main one under **Settings**,
+    **Projects**. To stop them all, remove the key under **Settings**, **AI**.
 
 5.  **Try it.** Move a task onto the agent's step and open the task. The run
     shows as a card, first Queued, then Working. While it works, `docker ps`
@@ -158,9 +158,9 @@ docker network ls --filter label=flowline.sandbox
 
 | You see | Look at |
 | --- | --- |
-| The agent dialog offers no **Implement the task** | `FLOWLINE_SANDBOX` is unset or misspelled in the server's environment |
+| The Agents page says "This server can't run agents yet" | `FLOWLINE_SANDBOX` is unset or misspelled in the server's environment |
 | "The sandbox could not be started." | The server's output, a line that starts with `sandbox`: Docker is not answering or is older than 28, or the image is not on the machine (`No such image`) |
-| "The coding agent could not sign in. Check the model key." | The key saved under **Settings**, **AI** is wrong, or was revoked |
+| "The coding agent could not sign in. Check the model key.", or "Anthropic refused this key" on the Agents page | The key saved under **Settings**, **AI** is wrong, or was revoked. No agent starts on it again until it is replaced |
 | "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
 | "The repository could not be cloned: it is private, or there is no such repository" | Only a public repository works for now |
 | A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |

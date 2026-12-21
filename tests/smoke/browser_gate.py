@@ -576,9 +576,9 @@ def run(page, tag: str) -> list[str]:
     workspace_sections_once(page)
     scroll_strips_once(page)
     ai_agents_once(page)
-    ai_switch_once(page)
+    ai_bar_once(page)
+    start_agents_once(page)
     skill_file_once(page)
-    agent_switch_once(page)
     agent_menus_once(page)
     main_repo_once(page)
     agents_elsewhere_once(page)
@@ -1284,36 +1284,146 @@ OLD_TABS = {"organization": "general", "people": "general", "preferences": "appe
 SETTINGS_KEYS = ("general", "projects", "roles", "ai", "github", "mcp", "appearance", "account")
 
 
-def ai_switch_once(page) -> None:
-    # The AI page's switch: off in a new workspace, one row with one sentence
-    # and the switch on its trailing edge (R5), and turning it on asks first and
-    # survives a reload. What is sent moved to Settings › AI.
-    step("ai: one AI row leads the page: off, one sentence, and the switch on its trailing edge")
+def first_report(answer: dict) -> dict:
+    """The one view a walker reported, wherever its reply keeps it."""
+    fields = answer["data"].get("fields") or {}
+    return (fields if "reports" in fields else answer["data"])["reports"][0]
+
+
+def stand_in_agents(page, **world) -> dict:
+    """Stands in a server that can run agents, which the gated one cannot, and answers the dict that says
+    how it is: change it and the next read of the page sees that."""
+    world = {"started": True, "key_last": "7788", "refused_at": "", "sandbox": True, "secrets": True,
+             "runs": 0, "tokens": 0, "came_on": [], "rows": [], **world}
+
+    def held(change):
+        def answer(route) -> None:
+            real = route.fetch()
+            data = real.json()
+            change(first_report(data))
+            route.fulfill(response=real, json=data)
+        return answer
+
+    def keys(view: dict) -> None:
+        view.update({"sandbox_ready": world["sandbox"], "secrets_ready": world["secrets"],
+                     "tokens_today": world["tokens"], "daily_tokens": 500000})
+        view["providers"][0].update({"connected": bool(world["key_last"]), "key_last": world["key_last"],
+                                     "refused_at": world["refused_at"]})
+
+    page.route("**/ListAiKeys", held(keys))
+    page.route("**/GetAiSettings", held(lambda v: v.update({"enabled": world["started"], "came_on": world["came_on"]})))
+    page.route("**/ListAgentRuns", held(lambda v: v.update({"runs_today": world["runs"], "rows": world["rows"]})))
+    # What the page asks Anthropic after a key is saved. No gate calls a model's maker.
+    page.route("**/TestProvider", held(lambda v: (v.clear(), v.update({"ok": True}))))
+    return world
+
+
+# What the page says in each state (#222): the bar's title and button, and the line over the roles.
+AGENT_STATES = {
+    "on": ({}, "Your agents run on Claude", "Change key", r"^Always on\. An agent starts by itself"),
+    "refused": ({"refused_at": "2026-12-21T08:00:00Z"}, "Anthropic refused this key", "Replace key",
+                r"^Waiting for a working key\.$"),
+    "runs": ({"runs": 50}, "All 50 runs for today are used", "Change key", r"^Paused until \d"),
+    "tokens": ({"tokens": 512000}, "Today's 500,000 tokens are used", "Change limit", r"^Paused until \d"),
+    "ready": ({"started": False}, "Your key is saved. Start your agents", "Start agents",
+              r"^They wait for you to start them\."),
+    "no-key": ({"started": False, "key_last": ""}, "Add a key and your agents start working", "Start agents",
+               r"^They wait for a key\."),
+    "no-secrets": ({"started": False, "key_last": "", "secrets": False}, "This server can't keep a key yet", "",
+                   r"^They wait for a key\."),
+    "no-host": ({"started": False, "key_last": "", "sandbox": False}, "This server can't run agents yet", "",
+                r"^They can't start on this server\."),
+}
+
+
+def ai_bar_once(page) -> None:
+    # #222: agents are always on, so the page has no switch. One bar says that
+    # they run, or the one reason nothing does, with what puts it right.
+    step("ai: one bar leads both views, with no switch, and this server's says it can't run agents yet")
     page.goto(f"{BASE}/ai?tab=runs")
     tabs = page.get_by_role("tablist", name="Agents view", exact=True)
     expect(tabs.get_by_role("tab")).to_have_text(["Agents", "Activity"])
     expect(tabs.get_by_role("tab", name="Activity", exact=True)).to_have_attribute("aria-selected", "true")
-    card = page.locator("[data-ai-state]")
-    expect(card).to_have_attribute("data-ai-state", "off")
-    expect(card.get_by_role("heading", name="AI is off", exact=True)).to_be_visible()
-    switch = card.get_by_role("switch", name="AI agents")
-    expect(switch).to_have_attribute("aria-checked", "false")
-    said = page.evaluate("() => document.getElementById(document.querySelector('[data-ai-state] [role=switch]')"
-                         ".getAttribute('aria-describedby')).innerText")
-    assert said.startswith("While it is off no agent runs.") and said.count(". ") <= 1, \
-        f"the switch is described by: {said!r}"
-    head, row = tabs.bounding_box(), card.bounding_box()
-    assert head["y"] + head["height"] <= row["y"], "the AI row is above the header's Agents and Activity"
-    at = switch.bounding_box()
-    assert at["x"] + at["width"] >= row["x"] + row["width"] - 24, f"the switch is not on the row's trailing edge: {at} in {row}"
+    bar = page.locator("[data-ai-state]")
     for tab in ("Agents", "Activity"):
         tabs.get_by_role("tab", name=tab, exact=True).click()
-        expect(card.get_by_role("heading", name="AI is off", exact=True)).to_be_visible()
+        expect(bar).to_have_count(1)
+        expect(bar).to_have_attribute("data-ai-state", "no-host")
+        expect(bar.get_by_role("heading", name="This server can't run agents yet", exact=True)).to_be_visible()
+        expect(page.locator("main").get_by_role("switch")).to_have_count(0)
+    head, row = tabs.bounding_box(), bar.bounding_box()
+    assert head["y"] + head["height"] <= row["y"], "the bar is above the header's Agents and Activity"
     expect(page.get_by_role("tab", name="Key", exact=True)).to_have_count(0)
+    # #195: the roles' AI responsibilities went with the review runner.
+    expect(page.get_by_role("region", name="Responsibilities", exact=True)).to_have_count(0)
 
-    step("ai: What is sent is in Settings › AI, not on the Agents page")
-    expect(page.get_by_role("button", name=re.compile("^What is sent"))).to_have_count(0)
-    expect(page.get_by_role("region", name="What is sent", exact=True)).to_have_count(0)
+    step("ai: the bar says that agents run or the one reason nothing does, on a desktop and a phone")
+    world = stand_in_agents(page)
+    was = dict(world)
+    caption = page.locator("[data-agents-caption]")
+    for name, (change, title, act, line) in AGENT_STATES.items():
+        world.clear()
+        world.update({**was, **change})
+        page.set_viewport_size({"width": 1280, "height": 900})
+        page.goto(f"{BASE}/ai")
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 844 if width == 390 else 900})
+            expect(bar).to_have_attribute("data-ai-state", name)
+            expect(bar.get_by_role("heading", name=title, exact=True)).to_be_visible()
+            expect(caption).to_have_text(re.compile(line))
+            acts = bar.get_by_role("button").filter(has_not_text="What is sent")
+            shown = [t for t in acts.all_inner_texts() if t.strip()]
+            assert (act in shown) if act else shown == [], f"the bar in {name} offers {shown}, not {act!r}"
+            wide = page.evaluate("document.documentElement.scrollWidth")
+            assert wide <= width, f"the bar in {name} makes a {width} px page {wide} px wide"
+            assert page.evaluate(DASHED, "[data-ai-state]") == [], f"the bar in {name} has a dashed edge"
+            if width == 390:
+                found = page.evaluate(SHORT_TARGETS, "[data-ai-state]")
+                assert not found["short"], f"the bar in {name} has controls under 44 px on a phone: {found}"
+        said = bar.inner_text()
+        if name in ("runs", "tokens"):
+            # A landing past a limit gets no run and none is made up later, so it never says one waits.
+            assert "Tasks that land now get no run." in said and "wait" not in said and "queue" not in said, said
+        if name in ("ready", "no-key"):
+            assert "Anthropic bills you, and sees the task and the code an agent reads." in said, said
+        if name in ("on", "refused", "runs", "tokens"):
+            expect(bar.locator("[data-ai-key='7788']")).to_contain_text("Anthropic key ends in 7788")
+        expect(page.locator("main").get_by_role("switch")).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+    step("ai: the bar's button opens the key in Settings, which says what stops the agents")
+    world.clear()
+    world.update({**was, "refused_at": "2026-12-21T08:00:00Z"})
+    page.goto(f"{BASE}/ai")
+    bar.get_by_role("button", name="Replace key", exact=True).click()
+    window = page.locator("[data-settings=window][data-section=ai]")
+    row = window.locator("[data-key-row=anthropic]")
+    expect(row).to_contain_text("•••• 7788")
+    expect(row.locator("[data-key-refused]")).to_have_text("Refused by Anthropic")
+    expect(row).to_contain_text("Remove it to stop your agents.")
+    expect(window.get_by_role("switch")).to_have_count(0)
+    row.get_by_role("button", name="Change", exact=True).click()
+    expect(row).to_contain_text("Anthropic bills you, and sees the task and the code an agent reads.")
+    # The walker is the real one: this workspace holds no key, so it takes nothing away.
+    world.update({"key_last": "", "refused_at": "", "started": False})
+    row.get_by_role("button", name="Remove key", exact=True).click()
+    expect(page.get_by_text("Key removed. Your agents have stopped.", exact=True)).to_be_visible()
+    expect(row).to_contain_text("Adding one starts your agents.")
+    page.keyboard.press("Escape")
+    expect(window).to_be_hidden()
+    expect(bar).to_have_attribute("data-ai-state", "no-key")
+
+    step("ai: a key refused while a run is open changes the bar by itself")
+    line = {**stood_run("t"), "status": "running", "finished_at": "", "task_title": "Built by AI", "project_name": "CI"}
+    world.clear()
+    world.update({**was, "rows": [line]})
+    page.goto(f"{BASE}/ai")
+    expect(bar).to_have_attribute("data-ai-state", "on")
+    world.update({"refused_at": "2026-12-21T08:00:00Z", "rows": [{**line, "status": "failed"}]})
+    expect(bar).to_have_attribute("data-ai-state", "refused", timeout=15_000)
+    page.unroute_all(behavior="wait")
+
+    step("ai: What is sent is in Settings › AI too")
     window = settings_at(page, "ai")
     opener = window.get_by_role("button", name=re.compile("^What is sent"))
     expect(opener).to_have_attribute("aria-expanded", "false")
@@ -1321,38 +1431,78 @@ def ai_switch_once(page) -> None:
     expect(window.get_by_text("The task's title, notes and checklist.", exact=True)).to_be_visible()
     page.keyboard.press("Escape")
     expect(window).to_be_hidden()
-    page.goto(f"{BASE}/ai?tab=activity")
+
+
+def start_agents_once(page) -> None:
+    # #222: the first key starts the agents, in one step, with what it means
+    # beside the field. A key saved before asks for the press alone.
+    step("ai: the first visit asks for a key, says what it means and what is sent, and Start agents refuses in place")
+    world = stand_in_agents(page, started=False, key_last="")
+    sent: list[dict] = []
+    page.on("request", lambda r: sent.append(r.post_data_json["fields"]) if r.url.endswith("/StartAgents") else None)
+    page.goto(f"{BASE}/ai")
     card = page.locator("[data-ai-state]")
-    switch = card.get_by_role("switch", name="AI agents")
-    # #195: the roles' AI responsibilities went with the review runner.
-    expect(page.get_by_role("region", name="Responsibilities", exact=True)).to_have_count(0)
+    field = card.get_by_label("Anthropic API key", exact=True)
+    start = card.get_by_role("button", name="Start agents", exact=True)
+    expect(field).to_have_attribute("type", "password")
+    expect(start).to_be_disabled()
+    terms = card.get_by_role("button", name="What is sent", exact=True)
+    expect(terms).to_have_attribute("aria-expanded", "false")
+    terms.click()
+    expect(card.get_by_text("The task's title, notes and checklist.", exact=True)).to_be_visible()
+    expect(card.get_by_text("Both go to Anthropic on your workspace's own key", exact=False)).to_be_visible()
+    terms.click()
+    # The refusal is the gated server's own answer: it has no sandbox host.
+    key = "sk-ant-gate-browser-0123456789"
+    field.fill(key)
+    start.click()
+    expect(card.get_by_role("alert")).to_contain_text("This server is not set up to run agents.")
+    assert sent == [{"provider": "anthropic", "api_key": key}], f"Start agents sent {[sorted(x) for x in sent]}"
+    expect(card).to_have_attribute("data-ai-state", "no-key")
 
-    step("ai: turning it on asks first, and an answer of no keeps it off")
-    switch.focus()
-    page.keyboard.press("Space")
-    dialog = page.locator("[role=dialog][data-state=open]")
-    expect(dialog.get_by_text("Turn on AI agents?", exact=True)).to_be_visible()
-    dialog.get_by_role("button", name="Keep it off", exact=True).click()
-    expect(dialog).to_be_hidden()
-    expect(switch).to_have_attribute("aria-checked", "false")
-    # The dialog is opened from state, so the switch takes focus back itself.
-    expect(switch).to_be_focused()
+    step("ai: a key that is taken starts every agent, and the card becomes the bar")
 
-    step("ai: turning it on is kept across a reload")
-    at = switch.bounding_box()
-    switch.click()
-    dialog = page.locator("[role=dialog][data-state=open]")
-    dialog.get_by_role("button", name="Turn on", exact=True).click()
-    expect(page.get_by_text("AI agents turned on", exact=True)).to_be_visible()
-    expect(switch).to_have_attribute("aria-checked", "true")
-    expect(card.get_by_role("heading", name="AI is on", exact=True)).to_be_visible()
-    assert switch.bounding_box() == at, f"the switch moved as its words changed: {at} to {switch.bounding_box()}"
+    def begin(route) -> None:
+        real = route.fetch()
+        data = real.json()
+        view = first_report(data)
+        view.clear()
+        view.update({"ok": True, "enabled": True, "enabled_at": "2026-12-21T08:00:00Z"})
+        world.update({"started": True, "key_last": "6789"})
+        route.fulfill(response=real, json=data)
+
+    page.route("**/StartAgents", begin)
+    field.fill(key)
+    start.click()
+    expect(page.get_by_text("Your agents have started", exact=True)).to_be_visible()
+    expect(card).to_have_attribute("data-ai-state", "on")
+    expect(card).to_contain_text("Anthropic key ends in 6789")
+    expect(field).to_have_count(0)
+    assert key not in page.content(), "the page still holds the key after it was saved"
+
+    step("ai: a key saved before waits for the press alone, and says so")
+    world.update({"started": False, "key_last": "7788"})
     page.reload()
-    switch = page.get_by_role("switch", name="AI agents")
-    expect(switch).to_have_attribute("aria-checked", "true")
-    expect(page.locator("[data-ai-state=on]").get_by_text(re.compile(r"^since "))).to_be_visible()
-    # On, Activity is no longer the quiet empty state.
-    expect(page.locator("[data-ai-layout=busy]")).to_be_visible()
+    expect(card).to_have_attribute("data-ai-state", "ready")
+    expect(card).to_contain_text("Anthropic key ends in 7788")
+    expect(field).to_have_count(0)
+    expect(card.get_by_role("button", name="Change key", exact=True)).to_be_visible()
+    sent.clear()
+    start.focus()
+    page.keyboard.press("Enter")
+    expect(card).to_have_attribute("data-ai-state", "on")
+    assert sent == [{"provider": "anthropic", "api_key": ""}], f"Start agents sent {sent}"
+
+    step("ai: agents that were off before say once that they came on")
+    world.update({"came_on": ["Architect", "Product Engineer"]})
+    page.reload()
+    note = page.locator("[data-came-on]")
+    expect(note).to_contain_text("The Architect and Product Engineer agents were off. They run from now on")
+    with page.expect_response("**/SeenAlwaysOn") as told:
+        note.get_by_role("button", name="Got it", exact=True).click()
+    assert first_report(told.value.json()).get("ok") is True, "the note was not marked as read"
+    expect(note).to_have_count(0)
+    page.unroute_all(behavior="wait")
 
 
 def role_agents(page) -> list:
@@ -1381,10 +1531,10 @@ def skill_pane(page, agent: dict):
 
 
 def ai_agents_once(page) -> None:
-    # #196: each role that owns a step has an agent of its own, made off by the
-    # seed. #222: the page is the four roles beside the picked one's skill file,
+    # #196: each role that owns a step has an agent of its own, made by the
+    # seed. #222: none has a switch, and the page is the four roles beside the picked one's skill file,
     # which starts as Flowline's own text for that role, a section a step.
-    step("ai: the page opens on Agents, one row for each role that owns a step, all off")
+    step("ai: the page opens on Agents, one row for each role that owns a step, with no switch")
     page.goto(f"{BASE}/ai")
     expect(page.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
     expect(page.get_by_role("tab", name="Agents", exact=True)).to_have_attribute("aria-selected", "true")
@@ -1393,13 +1543,7 @@ def ai_agents_once(page) -> None:
     expect(rows).to_have_count(len(owners))
     names = rows.locator("button[id^=role-]").all_inner_texts()
     assert sorted(names) == owners and names == [a["name"] for a in agents], f"the rows {names} against the owners {owners}"
-    switches = page.get_by_role("switch", name=re.compile(r"^Turn the .+ agent on$"))
-    expect(switches).to_have_count(len(owners))
-    for switch in switches.all():
-        expect(switch).to_have_attribute("aria-checked", "false")
-        expect(switch).to_be_disabled()
-        expect(switch).to_have_attribute("aria-describedby", "no-host")
-    expect(page.locator("#no-host")).to_have_text(re.compile("not set up to run agents"))
+    expect(page.locator("main").get_by_role("switch")).to_have_count(0)
 
     step("ai: each role has a skill file of its own, Flowline's, with a section for each of its steps")
     steps = {st["id"]: st["name"] for st in api(page, "GetFlowLine", {"with_counts": False})}
@@ -1544,56 +1688,6 @@ def skill_file_once(page) -> None:
     expect(page.get_by_role("menu")).to_have_count(0)
 
 
-def agent_switch_once(page) -> None:
-    # The gated server has no sandbox host and this workspace no key, so both
-    # answers are stood in, first the host, then the key.
-    step("ai: told of a sandbox host, every switch waits for a key, and the bar offers to add one")
-    keyed: list[bool] = []
-
-    def with_host(route) -> None:
-        real = route.fetch()
-        answer = real.json()
-        data = answer["data"]
-        held = (data["fields"].get("reports") or data["reports"])[0]
-        held["sandbox_ready"] = True
-        if keyed:
-            held["models"] = [["anthropic:claude-sonnet-5-5", "Anthropic / claude-sonnet-5-5"]]
-            held["providers"][0].update({"connected": True, "key_last": "7788"})
-        route.fulfill(response=real, json=answer)
-
-    page.route("**/ListAiKeys", with_host)
-    agent = builder_agent(page)
-    page.goto(f"{BASE}/ai")
-    bar = page.locator("[data-ai-state]")
-    switch = page.get_by_role("switch", name=f"Turn the {agent['name']} agent on", exact=True)
-    expect(switch).to_be_disabled()
-    expect(switch).to_have_attribute("aria-describedby", "ai-key")
-    expect(page.locator("#ai-key")).to_contain_text("No Anthropic key yet")
-    expect(page.locator("#no-host")).to_have_count(0)
-    expect(bar.get_by_role("heading", name="AI is on", exact=True)).to_be_visible()
-    with page.expect_response("**/ListAiKeys"):
-        bar.get_by_role("button", name="Add a key", exact=True).click()
-    window = page.locator("[data-settings=window][data-section=ai]")
-    expect(window.locator("[data-key-row=anthropic]")).to_contain_text("No key")
-    page.keyboard.press("Escape")
-    expect(window).to_be_hidden()
-
-    step("ai: with a key the bar says what the agents run on, and a refused switch turns back and keeps the focus")
-    keyed.append(True)
-    page.reload()
-    expect(bar.get_by_role("heading", name="Your agents run on Claude", exact=True)).to_be_visible()
-    expect(page.locator("#ai-key")).to_have_text("Anthropic key ending 7788")
-    expect(bar.get_by_role("button", name="Add a key", exact=True)).to_have_count(0)
-    expect(switch).to_be_enabled()
-    switch.focus()
-    with page.expect_response("**/SetAgentEnabled"):
-        page.keyboard.press("Space")
-    expect(page.get_by_text("Save your Anthropic key under Key", exact=False)).to_be_visible()
-    expect(switch).to_have_attribute("aria-checked", "false")
-    expect(switch).to_be_focused()
-    page.unroute_all(behavior="wait")
-
-
 def agent_menus_once(page) -> None:
     # Issue #91: the agent forms' dropdowns were the browser's own, drawn unlike
     # every other menu. The role's model is the registry's menu, so the keyboard
@@ -1711,8 +1805,8 @@ def agents_elsewhere_once(page) -> None:
     agents, owners = role_agents(page)
     window = settings_at(page, "roles")
     cells = window.locator("#section-roles [data-role-agent]")
-    expect(cells.get_by_role("link", name="Agent off", exact=True)).to_have_count(len(owners))
-    cells.get_by_role("link", name="Agent off", exact=True).first.click()
+    expect(cells.get_by_role("link", name="Not started", exact=True)).to_have_count(len(owners))
+    cells.get_by_role("link", name="Not started", exact=True).first.click()
     settle(page, "/ai\\?tab=agents", "Agents")
     expect(page.locator("[data-settings=window]")).to_have_count(0)
     expect(page.locator("[data-agent-row]")).to_have_count(len(owners))
@@ -2967,7 +3061,7 @@ def ai_run_once(page) -> None:
     # The task sheet's AI runs, on a real task. CI's server has no sandbox host,
     # so no coding agent saves there and every run here is stood in (#195: the
     # review runs that were real here are gone).
-    step("ai: the flow line marks the step an agent works on")
+    step("ai: the flow line repeats no agent on its steps, and a step's panel names the one that runs there")
     steps = {st["name"]: st for st in api(page, "GetFlowLine", {"with_counts": False})}
     first = (api(page, "ListProjects", {}) or [{}])[0]
     made = api(page, "CreateTask", {"title": "Built by AI", "project_id": first.get("__jid", ""),
@@ -2985,7 +3079,13 @@ def ai_run_once(page) -> None:
     page.route("**/GetFlowLine", marked)
     page.goto(f"{BASE}/flowlines")
     settle(page, "/flowlines", "Flow line")
-    expect(page.locator(f"[data-step='{steps[WORK]['id']}'] [data-step-ai]")).to_be_visible()
+    at = page.locator(f"[data-step='{steps[WORK]['id']}']")
+    expect(at).to_be_visible()
+    expect(page.get_by_text("Builder", exact=True)).to_have_count(0)
+    at.click()
+    named = page.get_by_role("region", name="AI on this step", exact=True)
+    expect(named).to_contain_text("Builder")
+    assert page.evaluate(DASHED, "[aria-label='AI on this step']") == [], "an agent at rest is drawn dashed"
     page.unroute_all(behavior="wait")
     # Wide enough that the list keeps its AI column beside the docked sheet.
     page.set_viewport_size({"width": 1600, "height": 900})

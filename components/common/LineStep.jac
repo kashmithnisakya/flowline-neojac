@@ -12,6 +12,5 @@ def:pub LineStep(
     count: int,
     peak: int,
     current: bool,
-    ai: bool,
     onPick: Callable[[str], any],
 ) -> JsxElement;

@@ -1,4 +1,4 @@
-"""Settings › AI: the AI switch, the Anthropic key, the daily token limit, what is sent, and the way to Agents."""
+"""Settings › AI: the Anthropic key, the daily token limit, what is sent, and the way to Agents."""
 
 import from "@jac/runtime" { Link }
 import from "sonner" { toast }

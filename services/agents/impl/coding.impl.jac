@@ -105,12 +105,15 @@ impl cannot_start(holder: Root, run: AgentRun) -> list[str] {
     if not isinstance(t, Task) or not owned(holder, t) {
         return ["skipped", "The task is gone."];
     }
-    if not isinstance(a, Agent)
-        or not owned(holder, a)
-        or not a.enabled
-        or not agent_implements(a)
-    {
-        return ["skipped", "The agent is off or gone."];
+    if not isinstance(a, Agent) or not owned(holder, a) or not agent_implements(a) {
+        return ["skipped", "The agent is gone."];
+    }
+    if not agents_started(holder) {
+        return ["skipped", "The agents were stopped."];
+    }
+    refused = key_refused(holder, a.model);
+    if refused {
+        return ["skipped", refused + "."];
     }
     if not sandbox_host() {
         return ["skipped", "This server runs no coding agents."];
@@ -227,6 +230,7 @@ impl settle_run(holder: Root, run: AgentRun, now: str) {
     }
     if came.stop != "end_turn" {
         why = STOPPED_EARLY.get(came.stop, "The coding agent stopped early.");
+        note_refused(holder, run.model, came.error, run.started_at);
         end_run(holder, run, "failed", came.error or why, now);
         return;
     }
@@ -274,7 +278,8 @@ impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
         run.lease_until = stamp_after(LEASE);
         return True;
     }
-    if not run.cancel and not isinstance(resolve(run.task_id), Task) {
+    kept = isinstance(resolve(run.task_id), Task) and agents_started(holder);
+    if not run.cancel and not kept {
         run.cancel = True;
         return True;
     }

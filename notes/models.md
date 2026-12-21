@@ -287,7 +287,8 @@ An agent plays the role `role_id` names, wakes when a task lands on one of
 workspace's own model (`model` is "provider:name"). `projects` empty means every
 project. `prompt` is the skill file its workspace wrote, empty while the role is on
 Flowline's own (`skill_of` in services/agents/crew). `rules` was a second text until
-#222 and is only read: a save joins it to `prompt`.
+#222 and is only read: a save joins it to `prompt`. `enabled` was the agent's switch until
+agents were always on (#222): it is read once, to say which were off (`came_on`).
 
 ## Agent.for_role
 
@@ -310,7 +311,8 @@ the tokens agents used on the current UTC day ("2026-11-12" -> n).
 ## AiProvider
 
 One provider account. `secret` is the key sealed with the server's secrets
-key; it is never reported, only its last four characters are. `base_url` and
+key; it is never reported, only its last four characters are. `refused_at` is when the
+provider refused it, "" while it works or nobody knows. `base_url` and
 `custom_model` were a custom provider's, which went in #195: read by nothing.
 
 ## AgentRun
@@ -442,8 +444,14 @@ to the "github_label" key; "" means not yet.
 
 ## AgentRuns
 
-The runs' box is also the workspace's AI switch: off until someone turns
-it on, and nothing is queued while it is off.
+The runs' box also keeps that a person agreed to the agents (`enabled`, since
+`enabled_at`): `StartAgents` sets it and removing the last key clears it. Nothing is
+queued without it.
+
+## AgentRuns.told_always_on
+
+A person knows that agents are always on: they started them, or read the note that says
+which of theirs were off before (#222).
 
 ## AgentRuns.day_counts
 
@@ -544,7 +552,8 @@ One page of the workspace's runs, and how much of today's budget is used.
 
 ## AiSettings
 
-The workspace's AI switch, and when it was last turned on.
+Whether the workspace's agents have started and when, and the names of those that had
+a switch before #222, were off then and run now, until a person has read of it.
 
 ## AgentView.runs
 
@@ -627,8 +636,8 @@ One page's saved sets.
 
 ## agents_on_step
 
-The enabled role agents that write code and wake when a task of `project_id`
-enters this step. An agent's own step list decides, which its role's steps
+The role agents that write code and wake when a task of `project_id` enters this step,
+whether or not they have started (`agents_started`). An agent's own step list decides, which its role's steps
 filled when it was made.
 
 ## runs_of_task
@@ -662,9 +671,10 @@ seeing this request's own writes.
 
 How many of the workspace's runs are queued or running, for the sidebar.
 
-## ai_enabled
+## agents_started
 
-Is the workspace's AI switch on? Off when no box was ever made.
+Do the workspace's agents run? A person agreed (`AgentRuns.enabled`) and a key is saved
+for a provider Flowline still offers: an OpenAI key from before #195 is not one.
 
 ## days_between
 

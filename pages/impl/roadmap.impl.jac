@@ -419,25 +419,21 @@ impl page -> JsxPage {
     colKinds: list[str] = [];
     colColors: list[str] = [];
     colCounts: list[int] = [];
-    colAi: list[bool] = [];
     lineCounts: dict[str, any] = data["counts"] if data else {};
     for key in colKeys {
         label = key;
         keyKind = columnKind(key);
         tint = KIND_COLORS[keyKind] if keyKind in KIND_COLORS else "slate";
-        runsAi = False;
         for st in steps {
             if st.id == key {
                 label = st.name;
                 tint = colorKey(st.color);
-                runsAi = len(st.ai) > 0;
             }
         }
         colLabels.append(label);
         colKinds.append(keyKind);
         colColors.append(tint);
         colCounts.append(int(lineCounts[key]) if key in lineCounts else 0);
-        colAi.append(runsAi);
         if keyKind in HANDOFF_KINDS {
             handoffKeys.append(key);
         }
@@ -479,7 +475,6 @@ impl page -> JsxPage {
                         kinds={colKinds}
                         colors={colColors}
                         counts={colCounts}
-                        ai={colAi}
                     />
                 }
             }

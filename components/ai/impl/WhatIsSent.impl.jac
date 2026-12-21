@@ -1,7 +1,5 @@
-impl WhatIsSent(roomy: bool = False) -> JsxElement {
-    return <div
-        className={"flex flex-col gap-2 " + ("max-w-[66ch] text-reading leading-[22px]" if roomy else "text-ui")}
-    >
+impl WhatIsSent(maker: str) -> JsxElement {
+    return <div className="flex flex-col gap-2 text-ui">
         <p className="font-medium">
                 For an agent, only while it runs on a task:
             </p>
@@ -20,7 +18,7 @@ impl WhatIsSent(roomy: bool = False) -> JsxElement {
             >With the repository switched on, the files it reads in its copy of the project's repository, inside a sandbox.</li>
         </ul>
         <p className="max-w-[66ch] text-meta text-text-tertiary">
-                Both go to Anthropic on your workspace's own key. The chat does not depend on the AI agents switch.
-            </p>
+            {"Both go to " + maker + " on your workspace's own key, and " + maker + " bills you."}
+        </p>
     </div>;
 }

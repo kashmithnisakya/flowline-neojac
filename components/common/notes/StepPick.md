@@ -1,7 +1,7 @@
 # StepPick
 
 One step in the menu the phone's step strip opens: 44 px tall, with the step's
-icon, name, load and count, and the AI mark where AI runs.
+icon, name, load and count.
 
 ## StepPick
 

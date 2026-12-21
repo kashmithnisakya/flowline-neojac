@@ -1,8 +1,21 @@
-"""Agents in the browser: how a page names an agent's steps and model, its skill file as a file, and the one save."""
+"""Agents in the browser: the state they are in and its words, their steps, model and skill file, and the one save."""
 
 import from stdjac { decode }
 
-glob MD_BYTES: int = 200000;
+glob MD_BYTES: int = 200000,
+     READ_NOW: str = "You can read and edit their skill files now.";
+
+obj:pub AgentsWords {
+    has title: str,
+        note: str,
+        caption: str,
+        act: str = "";
+}
+
+def:pub agentsState(started: bool, keys: AiKeys, runsToday: int, dailyLimit: int) -> str;
+def:pub nextDay -> str;
+def:pub agentsWords(state: str, maker: str, dailyLimit: int, dailyTokens: int) -> AgentsWords;
+def:pub keyTerms(maker: str) -> str;
 
 def:pub modelShort(model: str) -> str;
 def:pub modelOptions -> list[list[str]];

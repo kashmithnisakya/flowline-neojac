@@ -10,7 +10,7 @@ The full documentation is at <https://kashmithnisakya.github.io/flowline-neojac/
 | --- | --- |
 | ![The flow line: seven steps, each owned by a role, with the GitHub events that move work between them](assets/screenshots/flow-line.png) | ![The roadmap: each dated task a bar from its start to its due date](assets/screenshots/roadmap.png) |
 
-![Agents: one coding agent for each role, off until you turn it on](assets/screenshots/agents.png)
+![Agents: one coding agent for each role, at work once you add a key](assets/screenshots/agents.png)
 
 ## Install neojac
 

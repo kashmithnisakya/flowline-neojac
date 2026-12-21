@@ -373,8 +373,7 @@ impl agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[A
     out: list[Agent] = [];
     for box in [holder --> [?:Agents]] {
         for a in [box --> [?:Agent]] {
-            if a.enabled
-                and a.for_role
+            if a.for_role
                 and agent_implements(a)
                 and jid(step) in a.steps
                 and (not a.projects or not project_id or project_id in a.projects)
@@ -450,10 +449,16 @@ impl open_run_count(holder: Root) -> int {
     return total;
 }
 
-impl ai_enabled(holder: Root) -> bool {
-    for box in [holder --> [?:AgentRuns]] {
-        if box.enabled {
-            return True;
+impl agents_started(holder: Root) -> bool {
+    if not [b for b in [holder --> [?:AgentRuns]] if b.enabled] {
+        return False;
+    }
+    offered = [p["key"] for p in AI_PROVIDERS];
+    for box in [holder --> [?:AiProviders]] {
+        for p in [box --> [?:AiProvider]] {
+            if p.key_last and p.key in offered {
+                return True;
+            }
         }
     }
     return False;

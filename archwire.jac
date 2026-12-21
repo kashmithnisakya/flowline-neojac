@@ -41,7 +41,6 @@ graph import {
     components.common.Chevron ++> components.agents.RoleList { Chevron }
     components.common.AiMark ++> components.agents.RoleList { AiMark }
     components.common.StepBadge ++> components.agents.RoleList { StepIcon }
-    components.ui.switch ++> components.agents.RoleList { Switch }
     lib.agents ++> components.agents.RoleList { stepsOf }
     models ++> components.agents.RoleList { AgentView, StepView }
     components.agents.SkillMenu ++> components.agents.SkillHead { SkillMenu }
@@ -73,7 +72,6 @@ graph import {
     components.agents.RoleList ++> components.agents.AgentsPanel { RoleList }
     components.agents.SkillPane ++> components.agents.AgentsPanel { SkillPane }
     components.common.LoadFailed ++> components.agents.AgentsPanel { LoadFailed }
-    components.common.glyphs ++> components.agents.AgentsPanel { WarnIcon }
     components.ui.skeleton ++> components.agents.AgentsPanel { Skeleton }
     lib.agents ++> components.agents.AgentsPanel { modelShort, saveAgentEdits }
     lib.dates ++> components.agents.AgentsPanel { todayIso }
@@ -81,7 +79,7 @@ graph import {
     lib.run ++> components.agents.AgentsPanel { launch, together }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
     models ++> components.agents.AgentsPanel { AgentView, StepView }
-    services.agents.crew ++> components.agents.AgentsPanel { ListAgents, SetAgentEnabled }
+    services.agents.crew ++> components.agents.AgentsPanel { ListAgents }
     components.dashboard.Panel ++> components.dashboard.AgentsWeek { Panel }
     lib.dates ++> components.dashboard.AgentsWeek { todayIso }
     models ++> components.dashboard.AgentsWeek { AgentView }
@@ -100,26 +98,15 @@ graph import {
         SelectContent,
         SelectItem,
     }
-    components.ai.AiSwitch ++> components.ai.AiState { AiSwitch }
     components.ui.button ++> components.ai.AiState { Button }
+    lib.agents ++> components.ai.AiState { AgentsWords }
+    components.agents.KeyField ++> components.ai.StartCard { KeyField }
+    components.ai.WhatIsSent ++> components.ai.StartCard { WhatIsSent }
+    components.common.ErrorNote ++> components.ai.StartCard { ErrorNote }
+    components.ui.button ++> components.ai.StartCard { Button }
+    lib.agents ++> components.ai.StartCard { AgentsWords }
+    components.ui.button ++> components.ai.CameOnNote { Button }
     components.ui.skeleton ++> components.ai.AiState { Skeleton }
-    lib.dates ++> components.ai.AiState { prettyDay }
-    components.ai.ConsentDialog ++> components.ai.AiSwitch { ConsentDialog }
-    components.ui.skeleton ++> components.ai.AiSwitch { Skeleton }
-    components.ui.switch ++> components.ai.AiSwitch { Switch }
-    lib.run ++> components.ai.AiSwitch { launch }
-    services.agents.agents ++> components.ai.AiSwitch { SetAiEnabled }
-    components.ai.WhatIsSent ++> components.ai.ConsentDialog { WhatIsSent }
-    components.common.AiMark ++> components.ai.ConsentDialog { AiMark }
-    components.ui.button ++> components.ai.ConsentDialog { Button }
-    components.ui.dialog ++> components.ai.ConsentDialog {
-        Dialog,
-        DialogContent,
-        DialogHeader,
-        DialogTitle,
-        DialogDescription,
-        DialogFooter,
-    }
     components.board.AgentRunRow ++> components.ai.RunLine { runStatus, runLine }
     components.common.AiMark ++> components.ai.RunLine { AiMark }
     components.common.CommandPalette ++> components.ai.RunLine { PageIcon }
@@ -330,7 +317,6 @@ graph import {
     models ++> components.board.StepGroup { TaskRow }
     components.board.StepAdd ++> components.board.StepHeader { StepAdd }
     components.board.StepHeadName ++> components.board.StepHeader { StepHeadName }
-    components.common.AiMark ++> components.board.StepHeader { AiMark }
     components.common.glyphs ++> components.board.StepHeader { ClockIcon }
     components.board.AiChip ++> components.board.TaskCells { AiChip }
     components.board.GitHubChip ++> components.board.TaskCells { ghNumber, ghHref }
@@ -621,7 +607,6 @@ graph import {
     components.common.LineStep ++> components.common.LineBar { LineStep }
     components.common.StepStrip ++> components.common.LineBar { StepStrip }
     lib.strip ++> components.common.LineBar { watchStrip, showItem }
-    components.common.AiMark ++> components.common.LineStep { AiMark }
     components.common.StepBadge ++> components.common.LineStep { StepIcon }
     components.common.glyphs ++> components.common.LoadFailed { WarnIcon, OfflineIcon, Spinner }
     components.ui.button ++> components.common.LoadFailed { Button }
@@ -644,7 +629,6 @@ graph import {
     lib.project ++> components.common.ProjectLine { pickProject }
     models ++> components.common.ProjectLine { Project }
     components.common.KindGlyph ++> components.common.StepBadge { KindGlyph }
-    components.common.AiMark ++> components.common.StepPick { AiMark }
     components.common.LineStep ++> components.common.StepPick { loadShare }
     components.common.StepBadge ++> components.common.StepPick { StepIcon }
     components.ui.dropdown_menu ++> components.common.StepPick { DropdownMenuItem }
@@ -785,7 +769,6 @@ graph import {
     models ++> components.flowlines.NodeMeta { StepView }
     components.common.AiMark ++> components.flowlines.StepAiCard { AiMark }
     components.flowlines.StationMark ++> components.flowlines.Station { StationMark }
-    components.flowlines.StepAiChip ++> components.flowlines.Station { StepAiChip }
     components.flowlines.kinds ++> components.flowlines.Station {
         colorKey,
         ownerWord,
@@ -795,7 +778,6 @@ graph import {
     lib.run ++> components.flowlines.Station { launch }
     models ++> components.flowlines.Station { StepView }
     components.common.StepBadge ++> components.flowlines.StationMark { stepIcon }
-    components.common.AiMark ++> components.flowlines.StepAiChip { AiMark }
     components.flowlines.kinds ++> components.flowlines.StepFacts {
         KIND_LABEL,
         ownerWord,
@@ -813,7 +795,6 @@ graph import {
     components.common.StepBadge ++> components.flowlines.StepNode { StepIcon }
     components.flowlines.NodeMeta ++> components.flowlines.StepNode { NodeMeta }
     components.flowlines.NodeTitles ++> components.flowlines.StepNode { NodeTitles }
-    components.flowlines.StepAiChip ++> components.flowlines.StepNode { StepAiChip }
     components.flowlines.kinds ++> components.flowlines.StepNode { colorKey }
     lib.run ++> components.flowlines.StepNode { launch }
     models ++> components.flowlines.StepNode { StepView }
@@ -1198,7 +1179,7 @@ graph import {
     models ++> lib.runs { AgentRunView, RunEventView, RunEventPage }
     constants ++> lib.agents { AI_PROVIDERS }
     services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
-    models ++> lib.agents { AgentView, StepView }
+    models ++> lib.agents { AgentView, AiKeys, StepView }
     services.agents.events ++> lib.runs { ListRunEvents }
     lib.runs ++> lib.chat { RunMoment, timeline }
     models ++> lib.chat { ChatAsk, ChatView, ChatLine, ChatPage, RunEventView }
@@ -1214,11 +1195,15 @@ graph import {
     lib.run ++> lib.workspace { shared, Kept, launch }
     services.projects.projects ++> lib.workspace { ListProjects }
     services.workspace.workspace ++> lib.workspace { GetWorkspace }
-    constants ++> models { is_pr_link }
+    constants ++> models { is_pr_link, AI_PROVIDERS }
     components.agents.AgentsPanel ++> pages.ai { AgentsPanel }
     components.chat.ChatButton ++> pages.ai { ChatButton }
     components.agents.AiTabs ++> pages.ai { AiTabs, AI_TABS }
     components.ai.AiState ++> pages.ai { AiState }
+    components.ai.CameOnNote ++> pages.ai { CameOnNote }
+    components.ai.StartCard ++> pages.ai { StartCard }
+    constants ++> pages.ai { AI_PROVIDERS }
+    lib.agents ++> pages.ai { agentsState, agentsWords }
     components.ai.RunList ++> pages.ai { RunList }
     components.common.LoadFailed ++> pages.ai { LoadFailed }
     lib.failure ++> pages.ai { failureOf }
@@ -1228,8 +1213,14 @@ graph import {
     lib.session ++> pages.ai { AI_SHAPE_KEY }
     lib.workspace ++> pages.ai { forgetWorkspace }
     models ++> pages.ai { AgentRunLine, AgentRunPage, AiKeys, AiSettings }
-    services.agents.agents ++> pages.ai { GetAiSettings, ListAgentRuns, RetryRun, CancelRun }
-    services.agents.keys ++> pages.ai { ListAiKeys }
+    services.agents.agents ++> pages.ai {
+        GetAiSettings,
+        SeenAlwaysOn,
+        ListAgentRuns,
+        RetryRun,
+        CancelRun,
+    }
+    services.agents.keys ++> pages.ai { ListAiKeys, StartAgents, TestProvider }
     components.board.BoardActions ++> pages.board { BoardActions }
     components.board.BoardSkeleton ++> pages.board { BoardSkeleton, rememberGroups }
     components.board.ColumnHeads ++> pages.board { ColumnHeads }
@@ -1484,11 +1475,14 @@ graph import {
         AgentRunPage,
         agent_run_view,
         agent_runs_box,
-        ai_enabled,
+        agents_started,
         resolve,
         owned,
         settle_ai,
         projects_of,
+        roles_of,
+        Agent,
+        Agents,
     }
     services.agents.runs ++> services.agents.agents { CODING }
     services.sharedindex ++> services.agents.agents { note_queued }
@@ -1521,14 +1515,13 @@ graph import {
     }
     services.agents.keys ++> services.agents.crew {
         refusal,
-        read_keys,
         provider_info,
         rows_by_key,
         is_connected,
     }
     services.util ++> services.agents.crew { now_iso, today_iso }
     services.agents.crew ++> services.flowlines.flowlines { role_agents }
-    services.agents.sandbox ++> services.agents.crew { acp_agent, sandbox_host }
+    services.agents.sandbox ++> services.agents.crew { acp_agent }
     constants ++> services.agents.sandbox { ACP_AGENTS, RUN_LIMITS }
     services.agents.keys ++> services.agents.sandbox { provider_info }
     services.github.util ++> services.agents.sandbox { GITHUB_WEB }
@@ -1589,7 +1582,13 @@ graph import {
     }
     services.agents.crew ++> services.agents.chat { runner_problem }
     services.agents.events ++> services.agents.chat { EVENTS_PAGE, EVENTS_PAGE_MAX }
-    services.agents.keys ++> services.agents.chat { refusal, tokens_left, note_tokens }
+    services.agents.keys ++> services.agents.chat {
+        refusal,
+        tokens_left,
+        note_tokens,
+        key_refused,
+        note_refused,
+    }
     services.agents.runtokens ++> services.agents.chat { CHAT_TOKEN_SCOPES, make_run_tokens }
     services.agents.sandbox ++> services.agents.chat {
         own_address,
@@ -1609,12 +1608,13 @@ graph import {
     services.util ++> services.agents.chat { now_iso, minutes_since, page_bounds }
     constants ++> services.agents.keys { AI_PROVIDERS }
     models ++> services.agents.keys {
-        Agent,
-        Agents,
+        AgentRuns,
         AiKeys,
         AiProvider,
         AiProviders,
         ProviderView,
+        agent_runs_box,
+        agents_started,
         ai_providers_box,
     }
     services.agents.sandbox ++> services.agents.keys { sandbox_host }
@@ -1633,12 +1633,13 @@ graph import {
         active_run,
         agent_runs_box,
         agent_run_key,
-        ai_enabled,
+        agents_started,
         on_attached,
         repo_of_project,
         settle_ai,
         HasRepo,
     }
+    services.agents.keys ++> services.agents.runs { key_refused, tokens_left }
     services.agents.sandbox ++> services.agents.runs { sandbox_host }
     services.sharedindex ++> services.agents.runs { note_queued }
     constants ++> services.agents.coding { AGENT_LIMITS, RUN_LIMITS }
@@ -1650,6 +1651,7 @@ graph import {
         Task,
         WorkflowStep,
         agent_implements,
+        agents_started,
         resolve,
         owned,
         settle_ai,
@@ -1659,6 +1661,8 @@ graph import {
         provider_credentials,
         tokens_left,
         note_tokens,
+        key_refused,
+        note_refused,
     }
     services.agents.metrics ++> services.agents.coding { note_run }
     services.agents.runs ++> services.agents.coding { CODING, catalogue_name }
@@ -1746,7 +1750,7 @@ graph import {
         roles_box,
         steps_box,
         agents_on_step,
-        ai_enabled,
+        agents_started,
     }
     services.util ++> services.flowlines.flowlines {
         now_iso,
@@ -2108,7 +2112,7 @@ graph import {
         role_view,
         step_view,
         open_run_count,
-        ai_enabled,
+        agents_started,
         agents_on_step,
         projects_of,
         roles_of,
@@ -2162,7 +2166,6 @@ graph import {
     components.workspace.RolesSection ++> components.settings.SettingsPane { RolesSection }
     lib.workspace ++> components.settings.SettingsPane { loadWorkspace }
     models ++> components.settings.SettingsPane { Project, RoleView, RepoView, StepView }
-    components.ai.AiSwitch ++> components.settings.AiSection { AiSwitch }
     components.common.AiMark ++> components.settings.AiSection { AiMark }
     components.common.glyphs ++> components.settings.AiSection { WarnIcon }
     components.settings.AiKeyRow ++> components.settings.AiSection { AiKeyRow }
@@ -2178,11 +2181,13 @@ graph import {
     services.agents.agents ++> components.settings.AiSection { GetAiSettings }
     services.agents.keys ++> components.settings.AiSection { ListAiKeys }
     components.agents.KeyField ++> components.settings.AiKeyRow { KeyField }
+    lib.agents ++> components.settings.AiKeyRow { keyTerms }
     components.ui.button ++> components.settings.AiKeyRow { Button }
     components.workspace.SettingRow ++> components.settings.AiKeyRow { SettingRow }
     lib.run ++> components.settings.AiKeyRow { launch }
     models ++> components.settings.AiKeyRow { ProviderView }
     services.agents.keys ++> components.settings.AiKeyRow {
+        StartAgents,
         SaveProviderKey,
         RemoveProviderKey,
         TestProvider,

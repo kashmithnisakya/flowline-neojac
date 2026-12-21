@@ -6,10 +6,6 @@ so every jid-addressed write resolves the row and checks owned() first. Only a
 role's agent (`for_role`) queues or is listed; one made by hand before is an
 older agent, which stays stored and never runs.
 
-## sandbox_ready
-
-Does FLOWLINE_SANDBOX name a host we know? Without one, no agent can be turned on.
-
 ## runner_problem
 
 Why this coding agent cannot be used here, or {}: it is not one of ACP_AGENTS, the
@@ -19,13 +15,10 @@ The coding lane asks it before it starts a run.
 ## edit_problem
 
 Why a role agent's edit cannot be saved, or {}: a skill file over 8,000
-characters, a model that is not Anthropic's, or commands_problem's answer. A file
+characters, a model no provider offers (an agent is always on, so it always has one),
+or commands_problem's answer. A file
 that joined its old rules and ran over is no reason to refuse another change, so
 the text the agent already has passes at any length.
-
-## model_ready
-
-Is this agent's model one a connected provider offers right now?
 
 ## starting_skill
 
@@ -98,8 +91,3 @@ cut, since the cut would be another command that runs without asking.
 ## kept_repo
 
 The workspace's own Repo by jid, or "" for one it does not own.
-
-## SetAgentEnabled.agent_id
-
-Switch an agent on or off. On needs a role agent, the key and a model, and a
-sandbox host, asked in that order so the page can ask for the key first.

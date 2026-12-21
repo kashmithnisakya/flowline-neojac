@@ -12,7 +12,8 @@ glob log: logging.Logger = logging.getLogger("flowline.keys"),
      KEY_MAX: int = 400,
      TOKENS_MIN: int = 1000,
      TOKENS_MAX: int = 50000000,
-     TEST_SECONDS: int = 8;
+     TEST_SECONDS: int = 8,
+     SIGN_IN_FAILED: str = "The coding agent could not sign in. Check the model key.";
 
 def refusal(error: str, message: str) -> dict[str, any];
 
@@ -26,11 +27,16 @@ def seal(text: str) -> str;
 def unseal(token: str) -> str;
 
 def is_connected(p: AiProvider) -> bool;
+def key_problem(provider: str, secret: str) -> dict[str, any];
+def keep_key(box: AiProviders, provider: str, secret: str);
 
 def rows_by_key(holder: Root) -> dict[str, AiProvider];
 
 def read_keys(holder: Root) -> AiKeys;
 def provider_credentials(holder: Root, model: str) -> dict[str, any];
+
+def key_refused(holder: Root, model: str) -> str;
+def note_refused(holder: Root, model: str, error: str, began: str);
 
 def tokens_today(holder: Root) -> int;
 def tokens_left(holder: Root) -> bool;
@@ -50,6 +56,15 @@ walker:prot SaveProviderKey {
     can start with Root entry;
 
     can save with AiProviders entry;
+}
+
+walker:prot StartAgents {
+    has provider: str = "",
+        api_key: str = "";
+
+    can start with Root entry;
+
+    can begin with AiProviders entry;
 }
 
 walker:prot RemoveProviderKey {

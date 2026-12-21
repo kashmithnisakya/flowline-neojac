@@ -5,9 +5,8 @@ skill file. In less than 44rem of room (a phone, or a small window with the chat
 docked) it shows one of the two, and Agents above the file goes back. It answers its
 own width, not the window's.
 
-A server with no sandbox host is a solid notice with the warning hairline. That
-notice, or the key's place in the bar above, is what describes a switch that
-cannot turn on (`blockedBy`, R5).
+Whether the agents run is the bar's to say (`AiState`), and the list's first line says
+what that means for the roles (`caption`).
 
 ## DRAFTS
 
@@ -19,11 +18,6 @@ while another page is open: a skill file is long to write again. A reload drops 
 Puts the focus where the next thing to do is, once it is drawn: a save or a load may
 draw it some frames later, so it asks a few times. One that is hidden at this width
 is left alone.
-
-## AgentsPanel.followKey
-
-Removing the key switches every agent off on the server, so the switches are read
-again when the key goes while this is open.
 
 ## AgentsPanel.keep
 

@@ -1,14 +1,23 @@
 impl AiKeyRow(
-    provider: ProviderView, secretsReady: bool, onChanged: Callable[[], any]
+    provider: ProviderView,
+    secretsReady: bool,
+    sandbox: bool,
+    started: bool,
+    onChanged: Callable[[], any],
 ) -> JsxElement {
     has changing: bool = False,
         busy: bool = False;
+
+    saved = provider.connected;
+    starts = not saved and sandbox;
 
     async def run(what: str, key: str) {
         busy = True;
         try {
             result: any = None;
-            if what == "save" {
+            if what == "save" and starts {
+                result = await (root spawn StartAgents(provider=provider.key, api_key=key));
+            } elif what == "save" {
                 result = await (root spawn SaveProviderKey(provider=provider.key, api_key=key));
             } elif what == "test" {
                 result = await (root spawn TestProvider(provider=provider.key));
@@ -17,13 +26,22 @@ impl AiKeyRow(
             }
             answer: any = result.reports[0] if result.reports else None;
             if what == "remove" {
-                toast.success("Key removed. Agents using it are off.");
+                toast.success(
+                    "Key removed. Your agents have stopped." if started else "Key removed"
+                );
             } elif answer and answer["ok"] {
                 toast.success(
-                    "Key saved. It will not be shown again."
-                        if what == "save"
-                        else "The provider answered",
+                    "The provider answered"
+                        if what == "test"
+                        else (
+                            "Your agents have started"
+                                if starts
+                                else "Key saved. It will not be shown again."
+                        ),
                 );
+                if what == "save" {
+                    await (root spawn TestProvider(provider=provider.key));
+                }
             } else {
                 toast.error(answer["message"] if answer else "Could not reach the provider");
             }
@@ -34,21 +52,27 @@ impl AiKeyRow(
         busy = False;
     }
 
-    saved = provider.key_last != "";
+    hint = "Sealed when saved, never shown again.";
+    if starts {
+        hint = "Adding one starts your agents. " + hint;
+    } elif saved and started {
+        hint = "Remove it to stop your agents. " + hint;
+    } elif saved and sandbox {
+        hint = "Your agents have not started. Start them on the Agents page.";
+    }
     return <div className="not-first:border-t" data-key-row={provider.key}>
-        <SettingRow
-            label={provider.name + " key"}
-            hint="Sealed when saved, never shown again. Anthropic bills you directly."
-        >
+        <SettingRow label={provider.name + " key"} hint={hint}>
             <div className="flex items-center gap-3">
                 <span
                     className={"num text-ui " + ("text-text-secondary" if saved else "text-text-tertiary")}
                 >{("•••• " + provider.key_last) if saved else "No key"}</span>
                 {
-                    if saved and not provider.connected {
-                        <span key="setup" className="ai-chip ai-chip-settled border-warning/60!">
-                            Needs setup
-                        </span>
+                    if saved and provider.refused_at {
+                        <span
+                            key="refused"
+                            data-key-refused="true"
+                            className="ai-chip ai-chip-settled border-warning/60!"
+                        >{"Refused by " + provider.name}</span>
                     }
                 }
                 <Button
@@ -62,8 +86,13 @@ impl AiKeyRow(
         {
             if changing {
                 <div key="change" className="flex flex-col gap-3 border-t px-4 py-3">
+                    <p className="text-meta text-pretty text-text-secondary">
+                        {keyTerms(provider.name)}
+                    </p>
                     <KeyField
                         provider={provider.key}
+                        label={provider.name + " API key"}
+                        act={"Start agents" if starts else "Save key"}
                         secretsReady={secretsReady}
                         busy={busy}
                         onSave={lambda (k: str) { run("save", k) }}

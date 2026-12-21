@@ -272,11 +272,11 @@ setup writes. The app asks for no personal name and tracks no people
   `OverviewSnapshot`, nothing else),
   `roadmap` (`RoadmapSnapshot`, one project's dated tasks; asked for no window it
   fits one to the open work, `fit_window`, which is how the page opens, and
-  `outside` counts the open dated tasks a window leaves out), `agents` (the
-  workspace's AI switch on the `AgentRuns` box, off by default, read by
+  `outside` counts the open dated tasks a window leaves out), `agents` (whether the
+  workspace's agents were started, `AgentRuns.enabled`, read by
   `GetAiSettings`, and a task's runs, `ListRuns` never cached; `runs.jac`
-  queues the agent of each role on the step, when it is on, from `landing_tail` (`queue_agents`), so
-  every kind of move queues, and notes the workspace in the `ai_queue`
+  queues the agent of each role on the step from `landing_tail` (`queue_agents`), so
+  every kind of move queues (a task made or imported on the step does not), and notes the workspace in the `ai_queue`
   docs-store index; `coding.jac` runs them (see AI agents below) and, once per
   workspace, cancels a review run left open from before #195
   (`retire_reviews`, "Reviews no longer run."); `RetryRun` refuses an old
@@ -284,7 +284,7 @@ setup writes. The app asks for no personal name and tracks no people
   `Task.ai_state` (queued or coding, the row's AI chip) is kept by `settle_ai`
   at every write point that moves a run (queue, claim, settle, `RetryRun`,
   `CancelRun`), so a new one must call it too;
-  `ListAgentRuns` pages the workspace's runs for the AI page, and
+  `ListAgentRuns` pages the workspace's runs for the Agents page, and
   `WorkspaceView.ai_open` is how many are open, for the sidebar;
   `metrics.jac` counts runs with plain `prometheus_client` counters on
   `/metrics`),
@@ -517,20 +517,29 @@ setup writes. The app asks for no personal name and tracks no people
   and `AI_PROVIDERS` in `constants.jac` are the registries. **Each role that owns a
   step has one agent, and nothing else runs** (#196): `role_agents` makes it
   (`Agent.for_role`, named for the role, the role's steps by `sort_order`, the
-  `implement` duty and its tools, `ROLE_AGENT_MODEL`, the first of `ACP_AGENTS`, off),
+  `implement` duty and its tools, `ROLE_AGENT_MODEL`, the first of `ACP_AGENTS`),
   called by `SeedWorkspace` and, for a workspace seeded before, by the first
   `ListAgents` (`ensure_role_agents`; two first reads at once could make two, which is
-  accepted). `queue_agents` queues `agents_on_step`, which takes enabled role agents
+  accepted). `queue_agents` queues `agents_on_step`, which takes role agents
   only, and `AgentRun.responsibility_id` names the `Agent`. A coding run is recorded
   under `implement`, with `kind` set, its repository in `pr_repo` and a `pr_number` of 0;
   a review run from before #195 has an empty `kind` and is history. **There is no create
   and no delete:** `SaveAgent` edits the skill file, model, repository and commands
   of a role's agent only (an empty or unknown id is `not_found`), refuses a change of
-  `role_id`, `steps` or `duties` (`fixed_by_role`) and ignores every other field;
-  `SetAgentEnabled` refuses `older`, then `no_model` (no key, or a model the key does
-  not list), then `no_sandbox` while `FLOWLINE_SANDBOX` is unset. An agent made by hand
-  before #196 is an "older" agent: stored, never listed, queued, edited, switched on or
-  deleted. `ListAgents(today, monday)` reports each agent's
+  `role_id`, `steps` or `duties` (`fixed_by_role`) and ignores every other field.
+  An agent made by hand before #196 is an "older" agent: stored, never listed, queued,
+  edited or deleted. **Agents are always on: there is no switch, one or many** (#222).
+  `agents_started(holder)` is the one test: `AgentRuns.enabled`, the record that a person
+  pressed Start agents, and a connected key of a provider in `AI_PROVIDERS`.
+  `StartAgents` sets it with the first key or on the one saved (all or nothing; `no_sandbox`
+  while `FLOWLINE_SANDBOX` is unset), and removing the last key clears it, which cancels
+  what runs. `SaveProviderKey` alone starts nothing, so a workspace that had a key with
+  AI off waits for a person. `Agent.enabled` is read by `came_on` alone, for the one note
+  that says which agents came on, until `SeenAlwaysOn`. A key Anthropic turned away is
+  `AiProvider.refused_at` (`note_refused`, on the bridge's `SIGN_IN_FAILED` words, from a
+  run or a chat; `TestProvider`), cleared by a new key or a test that answers, and
+  nothing starts on it. What a landing cannot queue (`why_not`) is in the move's log line
+  and is never queued later, so no text may say that it waits. `ListAgents(today, monday)` reports each agent's
   runs today, open runs and the week's runs, done, cancelled and tokens
   (`run_counts`, pushed `queued_at >= since`), read by the page and the Overview.
   **An agent's skill file** (#222) is `Agent.prompt`, 8,000 characters at most
@@ -566,7 +575,7 @@ setup writes. The app asks for no personal name and tracks no people
   `services/agents/chat`, `run_chats` every 2 s): a `ChatSession` under `AgentRuns`
   keeps its asks (`list[ChatAsk]`) and its `RunEvent` rows, and a `turn` event (`ref`
   the ask's number, `status` the stop reason) moves `answered`. It runs Claude on
-  `ROLE_AGENT_MODEL` with the workspace's key whether or not the AI switch is on. A
+  `ROLE_AGENT_MODEL` with the workspace's key whether or not the agents were started. A
   workspace has one chat sandbox (`RUN_LIMITS` `chat_sandboxes`, out of
   `sandboxes_at_once` 3), handed to a waiting chat by `tend_chats` once the running one
   has answered everything; it keeps 20 chats (`forget_old_chats`). Its tokens are
@@ -937,16 +946,17 @@ File-based routing, one file a route, flat under `pages/`:
   round trip from `/github` and writes `/workspace?tab=github` only on one of those
   addresses (`onSettingsAddress`); its own list view rides in `?view=`.
   **`/ai` is everything about the agents** (`pages/ai.jac`, `components/ai/`): one
-  bar at the top (`AiState`: "Your agents run on Claude" when they can, else whether AI
-  is on, in one sentence, the key by its last four characters or Add a key, and the
-  switch on its trailing edge, `AiSwitch`, `SetAiEnabled`; turning it on asks first
-  through `ConsentDialog`; an agent's switch that cannot turn on is described by the
-  page's notice or by the bar's key, R5), then its views (below). The roles' AI responsibilities, their table and the
+  bar at the top (`AiState`, #222: that the agents run, or the one reason nothing does,
+  with the key by its last four characters and the button that puts it right;
+  `agentsState` in `lib/agents` picks the state and `agentsWords` holds every word of it,
+  the line over the roles included), or, until they are started, `StartCard` in its
+  place (the key field or the saved key, what it means and Start agents), then once
+  `CameOnNote`, then its views (below). The roles' AI responsibilities, their table and the
   review service's status went with #195.
 - **`/ai` is titled Agents and has two views** (`?tab=agents|activity`, the old `runs`
   opens Activity, and `key` or `models` open Settings › AI over the page; a segmented
   control in the header): Agents (`components/agents/AgentsPanel`, #222: `RoleList`, a
-  row a role with the steps it wakes on and its switch, beside `SkillPane`, the picked
+  row a role with the steps it wakes on, beside `SkillPane`, the picked
   role's skill file) and Activity (`RunList`, the workspace's
   runs from `ListAgentRuns`, polled while one is open). The panel answers its own width
   (`@min-[44rem]`): in less, on a phone or beside the docked chat, it shows one of the
@@ -959,10 +969,12 @@ File-based routing, one file a route, flat under `pages/`:
   change over it, so a page that saves second keeps the other's edit. The canvas, the
   table and the edit sheet went in #222, and `/agent` only sends an old link to `/ai`.
   The key, the limit and What is
-  sent are in Settings › AI; a switch flipped or a key saved there sends `AI_CHANGED` and
+  sent are in Settings › AI; a key saved or removed there sends `AI_CHANGED` and
   the page reads its state again. The sidebar and the palette call the page Agents.
   Elsewhere: Settings' Flow line & roles section has an Agent column (`RoleView.agent_id`,
-  `agent_on`), the Overview an "Agents this week" panel (`components/dashboard/
+  `agent_on`, "Agent on" or "Not started"), the flow line's step panel names the agent
+  that works there (`StepAiCard`; a step itself carries no agent chip, on any page, since
+  each would say the same), the Overview an "Agents this week" panel (`components/dashboard/
   AgentsWeek`, drawn only while an agent ran this week) and a board row's AI cell
   is a dashed teal "Coding" chip (`.ai-chip`) while its task's `ai_state` is `coding`.
   `node` and `test` are Jac keywords: neither can name a parameter or an ability.
@@ -1476,12 +1488,12 @@ from the workflow, no secrets) and drives it: `tests/smoke/api_gate.py`
 filter sets, the AI settings, a concurrent burst), `webhook_gate.py` (the connect round trip, the back-fill, signed
 deliveries queued by the receiver and applied by the drain, three workspaces
 kept apart, the scheduled pass), `automation_gate.py` (entry rules and the
-label, merge and review triggers), `agents_gate.py` (the AI switch, the
+label, merge and review triggers), `agents_gate.py` (Start agents and its refusals, the
 Anthropic key, the agent and skill file each role is given and what an edit of them may
 change, a project's main repository, the run API's refusals), `mcp_gate.py` (access tokens, both
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart), `acp_gate.py` (whole
-coding runs, then a chat: two messages in one session, its read-only token, Stop,
+coding runs, what starts and stops the agents, a refused key, then a chat: two messages in one session, its read-only token, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
 a workspace and the newest 20 kept; the built bridge, a clone from the stub's
 own repository and `fake_agent.py`, with no model and no container. The other gates need a
@@ -1518,11 +1530,11 @@ window (⌘,, its gear and the workspace menu open it, its size, nav and title h
 every section, ⌘K finding a section by what it holds, an old `/workspace?tab=` link
 opening it over the page, ⌘/ opening the chat over it, and on a phone its list then one
 section), the workspace menu (the email inside, Appearance, Sign out), a cut strip fading
-on its cut side (the step line), the Agents page's AI row and switch, an agent for each
-role that owns a step, off, each with a skill file of its own, one edited in place, kept
+on its cut side (the step line), the Agents page's bar in each of its states and Start agents, an agent for each
+role that owns a step, with no switch, each with a skill file of its own, one edited in place, kept
 while another page is open, saved without losing another page's edit, replaced from a
 file, downloaded and put back on Flowline's version, its model from the app's own
-dropdown, its switch with no key, one side at a time on a phone and beside the chat, a
+dropdown, one side at a time on a phone and beside the chat, a
 project's main repository, each role naming its agent in Settings, the Overview's agents this week, a row's AI cell drawn
 dashed while its agent codes, the chat (its button at the top right of every page's
 header, the docked panel, a fresh chat's three questions that fill the composer, no

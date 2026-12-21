@@ -1,17 +1,12 @@
 # AiState
 
-The bar over both views of the Agents page (#222): what the agents run on, the key
-they use, and the AI switch (`AiSwitch`) on its trailing edge, as a Settings row
-(R5). The same switch is in Settings › AI, where the key is saved.
+The bar over both views of the Agents page (#222): that the agents run and the key they
+run on, or the one reason nothing runs, with the warning hairline. Its words are
+`agentsWords` in `lib/agents`; `state` is `agentsState`, "" until the first load says.
 
-"Your agents run on Claude" is said only when they can: AI is on, a key is saved and
-the server has a sandbox host (`running`). Otherwise it is "AI is on" or "AI is off".
-The two sentences are near one length, so the switch stays put as it is flipped.
+There is no switch (part 2 of #222): agents are always on once a person starts them, and
+removing the key is what stops them. The bar's one button opens Settings › AI, which
+holds the key and the daily limit. Before the first start `StartCard` is here instead.
 
-The words are only what the server does. The switch gates what queues (the
-agents on a step, `queue_agents`) and a retry; a run queued before it was turned
-off still runs, and the chat never reads it. So the bar never says that nothing
-leaves the server.
-
-While the first load is out the page hands in the state this browser last saw
-(`known`); with none, the title and the words are skeletons.
+It never says that a task waits: one that lands while nothing can run gets no run, and
+none is made up later.

@@ -3,5 +3,9 @@
 import from "sonner" { toast }
 
 def:pub AiKeyRow(
-    provider: ProviderView, secretsReady: bool, onChanged: Callable[[], any]
+    provider: ProviderView,
+    secretsReady: bool,
+    sandbox: bool,
+    started: bool,
+    onChanged: Callable[[], any],
 ) -> JsxElement;

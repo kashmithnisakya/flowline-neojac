@@ -1,7 +1,7 @@
 # Coding runs
 
-Each role has an [AI agent](../api/ai-agents.md), and while it is on it runs a
-coding agent on a task. When a task lands on one of its role's steps, Flowline
+Each role has an [AI agent](../api/ai-agents.md), which runs a coding agent on a
+task. When a task lands on one of its role's steps, Flowline
 starts a sandbox, the coding agent reads the repository there, and its plan and
 steps show on the task as they happen.
 { .fl-lede }
@@ -14,8 +14,8 @@ steps show on the task as they happen.
     ([the plan](https://github.com/kashmithnisakya/flowline-neojac/issues/117)).
 
     A server runs coding agents only when its operator has set up a
-    [sandbox host](../get-started/sandbox-host.md). On any other server no
-    agent can be turned on, and `SetAgentEnabled` refuses `no_sandbox`.
+    [sandbox host](../get-started/sandbox-host.md). On any other server
+    `StartAgents` refuses `no_sandbox`.
 
 ```mermaid
 sequenceDiagram
@@ -44,18 +44,25 @@ agent itself is a program Flowline did not write.
 
 ## When a run is queued
 
-A role's agent that is on queues a run on any move that lands a task on one of
-its role's steps: a drag, the sheet, a GitHub trigger. An older agent, made by
-hand before each role had its own, never queues. The move's log line ends with
-"Queued AI coding run", or says why not:
+Agents are always on: there is no switch. Once a person has
+[started them](../api/ai-agents.md#startagents) with the workspace's key, a role's
+agent queues a run on any move that lands a task on one of its role's steps: a
+drag, the sheet, a GitHub trigger. A task made on the step, or imported onto it,
+queues nothing. An older agent, made by hand before each role had its own, never
+queues. Until the agents are started a move says nothing about them. After that
+its log line ends with "Queued AI coding run", or says why not:
 
 | The log says | Cause |
 | --- | --- |
-| `AI is off` | The workspace's AI switch is off |
 | `this server runs no coding agents` | The server has no sandbox host |
+| `Anthropic refused the key` | The saved key was turned away. **Replace key** on the Agents page puts it right |
+| `today's tokens are used` | The day's token budget is used up. It is yours to raise in **Settings**, **AI** |
 | `no repository` | None of the three places below names a connected repository |
 | `the project has no main repository` | The project has several repositories and none is its main one |
 | `daily AI budget reached` | The workspace queued its 50 runs today |
+
+A landing that got no run gets none later. Days are counted in UTC, and the Agents
+page says when the next one starts in your own time.
 
 A task and an agent have one open run at a time: a second move onto the step
 queues nothing while one is open. New commits on a pull request never queue a
@@ -103,9 +110,8 @@ keep a plan, and to end with what it would change and what is unclear.
 
 The task sheet shows the run as a card above the notes. Opened, it holds the
 agent, its model, the time and what it used, then the plan, then each step and
-message as it arrives. The board row's AI chip says **Queued**, then **Coding**.
-Once the run ends the chip is the last review's again, or gone. The AI page
-lists the run beside the reviews.
+message as it arrives. The board row's AI chip says **Queued**, then **Coding**,
+and goes once the run ends. The Agents page's **Activity** lists every run.
 
 - A step shows its tool, its title and its file. What a tool read or printed is
   not sent to Flowline, and neither is the agent's reasoning.
@@ -132,9 +138,9 @@ stateDiagram-v2
 | `queued` | Waiting for room, or for its next try. A workspace runs two coding sandboxes at once. Cancelled here, a run ends at once. |
 | `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. |
 | `done` | The agent came to its own end. The log says "AI coding run · nothing changed". |
-| `skipped` | When its turn came the task was gone, the agent was off or gone, the server ran no coding agents, or the day's token budget was used up. |
+| `skipped` | When its turn came the task or the agent was gone, the agents had been stopped, the key had been refused, the server ran no coding agents, or the day's token budget was used up. |
 | `failed` | It could not start, stopped early or ran out of time: see below. The reason is on the card and in the log. |
-| `cancelled` | Someone cancelled it, or its task was deleted. |
+| `cancelled` | Someone cancelled it, its task was deleted, or the workspace's key was removed. |
 
 | What failed | Tried again by itself |
 | --- | --- |
@@ -142,6 +148,7 @@ stateDiagram-v2
 | The clone, the coding agent, or its model | No. The agent has used the key by then, and a new try would use it again. |
 | The time limit | No |
 | The key is missing or cannot be opened | No |
+| Anthropic refuses the key ("The coding agent could not sign in") | No. The key is marked, and no agent starts on it again until it is replaced or a test of it succeeds |
 
 **Retry** queues a failed, skipped or cancelled run again with three new tries.
 The events of earlier attempts stay, under their own attempt. A restart of the
@@ -161,8 +168,8 @@ run goes on when it answers.
 | Processors, and processes, of a sandbox | 2, and 512 |
 
 The tokens an attempt used count against the workspace's daily token budget.
-The budget is checked when a run starts, not while it runs, so a run can end
-over it.
+The budget is checked when a run is queued and when it starts, not while it runs,
+so a run can end over it.
 
 ## What is sent, and to whom
 
@@ -192,8 +199,8 @@ a model of Anthropic's.
 
 The chat in the corner of every page is the same bridge and the same coding
 agent, in a sandbox of the workspace's third place, kept open between messages.
-It runs whether the AI switch is on or off, on the workspace's Anthropic key and
-the role agents' model (Sonnet). See the [Chat API](../api/chat.md).
+It needs the workspace's Anthropic key and not that the agents were started, and
+runs on the role agents' first model (Sonnet). See the [Chat API](../api/chat.md).
 
 ```mermaid
 sequenceDiagram
@@ -216,7 +223,7 @@ sequenceDiagram
 
 | | A coding run | The chat |
 | --- | --- | --- |
-| Starts on | A move onto its role's step, while AI is on | A message, AI on or off |
+| Starts on | A move onto its role's step, once the agents were started | A message, once a key is saved |
 | Prompt | One, at the start | One a message, in one session |
 | Flowline's tools | Reading, and three writes on its own task | Reading only: a write is refused |
 | Repository | The task's, always | Only when "With the repository" is on for a new chat: the project's |

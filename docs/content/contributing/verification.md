@@ -86,12 +86,13 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        team template's steps, entry rules and triggers, a step's rule turning
        a manual move away, and GitHub labels, a linked PR, a review and a
        merge moving one issue down the line.
-    8. **Agents gate** (`tests/smoke/agents_gate.py`): the AI switch, the
+    8. **Agents gate** (`tests/smoke/agents_gate.py`): nothing starts the
+       agents but a key and a person (no switch is served, and Start agents
+       refuses with nothing kept while there is no key or no sandbox host), the
        workspace's own Anthropic key (sealed, never reported, the only
        provider), the agent the seed makes for each role that owns a step
-       (off, its role, steps and duty fixed, its skill file Flowline's own
-       for the role until it is edited, no switching on without a key or with
-       no sandbox host), a project's main repository, two workspaces
+       (its role, steps and duty fixed, its skill file Flowline's own for the
+       role until it is edited), a project's main repository, two workspaces
        kept apart, and the run API refusing every caller without a run
        token.
     9. **MCP gate** (`tests/smoke/mcp_gate.py`): a workspace makes, lists and
@@ -102,14 +103,18 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
     10. **Coding run gate** (`tests/smoke/acp_gate.py`): starts the server
        again with a stand-in sandbox, then plays whole coding runs through
        the built bridge with a scripted agent (`tests/smoke/fake_agent.py`),
-       so no model and no container is needed. A move queues a run, its plan
+       so no model and no container is needed. Nothing runs until Start agents,
+       a saved key alone included, and what landed before gets no run. A move
+       queues a run, its plan
        and steps come back, and it ends done with its sandbox gone; what
        stops a run from being queued is in the log; each of a run's two
        tokens opens only its own side, and the agent writes only the run's
        own task; two run at once and the rest wait; a cancel, a deleted
        task, a killed sandbox, the time limit and a restart of the server
-       end as they should; a second workspace sees none of it; and removing
-       the key switches the role's agent off. Every run is the seeded agent
+       end as they should; a second workspace sees none of it; a run that
+       waits while the day's tokens run out is skipped; removing the key
+       cancels what runs; and a key the agent cannot sign in with is marked,
+       stops the next run and clears with a new key. Every run is the seeded agent
        of the role that owns Building. Then a chat: two messages in one
        session, Stop ending an answer and keeping the session, the chat's
        token reading and refused a write, the idle stop and a new session
@@ -146,9 +151,11 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        that the Settings window holds its size, nav and title in every
        section, opens from ⌘,, its gear, the workspace menu, ⌘K and an old
        `/workspace?tab=` link, and lets ⌘/ open the chat over it, and that a
-       strip that is cut fades on that side, turn on
-       AI from the Agents page's AI row, find an agent for each role that owns a step,
-       off, each with a skill file of its own, edit one, keep the edit while
+       strip that is cut fades on that side, read the Agents page's one bar in
+       each of its eight states on a desktop and a phone (its replies stood in,
+       since this server cannot run agents), start the agents with a first key and
+       with one saved before, find an agent for each role that owns a step, with no
+       switch, each with a skill file of its own, edit one, keep the edit while
        another page is open, save it without losing an edit another page
        saved in between, replace it from a file, download it and go back to
        Flowline's version, pick a model from the app's own dropdown, see one

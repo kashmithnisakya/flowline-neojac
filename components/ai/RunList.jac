@@ -9,7 +9,7 @@ def:pub RunList(
     loading: bool,
     calm: bool,
     busy: bool,
-    aiEnabled: bool,
+    started: bool,
     onFilter: Callable[[bool], any],
     onMore: Callable[[], any],
     onRetry: Callable[[str], any],

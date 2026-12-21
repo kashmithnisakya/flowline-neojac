@@ -12,7 +12,7 @@ impl focusSoon(id: str, tries: int = 10) {
     );
 }
 
-impl AgentsPanel(sandbox: bool, keyed: bool, ready: bool) -> JsxElement {
+impl AgentsPanel(caption: str) -> JsxElement {
     has agents: list[AgentView] = [],
         steps: list[StepView] = [],
         loading: bool = True,
@@ -21,23 +21,11 @@ impl AgentsPanel(sandbox: bool, keyed: bool, ready: bool) -> JsxElement {
         opened: bool = False,
         drafts: dict[str, str] = {**DRAFTS},
         refused: str = "",
-        saving: bool = False,
-        busyId: str = "";
+        saving: bool = False;
 
     async can with entry {
         await together([loadSteps(), loadAgents()]);
         loading = False;
-    }
-    async can with [keyed, ready] entry {
-        if ready and not keyed {
-            await followKey();
-        }
-    }
-
-    async def followKey {
-        if len([a for a in agents if a.enabled]) > 0 {
-            await loadAgents();
-        }
     }
     async def loadSteps {
         ws = await loadWorkspace();
@@ -55,21 +43,6 @@ impl AgentsPanel(sandbox: bool, keyed: bool, ready: bool) -> JsxElement {
                 toast.error("Could not load the agents");
             }
         }
-    }
-    async def toggle(id: str, wanted: bool) {
-        busyId = id;
-        try {
-            result = await (root spawn SetAgentEnabled(agent_id=id, enabled=wanted));
-            answer: any = result.reports[0] if result.reports else None;
-            if answer and not answer["ok"] {
-                toast.error(answer["message"]);
-            }
-            forgetWorkspace();
-            await loadAgents();
-        } except Exception as e {
-            toast.error("Could not change that agent");
-        }
-        busyId = "";
     }
     async def keep(a: AgentView, changes: dict[str, any], said: str) {
         if saving {
@@ -147,21 +120,8 @@ impl AgentsPanel(sandbox: bool, keyed: bool, ready: bool) -> JsxElement {
     chosen = [a for a in agents if a.id == picked];
     shown = chosen[0] if len(chosen) > 0 else agents[0];
     draft = drafts[shown.id] if shown.id in drafts else None;
-    blockedBy = "" if not ready else ("no-host" if not sandbox else ("" if keyed else "ai-key"));
     unsaved = [a.id for a in agents if a.id in drafts and drafts[a.id] != a.prompt];
-    return <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {
-            if ready and not sandbox {
-                <p
-                    key="nohost"
-                    id="no-host"
-                    data-no-host="true"
-                    className="surface flex shrink-0 items-start gap-2 border-warning/60 bg-bg-elevated p-3 text-ui"
-                ><WarnIcon size={16} className="mt-0.5 shrink-0 text-warning" />
-                    This server is not set up to run agents, so none can be turned on.
-                </p>
-            }
-        }
+    return <div className="flex min-h-0 flex-1 flex-col">
         <div
             data-agents="true"
             className="surface flex min-h-0 flex-1 flex-col overflow-clip @min-[44rem]:grid @min-[44rem]:grid-cols-[17rem_minmax(0,1fr)]"
@@ -174,10 +134,8 @@ impl AgentsPanel(sandbox: bool, keyed: bool, ready: bool) -> JsxElement {
                     steps={steps}
                     picked={shown.id}
                     unsaved={unsaved}
-                    busyId={busyId}
-                    blockedBy={blockedBy}
+                    caption={caption}
                     onPick={pick}
-                    onToggle={toggle}
                 />
             </div>
             <div

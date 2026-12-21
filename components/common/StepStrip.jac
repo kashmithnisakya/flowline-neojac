@@ -12,7 +12,6 @@ def:pub StepStrip(
     kinds: list[str],
     colors: list[str],
     counts: list[int],
-    ai: list[bool],
     peak: int,
     current: str,
     onPick: Callable[[str], any],
