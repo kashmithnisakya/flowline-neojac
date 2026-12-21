@@ -15,13 +15,16 @@ What a run is called in a log line, by its key (RUN_NAMES).
 
 ## run_repo
 
-The repository a coding run works in: the task's own, else the project's when it has
-exactly one, else the agent's. Only one the workspace still has connected. A task
-from a repository that was removed gets none, never another one's code.
+The repository a coding run works in: the task's own, else the project's
+(`repo_of_project`: its only one, or its main one), else the one saved on the agent
+before a project could name its own (#222). Only one the workspace still has
+connected. A task from a repository that was removed gets none, never another one's
+code.
 
 ## why_not
 
-Why nothing is queued for this agent, as the log line says it, or "".
+Why nothing is queued for this agent, as the log line says it, or "". A project
+with several repositories and no main one says so, since that is what to set.
 
 ## queue_agents
 

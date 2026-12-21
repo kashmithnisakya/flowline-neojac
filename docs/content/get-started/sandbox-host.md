@@ -68,7 +68,7 @@ machine. A server without one has no coding agents and no chat.
 
     | Variable | Sets | If missing |
     | --- | --- | --- |
-    | `FLOWLINE_SANDBOX` | `docker` starts each sandbox as a container | No coding agents: the pages offer none and `SaveAgent` refuses one |
+    | `FLOWLINE_SANDBOX` | `docker` starts each sandbox as a container | No coding agents: the Agents page says so and `SetAgentEnabled` refuses to turn one on |
     | `FLOWLINE_SANDBOX_IMAGE` | Another name for the image | `flowline-bridge` |
     | `JAC_AUTH_ORIGIN` | The address a sandbox calls back to, which is also the one people reach the app at | The address the server listens on |
 
@@ -84,7 +84,9 @@ machine. A server without one has no coding agents and no chat.
     save your Anthropic key. Turn AI on, and connect a public repository under
     **Settings**, **GitHub**. Then, on the **Agents** page, switch on the agent
     of the role that owns the step you will move a task to (Model Pilot
-    Engineer owns Building): every role has one, made off.
+    Engineer owns Building): every role has one, made off. What it does is its
+    [skill file](../api/ai-agents.md#the-skill-file), beside it. In a project with
+    several repositories, pick the main one under **Settings**, **Projects**.
 
 5.  **Try it.** Move a task onto the agent's step and open the task. The run
     shows as a card, first Queued, then Working. While it works, `docker ps`

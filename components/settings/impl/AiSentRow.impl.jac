@@ -11,7 +11,7 @@ impl AiSentRow -> JsxElement {
             <span className="min-w-0 flex-1">
                 <span className="block text-ui font-medium">What is sent</span>
                 <span className="block text-meta text-text-secondary">
-                    The task, the agent's brief and the files it reads
+                    The task, the agent's skill file and the files it reads
                 </span>
             </span>
             <PageIcon

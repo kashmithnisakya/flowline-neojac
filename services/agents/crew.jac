@@ -1,4 +1,4 @@
-"""The agent walkers: one agent for each role, made by Flowline, its few editable settings and its canvas."""
+"""The agent walkers: one agent for each role, made by Flowline, with its skill file, its model and its switch."""
 
 import from stdjac { encode }
 
@@ -9,8 +9,12 @@ def runner_problem(holder: Root, runner: str, model: str) -> dict[str, any];
 def commands_problem(raw: list[str]) -> dict[str, any];
 def kept_commands(raw: list[str]) -> list[str];
 def kept_repo(holder: Root, rid: str) -> str;
-def edit_problem(f: dict[str, any]) -> dict[str, any];
+def edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any];
 def model_ready(holder: Root, model: str) -> bool;
+
+def starting_skill(a: Agent) -> str;
+def skill_of(a: Agent) -> str;
+def agent_view(a: Agent) -> AgentView;
 
 def role_agents(holder: Root, roles: list[Role], steps: list[WorkflowStep]) -> list[Agent];
 def ensure_role_agents(holder: Root) -> list[Agent];
@@ -57,15 +61,4 @@ walker:prot SetAgentEnabled {
     can start with Root entry;
 
     can flip with Agent entry;
-}
-
-def clean_canvas(raw: Canvas) -> Canvas;
-
-walker:prot SaveAgentCanvas {
-    has agent_id: str = "",
-        canvas: Canvas = Canvas(nodes=[], edges=[]);
-
-    can start with Root entry;
-
-    can save with Agent entry;
 }

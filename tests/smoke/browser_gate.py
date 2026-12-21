@@ -19,10 +19,11 @@ sidebar's open count follow a move to Done and back,
 check the pages read the account once and mount after the board on
 the cached workspace until a roster write drops it, open Settings with ⌘,
 and walk its sections, turn on AI on the Agents page,
-find an agent for each role, off, edit one in its sheet and see its canvas
-draw its six nodes, edit the brief, save without losing another's edit and
-read back, see each role name its agent and the Overview count
-the week's runs by agent, see a role drawn dashed while its agent codes a task,
+find an agent for each role, off, each with a skill file of its own, edit one,
+keep the edit while another page is open, save it without losing another's
+edit, replace it from a file, download it and go back to Flowline's version, on
+a phone one side at a time, name a project's main repository, see each role
+name its agent and the Overview count the week's runs by agent, see a role drawn dashed while its agent codes a task,
 follow a coding run on the task sheet (stood in: the gated server has no
 sandbox host),
 open the chat from the Chat button at the top right of each page's header,
@@ -66,6 +67,7 @@ STEP_TIMEOUT_MS = 45_000
 SPACE = "api"
 MODULES = {
     "AddChecklistItem": "services.tasks.tasks",
+    "AddRepo": "services.roster.roster",
     "BoardSnapshot": "services.board.board",
     "CompleteGithubInstall": "services.github.github",
     "CreateTask": "services.tasks.tasks",
@@ -74,11 +76,13 @@ MODULES = {
     "GetFlowLine": "services.flowlines.flowlines",
     "GetTask": "services.tasks.tasks",
     "GetWorkspace": "services.workspace.workspace",
+    "ListAgents": "services.agents.crew",
     "ListProjects": "services.projects.projects",
+    "ListRepos": "services.roster.roster",
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
-    "ListAgents": "services.agents.crew",
+    "RemoveRepo": "services.roster.roster",
     "SaveAgent": "services.agents.crew",
     "SaveProject": "services.projects.projects",
     "SetChecklistItem": "services.tasks.tasks",
@@ -566,10 +570,10 @@ def run(page, tag: str) -> list[str]:
     scroll_strips_once(page)
     ai_agents_once(page)
     ai_switch_once(page)
-    agent_sheet_once(page)
+    skill_file_once(page)
     agent_switch_once(page)
     agent_menus_once(page)
-    ai_agent_canvas_once(page)
+    main_repo_once(page)
     agents_elsewhere_once(page)
     chat_once(page)
     mcp_token_once(page)
@@ -1357,10 +1361,22 @@ def builder_agent(page) -> dict:
     return next(a for a in role_agents(page)[0] if work in a["steps"])
 
 
+def role_row(page, agent: dict):
+    return page.locator(f"[data-agent-row='{agent['id']}']")
+
+
+def skill_pane(page, agent: dict):
+    """Pick the role in the list, and its skill file beside it."""
+    role_row(page, agent).get_by_role("button", name=agent["name"], exact=True).click()
+    pane = page.locator(f"[data-skill='{agent['id']}']")
+    expect(pane.get_by_role("heading", name=agent["name"], exact=True).first).to_be_visible()
+    return pane
+
+
 def ai_agents_once(page) -> None:
     # #196: each role that owns a step has an agent of its own, made off by the
-    # seed. The page opens on them as a table; nothing adds or deletes one, and
-    # the key has a tab of its own.
+    # seed. #222: the page is the four roles beside the picked one's skill file,
+    # which starts as Flowline's own text for that role, a section a step.
     step("ai: the page opens on Agents, one row for each role that owns a step, all off")
     page.goto(f"{BASE}/ai")
     expect(page.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
@@ -1368,42 +1384,37 @@ def ai_agents_once(page) -> None:
     agents, owners = role_agents(page)
     rows = page.locator("[data-agent-row]")
     expect(rows).to_have_count(len(owners))
-    names = sorted(rows.locator("button[aria-pressed]").all_inner_texts())
-    assert names == owners == sorted(a["name"] for a in agents), f"the rows {names} against the owners {owners}"
+    names = rows.locator("button[id^=role-]").all_inner_texts()
+    assert sorted(names) == owners and names == [a["name"] for a in agents], f"the rows {names} against the owners {owners}"
     switches = page.get_by_role("switch", name=re.compile(r"^Turn the .+ agent on$"))
     expect(switches).to_have_count(len(owners))
     for switch in switches.all():
         expect(switch).to_have_attribute("aria-checked", "false")
         expect(switch).to_be_disabled()
-    expect(page.locator("[data-no-host]")).to_have_text(re.compile("not set up to run agents"))
-    # Each cell sits under its column's head: a cell placed for the phone once
-    # pulled the switch into the first column at every width.
-    lefts = page.evaluate("""() => {
-        const left = e => Math.round(e.getBoundingClientRect().left);
-        const heads = [...document.querySelectorAll('[aria-label=Agents] [role=columnheader]')].map(left);
-        const cells = [...document.querySelectorAll('[data-agent-row]')[0].querySelectorAll(':scope > [role=cell]')].map(left);
-        return [heads, cells];
-    }""")
-    assert lefts[0] == lefts[1] and len(lefts[0]) == 6, f"the agents' cells are not under their heads: {lefts}"
-    for gone in ("Create agent", "Delete"):
-        expect(page.get_by_role("button", name=gone, exact=True)).to_have_count(0)
+        expect(switch).to_have_attribute("aria-describedby", "no-host")
+    expect(page.locator("#no-host")).to_have_text(re.compile("not set up to run agents"))
 
-    step("ai: a row picks the agent the card under the table shows")
-    expect(page.locator("[data-agent-card]")).to_have_count(1)
-    second = rows.nth(1)
-    second.locator("button[aria-pressed]").click()
-    expect(second.locator("button[aria-pressed]")).to_have_attribute("aria-pressed", "true")
-    picked = second.get_attribute("data-agent-row")
-    card = page.locator(f"[data-agent-card='{picked}']")
-    expect(card.get_by_role("link", name="Open canvas", exact=True)).to_have_attribute("href", re.compile(picked))
+    step("ai: each role has a skill file of its own, Flowline's, with a section for each of its steps")
+    steps = {st["id"]: st["name"] for st in api(page, "GetFlowLine", {"with_counts": False})}
+    said = {}
+    for agent in agents:
+        pane = skill_pane(page, agent)
+        expect(role_row(page, agent).locator("button[id^=role-]")).to_have_attribute("aria-current", "true")
+        expect(pane.locator("[data-skill-source]")).to_have_text("Skill file. Flowline's version")
+        for sid in agent["steps"]:
+            expect(role_row(page, agent)).to_contain_text(steps[sid])
+            expect(pane.get_by_text(f"When a task lands on {steps[sid]}", exact=True)).to_be_visible()
+        expect(pane.get_by_label("Runs on Claude,", exact=True)).to_have_text("Sonnet 5.5")
+        said[agent["name"]] = agent["prompt"]
+    assert len(set(said.values())) == len(agents), f"two roles share one skill file: {sorted(said)}"
+    expect(page.locator("[data-skill]")).to_have_count(1)
+    expect(page.locator("[data-skill] footer")).to_contain_text("read only, change nothing")
 
-    step("ai: each switch that cannot turn on says why, and the model reads as its name")
-    for row in rows.all():
-        expect(row.locator("[role=cell][title]")).to_have_attribute("title", "This server is not set up to run agents.")
-    model = rows.first.locator("[role=cell]").nth(3)
-    expect(model).to_have_text(re.compile(r"^(Haiku|Sonnet|Opus|Fable) \d"))
-    assert "mono" not in model.evaluate("el => getComputedStyle(el).fontFamily.toLowerCase()"), \
-        "the model is drawn in the data face"
+    step("ai: the canvas is gone, and an old link to it opens Agents")
+    expect(page.get_by_role("link", name="Open canvas", exact=True)).to_have_count(0)
+    page.goto(f"{BASE}/agent?id={urllib.parse.quote(agents[0]['id'])}")
+    page.wait_for_url("**/ai")
+    expect(rows).to_have_count(len(owners))
 
     step("ai: the key and the daily limit are in Settings › AI, and an old Key or Models link opens it")
     for old in ("key", "models"):
@@ -1418,96 +1429,199 @@ def ai_agents_once(page) -> None:
     expect(page.get_by_role("link", name=re.compile(r"^Agents")).first).to_have_attribute("aria-current", "page")
 
 
-def agent_sheet_once(page) -> None:
-    # The card's Edit opens a sheet with what a workspace may change: the brief,
-    # the model, the repository and the commands. The save sends the role, steps
-    # and duty as they were, which the server refuses to change.
-    step("ai: Edit opens the agent's sheet, and Save keeps its role, steps and duty")
+def skill_file_once(page) -> None:
+    # #222: a role's skill file is one text its workspace may edit. Nothing is
+    # sent before Save, an edit in hand is kept while another role or page is
+    # open, and Flowline's own version can always be taken back.
+    step("ai: Edit opens the skill file in place, and Save shows once a word differs")
     agent = builder_agent(page)
     page.goto(f"{BASE}/ai")
-    page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
-    card = page.locator(f"[data-agent-card='{agent['id']}']")
-    card.get_by_role("button", name="Edit", exact=True).click()
-    sheet = page.locator("[role=dialog][data-state=open]")
-    expect(sheet.get_by_text(f"Edit the {agent['name']} agent", exact=True)).to_be_visible()
-    sheet.get_by_label("Brief", exact=True).fill("Implement {task.title}, and say what is left.")
-    sheet.get_by_label("Allowed commands", exact=True).fill("npm test\n\nnpm run lint")
-    expect(sheet.get_by_label("Repository", exact=True)).to_have_text("The task's or its project's own")
-    model = sheet.get_by_label("Model", exact=True)
-    expect(model).to_have_text("Sonnet 5.5")
-    model.click()
-    page.get_by_role("option", name="Haiku 5.5", exact=True).click()
-    expect(model).to_have_text("Haiku 5.5")
+    pane = skill_pane(page, agent)
+    text = page.locator("#skill-text")
+    edit = pane.get_by_role("button", name="Edit skill", exact=True)
+    save = pane.get_by_role("button", name="Save", exact=True)
+    more = pane.get_by_role("button", name="More for this skill file", exact=True)
+    source = pane.locator("[data-skill-source]")
+    at = page.locator("[data-agents]").bounding_box()
+    expect(text).to_have_count(0)
+    edit.click()
+    expect(text).to_be_focused()
+    expect(text).to_have_value(agent["prompt"])
+    expect(save).to_have_count(0)
+    expect(pane.get_by_role("button", name="Done", exact=True)).to_be_visible()
+    ours = "# House rules\n\nLook for missing tests."
+    text.fill(ours)
+    expect(save).to_be_visible()
+    expect(pane.locator("[data-skill-count]")).to_have_text(f"{len(ours)} of 8,000 characters")
+    expect(role_row(page, agent).locator("[data-unsaved]")).to_be_visible()
+    now = page.locator("[data-agents]").bounding_box()
+    assert now == at, f"the panel moved as its file opened for editing: {at} to {now}"
+
+    step("ai: an edit in hand is kept while another role, then another page, is open")
+    other = next(a for a in role_agents(page)[0] if a["id"] != agent["id"])
+    skill_pane(page, other)
+    expect(text).to_have_count(0)
+    page.get_by_role("link", name="Overview", exact=True).click()
+    expect(page.get_by_role("heading", name="Overview", exact=True)).to_be_visible()
+    page.get_by_role("link", name=re.compile("^Agents")).first.click()
+    expect(role_row(page, agent).locator("[data-unsaved]")).to_be_visible()
+    skill_pane(page, agent)
+    expect(text).to_have_value(ours)
+
+    step("ai: Save keeps the text, the role's steps and duty, and what another page saved meanwhile")
+    fixed = {k: agent[k] for k in ("role_id", "steps", "duties")}
+    api(page, "SaveAgent", {"agent_id": agent["id"], **fixed, "prompt": agent["prompt"],
+                            "model": "anthropic:claude-haiku-5-5", "commands": ["make check"]})
     with page.expect_request("**/SaveAgent") as sent:
-        sheet.get_by_role("button", name="Save", exact=True).click()
+        save.click()
     fields = sent.value.post_data_json["fields"]
-    assert (fields["role_id"], fields["steps"], fields["duties"]) == (agent["role_id"], agent["steps"], ["implement"]) \
-        and fields["model"] == "anthropic:claude-haiku-5-5" and "npm run lint" in fields["commands"], \
-        f"the save changed what the role fixes, or left out the edit: {fields}"
-    expect(page.get_by_text(f"Saved the {agent['name']} agent", exact=True)).to_be_visible()
-    expect(sheet).to_be_hidden()
-    expect(card).to_contain_text("Implement {task.title}, and say what is left.")
-    expect(card.locator("dt", has_text="Commands").locator("xpath=following-sibling::dd[1]")).to_have_text("npm test, npm run lint")
+    assert {k: fields[k] for k in fixed} == fixed and fields["model"] == "anthropic:claude-haiku-5-5" \
+        and fields["commands"] == ["make check"] and fields["prompt"] == ours, f"the save sent {fields}"
+    expect(page.get_by_text(f"Saved the {agent['name']}'s skill file", exact=True)).to_be_visible()
+    expect(text).to_have_count(0)
+    expect(edit).to_be_focused()
+    expect(source).to_have_text("Skill file. Edited by you")
+    expect(role_row(page, agent).locator("[data-unsaved]")).to_have_count(0)
     page.reload()
-    expect(page.locator(f"[data-agent-row='{agent['id']}']")).to_contain_text("Haiku 5.5")
+    skill_pane(page, agent)
+    expect(pane.get_by_text("House rules", exact=True)).to_be_visible()
+    expect(pane.get_by_text("Look for missing tests.", exact=True)).to_be_visible()
+
+    step("ai: a file over 8,000 characters is refused beside the text, which stays, and Discard drops it")
+    edit.click()
+    text.fill("x" * 8001)
+    expect(text).to_have_attribute("aria-invalid", "true")
+    save.click()
+    expect(pane.get_by_role("alert")).to_have_text("This skill file has 8,001 characters. Keep it to 8,000.")
+    expect(text).to_have_value("x" * 8001)
+    text.fill(" ")
+    expect(pane.get_by_role("alert")).to_have_count(0)
+    save.click()
+    expect(pane.get_by_role("alert")).to_contain_text("can't be empty")
+    pane.get_by_role("button", name="Discard", exact=True).click()
+    expect(text).to_have_count(0)
+    expect(edit).to_be_focused()
+    expect(pane.get_by_text("Look for missing tests.", exact=True)).to_be_visible()
+
+    step("ai: the file downloads as Markdown, and a .md file replaces it once saved")
+    more.click()
+    with page.expect_download() as got:
+        page.get_by_role("menuitem", name="Download as a .md file", exact=True).click()
+    name = "-".join(agent["name"].lower().split()) + ".md"
+    assert got.value.suggested_filename == name, f"the download is named {got.value.suggested_filename!r}"
+    with open(got.value.path(), encoding="utf-8") as kept:
+        assert kept.read() == ours + "\n", "the download is not the skill file"
+    expect(page.get_by_role("menu")).to_have_count(0)
+    more.click()
+    with page.expect_file_chooser() as chooser:
+        page.get_by_role("menuitem", name="Replace with a .md file", exact=True).click()
+    expect(page.get_by_role("menu")).to_have_count(0)
+    chooser.value.set_files({"name": "ours.md", "mimeType": "text/markdown", "buffer": b"# From a file\r\n\r\nOne line.\r\n"})
+    expect(text).to_have_value("# From a file\n\nOne line.")
+    expect(text).to_be_focused()
+    assert builder_agent(page)["prompt"] == ours, "the file was saved before Save was pressed"
+    pane.get_by_role("button", name="Discard", exact=True).click()
+    expect(text).to_have_count(0)
+
+    step("ai: Go back to Flowline's version fills the file in, and Save makes it Flowline's again")
+    more.click()
+    page.get_by_role("menuitem", name="Go back to Flowline's version", exact=True).click()
+    expect(text).to_have_value(agent["starting"])
+    expect(text).to_be_focused()
+    save.click()
+    expect(source).to_have_text("Skill file. Flowline's version")
+    assert builder_agent(page)["prompt"] == agent["starting"] == agent["prompt"], "the role is not on Flowline's version"
+    more.click()
+    expect(page.get_by_role("menuitem")).to_have_text(["Replace with a .md file", "Download as a .md file"])
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("menu")).to_have_count(0)
 
 
 def agent_switch_once(page) -> None:
-    # The gated server has no sandbox host, so its answer is stood in: told
-    # there is one, the switch can be pressed, and with no key saved the server
-    # refuses and the page says what is missing.
-    step("ai: told of a sandbox host, a switch with no key saved says to add one")
+    # The gated server has no sandbox host and this workspace no key, so both
+    # answers are stood in, first the host, then the key.
+    step("ai: told of a sandbox host, every switch waits for a key, and the bar offers to add one")
+    keyed: list[bool] = []
 
     def with_host(route) -> None:
         real = route.fetch()
         answer = real.json()
         data = answer["data"]
-        (data["fields"].get("reports") or data["reports"])[0]["sandbox_ready"] = True
+        held = (data["fields"].get("reports") or data["reports"])[0]
+        held["sandbox_ready"] = True
+        if keyed:
+            held["models"] = [["anthropic:claude-sonnet-5-5", "Anthropic / claude-sonnet-5-5"]]
+            held["providers"][0].update({"connected": True, "key_last": "7788"})
         route.fulfill(response=real, json=answer)
 
     page.route("**/ListAiKeys", with_host)
     agent = builder_agent(page)
     page.goto(f"{BASE}/ai")
+    bar = page.locator("[data-ai-state]")
     switch = page.get_by_role("switch", name=f"Turn the {agent['name']} agent on", exact=True)
-    expect(switch).to_be_enabled()
-    expect(page.locator("[data-no-host]")).to_have_count(0)
-    with page.expect_response("**/SetAgentEnabled"):
-        switch.click()
-    note = page.locator("[data-setup-note]")
-    expect(note).to_contain_text("none is saved yet")
-    expect(switch).to_have_attribute("aria-checked", "false")
+    expect(switch).to_be_disabled()
+    expect(switch).to_have_attribute("aria-describedby", "ai-key")
+    expect(page.locator("#ai-key")).to_contain_text("No Anthropic key yet")
+    expect(page.locator("#no-host")).to_have_count(0)
+    expect(bar.get_by_role("heading", name="AI is on", exact=True)).to_be_visible()
     with page.expect_response("**/ListAiKeys"):
-        note.get_by_role("button", name="Add an API key", exact=True).click()
+        bar.get_by_role("button", name="Add a key", exact=True).click()
     window = page.locator("[data-settings=window][data-section=ai]")
     expect(window.locator("[data-key-row=anthropic]")).to_contain_text("No key")
     page.keyboard.press("Escape")
     expect(window).to_be_hidden()
+
+    step("ai: with a key the bar says what the agents run on, and a refused switch turns back and keeps the focus")
+    keyed.append(True)
+    page.reload()
+    expect(bar.get_by_role("heading", name="Your agents run on Claude", exact=True)).to_be_visible()
+    expect(page.locator("#ai-key")).to_have_text("Anthropic key ending 7788")
+    expect(bar.get_by_role("button", name="Add a key", exact=True)).to_have_count(0)
+    expect(switch).to_be_enabled()
+    switch.focus()
+    with page.expect_response("**/SetAgentEnabled"):
+        page.keyboard.press("Space")
+    expect(page.get_by_text("Save your Anthropic key under Key", exact=False)).to_be_visible()
+    expect(switch).to_have_attribute("aria-checked", "false")
+    expect(switch).to_be_focused()
     page.unroute_all(behavior="wait")
 
 
 def agent_menus_once(page) -> None:
     # Issue #91: the agent forms' dropdowns were the browser's own, drawn unlike
-    # every other menu. The sheet's model is the registry's menu, so the keyboard
+    # every other menu. The role's model is the registry's menu, so the keyboard
     # and a phone are checked here.
-    step("ai: the sheet's model is the app's own menu, and Escape closes it and leaves the sheet")
+    step("ai: the role's model is the app's own menu, and a pick saves it alone")
     agent = builder_agent(page)
     page.goto(f"{BASE}/ai")
-    page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
-    page.locator(f"[data-agent-card='{agent['id']}']").get_by_role("button", name="Edit", exact=True).click()
-    sheet = page.locator("[role=dialog][data-state=open]")
-    menu = sheet.get_by_label("Model", exact=True)
-    assert sheet.locator("select").count() == 0, "the model is the browser's own dropdown"
+    pane = skill_pane(page, agent)
+    menu = pane.get_by_label("Runs on Claude,", exact=True)
+    assert pane.locator("select").count() == 0, "the model is the browser's own dropdown"
     menu.focus()
     page.keyboard.press("Enter")
     rows = page.get_by_role("option")
     expect(rows).to_have_text(["Haiku 5.5", "Sonnet 5.5", "Opus 5.5"])
     page.keyboard.press("Escape")
     expect(page.get_by_role("listbox")).to_have_count(0)
-    expect(sheet).to_be_visible()
     expect(menu).to_be_focused()
+    menu.click()
+    with page.expect_response("**/SaveAgent"):
+        page.get_by_role("option", name="Opus 5.5", exact=True).click()
+    expect(page.get_by_text(f"{agent['name']} runs on Opus 5.5", exact=True)).to_be_visible()
+    now = builder_agent(page)
+    assert (now["model"], now["prompt"], now["commands"]) == ("anthropic:claude-opus-5-5", agent["prompt"], agent["commands"]), \
+        f"picking a model changed more than the model: {now}"
 
-    step("phone: a dropdown's rows answer for 44 px and its list stays on the screen")
+    step("phone: the roles, then one role's skill file, and Agents goes back to its row")
     page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/ai")
+    row = role_row(page, agent)
+    expect(row).to_be_visible()
+    expect(page.locator("[data-skill]")).to_be_hidden()
+    skill_pane(page, agent)
+    expect(row).to_be_hidden()
+    back = pane.get_by_role("button", name="Agents", exact=True)
+    expect(back).to_be_focused()
     menu.click()
     expect(rows).to_have_count(3)
     page.wait_for_timeout(300)
@@ -1517,11 +1631,25 @@ def agent_menus_once(page) -> None:
     found = page.evaluate(SHORT_TARGETS, "[role=listbox]")
     assert found["seen"] == 3 and not found["short"], f"a dropdown's rows answer for less than 44 px: {found}"
     page.keyboard.press("Escape")
-    found = page.evaluate(SHORT_TARGETS, "[role=dialog]")
-    assert found["seen"] and not found["short"], f"the sheet's controls answer for less than 44 px: {found}"
+    expect(page.get_by_role("listbox")).to_have_count(0)
+    pane.get_by_role("button", name="Edit skill", exact=True).click()
+    expect(page.locator("#skill-text")).to_be_focused()
+    wide = page.evaluate("document.documentElement.scrollWidth")
+    assert wide <= 390, f"the skill file makes a phone's page {wide} px wide"
+    pane.get_by_role("button", name="Done", exact=True).click()
+    back.click()
+    expect(row).to_be_visible()
+    expect(row.get_by_role("button", name=agent["name"], exact=True)).to_be_focused()
     page.set_viewport_size({"width": 1280, "height": 900})
-    page.keyboard.press("Escape")
-    expect(sheet).to_be_hidden()
+
+    step("ai: with the chat docked the panel shows one side at a time, in the room it has")
+    page.goto(f"{BASE}/ai")
+    expect(page.locator("[data-skill]")).to_be_visible()
+    page.keyboard.press("ControlOrMeta+/")
+    expect(page.locator("[data-skill]")).to_be_hidden()
+    expect(row).to_be_visible()
+    page.keyboard.press("ControlOrMeta+/")
+    expect(page.locator("[data-skill]")).to_be_visible()
 
     step("ai: the token limit is one field in Settings › AI, with no default model beside it")
     window = settings_at(page, "ai")
@@ -1531,120 +1659,41 @@ def agent_menus_once(page) -> None:
     expect(window).to_be_hidden()
 
 
-def ai_agent_canvas_once(page) -> None:
-    # #198: the canvas is the agent's own setup, six fixed nodes in the order a
-    # run takes them, joined by dashed teal arrows. Brief, ACP agent and Allowed
-    # edit; When, Ask and Result say what holds. A save keeps another's edit.
-    step("ai: Open canvas draws the agent's six nodes, joined by AI's dashed arrows")
-    agent = builder_agent(page)
-    page.goto(f"{BASE}/ai")
-    page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
-    page.locator(f"[data-agent-card='{agent['id']}']").get_by_role("link", name="Open canvas", exact=True).click()
-    page.wait_for_url("**/agent?id=*")
-    expect(page.get_by_role("heading", name=agent["name"], exact=True)).to_be_visible()
-    nodes = page.locator("[data-canvas=agent] [data-node]")
-    panel = page.get_by_label("Selected node")
-    expect(nodes).to_have_count(6)
-    order = [n.get_attribute("data-node") for n in nodes.all()]
-    assert order == ["when", "brief", "agent", "allowed", "ask", "result"], f"the canvas draws {order}"
-    expect(panel.get_by_text("Pick a node to see its setting.", exact=False)).to_be_visible()
-    # R23: the canvas and its inspector take the window's height, and Discard
-    # and Save are drawn only once there is something to save.
-    fill = page.evaluate("""() => [innerHeight, ...[document.querySelector('[data-canvas=agent]').parentElement,
-        document.querySelector('[aria-label="Selected node"]')].map(e => Math.round(e.getBoundingClientRect().bottom))]""")
-    assert all(fill[0] - 72 <= b <= fill[0] for b in fill[1:]), f"the canvas or its inspector stops short of the window: {fill}"
-    for gone in ("Save", "Discard"):
-        expect(page.get_by_role("button", name=gone, exact=True)).to_have_count(0)
-    for gone in ("Check flow", "Save flow", "Condition", "Approval"):
-        expect(page.get_by_role("button", name=re.compile("^" + gone))).to_have_count(0)
-    arrows = page.evaluate("""() => {
-        const probe = document.createElement('span');
-        probe.style.color = 'var(--ai)';
-        document.body.append(probe);
-        const ai = getComputedStyle(probe).color;
-        probe.remove();
-        return [...document.querySelectorAll('[data-canvas=agent] [data-edge]')].map(p => [
-            p.dataset.edge, getComputedStyle(p).stroke == ai, getComputedStyle(p).strokeDasharray != 'none']);
-    }""")
-    assert [a[0] for a in arrows] == ["when-brief", "brief-agent", "agent-allowed", "allowed-ask", "ask-result"] \
-        and all(a[1] and a[2] for a in arrows), f"the arrows are not AI's dashed teal in a run's order: {arrows}"
-    found = page.evaluate(DASHED, "main")
-    assert found == [], f"the canvas page draws a dashed edge on what is not AI's: {found}"
+def main_repo_once(page) -> None:
+    # #222: a task made in Flowline names no repository, so a project with two
+    # or more says which one its agents read.
+    step("settings: a project with two repositories names its main one, and keeps it")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+    api(page, "AddRepo", {"full_name": "ci-org/main-a", "project_id": pid})
 
-    def node(key: str):
-        return page.locator(f"[data-canvas=agent] [data-node={key}]")
+    def dialog():
+        window = settings_at(page, "projects")
+        window.get_by_role("button", name=re.compile("CI Project")).filter(visible=True).last.click()
+        page.get_by_role("menuitem", name="Edit", exact=True).click()
+        shown = page.locator("[role=dialog][data-state=open]:not([data-settings])")
+        expect(shown.locator("[data-project-repo='ci-org/main-a']")).to_be_visible()
+        return shown
 
-    def pick(key: str, title: str) -> None:
-        node(key).locator("> div").last.click()
-        expect(panel.get_by_role("heading", name=title, exact=True)).to_be_visible()
-
-    def sits(key: str, x: int, y: int) -> None:
-        # Within a pixel: the mouse moves in subpixels and a save keeps whole ones.
-        page.wait_for_function(
-            """([k, x, y]) => {
-                const e = document.querySelector(`[data-canvas=agent] [data-node=${k}]`);
-                return e && Math.abs(parseFloat(e.style.left) - x) <= 1 && Math.abs(parseFloat(e.style.top) - y) <= 1;
-            }""", arg=[key, x, y], timeout=5000)
-
-    step("ai: When, Ask and Result are read only, and the brief is edited in the inspector")
-    for key, title in (("when", "When"), ("ask", "Ask"), ("result", "Result")):
-        expect(node(key)).to_have_attribute("data-fixed", "true")
-        expect(node(key).get_by_text("Read only", exact=True)).to_be_visible()
-        pick(key, title)
-        expect(panel.locator("[data-inspect-fixed]")).to_be_visible()
-        expect(panel.locator("textarea, input, button")).to_have_count(0)
-    expect(panel.locator("[data-inspect-fixed]")).to_contain_text("A pull request comes later")
-    pick("when", "When")
-    expect(panel).to_contain_text(WORK)
-    pick("agent", "ACP agent")
-    expect(panel.get_by_label("Model", exact=True)).to_have_text("Haiku 5.5")
-    pick("brief", "Brief")
-    brief = panel.get_by_label("Brief", exact=True)
-    expect(brief).to_have_value(agent["prompt"])
-    brief.fill("Look for missing tests.")
-    expect(node("brief")).to_contain_text("Look for missing tests.")
-    expect(page.get_by_text("Unsaved changes", exact=True)).to_be_visible()
-
-    step("ai: a node dragged by its header moves, and the arrows follow")
-    head = node("result").locator("> div").first
-    box = head.bounding_box()
-    page.mouse.move(box["x"] + 40, box["y"] + box["height"] / 2)
-    page.mouse.down()
-    page.mouse.move(box["x"] + 100, box["y"] + box["height"] / 2 + 20, steps=6)
-    page.mouse.up()
-    sits("result", 92, 250)
-    expect(panel.get_by_role("heading", name="Result", exact=True)).to_be_visible()
-
-    step("ai: the canvas saves, keeping what another page saved in between")
-    api(page, "SaveAgent", {"agent_id": agent["id"], "role_id": agent["role_id"], "steps": agent["steps"],
-                            "duties": agent["duties"], "prompt": agent["prompt"], "rules": agent["rules"],
-                            "model": agent["model"], "commands": ["make check"], "repo_id": agent["repo_id"]})
-    page.get_by_role("button", name="Save", exact=True).click()
-    expect(page.get_by_text(f"Saved the {agent['name']} agent", exact=True)).to_be_visible()
-    expect(page.get_by_text("Unsaved changes", exact=True)).to_have_count(0)
-    expect(page.get_by_role("button", name="Save", exact=True)).to_have_count(0)
-    saved = builder_agent(page)
-    assert (saved["prompt"], saved["commands"]) == ("Look for missing tests.", ["make check"]), \
-        f"the canvas's save lost an edit: brief {saved['prompt']!r}, commands {saved['commands']}"
-    expect(node("allowed")).to_contain_text("make check")
-
-    step("ai: the brief and the layout read back after a reload, and the brief in the edit sheet")
-    page.reload()
-    expect(nodes).to_have_count(6)
-    expect(node("brief")).to_contain_text("Look for missing tests.")
-    sits("result", 92, 250)
-    page.get_by_role("button", name="Reset layout", exact=True).click()
-    sits("result", 32, 230)
-    expect(page.get_by_text("Unsaved changes", exact=True)).to_be_visible()
-    page.get_by_role("button", name="Discard", exact=True).click()
-    sits("result", 92, 250)
-    page.get_by_role("link", name="Back to agents", exact=True).click()
-    page.locator(f"[data-agent-row='{agent['id']}'] button[aria-pressed]").click()
-    page.locator(f"[data-agent-card='{agent['id']}']").get_by_role("button", name="Edit", exact=True).click()
-    sheet = page.locator("[role=dialog][data-state=open]")
-    expect(sheet.get_by_label("Brief", exact=True)).to_have_value("Look for missing tests.")
+    several = [r["full_name"] for r in api(page, "ListRepos", {}) if r["project_id"] == pid]
+    if several == ["ci-org/main-a"]:
+        expect(dialog().get_by_role("button", name=re.compile("^(Make main|Main): "))).to_have_count(0)
+    api(page, "AddRepo", {"full_name": "ci-org/main-b", "project_id": pid})
+    shown = dialog()
+    expect(shown.get_by_role("button", name=re.compile("^Main: "))).to_have_count(0)
+    pick = shown.get_by_role("button", name="Make main: ci-org/main-b", exact=True)
+    with page.expect_response("**/SetMainRepo"):
+        pick.click()
+    chosen = shown.get_by_role("button", name="Main: ci-org/main-b", exact=True)
+    expect(chosen).to_be_visible()
+    expect(chosen).to_be_focused()
+    shown = dialog()
+    expect(shown.get_by_role("button", name="Main: ci-org/main-b", exact=True)).to_be_visible()
+    expect(shown.get_by_role("button", name=re.compile("^Main: "))).to_have_count(1)
     page.keyboard.press("Escape")
-    expect(sheet).to_be_hidden()
+    page.keyboard.press("Escape")
+    for repo in api(page, "ListRepos", {}):
+        if repo["full_name"].startswith("ci-org/main-"):
+            api(page, "RemoveRepo", {"repo_id": repo["id"]})
 
 
 def agents_elsewhere_once(page) -> None:
@@ -3842,11 +3891,16 @@ def touch_targets_once(page) -> None:
     measure("the workspace menu", menu)
     page.keyboard.press("Escape")
     bot = builder_agent(page)
-    opened(f"/agent?id={urllib.parse.quote(bot['id'])}")
-    for key, title in (("when", "When"), ("brief", "Brief"), ("agent", "ACP agent"), ("allowed", "Allowed")):
-        page.locator(f"[data-canvas=agent] [data-node={key}]").locator("> div").last.click()
-        expect(page.get_by_label("Selected node").get_by_role("heading", name=title, exact=True)).to_be_visible()
-        measure(f"agent canvas, {title}")
+    opened("/ai")
+    pane = skill_pane(page, bot)
+    measure("a role's skill file")
+    pane.get_by_role("button", name="More for this skill file", exact=True).click()
+    measure("the skill file's menu", menu)
+    page.keyboard.press("Escape")
+    pane.get_by_role("button", name="Edit skill", exact=True).click()
+    page.locator("#skill-text").fill("One line.")
+    measure("a skill file being edited")
+    pane.get_by_role("button", name="Discard", exact=True).click()
     empty = [where for where, n in counts.items() if n == 0]
     assert not empty, f"no control was found on {empty}"
     total = sum(len(names) for names in short.values())

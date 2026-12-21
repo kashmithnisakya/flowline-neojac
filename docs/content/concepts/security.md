@@ -149,6 +149,18 @@ A repository cannot widen what the agent in it may do. Its own agent settings
 sandbox it works in reaches three addresses and holds none of the server's secrets
 ([Run a sandbox host](../get-started/sandbox-host.md#what-a-sandbox-is)).
 
+### A skill file is words, not permission
+
+A role's [skill file](../api/ai-agents.md#the-skill-file) says what its agent should
+do. Anyone signed in to the workspace can write one, by hand or from a file, so
+nothing an agent may do is decided there:
+
+- Its tools and its access come from its role's duty. No save changes them.
+- The rule to read only comes after the skill file in every prompt, and the bridge
+  refuses every ask whatever the file says.
+- The file goes to the model provider with each run, so it is no place for a key or
+  a password.
+
 !!! warning "What this does not stop"
 
     The agent may read every task of its workspace, and it reads text other

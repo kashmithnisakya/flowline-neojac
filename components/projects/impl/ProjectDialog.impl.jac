@@ -11,6 +11,8 @@ impl ProjectDialog(
     repos: list[RepoView] = [],
     repoDraft: str = "",
     onRepoDraft: Callable[[str], any] = None,
+    mainRepo: str = "",
+    onMainRepo: Callable[[str], any] = None,
     onRemoveRepo: Callable[[str], any] = None,
 ) -> JsxElement {
     return <Dialog open={open} onOpenChange={onOpenChange}>
@@ -34,32 +36,13 @@ impl ProjectDialog(
                     <Label>{"Repositories" if editing else "GitHub repository (optional)"}</Label>
                     {
                         if editing and len(repos) > 0 {
-                            <ul key="repos" className="surface divide-y">
-                                {
-                                    for r in repos {
-                                        <li
-                                            key={r.id}
-                                            className="flex items-center gap-2 px-3 py-1.5"
-                                        >
-                                            <span className="num min-w-0 flex-1 truncate text-ui">
-                                                {r.full_name}
-                                            </span>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="text-muted-foreground"
-                                                onClick={lambda {
-                                                    if onRemoveRepo {
-                                                        launch(onRemoveRepo(r.id));
-                                                    }
-                                                }}
-                                            >
-                                            Remove
-                                        </Button>
-                                        </li>
-                                    }
-                                }
-                            </ul>
+                            <ProjectRepos
+                                key="repos"
+                                repos={repos}
+                                mainRepo={mainRepo}
+                                onMain={onMainRepo}
+                                onRemove={onRemoveRepo}
+                            />
                         }
                     }
                     <Input

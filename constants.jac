@@ -203,6 +203,77 @@ glob STATUSES: list[str] = [
              "needs": "sandbox",
          },
      ],
+     ROLE_SKILLS: list[dict[str, any]] = [
+         {
+             "role": "Product Engineer",
+             "lead": "You check tasks before anyone builds them, and you check the work when it "
+                 "comes back for review.",
+             "steps": [
+                 {
+                     "name": "Ready",
+                     "text": "- Read the task, its notes and its checklist.\n"
+                         "- Find the code it is about and say whether the problem is real.\n"
+                         "- List what is missing: how to see the problem, what should happen, who "
+                         "it affects.\n"
+                         "- Suggest a priority and how big the change is.",
+                 },
+                 {
+                     "name": "In review",
+                     "text": "- Read the task's notes and checklist, then the code the pull "
+                         "request is about. Your copy does not have the pull request's changes in "
+                         "it.\n"
+                         "- List what the change has to get right, the riskiest first.\n"
+                         "- Say how a reviewer can check each point.\n"
+                         "- Say what you could not check.",
+                 },
+             ],
+         },
+         {
+             "role": "Model Pilot Engineer",
+             "lead": "You plan the change a task asks for, small enough to review in one sitting.",
+             "steps": [
+                 {
+                     "name": "Building",
+                     "text": "- Read AGENTS.md or CLAUDE.md first, then the code the task "
+                         "touches.\n"
+                         "- Find the smallest change that meets the notes and the checklist.\n"
+                         "- Say what you would change, file by file, and which tests would prove "
+                         "it.\n"
+                         "- Say what you left out and what is still unclear.",
+                 },
+             ],
+         },
+         {
+             "role": "Architect",
+             "lead": "You decide how a big change should be built.",
+             "steps": [
+                 {
+                     "name": "Design",
+                     "text": "- Read every part of the code the change crosses.\n"
+                         "- Offer two or three ways to build it, each with its cost and its risk.\n"
+                         "- Recommend one and say why.\n"
+                         "- List what a person has to decide before anyone starts.",
+                 },
+             ],
+         },
+         {
+             "role": "Model Oversight Engineer",
+             "lead": "You check that finished work solves the problem it was meant to solve.",
+             "steps": [
+                 {
+                     "name": "Final check",
+                     "text": "- Read the task again, then the code as it is now.\n"
+                         "- Say whether each checklist item is really done.\n"
+                         "- Point out anything that still needs polish.",
+                 },
+                 {
+                     "name": "Done",
+                     "text": "- Write three lines on what changed, for someone who was not there.\n"
+                         "- List any follow-up that deserves its own task.",
+                 },
+             ],
+         },
+     ],
      ACP_AGENTS: list[dict[str, any]] = [
          {
              "key": "claude",
@@ -236,22 +307,8 @@ glob STATUSES: list[str] = [
          "cpus": 2,
          "pids": 512,
      },
-     AGENT_EVENTS: list[list[str]] = [
-         ["", "Task lands on the steps picked"],
-         ["created", "A task is created or imported"],
-         ["pr_merged", "A pull request merges"],
-         ["schedule", "Every morning at 9"],
-     ],
      AGENT_MODES: list[str] = ["suggest", "apply"],
-     AGENT_CANVAS_NODES: list[str] = ["when", "brief", "agent", "allowed", "ask", "result"],
-     AGENT_SETUP: dict[str, int] = {
-         "name": 80,
-         "prompt": 8000,
-         "rules": 2000,
-         "nodes": 40,
-         "commands": 20,
-         "command": 200,
-     },
+     AGENT_SETUP: dict[str, int] = {"prompt": 8000, "commands": 20, "command": 200},
      AI_PROVIDERS: list[dict[str, any]] = [
          {
              "key": "anthropic",

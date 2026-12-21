@@ -44,6 +44,10 @@ impl chat_repo(holder: Root, project_id: str) -> str {
         return "";
     }
     project: Project = p;
+    named = repo_of_project(project);
+    if named {
+        return named;
+    }
     names = sorted([r.full_name for r in [project ->:HasRepo:-> [?:Repo]]]);
     return names[0] if names else "";
 }

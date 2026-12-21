@@ -3,8 +3,8 @@
 Agent walkers: one agent for each role that owns a step, made by Flowline
 (#196), never created or deleted by hand. An agent hangs under the Agents box,
 so every jid-addressed write resolves the row and checks owned() first. Only a
-role's agent (`for_role`) queues; one made by hand before is an older agent,
-listed and never run.
+role's agent (`for_role`) queues or is listed; one made by hand before is an
+older agent, which stays stored and never runs.
 
 ## sandbox_ready
 
@@ -18,12 +18,34 @@ The coding lane asks it before it starts a run.
 
 ## edit_problem
 
-Why a role agent's edit cannot be saved, or {}: a brief or rules too long, a
-model that is not Anthropic's, or commands_problem's answer.
+Why a role agent's edit cannot be saved, or {}: a skill file over 8,000
+characters, a model that is not Anthropic's, or commands_problem's answer. A file
+that joined its old rules and ran over is no reason to refuse another change, so
+the text the agent already has passes at any length.
 
 ## model_ready
 
 Is this agent's model one a connected provider offers right now?
+
+## starting_skill
+
+Flowline's own text for this agent (#222): its role's line, then a section for
+each step it wakes on that `ROLE_SKILLS` knows. The step's name is written as the
+workspace has it. A role or a set of steps Flowline has no text for gets the one
+text every agent had before.
+
+## skill_of
+
+The agent's skill file, whole: what the page shows and what a run is told. An
+empty `prompt`, or the text every agent started with before #222, stands for
+Flowline's version, so a role on it follows when that text changes. `rules` was a
+field of its own before #222: it is read onto the end until the next save, which
+keeps both as one text.
+
+## agent_view
+
+`prompt` is `skill_of`, never the field, and `starting` is Flowline's version, so a
+page can tell an edited file from an untouched one and offer the way back.
 
 ## role_agents
 
@@ -44,8 +66,8 @@ days, and one for the running ones.
 
 ## listed
 
-The agents as views, role agents in the roles' order, then older agents
-oldest first, each with its counts.
+The role agents as views, in the roles' order, each with its counts. An older
+agent is left out: nothing on the page can use one.
 
 ## ListAgents.today
 
@@ -53,9 +75,15 @@ The caller's day and the Monday of its week, as dates. Empty, the server's.
 
 ## SaveAgent.agent_id
 
-Edit a role's agent: its brief, rules, model, repository and commands. There
+Edit a role's agent: its skill file, model, repository and commands. There
 is no create. Role, steps and duty are the role's: sent changed, they are
-refused; every other field sent is ignored.
+refused; every other field sent is ignored. `rules` still arrives from a page
+loaded before #222, and joins the end of the file.
+
+## SaveAgent.apply
+
+Flowline's own text is kept as an empty `prompt`, so the role goes on following
+it. A save that changes only the model leaves `prompt` and `rules` as they are.
 
 ## commands_problem
 
@@ -75,14 +103,3 @@ The workspace's own Repo by jid, or "" for one it does not own.
 
 Switch an agent on or off. On needs a role agent, the key and a model, and a
 sandbox host, asked in that order so the page can ask for the key first.
-
-## clean_canvas
-
-The canvas keeps where its six nodes sit and nothing else (#198): the nodes
-are the agent's own settings, which `SaveAgent` writes. A free graph saved
-before then has none of the six keys, so it opens in the default layout.
-
-## SaveAgentCanvas.agent_id
-
-Save where an agent's canvas nodes sit. Only positions are kept, so nothing
-here changes what the agent does or may do.

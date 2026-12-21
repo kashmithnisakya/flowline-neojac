@@ -5,7 +5,7 @@ impl TabBar(
     project = (
         isCurrent(path, "/board") or isCurrent(path, "/flowlines") or isCurrent(path, "/roadmap")
     );
-    more = settingsOpen or isCurrent(path, "/ai") or isCurrent(path, "/agent");
+    more = settingsOpen or isCurrent(path, "/ai");
     overview = overview and not settingsOpen;
     return <nav
         aria-label="Pages"

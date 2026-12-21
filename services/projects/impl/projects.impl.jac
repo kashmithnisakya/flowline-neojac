@@ -61,3 +61,18 @@ impl ArchiveProject.archive with Project entry {
     report {"archived": jid(here)};
     disengage;
 }
+
+impl SetMainRepo.choose with Project entry {
+    held = [jid(r) for r in [here ->:HasRepo:-> [?:Repo]]];
+    if self.repo_id not in held {
+        report {
+            "ok": False,
+            "error": "not_found",
+            "message": "That repository is not one of the project's.",
+        };
+        disengage;
+    }
+    here.main_repo = self.repo_id;
+    report {"ok": True};
+    disengage;
+}

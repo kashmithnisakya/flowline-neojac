@@ -2,8 +2,9 @@
 """Smoke test for AI agents against a running server: the AI switch, the
 workspace's own Anthropic key (sealed, never reported, the only provider), the
 agent each role is given (#196: fixed role, steps and duty, an edit of the
-rest, and no switching on without a key and a sandbox host), another workspace
-sees none of it, and the run API refuses every caller without a run token. Coding runs are acp_gate's. Reuses webhook_gate's
+rest, and no switching on without a key and a sandbox host) and its skill file
+(#222: Flowline's text for the role until the workspace writes its own), a
+project's main repository, another workspace sees none of it, and the run API refuses every caller without a run token. Coding runs are acp_gate's. Reuses webhook_gate's
 helpers. Usage: agents_gate.py [base_url] [stub_url]"""
 import base64
 import json
@@ -160,6 +161,13 @@ def agent_suite():
           and builder.get("model") == "anthropic:claude-sonnet-5-5" and builder.get("runner") == "claude",
           builder)
     aid = builder.get("id", "")
+    names = {st["id"]: name for name, st in line.items()}
+    own = {a["name"]: a.get("prompt", "") for a in made}
+    check("skill: each role starts on a text of its own, Flowline's, with a section for each of its steps",
+          len(set(own.values())) == len(made) and all(a.get("prompt") == a.get("starting") for a in made)
+          and all(f"## When a task lands on {names[s]}\n" in own[a["name"]] for a in made for s in a["steps"]), own)
+    check("skill: and none of them says what a run cannot do yet", all(len(t) < 8000 and "pull request with" not in t
+          and "{task" not in t for t in own.values()), own)
     walker("SetAiEnabled", {"enabled": True})
     keys = walker("ListAiKeys")
     check("agent: the server can seal a key", keys.get("secrets_ready") is True and keys.get("models") == [], keys)
@@ -186,13 +194,28 @@ def agent_suite():
                       "no duty": "fixed_by_role", "another provider": "bad_model",
                       "a model not listed": "bad_model", "two-line command": "bad_commands"}, refused)
     saved = walker("SaveAgent", {**edit, "name": "Renamed", "tools": ["read_pr"], "runner": "other"}).get("agent") or {}
-    check("agent: an edit keeps the brief, the model and the commands, and nothing else",
-          saved.get("prompt") == edit["prompt"] and saved.get("model") == edit["model"]
+    joined = edit["prompt"] + "\n\n" + edit["rules"]
+    check("agent: an edit keeps the skill file, the model and the commands, and nothing else",
+          saved.get("prompt") == joined and saved.get("model") == edit["model"]
           and saved.get("commands") == ["make test"] and saved.get("name") == builder.get("name")
           and saved.get("tools") == builder.get("tools") and saved.get("runner") == "claude", saved)
-    check("agent: the old ways to add or delete an agent are gone",
-          req(wg.BASE, "POST", "/__jac/spawn/api/services.agents.crew/DeleteAgent",
-              {"fields": {"agent_id": aid}})[0] == 404)
+    check("skill: rules sent on their own join the end of the file, and are kept once",
+          "rules" not in saved and "canvas" not in saved
+          and walker("SaveAgent", {**edit, "prompt": joined, "rules": ""}).get("agent", {}).get("prompt") == joined, saved)
+    long = walker("SaveAgent", {**edit, "prompt": "x" * 8001, "rules": ""})
+    check("skill: a file over 8,000 characters is refused, whole, with its length",
+          long.get("error") == "too_long" and "8,001 characters" in long.get("message", "")
+          and walker("SaveAgent", {**edit, "prompt": "x" * 7990}).get("error") == "too_long", long)
+    kept = walker("SaveAgent", {**edit, "prompt": "x" * 8000, "rules": ""}).get("agent") or {}
+    check("skill: one of 8,000 is kept", kept.get("prompt") == "x" * 8000, len(kept.get("prompt", "")))
+    back = walker("SaveAgent", {**edit, "prompt": builder["starting"], "rules": ""}).get("agent") or {}
+    check("skill: saving Flowline's version puts the role back on it", back.get("prompt") == builder["prompt"], back)
+    blank = walker("SaveAgent", {**edit, "prompt": "  ", "rules": ""}).get("agent") or {}
+    check("skill: an empty file is Flowline's version too, never nothing", blank.get("prompt") == builder["prompt"], blank)
+    walker("SaveAgent", {**edit, "prompt": joined, "rules": ""})
+    check("agent: the old ways to add or delete an agent, or draw its canvas, are gone",
+          [req(wg.BASE, "POST", f"/__jac/spawn/api/services.agents.crew/{gone}", {"fields": {"agent_id": aid}})[0]
+           for gone in ("DeleteAgent", "SaveAgentCanvas")] == [404, 404])
     refused = walker("SetAgentEnabled", {"agent_id": aid, "enabled": True})
     check("agent: cannot be switched on without a key", refused.get("error") == "no_model", refused)
 
@@ -209,6 +232,8 @@ def agent_suite():
     project()
     seeded()
     theirs = agents()
+    check("skill: another workspace's roles are on Flowline's version, whatever this one wrote",
+          {a["name"]: a.get("prompt") for a in theirs} == own, [a.get("prompt", "")[:60] for a in theirs])
     check("agent: another workspace has agents of its own and none of these",
           len(theirs) == len(made) and not {a.get("id") for a in theirs} & {a.get("id") for a in made}
           and not any(p.get("connected") for p in walker("ListAiKeys").get("providers", [])))
@@ -216,8 +241,40 @@ def agent_suite():
         foreign = walker(name, body)
         check(f"agent: another workspace's {name} is refused", foreign.get("error") == "not_found", foreign)
     wg.TOKEN = home
-    check("  and the agent is as it was", next((a for a in agents() if a.get("id") == aid), {}).get("model")
-          == edit["model"])
+    now = next((a for a in agents() if a.get("id") == aid), {})
+    check("  and the agent is as it was", (now.get("model"), now.get("prompt")) == (edit["model"], joined), now)
+
+
+def main_repo_suite():
+    """A project's main repository: one of its own, set by its workspace only."""
+    wg.login("agents-main")
+    pid = project()
+    ids = [walker("AddRepo", {"full_name": f"ci-org/main-{n}", "project_id": pid}).get("id", "") for n in "ab"]
+
+    def main_of():
+        return next((p.get("main_repo") for p in reports("ListProjects")[0] if wg_id(p) == pid), None)
+
+    check("main repository: a project starts with none", all(ids) and main_of() == "", (ids, main_of()))
+    got = walker("SetMainRepo", {"project_id": pid, "repo_id": ids[1]})
+    check("main repository: it is set and read back", got.get("ok") is True and main_of() == ids[1], got)
+    other = walker("SaveProject", {"name": "Another project"})
+    got = walker("SetMainRepo", {"project_id": wg_id(other), "repo_id": ids[0]})
+    check("main repository: another project's repository is refused", got.get("error") == "not_found", got)
+    kept = walker("SaveProject", {"project_id": pid, "name": "Renamed project"})
+    check("main repository: saving the project's name keeps it", wg_id(kept) == pid and main_of() == ids[1], kept)
+    home = wg.TOKEN
+    wg.login("agents-main-b")
+    mine = project()
+    got = [walker("SetMainRepo", {"project_id": pid, "repo_id": ids[0]}),
+           walker("SetMainRepo", {"project_id": mine, "repo_id": ids[0]})]
+    check("main repository: another workspace can neither set it nor use the repository",
+          not any(g.get("ok") for g in got), got)
+    wg.TOKEN = home
+    check("  and it is as it was", main_of() == ids[1], main_of())
+
+
+def wg_id(row):
+    return row.get("id") or row.get("__jid") or ""
 
 
 def run_api_suite():
@@ -240,6 +297,7 @@ def main() -> int:
         return 2
     switch_suite()
     agent_suite()
+    main_repo_suite()
     run_api_suite()
     password = os.environ.get("GRAFANA_ADMIN_PASSWORD", "ci-grafana")
     auth = "Basic " + base64.b64encode(f"admin:{password}".encode()).decode()

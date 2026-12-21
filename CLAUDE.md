@@ -163,6 +163,7 @@ about the runtime is replaced by this list wherever the two disagree:
 ### Client rules that differ from React habits (and from jaclang)
 
 - **State read after a write in the same handler is the value last shown.**
+  (The Agents page said "No Anthropic key yet" beside a saved key while #222 was built.)
   This includes a callee and anything after an `await` in the same handler.
   Pass what was just chosen as an argument or keep it in a local; use a `Ref`
   for a value another handler needs in the same tick (`pickedRef` on the
@@ -190,7 +191,8 @@ about the runtime is replaced by this list wherever the two disagree:
   property of `window` or `navigator` that some browser lacks with
   `getattr(w, "name", None)`: `w.SpeechRecognition or w.webkitSpeechRecognition`
   raised in Safari, which has only the second, and no page with Ask (gone since
-  #197) on it drew there until 2026-12-16.
+  #197) on it drew there until 2026-12-16. A class read off `window` is a plain function
+  with no static methods: `w.URL.createObjectURL` raised, the bare `URL` works (#222).
 - **`is None` is JavaScript's `=== undefined`, and the DOM answers `null`.**
   `document.querySelector(...) is not None` is true when nothing matched, so
   test a DOM lookup with `bool(...)`. The header's Chat button read as pressed
@@ -522,15 +524,27 @@ setup writes. The app asks for no personal name and tracks no people
   only, and `AgentRun.responsibility_id` names the `Agent`. A coding run is recorded
   under `implement`, with `kind` set, its repository in `pr_repo` and a `pr_number` of 0;
   a review run from before #195 has an empty `kind` and is history. **There is no create
-  and no delete:** `SaveAgent` edits the prompt, rules, model, repository and commands
+  and no delete:** `SaveAgent` edits the skill file, model, repository and commands
   of a role's agent only (an empty or unknown id is `not_found`), refuses a change of
   `role_id`, `steps` or `duties` (`fixed_by_role`) and ignores every other field;
   `SetAgentEnabled` refuses `older`, then `no_model` (no key, or a model the key does
   not list), then `no_sandbox` while `FLOWLINE_SANDBOX` is unset. An agent made by hand
-  before #196 is an "older" agent: listed under the table, never queued, never edited
-  or switched on, never deleted. `ListAgents(today, monday)` reports each agent's
+  before #196 is an "older" agent: stored, never listed, queued, edited, switched on or
+  deleted. `ListAgents(today, monday)` reports each agent's
   runs today, open runs and the week's runs, done, cancelled and tokens
-  (`run_counts`, pushed `queued_at >= since`), read by the table and the Overview.
+  (`run_counts`, pushed `queued_at >= since`), read by the page and the Overview.
+  **An agent's skill file** (#222) is `Agent.prompt`, 8,000 characters at most
+  (`too_long`), and always read through `skill_of(a)`: empty, or the one text every agent
+  had before, means Flowline's version, `starting_skill` (`ROLE_SKILLS` in
+  `constants.jac`: a line for the role and a section for each step it owns), so a role
+  nobody edited follows when that text changes. The old `rules` field is read onto the
+  end until the next save joins the two. `AgentView.prompt` is the whole file and
+  `starting` Flowline's. A run is told the task, the step it landed on, the skill file,
+  then `READ_ONLY` (`coding_prompt`), which no file can move. **The repository of a run**
+  is the task's own, else `repo_of_project` (the project's only one, or the main one
+  `SetMainRepo` keeps in `Project.main_repo`, picked in Settings › Projects), else the
+  `repo_id` saved on the agent before then, which no page sets; the chat takes the
+  project's too.
   A run only reads the repository so far (#117).
   `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
   objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
@@ -589,10 +603,7 @@ setup writes. The app asks for no personal name and tracks no people
   (`concepts/coding-runs`, `api/run-api`, `get-started/sandbox-host`, whose
   test-workspaces-only warning stays until the security review), so a change here
   changes them. Never write that a run "runs no command": the Claude Agent SDK runs
-  read-only ones (`ls`, `cat`) without asking. **The canvas is the setup, drawn**
-  (#198): `Agent.canvas` keeps only where its six nodes sit (`clean_canvas` drops
-  any other node, every `cfg` and every edge), and a run reads the agent's fields,
-  never the canvas.
+  read-only ones (`ls`, `cat`) without asking.
   **Agents never use the platform's key.** A key is sealed with
   `FLOWLINE_SECRETS_KEY` (`seal` / `unseal`, Fernet), never reported (only
   `key_last`), opened in the coding lane's tenant context by `provider_credentials`
@@ -846,7 +857,8 @@ File-based routing, one file a route, flat under `pages/`:
 | --- | --- | --- |
 | `/` | `pages/index.jac` | public landing page |
 | `/login` | `pages/login.jac` | public; `?mode=signup` opens the signup tab |
-| `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/agent`, `/workspace`, `/setup` | `pages/<name>.jac` | signed in: the layout sends anyone else to `/login` |
+| `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/workspace`, `/setup` | `pages/<name>.jac` | signed in: the layout sends anyone else to `/login` |
+| `/agent` | `pages/agent.jac` | an old link to an agent's canvas: sends to `/ai` |
 | `/github` | `pages/github.jac` | the GitHub App's callback and setup URL: the Overview with the Settings window open on GitHub |
 
 - **`/` sells only what ships** (#199): `components/landing/` draws the hero beside a
@@ -924,40 +936,36 @@ File-based routing, one file a route, flat under `pages/`:
   rather than refetching a list of its own. `GithubSection` finishes an install
   round trip from `/github` and writes `/workspace?tab=github` only on one of those
   addresses (`onSettingsAddress`); its own list view rides in `?view=`.
-  **`/ai` is everything about the agents** (`pages/ai.jac`, `components/ai/`): one AI
-  row at the top (`AiState`: whether AI is on in one sentence, and the switch on its
-  trailing edge, `AiSwitch`, `SetAiEnabled`; turning it on asks first through
-  `ConsentDialog`; a switch that cannot turn on is described by the page's notice,
-  R5), then its views (below). The roles' AI responsibilities, their table and the
+  **`/ai` is everything about the agents** (`pages/ai.jac`, `components/ai/`): one
+  bar at the top (`AiState`: "Your agents run on Claude" when they can, else whether AI
+  is on, in one sentence, the key by its last four characters or Add a key, and the
+  switch on its trailing edge, `AiSwitch`, `SetAiEnabled`; turning it on asks first
+  through `ConsentDialog`; an agent's switch that cannot turn on is described by the
+  page's notice or by the bar's key, R5), then its views (below). The roles' AI responsibilities, their table and the
   review service's status went with #195.
 - **`/ai` is titled Agents and has two views** (`?tab=agents|activity`, the old `runs`
   opens Activity, and `key` or `models` open Settings › AI over the page; a segmented
-  control in the header): Agents (`components/agents/AgentsPanel`: `AgentTable`
-  of `AgentRow`s, a row a role's agent with the steps it wakes on, its coding agent, its
-  model, today's runs and its switch; `AgentCard` under it for the picked row, with
-  Edit, which opens `AgentSheet` (brief, model, repository, commands), and Open canvas;
-  `OlderAgents` for the agents made by hand before; `KeyNeeded` when a switch is
-  refused for want of a key; `lib/agents` for drafts and names, `modelShort` naming a
-  model in the interface's face, "Sonnet 5.5") and Activity (`RunList`, the workspace's
-  runs from `ListAgentRuns`, polled while one is open). The key, the limit and What is
-  sent are in Settings › AI; a switch flipped there sends `AI_CHANGED` and the page reads
-  its state again. The sidebar and the palette call the page Agents. Elsewhere:
-  Settings' Flow line & roles section has an Agent column (`RoleView.agent_id`,
+  control in the header): Agents (`components/agents/AgentsPanel`, #222: `RoleList`, a
+  row a role with the steps it wakes on and its switch, beside `SkillPane`, the picked
+  role's skill file) and Activity (`RunList`, the workspace's
+  runs from `ListAgentRuns`, polled while one is open). The panel answers its own width
+  (`@min-[44rem]`): in less, on a phone or beside the docked chat, it shows one of the
+  two and Agents goes back. `SkillHead` holds the model (`modelShort`: "Sonnet 5.5"),
+  Edit, then Done, or Discard and Save once a word differs; `SkillMenu` replaces the file
+  with a `.md`, downloads it and goes back to Flowline's version, and only Save sends
+  anything. An edit in hand (`DRAFTS`) is the module's, so it is kept while another page
+  is open. **`SaveAgent` writes every field it is sent**, so the page saves through
+  `saveAgentEdits` (`lib/agents`): it reads the agent again and sends only its own
+  change over it, so a page that saves second keeps the other's edit. The canvas, the
+  table and the edit sheet went in #222, and `/agent` only sends an old link to `/ai`.
+  The key, the limit and What is
+  sent are in Settings › AI; a switch flipped or a key saved there sends `AI_CHANGED` and
+  the page reads its state again. The sidebar and the palette call the page Agents.
+  Elsewhere: Settings' Flow line & roles section has an Agent column (`RoleView.agent_id`,
   `agent_on`), the Overview an "Agents this week" panel (`components/dashboard/
   AgentsWeek`, drawn only while an agent ran this week) and a board row's AI cell
   is a dashed teal "Coding" chip (`.ai-chip`) while its task's `ai_state` is `coding`.
-  **`/agent?id=`** (`pages/agent.jac`, `components/agents/canvas/`) is one
-  agent's setup as six fixed nodes in a run's order (`AGENT_CANVAS_NODES`: When,
-  Brief, ACP agent, Allowed, Ask, Result), joined by dashed teal arrows drawn from
-  that order (`CanvasEdges`), dragged by their header with pointer capture. When,
-  Ask and Result are read only (`InspectFixed`); Brief, ACP agent and Allowed edit
-  the agent's draft in `NodeInspector` (`AllowedFields` is the sheet's own). One
-  Save sends the fields through `saveAgentEdits` and the positions through
-  `SaveAgentCanvas`. **`SaveAgent` writes every field it is sent**, so both pages
-  save through `saveAgentEdits` (`lib/agents`): it reads the agent again and sends
-  only the fields this page changed (`editsOver`), so the page that saves second
-  keeps the other's edit. There is no run on the canvas. `node` and `test` are Jac
-  keywords: neither can name a parameter or an ability.
+  `node` and `test` are Jac keywords: neither can name a parameter or an ability.
 - Pages are **thin stateful shells**: they own `has` state and handlers (bodies
   in `.impl.jac` annexes under `pages/(auth)/impl/`) and compose presentational
   components from `components/<area>/` (`chrome`, `board`, `roadmap`,
@@ -1469,8 +1477,8 @@ filter sets, the AI settings, a concurrent burst), `webhook_gate.py` (the connec
 deliveries queued by the receiver and applied by the drain, three workspaces
 kept apart, the scheduled pass), `automation_gate.py` (entry rules and the
 label, merge and review triggers), `agents_gate.py` (the AI switch, the
-Anthropic key, the agent each role is given and what an edit of it may change, the
-run API's refusals), `mcp_gate.py` (access tokens, both
+Anthropic key, the agent and skill file each role is given and what an edit of them may
+change, a project's main repository, the run API's refusals), `mcp_gate.py` (access tokens, both
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart), `acp_gate.py` (whole
 coding runs, then a chat: two messages in one session, its read-only token, Stop,
@@ -1511,11 +1519,11 @@ every section, ⌘K finding a section by what it holds, an old `/workspace?tab=`
 opening it over the page, ⌘/ opening the chat over it, and on a phone its list then one
 section), the workspace menu (the email inside, Appearance, Sign out), a cut strip fading
 on its cut side (the step line), the Agents page's AI row and switch, an agent for each
-role that owns a step, off, one edited in its sheet (the app's own dropdown for its
-model), its switch with no key, its canvas's six nodes, its brief edited there and saved
-without losing another page's edit, and read back in the sheet, the canvas and its
-inspector filling the window with Save only once there is something to save, each role
-naming its agent in Settings, the Overview's agents this week, a row's AI cell drawn
+role that owns a step, off, each with a skill file of its own, one edited in place, kept
+while another page is open, saved without losing another page's edit, replaced from a
+file, downloaded and put back on Flowline's version, its model from the app's own
+dropdown, its switch with no key, one side at a time on a phone and beside the chat, a
+project's main repository, each role naming its agent in Settings, the Overview's agents this week, a row's AI cell drawn
 dashed while its agent codes, the chat (its button at the top right of every page's
 header, the docked panel, a fresh chat's three questions that fill the composer, no
 model in its head, the repository chip, an answer and its steps, ⌘/, New, no standup

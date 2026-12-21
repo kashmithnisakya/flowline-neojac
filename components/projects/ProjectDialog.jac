@@ -13,5 +13,7 @@ def:pub ProjectDialog(
     repos: list[RepoView] = [],
     repoDraft: str = "",
     onRepoDraft: Callable[[str], any] = None,
+    mainRepo: str = "",
+    onMainRepo: Callable[[str], any] = None,
     onRemoveRepo: Callable[[str], any] = None,
 ) -> JsxElement;

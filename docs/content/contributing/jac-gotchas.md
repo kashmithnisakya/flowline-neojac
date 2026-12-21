@@ -25,8 +25,8 @@ and serves the pages.
   `provider ++> consumer { names }`:
 
     ```jac
-    lib.run ++> components.agents.AgentTable { launch }
-    models ++> components.agents.AgentRow { AgentView, StepView }
+    lib.agents ++> components.agents.RoleList { stepsOf }
+    models ++> components.agents.RoleList { AgentView, StepView }
     ```
 
     Imports of the standard library, `stdjac` and npm or PyPI packages stay

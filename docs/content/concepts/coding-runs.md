@@ -54,6 +54,7 @@ hand before each role had its own, never queues. The move's log line ends with
 | `AI is off` | The workspace's AI switch is off |
 | `this server runs no coding agents` | The server has no sandbox host |
 | `no repository` | None of the three places below names a connected repository |
+| `the project has no main repository` | The project has several repositories and none is its main one |
 | `daily AI budget reached` | The workspace queued its 50 runs today |
 
 A task and an agent have one open run at a time: a second move onto the step
@@ -64,8 +65,9 @@ coding run. A linked pull request is not needed.
 
 1. The task's own, when it came from a GitHub issue. If that repository is no
    longer connected, the run is skipped.
-2. The project's, when the project has exactly one.
-3. The one picked on the agent (`repo_id`).
+2. The project's: its only one, or its **main** one, picked in **Settings**,
+   **Projects** when it has two or more.
+3. The one saved on the agent (`repo_id`) before projects had a main one.
 
 For now only a **public** repository works. The clone carries no token, so a
 private one fails with "it is private, or there is no such repository".
@@ -73,7 +75,8 @@ private one fails with "it is private, or there is no such repository".
 ## What the agent is told
 
 One prompt, in this order: the repository's name; the task's title, notes and
-checklist; the agent's own prompt and rules; and last, a paragraph that says it
+checklist; the step it landed on and the role's
+[skill file](../api/ai-agents.md#the-skill-file); and last, a paragraph that says it
 may only read, to read `AGENTS.md` or `CLAUDE.md` first if there is one, to
 keep a plan, and to end with what it would change and what is unclear.
 

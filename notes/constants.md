@@ -89,7 +89,8 @@ minutes an ask waits for a person, seconds without a sync before the sandbox
 counts as gone, events kept, bytes of one diff, rounds with a review, and the
 memory, processors and processes of its container.
 
-Bounds on what an agent's setup and canvas may hold.
+Bounds on what an agent may hold: the characters of its skill file, how many
+commands it may run, and the length of one.
 
 Where an agent's model comes from: the workspace's own Anthropic account, the
 only provider since #195. A key stored for another is left sealed and unused.

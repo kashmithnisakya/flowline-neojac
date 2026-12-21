@@ -1,4 +1,5 @@
 # ProjectDialog
 
 Create/edit dialog for a project. Repos are attached here: an optional repo
-field at creation, the full chip list (remove + add) when editing.
+field at creation, the full list (`ProjectRepos`) and an add field when editing.
+Removing one or making it the main one is saved at once, not by Save.

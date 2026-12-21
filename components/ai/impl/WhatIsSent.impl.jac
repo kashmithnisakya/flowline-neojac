@@ -7,7 +7,7 @@ impl WhatIsSent(roomy: bool = False) -> JsxElement {
             </p>
         <ul className="flex list-disc flex-col gap-1.5 pl-5">
             <li>The task's title, notes and checklist.</li>
-            <li>The agent's prompt and rules.</li>
+            <li>The agent's skill file.</li>
             <li>
                     The files the agent reads in its copy of the task's repository, inside a sandbox.
                 </li>
