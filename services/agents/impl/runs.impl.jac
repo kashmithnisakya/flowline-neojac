@@ -21,6 +21,13 @@ impl why_not(holder: Root, t: Task, a: Agent) -> str {
     if not sandbox_host() {
         return "this server runs no coding agents";
     }
+    refused = key_refused(holder, a.model);
+    if refused {
+        return refused;
+    }
+    if not tokens_left(holder) {
+        return "today's tokens are used";
+    }
     if run_repo(holder, t, a) {
         return "";
     }
@@ -29,13 +36,9 @@ impl why_not(holder: Root, t: Task, a: Agent) -> str {
 }
 
 impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str {
-    wanted = agents_on_step(holder, step, t.project_id);
+    wanted = agents_on_step(holder, step, t.project_id) if agents_started(holder) else [];
     if not wanted {
         return "";
-    }
-    if not ai_enabled(holder) {
-        names = ", ".join([catalogue_name(CODING).lower() for a in wanted]);
-        return " · AI " + names + " skipped: AI is off";
     }
     box = agent_runs_box(holder);
     day = stamp[:10];

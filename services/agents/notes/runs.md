@@ -24,10 +24,13 @@ code.
 ## why_not
 
 Why nothing is queued for this agent, as the log line says it, or "". A project
-with several repositories and no main one says so, since that is what to set.
+with several repositories and no main one says so, since that is what to set. Once
+the day's tokens are used a landing queues nothing, as the page's bar says; a run
+that was already waiting then is skipped when its turn comes (`coding.cannot_start`).
 
 ## queue_agents
 
-Queue every enabled coding agent that wakes on `step` for `t`. Returns the move's
-log-line tail: what was queued, or why nothing was. An agent with a run already
-open on the task queues nothing more.
+Queue every coding agent that wakes on `step` for `t`. Returns the move's log-line
+tail: what was queued, or why nothing was. An agent with a run already open on the task
+queues nothing more. Until a person starts the agents it says nothing: a workspace that
+never uses them would read it on every move.

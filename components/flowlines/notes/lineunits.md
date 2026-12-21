@@ -3,10 +3,9 @@
 What the flow line's Flow view measures before `lineplan` lays it out, and
 how each laid wire is drawn. Pure: no state, no JSX.
 
-## AI_CHIP_H
+## WORDS_H
 
-The AI chip under a station: its 22 px and a 6 px gap. A station's words
-are its name (20) and its owner line (18).
+A station's words: its name (20) and its owner line (18).
 
 ## labelOf
 
@@ -16,8 +15,8 @@ the rest (`EdgeChip`).
 
 ## lineUnits
 
-Each station's box is the wider of its name, its owner line and its AI
-chip, measured on a canvas (`measure`), so the pitches fit the real text.
+Each station's box is the wider of its name and its owner line, measured on
+a canvas (`measure`), so the pitches fit the real text.
 Labels are keyed `from>to`, as `lineplan` keys its wires.
 
 ## wireLooks

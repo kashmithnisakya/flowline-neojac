@@ -3,7 +3,7 @@ impl workspace_view(holder: Root) -> WorkspaceView {
     projects.sort(key=lambda (pr: Project) { pr.name });
     steps: list[StepView] = [];
     line_steps = steps_of(holder);
-    ai_on = ai_enabled(holder);
+    ai_on = agents_started(holder);
     for st in line_steps {
         view = step_view(st, line_steps);
         if ai_on {
@@ -27,7 +27,7 @@ impl workspace_view(holder: Root) -> WorkspaceView {
             for rv in roles {
                 if rv.id == a.role_id {
                     rv.agent_id = jid(a);
-                    rv.agent_on = a.enabled;
+                    rv.agent_on = ai_on;
                 }
             }
         }

@@ -8,7 +8,6 @@ impl StepHeader(
     onToggle: Callable[[], any],
     onAdd: Callable[[], any] | None = None,
     owner: str = "",
-    ai: list[str] = [],
     empty: bool = False,
     note: str = "",
 ) -> JsxElement {
@@ -68,14 +67,6 @@ impl StepHeader(
                     data-step-owner={owner}
                     className="hidden truncate text-meta text-text-tertiary sm:inline"
                 >{"Anyone" if owner == "anyone" else owner}</span>
-            }
-        }
-        {
-            if len(ai) > 0 {
-                <Link key="ai" to="/ai" className="ai-chip" title="AI runs on this step">
-                    <AiMark />
-                    {", ".join(ai)}
-                </Link>
             }
         }
         {

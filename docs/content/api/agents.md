@@ -1,19 +1,20 @@
-# AI switch and runs
+# Agents' state and runs
 
-The workspace's AI switch and the runs of its [AI agents](ai-agents.md): a
-task's, the AI page's, and a retry or a cancel. Source:
+Whether the workspace's [AI agents](ai-agents.md) have started, and their runs: a
+task's, the Agents page's, and a retry or a cancel. Source:
 `services/agents/agents.jac`.
 { .fl-lede }
 
 !!! info "How a run starts"
 
     A move that lands a task on a step queues a
-    [coding run](../concepts/coding-runs.md) for each switched-on coding agent
-    that wakes on that step and project (`services/agents/runs.jac`): one
-    active run per task and agent, only while the workspace's AI is on, only
-    on a server with a sandbox host and a repository for the task, within
-    `AGENT_LIMITS.daily_runs`. The move's log line says what was queued or why
-    nothing was. A pull request's new commits queue nothing.
+    [coding run](../concepts/coding-runs.md) for each agent that wakes on that
+    step and project (`services/agents/runs.jac`): one active run per task and
+    agent, once the workspace has [started its agents](ai-agents.md#startagents),
+    only on a server with a sandbox host, with a repository for the task and a key
+    its maker accepts, and within the day's runs and tokens. The move's log line
+    says what was queued or why nothing was; before the agents start it says
+    nothing. A pull request's new commits queue nothing.
 
     Flowline no longer reviews pull requests itself: AI responsibilities, the
     review runner and the review engine were removed in
@@ -27,15 +28,17 @@ Every refusal is `{"ok": false, "error": <code>, "message": <text>}`.
 
 ::: walker GetAiSettings h3
 
-**Reports** one [`AiSettings`](types.md#aisettings): whether AI is on and
-since when.
+**Reports** one [`AiSettings`](types.md#aisettings). `enabled` is true once a
+person has pressed Start agents and while a key is saved; `enabled_at` is when
+that was. `came_on` names the agents that had a switch before
+[#222](https://github.com/kashmithnisakya/flowline-neojac/issues/222), were off in
+a workspace whose AI was on, and run now. The Agents page tells it once.
 
-::: walker SetAiEnabled h3
+::: walker SeenAlwaysOn h3
 
-The switch is off in a new workspace. Turning it on stamps `enabled_at`;
-turning it off keeps the last stamp.
+A person has read that note, so `came_on` is empty from now on.
 
-**Reports** `{"ok": true, "enabled", "enabled_at"}`.
+**Reports** `{"ok": true}`.
 
 ## Runs
 
@@ -47,7 +50,7 @@ task reads empty. Never cached.
 
 ::: walker ListAgentRuns h3
 
-What the AI page shows. `page` and `page_size` page the workspace's runs, newest
+What the Agents page's Activity shows. `page` and `page_size` page the workspace's runs, newest
 first, each with the title and project of the task it ran on (a deleted task
 leaves its run, with an empty title). `attention` narrows it to what failed or
 requested changes in the last two weeks.
@@ -75,7 +78,7 @@ stay apart, and gets three new tries.
 
 **Reports** `{"ok": true, "run": `[`AgentRunView`](types.md#agentrunview)`}`.
 **Refuses** `not_retryable` (a run that is not over, or an old review),
-`ai_off` while the switch is off, or `not_found`.
+`stopped` while the agents have not started, or `not_found`.
 
 ::: walker CancelRun h3
 

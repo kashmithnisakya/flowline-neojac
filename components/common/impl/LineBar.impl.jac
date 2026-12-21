@@ -64,7 +64,6 @@ impl LineBar(
     kinds: list[str],
     colors: list[str],
     counts: list[int],
-    ai: list[bool] = [],
 ) -> JsxElement {
     has current: str = "",
         lineRef: Ref[any] = Ref(),
@@ -134,7 +133,6 @@ impl LineBar(
             kinds={kinds}
             colors={colors}
             counts={counts}
-            ai={ai}
             peak={peak}
             current={current}
             onPick={pick}
@@ -156,7 +154,6 @@ impl LineBar(
                         count={counts[i]}
                         peak={peak}
                         current={key == current}
-                        ai={i < len(ai) and ai[i]}
                         onPick={pick}
                     />
                 }

@@ -1,16 +1,14 @@
-"""The agent walkers: one agent for each role, made by Flowline, with its skill file, its model and its switch."""
+"""The agent walkers: one agent for each role, made by Flowline, with its skill file and its model."""
 
 import from stdjac { encode }
 
 def tool_kind(key: str) -> str;
-def sandbox_ready -> bool;
 def runner_problem(holder: Root, runner: str, model: str) -> dict[str, any];
 
 def commands_problem(raw: list[str]) -> dict[str, any];
 def kept_commands(raw: list[str]) -> list[str];
 def kept_repo(holder: Root, rid: str) -> str;
 def edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any];
-def model_ready(holder: Root, model: str) -> bool;
 
 def starting_skill(a: Agent) -> str;
 def skill_of(a: Agent) -> str;
@@ -52,13 +50,4 @@ walker:prot SaveAgent {
     can update with Agent entry;
 
     def apply(holder: Root, a: Agent);
-}
-
-walker:prot SetAgentEnabled {
-    has agent_id: str = "",
-        enabled: bool = False;
-
-    can start with Root entry;
-
-    can flip with Agent entry;
 }

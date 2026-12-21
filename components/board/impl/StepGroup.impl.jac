@@ -20,7 +20,6 @@ impl StepGroup(
     fold: str = "",
     footer: any = None,
     owner: str = "",
-    ai: list[str] = [],
 ) -> JsxElement {
     return <StepDrop
         columnKey={columnKey}
@@ -38,7 +37,6 @@ impl StepGroup(
             onToggle={onToggle}
             onAdd={(lambda { onAdd(columnKey) }) if onAdd else None}
             owner={owner}
-            ai={ai}
             empty={bool(fold)}
             note={"hidden" if fold == "hidden" else ""}
         />

@@ -779,22 +779,19 @@ def roadmap_suite(tag):
 
 
 def ai_suite(task_id, tag):
-    # The AI switch reads back and belongs to one account, a workspace with no
-    # runs lists none, the review walkers #195 retired are not served, and each
-    # role that owns a step has an agent of its own.
+    # Agents start only with a key (#222), a workspace with no runs lists none,
+    # the review walkers #195 retired and the switches #222 retired are not
+    # served, and each role that owns a step has an agent of its own.
     global TOKEN
 
     def settings():
         return report("GetAiSettings")
 
     fresh = settings()
-    check("ai: a fresh workspace has AI off", fresh.get("enabled") is False and fresh.get("enabled_at") == "",
-          str(fresh))
-    on = report("SetAiEnabled", {"enabled": True})
-    check("ai: SetAiEnabled turns AI on with a stamp", on.get("enabled") is True and bool(on.get("enabled_at")), str(on))
-    check("ai: the switch reads back", settings().get("enabled") is True, str(settings()))
-    off = report("SetAiEnabled", {"enabled": False})
-    check("ai: SetAiEnabled turns it off", off.get("enabled") is False and settings().get("enabled") is False, str(off))
+    check("ai: a fresh workspace's agents have not started", fresh.get("enabled") is False
+          and fresh.get("enabled_at") == "", str(fresh))
+    none = report("StartAgents", {"provider": "anthropic"})
+    check("ai: StartAgents without a key starts nothing", none.get("error") == "no_key" and settings() == fresh, str(none))
     check("ai: a task with no runs lists none", report("ListRuns", {"task_id": task_id}) == [], "")
     activity = report("ListAgentRuns")
     check("ai: a workspace with no runs has an empty activity page and the daily limit",
@@ -808,21 +805,23 @@ def ai_suite(task_id, tag):
         for what, rid in (("a malformed id", "not-a-jid"), ("a task id", task_id)):
             got = report(name, {"run_id": rid})
             check(f"ai: {name} on {what} is not found", got.get("error") == "not_found", str(got))
-    for name in ("ListResponsibilities", "SaveResponsibility", "DeleteResponsibility", "CheckReviewService"):
+    for name in ("ListResponsibilities", "SaveResponsibility", "DeleteResponsibility", "CheckReviewService",
+                 "SetAiEnabled"):
         status, payload, reports = req_walker_at("services.agents.agents", name)
         check(f"ai: {name} is no longer served", status == 404 and not reports, f"{status} {str(payload)[:200]}")
-    status, payload, reports = req_walker_at("services.agents.crew", "DeleteAgent")
-    check("ai: DeleteAgent is no longer served", status == 404 and not reports, f"{status} {str(payload)[:200]}")
+    for name in ("DeleteAgent", "SetAgentEnabled"):
+        status, payload, reports = req_walker_at("services.agents.crew", name)
+        check(f"ai: {name} is no longer served", status == 404 and not reports, f"{status} {str(payload)[:200]}")
 
-    # Each role that owns a step has its own agent, off, and an edit cannot
+    # Each role that owns a step has its own agent, and an edit cannot
     # make one or move it to another role or step (#196).
     agents = report("ListAgents", {"today": date.today().isoformat()}) or []
     steps = report("GetFlowLine", {"with_counts": False}) or []
     owners = sorted({s.get("owner") for s in steps if s.get("owner") and s.get("owner") != "anyone"})
-    check("ai: the seeded workspace has one agent for each role that owns a step, all off",
+    check("ai: the seeded workspace has one agent for each role that owns a step, and none has a switch",
           sorted(a.get("name") for a in agents) == owners and all(
-              a.get("for_role") is True and a.get("enabled") is False and a.get("duties") == ["implement"]
-              for a in agents), str([(a.get("name"), a.get("enabled")) for a in agents]))
+              a.get("for_role") is True and "enabled" not in a and a.get("duties") == ["implement"]
+              for a in agents), str(agents)[:300])
     check("ai: a second read makes no more", len(report("ListAgents") or []) == len(agents), "")
     roles = report("GetWorkspace").get("roles", [])
     check("ai: GetWorkspace names each owning role's agent",
@@ -840,14 +839,13 @@ def ai_suite(task_id, tag):
     saved = report("SaveAgent", keep).get("agent") or {}
     check("ai: SaveAgent edits the brief", saved.get("prompt") == "Brief." and saved.get("name") == first.get("name"),
           str(saved)[:300])
-    check("ai: SetAgentEnabled refuses with no key", report(
-        "SetAgentEnabled", {"agent_id": first.get("id", ""), "enabled": True}).get("error") == "no_model", "")
 
     home = TOKEN
     TOKEN = sign_up(f"{tag}ai")
     if check("ai: a second account signs in", bool(TOKEN)):
-        report("SetAiEnabled", {"enabled": True})
-        check("ai: another account's switch is its own", settings().get("enabled") is True, str(settings()))
+        report("SaveProviderKey", {"provider": "anthropic", "api_key": "sk-ant-gate-ABCDEF0123456789"})
+        theirs = report("ListAiKeys").get("providers") or [{}]
+        check("ai: another account's key is its own", theirs[0].get("connected") is True, str(theirs))
         check("ai: another account cannot list a task's runs", report("ListRuns", {"task_id": task_id}) == [], "")
         check("ai: another account's activity page is its own", report("ListAgentRuns").get("rows") == [], "")
         theirs = report("ListAgents") or []
@@ -856,7 +854,9 @@ def ai_suite(task_id, tag):
         got = report("SaveAgent", keep)
         check("ai: and cannot edit one", got.get("error") == "not_found", str(got))
     TOKEN = home
-    check("ai: the first account's switch is untouched", settings().get("enabled") is False, str(settings()))
+    mine = report("ListAiKeys").get("providers") or [{}]
+    check("ai: the first account still has no key and no start", mine[0].get("connected") is False
+          and settings().get("enabled") is False, str(mine))
 
 
 def req_walker_at(module, name):

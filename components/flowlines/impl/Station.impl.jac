@@ -27,10 +27,5 @@ impl Station(
                 {stationMeta(step)}
             </span>
         </button>
-        {
-            if len(step.ai) > 0 {
-                <StepAiChip key="ai" names={step.ai} centred={True} />
-            }
-        }
     </div>;
 }

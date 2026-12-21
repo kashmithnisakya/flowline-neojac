@@ -6,4 +6,4 @@ glob DRAFTS: dict[str, str] = {};
 
 def focusSoon(id: str, tries: int = 10);
 
-def:pub AgentsPanel(sandbox: bool, keyed: bool, ready: bool) -> JsxElement;
+def:pub AgentsPanel(caption: str) -> JsxElement;

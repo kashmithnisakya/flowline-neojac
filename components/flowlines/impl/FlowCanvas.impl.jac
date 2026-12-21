@@ -97,8 +97,7 @@ impl FlowCanvas(
         if r[1] + r[3] + 120.0 > svgH {
             svgH = r[1] + r[3] + 120.0;
         }
-        drop = AI_CHIP_H if len(s.ai) > 0 else 0.0;
-        obstacles.append([r[0] - 6.0, r[1] - 6.0, r[2] + 12.0, r[3] + 12.0 + drop]);
+        obstacles.append([r[0] - 6.0, r[1] - 6.0, r[2] + 12.0, r[3] + 12.0]);
     }
     bandOf: dict[str, list[float]] = {};
     for ln in lanes {
@@ -168,12 +167,6 @@ impl FlowCanvas(
         ey0 = ny0;
         ex1 = nx1;
         ey1 = ny1;
-        for s in steps {
-            below = rects[s.id][1] + rects[s.id][3] + AI_CHIP_H;
-            if len(s.ai) > 0 and below > ey1 {
-                ey1 = below;
-            }
-        }
         for l in links {
             if l["text"] and float(l["cx"]) > -9000.0 {
                 half = float(l["cw"]) / 2.0;

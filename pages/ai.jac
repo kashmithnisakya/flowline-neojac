@@ -1,14 +1,15 @@
-"""The Agents page, at /ai: the AI switch as one row, then the role agents or their activity."""
+"""The Agents page, at /ai: whether the agents run, as one bar, then the role agents or their activity."""
 
 import from "react" { useEffect }
 import from "sonner" { toast }
 
-glob POLL_MS: int = 5000;
+glob POLL_MS: int = 5000,
+     KEPT_STATES: list[str] = ["on", "no-key", "refused", "no-host", "no-secrets"];
 def tabFromAddress -> str;
 
 def keptShape -> dict[str, any];
 
-def keepShape(word: str);
+def keepShape(state: str, quiet: bool);
 
 def anyLive(rows: list[AgentRunLine]) -> bool;
 

@@ -20,8 +20,8 @@ styles/global.css drops the column, head and track together.
 
 ## aiColumn
 
-The same for AI: a step has AI on it (the workspace view lists a step's AI
-only while AI is on), or a loaded row carries a run or a settled review.
+The same for AI: a step has an agent (the workspace view names a step's agent
+only once the agents have started), or a loaded row carries a run or a settled review.
 Both read every loaded row, filtered out or not, so a filter never makes a
 column come or go.
 

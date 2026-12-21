@@ -4,8 +4,9 @@ a move queues it, the real bridge runs as a subprocess, clones from
 github_stub.py and drives fake_agent.py, and its plan and steps come back. Also
 what stops a run from being queued, the two run tokens' scopes, the limit on
 runs at once, cancelling, a killed sandbox, the time limit, a restart of the
-server, a fresh commit that queues nothing, two workspaces kept apart and a
-role's agent going off with the key. Each run is the seeded agent of
+server, a fresh commit that queues nothing, two workspaces kept apart, and what
+starts and stops the agents (#222): a key and a person, never a switch, a key
+taken away and a key Anthropic refuses. Each run is the seeded agent of
 Building's role. Then a chat: two messages in one session, Stop, the idle stop
 and a new session told the conversation, its token, a chat with the
 repository, and the 20 a workspace keeps. The
@@ -33,6 +34,8 @@ from webhook_gate import check, walker
 REPO = "gate-org/coding"
 INST = 4949
 KEY = "sk-ant-gate-ABCDEF0123456789"
+# fake_agent.py turns this one away, as the real agent does a key its maker does not know.
+BAD_KEY = "sk-ant-gate-refused-0123456789"
 # What the gate sets on the agent Flowline made for Building's role.
 CODER = {"prompt": "Implement {task.title}.\n\nLeave the lockfile alone.", "model": "anthropic:claude-haiku-5-5",
          "commands": ["make test"], "repo_id": ""}
@@ -117,17 +120,15 @@ def workspace(label):
     w.made = next((x for x in (ag.reports("ListAgents") or [[]])[0] if x.get("role_id") == w.role), {})
     w.agent = w.made.get("id", "")
     w.setup = {**CODER, "agent_id": w.agent, "role_id": w.role, "steps": [w.step], "duties": ["implement"]}
-    walker("SetAiEnabled", {"enabled": True})
-    walker("SaveProviderKey", {"provider": "anthropic", "api_key": KEY})
+    w.started = walker("StartAgents", {"provider": "anthropic", "api_key": KEY})
     return w
 
 
 def add_agent(w):
-    """Sets up the agent Flowline made for Building's role, off, then switches it on."""
+    """Sets up the agent Flowline made for Building's role, which nothing has to switch on."""
     made = walker("SaveAgent", w.setup).get("agent") or {}
-    on = walker("SetAgentEnabled", {"agent_id": w.agent, "enabled": True})
-    return (made.get("id") == w.agent and made.get("runs") is True and made.get("enabled") is False
-            and made.get("model") == CODER["model"] and on.get("ok") is True)
+    return (made.get("id") == w.agent and made.get("runs") is True and "enabled" not in made
+            and made.get("model") == CODER["model"])
 
 
 def land(w, title, scenario, project_id=""):
@@ -153,6 +154,20 @@ def going(task_id, attempt=1, seconds=60):
     until(lambda: coding(task_id).get("attempts") == attempt and coding(task_id).get("status") == "running"
           and any(e["status"] == "completed" and e["attempt"] == attempt for e in events(coding(task_id))), seconds)
     return coding(task_id)
+
+
+def key_row():
+    """The Anthropic key as the pages see it."""
+    return (walker("ListAiKeys").get("providers") or [{}])[0]
+
+
+def started():
+    return walker("GetAiSettings").get("enabled")
+
+
+def quiet(task_id):
+    """A landing that queued nothing and said nothing in the log."""
+    return ag.runs(task_id) == [] and not logged(task_id, "AI")
 
 
 def events(run, after=0):
@@ -205,8 +220,12 @@ def setup_suite():
     ag.stub("/_stub/git", {"full_name": REPO, "files": {"README.md": "# Coding\n", "calc.py": "def add(a, b):\n"}})
     b = workspace("acp-b")
     walker("AddRepo", {"full_name": REPO, "project_id": b.pid})
-    check("setup: the seed made Building's role an agent, off", b.made.get("steps") == [b.step]
-          and b.made.get("enabled") is False and b.made.get("for_role") is True, b.made)
+    check("setup: the seed made Building's role an agent", b.made.get("steps") == [b.step]
+          and b.made.get("for_role") is True, b.made)
+    check("setup: Start agents keeps the first key and starts them all", b.started.get("enabled") is True
+          and bool(b.started.get("enabled_at")) and started() is True and key_row().get("key_last") == KEY[-4:], b.started)
+    check("setup: with nothing to tell a workspace whose agents never had a switch",
+          walker("GetAiSettings").get("came_on") == [], walker("GetAiSettings"))
     check("setup: a second workspace with an agent of its own", add_agent(b), b)
 
     a = workspace("acp-a")
@@ -222,7 +241,7 @@ def setup_suite():
     most = {**a.setup, "commands": ["x" * 199 + chr(97 + n) for n in range(20)]}
     said = walker("SaveAgent", most).get("agent") or {}
     check("setup: 20 commands of 200 characters are kept", said.get("commands") == most["commands"], said)
-    check("setup: the role's agent is set up, then switched on", add_agent(a))
+    check("setup: the role's agent is set up", add_agent(a))
     return a, b
 
 
@@ -331,14 +350,21 @@ def skip_suite(b):
     run = ended(t)
     check("run: with a main repository named, it works there", run.get("pr_repo") == REPO and run.get("status") == "done", run)
     walker("AddRepo", {"full_name": REPO, "project_id": b.pid})
-    walker("SetAiEnabled", {"enabled": False})
-    t = land(b, "AI is off", "plan-and-read")
-    check("skip: AI is off", ag.runs(t) == [] and logged(t, "AI coding run skipped: AI is off"), ag.task_log(t))
-    walker("SetAiEnabled", {"enabled": True})
-    walker("SetAgentEnabled", {"agent_id": b.agent, "enabled": False})
-    t = land(b, "The agent is off", "plan-and-read")
-    check("skip: an agent that is off says nothing", ag.runs(t) == [] and not logged(t, "AI"), ag.task_log(t))
-    walker("SetAgentEnabled", {"agent_id": b.agent, "enabled": True})
+    # What a workspace that had a key with AI off finds after #222: its key, and nothing running.
+    walker("RemoveProviderKey", {"provider": "anthropic"})
+    t = land(b, "No key", "plan-and-read")
+    check("start: with no key a landing queues nothing and says nothing", quiet(t) and started() is False, ag.task_log(t))
+    walker("SaveProviderKey", {"provider": "anthropic", "api_key": KEY})
+    t = land(b, "Not started", "plan-and-read")
+    check("start: a key on its own starts nothing until a person says so", quiet(t) and started() is False
+          and key_row().get("connected") is True, ag.task_log(t))
+    said = walker("StartAgents", {"provider": "anthropic"})
+    check("start: Start agents starts them on the key that is there", said.get("ok") is True and started() is True
+          and key_row().get("key_last") == KEY[-4:], said)
+    check("  and what landed before gets no run", quiet(t), ag.task_log(t))
+    t = land(b, "Started", "plan-and-read")
+    run = ended(t)
+    check("  and the next landing runs, with no switch to turn on", run.get("status") == "done", run)
 
     t = land(b, "Dies", "die")
     run = ended(t)
@@ -353,9 +379,8 @@ def skip_suite(b):
 
     walker("SaveAiLimits", {"default_model": b.setup["model"], "daily_tokens": 1000})
     t = land(b, "Over the budget", "plan-and-read")
-    run = ended(t)
-    check("skip: the day's tokens are used up", run.get("status") == "skipped" and "token budget" in run.get("error", "")
-          and run.get("attempts") == 0, run)
+    check("skip: the day's tokens are used up", ag.runs(t) == []
+          and logged(t, "AI coding run skipped: today's tokens are used"), ag.task_log(t))
 
 
 def commit_suite(a):
@@ -515,16 +540,17 @@ def restart_suite(a, live):
 
 
 def chat_suite(a, b):
-    """A chat runs on the same lane as a coding run, in a sandbox of its own, with the AI switch off."""
+    """A chat runs on the same lane as a coding run, in a sandbox of its own, with a key and the agents not started."""
     wg.TOKEN = a.session
-    walker("SetAiEnabled", {"enabled": False})
-    started = walker("StartChat", {"text": "What is here? scenario: count", "project_id": a.pid})
-    chat = started.get("chat") or {}
+    walker("RemoveProviderKey", {"provider": "anthropic"})
+    walker("SaveProviderKey", {"provider": "anthropic", "api_key": KEY})
+    asked = walker("StartChat", {"text": "What is here? scenario: count", "project_id": a.pid})
+    chat = asked.get("chat") or {}
     cid, box = chat.get("id", ""), {"id": chat.get("id", "")}
-    check("chat: a message starts a chat, with the AI switch off", started.get("ok") is True and cid
-          and chat.get("status") == "queued" and chat.get("project_id") == a.pid
+    check("chat: a message starts a chat, with the agents not started", asked.get("ok") is True and cid
+          and started() is False and chat.get("status") == "queued" and chat.get("project_id") == a.pid
           and [x["n"] for x in chat.get("asks", [])] == [1] and chat.get("title") == "What is here? scenario: count",
-          started)
+          asked)
     first = heard(cid, 1)
     check("chat: the agent answers it", said(first) == ["Prompt 1 of this session."]
           and turns(first) == {"1": "end_turn"}, first)
@@ -582,11 +608,11 @@ def chat_suite(a, b):
     bare = wg.project()
     check("repo: a chat with the repository on a project with none is refused",
           walker("StartChat", {"text": "Read it", "project_id": bare, "with_repo": True}).get("error") == "no_repo")
-    started = walker("StartChat", {"text": "Read it. scenario: plan-and-read", "project_id": a.pid, "with_repo": True})
-    rid = (started.get("chat") or {}).get("id", "")
+    asked = walker("StartChat", {"text": "Read it. scenario: plan-and-read", "project_id": a.pid, "with_repo": True})
+    rid = (asked.get("chat") or {}).get("id", "")
     page = heard(rid, 1)
     reads = [(r["title"], r["status"]) for r in page.get("rows", []) if r["kind"] == "step"]
-    check("repo: a chat with the repository reads a copy of it", (started.get("chat") or {}).get("repo") == REPO
+    check("repo: a chat with the repository reads a copy of it", (asked.get("chat") or {}).get("repo") == REPO
           and reads == [("Read README.md", "completed"), ("Read calc.py", "completed")],
           (reads, {k: v for k, v in page.get("chat", {}).items() if k in ("status", "answered", "error")}))
     check("  and took the place of the one that had answered", chat_of(cid).get("status") == "idle" and gone(box, 2),
@@ -604,17 +630,70 @@ def chat_suite(a, b):
     kept = [c["id"] for c in chats()]
     check("chats: a workspace keeps its newest 20", len(kept) == 20 and set(kept) == set(made), (len(kept), kept[:3]))
     check("  and an older one is gone with its events", chat_page(cid).get("error") == "not_found", chat_page(cid))
-    walker("SetAiEnabled", {"enabled": True})
+    walker("StartAgents", {"provider": "anthropic"})
 
 
-def key_suite(b):
-    """A role's agent goes off with the key, and cannot come back on without one."""
+def key_suite(a, b):
+    """What stops the agents: the day's tokens, a key taken away and a key Anthropic refuses."""
     wg.TOKEN = b.session
+    limits = {"default_model": "", "daily_tokens": 500000}
+    walker("SaveAiLimits", limits)
+
+    def held(*names):
+        tids = [land(b, n, "never-finish") for n in names]
+        until(lambda: [coding(t).get("status") for t in tids].count("running") == 2)
+        return tids
+
+    first, second, third = held("Held one", "Held two", "Held three")
+    going(first), going(second)
+    walker("SaveAiLimits", {**limits, "daily_tokens": 1000})
+    walker("CancelRun", {"run_id": coding(first).get("id", "")})
+    late = ended(third)
+    check("tokens: a run that waited while the day's tokens ran out is skipped", late.get("status") == "skipped"
+          and "token budget" in late.get("error", "") and late.get("attempts") == 0, late)
+    check("  and the one that runs goes on", coding(second).get("status") == "running", coding(second))
+    ended(first)
+    walker("SaveAiLimits", limits)
+
+    fourth, fifth = (land(b, n, "never-finish") for n in ("Held four", "Held five"))
+    until(lambda: coding(fourth).get("status") == "running")
+    run = coding(second)
     walker("RemoveProviderKey", {"provider": "anthropic"})
-    mine = next((x for x in (ag.reports("ListAgents") or [[]])[0] if x.get("id") == b.agent), {})
-    check("key: removing the key switches the role's agent off", mine.get("enabled") is False, mine)
-    refused = walker("SetAgentEnabled", {"agent_id": b.agent, "enabled": True})
-    check("  and it cannot be switched on again without one", refused.get("error") == "no_model", refused)
+    check("key: removing the key stops the agents", started() is False and key_row().get("connected") is False, key_row())
+    ends = [ended(t) for t in (second, fourth, fifth)]
+    check("  the runs that were working are cancelled, the one that waited is skipped",
+          [r.get("status") for r in ends] == ["cancelled", "cancelled", "skipped"]
+          and "stopped" in ends[2].get("error", "") and gone(run), ends)
+    again = walker("RetryRun", {"run_id": ends[2].get("id", "")})
+    check("  and none can be retried until they are started", again.get("error") == "stopped", again)
+    said = walker("StartAgents", {"provider": "anthropic"})
+    check("  which takes a key", said.get("error") == "no_key" and started() is False, said)
+
+    walker("StartAgents", {"provider": "anthropic", "api_key": BAD_KEY})
+    check("refused: a key is not marked before it is tried", key_row().get("refused_at") == "", key_row())
+    t = land(b, "Turned away", "plan-and-read")
+    run = ended(t)
+    check("refused: a key Anthropic refuses fails its run once and is marked", run.get("status") == "failed"
+          and "could not sign in" in run.get("error", "") and run.get("attempts") == 1
+          and bool(key_row().get("refused_at")), (run, key_row()))
+    t = land(b, "After it", "plan-and-read")
+    check("  so the next landing queues nothing, and says why", ag.runs(t) == []
+          and logged(t, "AI coding run skipped: Anthropic refused the key"), ag.task_log(t))
+    asked = walker("StartChat", {"text": "Hello", "project_id": b.pid})
+    check("  and a chat is refused for the same reason", asked.get("error") == "key_refused", asked)
+    walker("SaveProviderKey", {"provider": "anthropic", "api_key": BAD_KEY})
+    chat = (walker("StartChat", {"text": "Hello", "project_id": b.pid}).get("chat") or {}).get("id", "")
+    until(lambda: key_row().get("refused_at"))
+    check("refused: a chat finds it out too", bool(chat) and bool(key_row().get("refused_at")), chat_of(chat))
+    walker("SaveProviderKey", {"provider": "anthropic", "api_key": KEY})
+    t = land(b, "On a new key", "plan-and-read")
+    run = ended(t)
+    check("refused: a new key clears it, and the agents go on", key_row().get("refused_at") == "" and started() is True
+          and run.get("status") == "done", (key_row(), run))
+
+    wg.TOKEN = a.session
+    check("isolation: the other workspace's key and agents were never touched", started() is True
+          and key_row().get("refused_at") == "" and key_row().get("key_last") == KEY[-4:], key_row())
 
 
 def main() -> int:
@@ -632,8 +711,8 @@ def main() -> int:
             skip_suite(b)
             commit_suite(a)
             chat_suite(a, b)
+            key_suite(a, b)
             restart_suite(a, slots_suite(a, b))
-            key_suite(b)
     finally:
         kill_bridges(RIG)
         back = serve()

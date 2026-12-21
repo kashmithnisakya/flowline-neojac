@@ -1472,18 +1472,14 @@ impl page -> JsxPage {
     hiddenByFilters = len(tasks) - len(visible);
     colKinds: list[str] = [columnKind(k) for k in colKeys];
     colOwners: list[str] = [];
-    colAi: list[list[str]] = [];
     for k in colKeys {
         owner = "";
-        ai: list[str] = [];
         for s in steps {
             if s.id == k {
                 owner = s.owner;
-                ai = s.ai;
             }
         }
         colOwners.append(owner);
-        colAi.append(ai);
     }
     projectName = "";
     for p in activeProjects {
@@ -1583,7 +1579,6 @@ impl page -> JsxPage {
                 kinds={colKinds}
                 colors={colColors}
                 counts={groupCounts}
-                ai={[len(a) > 0 for a in colAi]}
             />
         </ProjectHead>
         {
@@ -1667,7 +1662,6 @@ impl page -> JsxPage {
                                                         color={colColors[ci]}
                                                         tasks={groupRows[ci]}
                                                         owner={colOwners[ci]}
-                                                        ai={colAi[ci]}
                                                         open={isOpen(key)}
                                                         overdue={groupOverdue[ci]}
                                                         today={today}

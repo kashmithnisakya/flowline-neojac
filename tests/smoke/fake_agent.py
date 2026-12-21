@@ -5,7 +5,8 @@ The prompt names it ("scenario: ask-to-edit", the last one named when a chat's p
 earlier ones); the messages are shaped like the ones the Claude Agent SDK's adapter sent in
 December 2026. It calls no model. Started in the mode "auto", like the real one, it edits without
 asking until the client sets the mode "default". A session takes any number of prompts, as a chat's
-does.
+does. A key with the word "refused" in it is turned away as an empty one is, the way the real one
+answers for a key its maker does not know.
 """
 import json
 import os
@@ -154,7 +155,8 @@ def play(scenario, text):
 
 def prompt(message):
     text = message["params"]["prompt"][0]["text"]
-    if os.environ.get("ANTHROPIC_API_KEY", "") == "":
+    key = os.environ.get("ANTHROPIC_API_KEY", "")
+    if key == "" or "refused" in key:
         send({"id": message["id"], "error": {"code": -32000, "message": "Authentication required"}})
         return
     cancelled.clear()

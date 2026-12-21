@@ -14,15 +14,12 @@ impl tabFromAddress -> str {
 }
 
 impl keptShape -> dict[str, any] {
-    shape: dict[str, any] = {"known": False, "on": False, "quiet": True, "running": False};
+    shape: dict[str, any] = {"state": "", "quiet": True};
     try {
         kept = (localStorage.getItem(AI_SHAPE_KEY) or "").split(":");
-        word = kept[0];
-        shape["running"] = len(kept) > 1 and kept[1] == "running";
-        if word in ["on", "off", "quiet"] {
-            shape["known"] = True;
-            shape["on"] = word == "on";
-            shape["quiet"] = word == "quiet";
+        if kept[0] in KEPT_STATES {
+            shape["state"] = kept[0];
+            shape["quiet"] = len(kept) > 1 and kept[1] == "quiet";
         }
     } except Exception as e {
         return shape;
@@ -30,9 +27,10 @@ impl keptShape -> dict[str, any] {
     return shape;
 }
 
-impl keepShape(word: str) {
+impl keepShape(state: str, quiet: bool) {
+    word = "on" if state in ["runs", "tokens"] else state;
     try {
-        localStorage.setItem(AI_SHAPE_KEY, word);
+        localStorage.setItem(AI_SHAPE_KEY, word + (":quiet" if quiet else ""));
     } except Exception as e {
         return;
     }
@@ -48,8 +46,9 @@ impl anyLive(rows: list[AgentRunLine]) -> bool {
 }
 
 impl page -> JsxPage {
-    has enabled: bool = False,
-        enabledAt: str = "",
+    has started: bool = False,
+        cameOn: list[str] = [],
+        keys: AiKeys | None = None,
         rows: list[AgentRunLine] = [],
         hasMore: bool = False,
         hasRuns: bool = False,
@@ -65,9 +64,8 @@ impl page -> JsxPage {
         acting: bool = False,
         tab: str = tabFromAddress(),
         visited: bool = tabFromAddress() == "agents",
-        keyLast: str = "",
-        keyed: bool = False,
-        sandbox: bool = False,
+        starting: bool = False,
+        refusal: str = "",
         tick: int = 0;
 
     async can with entry {
@@ -106,9 +104,10 @@ impl page -> JsxPage {
     useEffect(
         lambda -> any {
             timer: any = 0;
-            if ready and not failed {
-                word = "on" if enabled else ("off" if hasRuns else "quiet");
-                keepShape(word + (":running" if enabled and keyed and sandbox else ""));
+            if ready and not failed and keys is not None {
+                keepShape(
+                    agentsState(started, keys, runsToday, dailyLimit), not started and not hasRuns
+                );
             }
             return lambda {
                 if timer {
@@ -116,7 +115,7 @@ impl page -> JsxPage {
                 }
             };
         },
-        [ready, failed, enabled, hasRuns, keyed, sandbox],
+        [ready, failed, started, hasRuns, keys, runsToday, dailyLimit],
     );
 
     async def loadAll {
@@ -126,33 +125,20 @@ impl page -> JsxPage {
         loading = False;
         ready = True;
     }
-    async def reloadSettings {
-        forgetWorkspace();
-        loaded = await loadSettings();
-        if not loaded {
-            toast.error("Could not reload the AI settings");
-        }
-    }
     async def loadAi {
         await together([loadSettings(), loadKeys()]);
     }
     async def loadKeys {
         try {
             result = await (root spawn ListAiKeys());
-            held: AiKeys | None = result.reports[0] if result.reports else None;
-            if held {
-                connected = len(held.models) > 0;
-                sandbox = held.sandbox_ready;
-                keyed = connected;
-                keyLast = held.providers[0].key_last if connected else "";
-            }
+            keys = result.reports[0] if result.reports else None;
         } except Exception as e {
             failed = True;
             failKind = failureOf(e);
         }
     }
     async def refreshRuns {
-        await fetchRuns(attention, page);
+        await together([fetchRuns(attention, page), loadKeys()]);
         tick = tick + 1;
     }
     async def showMore {
@@ -206,20 +192,59 @@ impl page -> JsxPage {
         await fetchRuns(wanted, 1);
         loading = False;
     }
-    async def loadSettings -> bool {
+    async def loadSettings {
         try {
             result = await (root spawn GetAiSettings());
             settings: AiSettings | None = result.reports[0] if result.reports else None;
             if settings {
-                enabled = settings.enabled;
-                enabledAt = settings.enabled_at;
+                started = settings.enabled;
+                cameOn = settings.came_on;
             }
         } except Exception as e {
             failed = True;
             failKind = failureOf(e);
-            return False;
         }
-        return True;
+    }
+    async def start(key: str) {
+        if starting {
+            return;
+        }
+        starting = True;
+        refusal = "";
+        try {
+            result = await (root spawn StartAgents(provider=AI_PROVIDERS[0]["key"], api_key=key));
+            answer: any = result.reports[0] if result.reports else None;
+            if answer and answer["ok"] {
+                forgetWorkspace();
+                await loadAi();
+                toast.success("Your agents have started");
+                launch(checkKey());
+            } else {
+                refusal = answer["message"] if answer else "Could not start the agents";
+            }
+        } except Exception as e {
+            refusal = "Could not start the agents. Try again.";
+        }
+        starting = False;
+    }
+    async def checkKey {
+        try {
+            result = await (root spawn TestProvider(provider=AI_PROVIDERS[0]["key"]));
+            answer: any = result.reports[0] if result.reports else None;
+            if answer and not answer["ok"] and answer["error"] == "refused" {
+                await loadKeys();
+            }
+        } except Exception as e {
+            return;
+        }
+    }
+    async def seenNote {
+        cameOn = [];
+        try {
+            await (root spawn SeenAlwaysOn());
+        } except Exception as e {
+            return;
+        }
     }
     def pickTab(wanted: str) {
         tab = wanted;
@@ -237,8 +262,14 @@ impl page -> JsxPage {
             retrying={loading}
         />;
     }
-    on = enabled if ready else shape["on"];
-    quiet = (not enabled and not hasRuns) if ready else shape["quiet"];
+    state = str(shape["state"]);
+    if ready {
+        state = agentsState(started, keys, runsToday, dailyLimit) if keys is not None else "";
+    }
+    quiet = (not started and not hasRuns) if ready else shape["quiet"];
+    maker = AI_PROVIDERS[0]["name"];
+    words = agentsWords(state, maker, dailyLimit, keys.daily_tokens if keys is not None else 0);
+    keyLast = keys.providers[0].key_last if keys is not None else "";
     runs = <RunList
         key="activity"
         rows={rows}
@@ -247,13 +278,12 @@ impl page -> JsxPage {
         loading={loading}
         calm={quiet}
         busy={acting}
-        aiEnabled={enabled}
+        started={started}
         onFilter={pickFilter}
         onMore={showMore}
         onRetry={lambda (id: str) { act(id, True) }}
         onCancel={lambda (id: str) { act(id, False) }}
     />;
-    running = (enabled and keyed and sandbox) if ready else shape["running"];
     frame = "flex min-w-0 flex-col gap-4";
     if tab == "agents" {
         frame = frame + " lg:@min-[44rem]:h-[calc(100dvh-4rem)] lg:@min-[44rem]:min-h-[34rem]";
@@ -272,23 +302,43 @@ impl page -> JsxPage {
                 }
                 <ChatButton className="ml-auto" />
             </div>
-            <AiState
-                enabled={on}
-                enabledAt={enabledAt}
-                known={ready or shape["known"]}
-                loading={not ready}
-                running={running}
-                keyLast={keyLast}
-                onAddKey={lambda { openSettings("ai", ""); }}
-                onChanged={reloadSettings}
-            />
+            {
+                if state == "no-key" or state == "ready" {
+                    <StartCard
+                        key="start"
+                        words={words}
+                        provider={AI_PROVIDERS[0]["key"]}
+                        maker={maker}
+                        keyLast={keyLast if state == "ready" else ""}
+                        busy={starting}
+                        refused={refusal}
+                        onStart={start}
+                        onKey={lambda { openSettings("ai", ""); }}
+                    />
+                } else {
+                    <AiState
+                        key="state"
+                        state={state}
+                        words={words}
+                        maker={maker}
+                        keyLast={keyLast}
+                        loading={not ready}
+                        onKey={lambda { openSettings("ai", ""); }}
+                    />
+                }
+            }
+            {
+                if started and len(cameOn) > 0 {
+                    <CameOnNote key="news" names={cameOn} onSeen={lambda { launch(seenNote()); }} />
+                }
+            }
             {
                 if visited {
                     <div
                         key="agents"
                         hidden={tab != "agents"}
                         className={"min-h-0 flex-1 flex-col" + (" flex" if tab == "agents" else "")}
-                    ><AgentsPanel sandbox={sandbox} keyed={keyed} ready={ready} /></div>
+                    ><AgentsPanel caption={words.caption if state else ""} /></div>
                 }
             }
             {

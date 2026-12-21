@@ -14,7 +14,6 @@ impl LineStep(
     count: int,
     peak: int,
     current: bool,
-    ai: bool,
     onPick: Callable[[str], any],
 ) -> JsxElement {
     share = loadShare(count, peak);
@@ -36,13 +35,6 @@ impl LineStep(
             <span key={"n" + str(count)} className="num count-in font-normal text-text-tertiary">
                 {str(count)}
             </span>
-            {
-                if ai {
-                    <span key="ai" className="flex" title="An AI agent runs on this step">
-                        <AiMark />
-                    </span>
-                }
-            }
         </button>
         <span aria-hidden="true" className="line-load">
             <span data-load={str(Math.round(share))} style={{"width": str(share) + "%"}} />

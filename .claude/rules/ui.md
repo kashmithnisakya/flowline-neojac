@@ -140,7 +140,15 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   Settings does (`AiLimitRow`, R13).
 - **A switch sits on its row's trailing edge, under one sentence.** A switch
   that cannot turn on is described by the notice that says why
-  (`aria-describedby`), never a hidden copy of it (R5).
+  (`aria-describedby`), never a hidden copy of it (R5). Something that is
+  always on has no switch: one bar says that it runs or the one reason it does
+  not, with the button that puts it right, and nothing else on the page repeats
+  the reason (#222).
+- **What a person agrees to is said beside the control that agrees**, not in a
+  dialog after it: what a key costs and who sees what are over the key's field
+  (`StartCard`, `AiKeyRow`, #222).
+- **What applies to every row is said once, over the rows.** Every step has an
+  agent, so no step, header or tab wears a chip for one (#222).
 - **The account is a menu, not a card.** The workspace's name at the sidebar's
   top opens the workspace menu: the email whole inside it, Settings, Appearance
   and Sign out (`WorkspaceMenu`, R11).

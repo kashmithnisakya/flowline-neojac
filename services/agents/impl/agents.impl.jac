@@ -3,31 +3,42 @@ impl refusal(error: str, message: str) -> dict[str, any] {
 }
 
 impl read_ai(holder: Root) -> AiSettings {
-    enabled = False;
-    enabled_at = "";
-    for box in [holder --> [?:AgentRuns]] {
-        if box.enabled {
-            enabled = True;
-            enabled_at = box.enabled_at;
-        }
+    if not agents_started(holder) {
+        return AiSettings(enabled=False, enabled_at="");
     }
-    return AiSettings(enabled=enabled, enabled_at=enabled_at);
+    at = "";
+    news: list[str] = [];
+    for box in [holder --> [?:AgentRuns]] {
+        at = box.enabled_at;
+        news = [] if box.told_always_on else came_on(holder);
+    }
+    return AiSettings(enabled=True, enabled_at=at, came_on=news);
+}
+
+impl came_on(holder: Root) -> list[str] {
+    order: dict[str, float] = {};
+    for r in roles_of(holder) {
+        order[jid(r)] = r.sort_order;
+    }
+    off: list[Agent] = [];
+    for box in [holder --> [?:Agents]] {
+        off.extend([a for a in [box --> [?:Agent]] if a.for_role and not a.enabled]);
+    }
+    off.sort(key=lambda (a: Agent) { order.get(a.role_id, 0.0) });
+    return [a.name for a in off];
 }
 
 impl GetAiSettings.start with Root entry {
     report read_ai(here);
 }
 
-impl SetAiEnabled.start with Root entry {
+impl SeenAlwaysOn.start with Root entry {
     visit agent_runs_box(here);
 }
 
-impl SetAiEnabled.turn with AgentRuns entry {
-    if self.enabled and not here.enabled {
-        here.enabled_at = now_iso();
-    }
-    here.enabled = self.enabled;
-    report {"ok": True, "enabled": here.enabled, "enabled_at": here.enabled_at};
+impl SeenAlwaysOn.note with AgentRuns entry {
+    here.told_always_on = True;
+    report {"ok": True};
 }
 
 impl ListRuns.start with Root entry {
@@ -115,8 +126,8 @@ impl RetryRun.retry with AgentRun entry {
         report refusal("not_retryable", "Reviews no longer run, so this one cannot run again.");
         disengage;
     }
-    if not ai_enabled(root) {
-        report refusal("ai_off", "AI is turned off for this workspace.");
+    if not agents_started(root) {
+        report refusal("stopped", "Your agents are stopped. Start them on the Agents page first.");
         disengage;
     }
     stamp = now_iso();

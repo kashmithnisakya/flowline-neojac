@@ -1,3 +1,98 @@
+impl agentsState(started: bool, keys: AiKeys, runsToday: int, dailyLimit: int) -> str {
+    held = [p for p in keys.providers if p.connected];
+    if not keys.sandbox_ready {
+        return "no-host";
+    }
+    if len(held) == 0 {
+        return "no-key" if keys.secrets_ready else "no-secrets";
+    }
+    if not started {
+        return "ready";
+    }
+    if held[0].refused_at {
+        return "refused";
+    }
+    if dailyLimit > 0 and runsToday >= dailyLimit {
+        return "runs";
+    }
+    return "tokens" if keys.tokens_today >= keys.daily_tokens else "on";
+}
+
+impl nextDay -> str {
+    d = new(Date);
+    d.setUTCHours(24, 0, 0, 0);
+    shown: any = d;
+    return str(shown.toLocaleTimeString([], {"hour": "numeric", "minute": "2-digit"}));
+}
+
+impl agentsWords(state: str, maker: str, dailyLimit: int, dailyTokens: int) -> AgentsWords {
+    if state == "no-host" {
+        return AgentsWords(
+            title="This server can't run agents yet",
+            note="Whoever runs it has to set up a place for them to work first.",
+            caption="They can't start on this server. " + READ_NOW,
+        );
+    }
+    if state == "no-secrets" {
+        return AgentsWords(
+            title="This server can't keep a key yet",
+            note="Ask whoever runs it to set FLOWLINE_SECRETS_KEY. Then add a key here.",
+            caption="They wait for a key. " + READ_NOW,
+        );
+    }
+    if state == "no-key" {
+        return AgentsWords(
+            title="Add a key and your agents start working",
+            note="They run on Claude, on your own key. " + keyTerms(maker),
+            caption="They wait for a key. " + READ_NOW,
+        );
+    }
+    if state == "ready" {
+        return AgentsWords(
+            title="Your key is saved. Start your agents",
+            note="They run on Claude, on your own key. " + keyTerms(maker),
+            caption="They wait for you to start them. " + READ_NOW,
+        );
+    }
+    if state == "refused" {
+        return AgentsWords(
+            title=maker + " refused this key",
+            note="No agent can start until you replace it.",
+            caption="Waiting for a working key.",
+            act="Replace key",
+        );
+    }
+    if state == "runs" {
+        return AgentsWords(
+            title="All " + str(dailyLimit) + " runs for today are used",
+            note="Tasks that land now get no run. The agents start again at " + nextDay() + ".",
+            caption="Paused until " + nextDay() + ".",
+            act="Change key",
+        );
+    }
+    if state == "tokens" {
+        return AgentsWords(
+            title="Today's " + countText(dailyTokens) + " tokens are used",
+            note="Tasks that land now get no run. The agents start again at "
+                + nextDay()
+                + ", or when you raise the limit.",
+            caption="Paused until " + nextDay() + ".",
+            act="Change limit",
+        );
+    }
+    return AgentsWords(
+        title="Your agents run on Claude",
+        note="Each one reads its task's repository and changes no file. To stop them, remove the "
+            "key.",
+        caption="Always on. An agent starts by itself when a task lands on its step.",
+        act="Change key",
+    );
+}
+
+impl keyTerms(maker: str) -> str {
+    return maker + " bills you, and sees the task and the code an agent reads.";
+}
+
 impl modelShort(model: str) -> str {
     name = model.split(":")[-1] if model else "";
     family = "";

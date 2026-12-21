@@ -216,6 +216,7 @@ node AiProvider {
         base_url: str = "",
         custom_model: str = "",
         tested_at: str = "",
+        refused_at: str = "",
         updated_at: str = "";
 }
 
@@ -332,6 +333,7 @@ node Logs {}
 node AgentRuns {
     has enabled: bool = False,
         enabled_at: str = "",
+        told_always_on: bool = False,
         day_counts: dict[str, int] = {};
 }
 
@@ -565,7 +567,8 @@ obj AgentRunPage {
 
 obj AiSettings {
     has enabled: bool,
-        enabled_at: str;
+        enabled_at: str,
+        came_on: list[str] = [];
 }
 
 obj AgentView {
@@ -582,7 +585,6 @@ obj AgentView {
         prompt: str,
         starting: str,
         model: str,
-        enabled: bool,
         runs: bool,
         updated_at: str,
         runner: str = "",
@@ -611,7 +613,8 @@ obj ProviderView {
         name: str,
         connected: bool,
         key_last: str,
-        tested_at: str;
+        tested_at: str,
+        refused_at: str = "";
 }
 
 obj AiKeys {
@@ -716,7 +719,7 @@ def events_of(run: AgentRun | ChatSession, after: int) -> list[RunEvent];
 def chats_of(box: AgentRuns) -> list[ChatSession];
 def settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str);
 def open_run_count(holder: Root) -> int;
-def ai_enabled(holder: Root) -> bool;
+def agents_started(holder: Root) -> bool;
 
 def agent_run_key(task_id: str, responsibility_id: str, head_sha: str) -> str;
 def days_between(holder: Root, since: str, until: str) -> list[LogDay];

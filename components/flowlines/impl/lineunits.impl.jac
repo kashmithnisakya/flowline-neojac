@@ -23,16 +23,8 @@ impl lineUnits(steps: list[StepView]) -> dict[str, any] {
         nameW = textWidth(s.name, NAME_FONT, 7.6);
         metaW = textWidth(stationMeta(s), META_FONT, 6.6);
         wide = nameW if nameW > metaW else metaW;
-        tall = MARK_HALF + WORDS_H;
-        if len(s.ai) > 0 {
-            chipW = textWidth(", ".join(s.ai), CHIP_FONT, 6.6) + 40.0;
-            if chipW > wide {
-                wide = chipW;
-            }
-            tall = tall + AI_CHIP_H;
-        }
         unitW[s.id] = (wide if wide > 32.0 else 32.0) + UNIT_PAD_X * 2.0;
-        unitH[s.id] = tall;
+        unitH[s.id] = MARK_HALF + WORDS_H;
     }
     labels: dict[str, dict[str, any]] = {};
     labelW: dict[str, float] = {};

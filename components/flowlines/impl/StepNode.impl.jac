@@ -47,10 +47,5 @@ impl StepNode(
                 }
             </span>
         </button>
-        {
-            if len(step.ai) > 0 {
-                <StepAiChip key="ai" names={step.ai} compact={detail == "low"} />
-            }
-        }
     </div>;
 }

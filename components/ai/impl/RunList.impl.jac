@@ -5,7 +5,7 @@ impl RunList(
     loading: bool,
     calm: bool,
     busy: bool,
-    aiEnabled: bool,
+    started: bool,
     onFilter: Callable[[bool], any],
     onMore: Callable[[], any],
     onRetry: Callable[[str], any],
@@ -15,9 +15,9 @@ impl RunList(
         "Nothing needs a look right now."
             if attention
             else (
-                "No runs yet. Set up an agent, then move a task onto its step."
-                    if aiEnabled
-                    else "No runs yet. Turn AI on, then set up an agent."
+                "No runs yet. An agent starts when a task lands on its step."
+                    if started
+                    else "No runs yet. Your agents have not started."
             )
     );
     return <section className="surface bg-bg-elevated" aria-label="AI activity">

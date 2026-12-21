@@ -1,7 +1,7 @@
 # agents
 
-The workspace's AI switch and its runs: a task's, the AI page's, and a retry or
-a cancel. A run hangs under the AgentRuns box, so every jid-addressed write
+Whether the workspace's agents have started, and its runs: a task's, the Agents page's,
+and a retry or a cancel. A run hangs under the AgentRuns box, so every jid-addressed write
 resolves the row and checks owned() first. A retry or a cancel moves the run's
 own status; the coding lane (coding.jac) does the rest.
 
@@ -11,16 +11,22 @@ How far back "needs a look" reaches on the AI page.
 
 ## read_ai
 
-The workspace's AI switch, and when it was last turned on.
+Whether the agents have started (`agents_started`) and since when, and the agents to
+tell a person about once (`came_on`).
+
+## came_on
+
+The role agents that were off when agents became always on (#222), by name, in the
+roles' order. `Agent.enabled` is read for this and for nothing else.
 
 ## GetAiSettings.reports
 
-The workspace's AI switch, for the AI page.
+Whether the workspace's agents have started, for the Agents page. `came_on` names the
+agents that were off before agents were always on, until `SeenAlwaysOn`.
 
-## SetAiEnabled.enabled
+## SeenAlwaysOn
 
-Turn the workspace's AI on or off. Off stops new runs from being
-queued; runs already queued are left to the queue.
+A person has read that the agents in `came_on` run now, so it is never said again.
 
 ## ListRuns.task_id
 
@@ -48,7 +54,7 @@ Settle the run's task after a retry or a cancel moved the run.
 ## RetryRun.retry
 
 Queue a coding run that failed, was skipped or was cancelled again. Refused
-while the workspace's AI is off, and for a review from before #195, which
+while the agents are stopped, and for a review from before #195, which
 cannot run again.
 
 ## CancelRun.cancel

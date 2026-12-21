@@ -1,4 +1,4 @@
-"""The workspace's AI switch and its runs: a task's, the AI page's, and a retry or a cancel."""
+"""Whether the workspace's agents have started, and their runs: a task's, the page's, a retry and a cancel."""
 
 import from stdjac { encode }
 
@@ -9,6 +9,7 @@ glob ATTENTION_DAYS: int = 14,
 def refusal(error: str, message: str) -> dict[str, any];
 
 def read_ai(holder: Root) -> AiSettings;
+def came_on(holder: Root) -> list[str];
 
 walker:prot GetAiSettings {
     has reports: list[AiSettings] = [];
@@ -16,12 +17,10 @@ walker:prot GetAiSettings {
     can start with Root entry;
 }
 
-walker:prot SetAiEnabled {
-    has enabled: bool = False;
-
+walker:prot SeenAlwaysOn {
     can start with Root entry;
 
-    can turn with AgentRuns entry;
+    can note with AgentRuns entry;
 }
 
 walker:prot ListRuns {

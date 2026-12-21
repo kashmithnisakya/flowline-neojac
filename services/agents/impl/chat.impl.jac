@@ -6,6 +6,10 @@ impl chat_problem(holder: Root) -> dict[str, any] {
     if problem {
         return problem;
     }
+    refused = key_refused(holder, ROLE_AGENT_MODEL);
+    if refused {
+        return refusal("key_refused", refused + ". Replace it in Settings.");
+    }
     if not tokens_left(holder) {
         return refusal("no_tokens", "The daily token budget is used up.");
     }
@@ -217,6 +221,7 @@ impl watch_chat(holder: Root, chat: ChatSession, now: str) -> bool {
         return False;
     }
     if chat.result.stop {
+        note_refused(holder, chat.model, chat.result.error, chat.started_at);
         end_chat(holder, chat, chat.result.error);
         return True;
     }

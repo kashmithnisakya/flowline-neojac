@@ -1,4 +1,4 @@
-impl AiSentRow -> JsxElement {
+impl AiSentRow(maker: str) -> JsxElement {
     has shown: bool = False;
     return <div data-sent="">
         <button
@@ -21,7 +21,9 @@ impl AiSentRow -> JsxElement {
         </button>
         {
             if shown {
-                <div key="sent" id="ai-sent" className="border-t px-4 py-3"><WhatIsSent /></div>
+                <div key="sent" id="ai-sent" className="border-t px-4 py-3">
+                    <WhatIsSent maker={maker} />
+                </div>
             }
         }
     </div>;

@@ -7,10 +7,6 @@ impl tool_kind(key: str) -> str {
     return "";
 }
 
-impl sandbox_ready -> bool {
-    return sandbox_host() != "";
-}
-
 impl runner_problem(holder: Root, runner: str, model: str) -> dict[str, any] {
     agent = acp_agent(runner);
     if not agent {
@@ -20,7 +16,8 @@ impl runner_problem(holder: Root, runner: str, model: str) -> dict[str, any] {
     row = rows_by_key(holder).get(agent["provider"]);
     if row is None or not is_connected(row) {
         return refusal(
-            "no_key", agent["name"] + " runs on a key for " + provider + ". Save it under Key."
+            "no_key",
+            agent["name"] + " runs on a key for " + provider + ". Add it on the Agents page.",
         );
     }
     if model and not model.startswith(agent["provider"] + ":") {
@@ -72,19 +69,11 @@ impl edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any] {
             f"This skill file has {len(f['prompt']):,} characters. Keep it to " + most + ".",
         );
     }
-    if model {
-        pk = model.split(":", 1)[0];
-        name_ = model.split(":", 1)[1] if ":" in model else "";
-        info = provider_info(pk);
-        if not info or name_ not in info["models"] {
-            return refusal("bad_model", "Pick a model from the list.");
-        }
+    info = provider_info(model.split(":", 1)[0]);
+    if not info or model.split(":", 1)[-1] not in info["models"] {
+        return refusal("bad_model", "Pick a model from the list.");
     }
     return commands_problem(f["commands"]);
-}
-
-impl model_ready(holder: Root, model: str) -> bool {
-    return model in [m[0] for m in read_keys(holder).models];
 }
 
 impl starting_skill(a: Agent) -> str {
@@ -124,7 +113,6 @@ impl agent_view(a: Agent) -> AgentView {
         prompt=skill_of(a),
         starting=starting_skill(a),
         model=a.model,
-        enabled=a.enabled,
         runs=agent_implements(a),
         updated_at=a.updated_at,
         runner=a.runner,
@@ -295,39 +283,5 @@ impl SaveAgent.apply(holder: Root, a: Agent) {
     a.model = self.model;
     a.commands = kept_commands(self.commands);
     a.repo_id = kept_repo(holder, self.repo_id);
-    if a.enabled and not model_ready(holder, a.model) {
-        a.enabled = False;
-    }
     a.updated_at = now_iso();
-}
-
-impl SetAgentEnabled.start with Root entry {
-    target = resolve(self.agent_id);
-    if isinstance(target, Agent) and owned(here, target) {
-        chosen: Agent = target;
-        visit [chosen];
-    } else {
-        report refusal("not_found", "Unknown agent.");
-    }
-}
-
-impl SetAgentEnabled.flip with Agent entry {
-    if self.enabled and not here.for_role {
-        report refusal(
-            "older", "This agent was made by hand before each role had its own. It no longer runs."
-        );
-        disengage;
-    }
-    if self.enabled and not model_ready(root, here.model) {
-        report refusal("no_model", "Save your Anthropic key under Key, and pick a model, first.");
-        disengage;
-    }
-    if self.enabled and not sandbox_ready() {
-        report refusal("no_sandbox", "This server is not set up to run agents.");
-        disengage;
-    }
-    here.enabled = self.enabled;
-    here.updated_at = now_iso();
-    report {"ok": True, "agent": encode(agent_view(here))};
-    disengage;
 }

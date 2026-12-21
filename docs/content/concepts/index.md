@@ -185,8 +185,9 @@ page the server itself serves, so the client has no callback route of its own.
 - `/workspace` holds everything configured: Organization, Projects, Roles
   (read only), GitHub, MCP and Preferences (the theme), one section at a time
   beside a rail (`?tab=` names the section shown).
-- `/ai` holds everything AI: the switch for the workspace's AI agents, then its
-  agents, models and keys, and runs, one tab at a time, beside what is sent.
+- `/ai` is Agents: one bar that says the agents run, or the one reason nothing
+  does, then each role's skill file and model, or the runs. The key, the daily limit
+  and what is sent are in Settings › AI.
 - Pages are thin stateful shells. They own state and handlers (bodies in
   `pages/impl/`) and compose presentational components from
   `components/<area>/`.
