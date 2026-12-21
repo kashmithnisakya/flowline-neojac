@@ -1,45 +1,40 @@
 # agents
 
-Agents on the client: an agent as a draft to save, how a row names its steps
-and model, the status the canvas shows, and the one save the Agents page and
-the canvas share. Only `saveAgentEdits` calls a walker.
+Agents on the client: how a page names an agent's steps and model, its skill file
+as a file to download or read in, and the one save. Only `saveAgentEdits` calls a
+walker.
 
-## draftOf
+## MD_BYTES
 
-A saved agent as an editable draft, without a tool that no longer exists
-(toolKind answers "" for one). Its duties go back as they are, since SaveAgent
-refuses a role agent's changed duties.
-
-## whenText
-
-When an agent wakes, in words.
+The largest file read in. Past it nothing is read: a file that size is never a
+skill file, whose limit is 8,000 characters.
 
 ## modelShort
 
 A model as a person names it: `anthropic:claude-sonnet-5-5` is "Sonnet 5.5"
 (R5). A date in the identifier is dropped; an unknown name is shown as it is.
 
-## stepsText
-
-The names of the steps an agent wakes on, in the flow line's order.
-
-## statusOf
-
-[label, tone] for a row: what an agent needs, or whether it is on.
-
 ## modelOptions
 
-The models the edit sheet and the canvas offer: every model of every provider,
-by its one word.
+The models a role may run on: every model of every provider, by its one word.
 
-## editsOver
+## stepsOf
 
-What to send `SaveAgent`: the agent as the server holds it now, with only the
-fields this page changed since it loaded (`AGENT_EDITS`, against `base`).
-`SaveAgent` overwrites what it is sent, so a page that saved second used to undo
-the other's change (#198). Commands compare as joined text, not as lists.
+The steps an agent wakes on, in the flow line's order.
+
+## readSkill
+
+The text of a file somebody picked, or "" for one that is empty or too big. A
+file from Windows loses its carriage returns, which would each count as one.
+
+## downloadSkill
+
+The file is named for its role. `URL` is the browser's own name here: read off
+`window` it is a plain function, with no `createObjectURL`.
 
 ## saveAgentEdits
 
-Reads the agent again, sends `editsOver`, and answers `ok`, `message` and the
-saved `agent`. The Agents page's sheet and the canvas both save through it.
+`SaveAgent` overwrites what it is sent, so this reads the agent again and sends its
+fields as the server holds them now, with only `changes` over them: a page that
+saves second keeps the other's edit (#198). It decodes the reply's agent, since a
+field read off the dict raises.

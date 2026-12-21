@@ -89,8 +89,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
     8. **Agents gate** (`tests/smoke/agents_gate.py`): the AI switch, the
        workspace's own Anthropic key (sealed, never reported, the only
        provider), the agent the seed makes for each role that owns a step
-       (off, its role, steps and duty fixed, its brief and model edited, no
-       switching on without a key or with no sandbox host), two workspaces
+       (off, its role, steps and duty fixed, its skill file Flowline's own
+       for the role until it is edited, no switching on without a key or with
+       no sandbox host), a project's main repository, two workspaces
        kept apart, and the run API refusing every caller without a run
        token.
     9. **MCP gate** (`tests/smoke/mcp_gate.py`): a workspace makes, lists and
@@ -147,10 +148,12 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        `/workspace?tab=` link, and lets ⌘/ open the chat over it, and that a
        strip that is cut fades on that side, turn on
        AI from the Agents page's AI row, find an agent for each role that owns a step,
-       off, edit one in its sheet (the app's own dropdown for its model) and
-       see its canvas draw its six nodes, edit the brief there and save it
-       without losing an edit another page saved in between, and read it back
-       in the sheet, see each role name its agent
+       off, each with a skill file of its own, edit one, keep the edit while
+       another page is open, save it without losing an edit another page
+       saved in between, replace it from a file, download it and go back to
+       Flowline's version, pick a model from the app's own dropdown, see one
+       side at a time on a phone and beside the chat, name a project's main
+       repository, see each role name its agent
        in Settings and the Overview count the week's runs by agent,
        see a row's AI cell drawn dashed while its agent codes a task, open the chat from
        the Chat button in its header, docked beside the page and as a phone's full-height

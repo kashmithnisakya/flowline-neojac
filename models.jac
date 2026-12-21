@@ -15,25 +15,6 @@ obj CheckItem {
         done: bool = False;
 }
 
-obj CanvasNode {
-    has id: str,
-        kind: str,
-        cfg: dict[str, str],
-        x: int = 0,
-        y: int = 0;
-}
-
-obj CanvasEdge {
-    has id: str,
-        src: str,
-        dst: str;
-}
-
-obj Canvas {
-    has nodes: list[CanvasNode],
-        edges: list[CanvasEdge];
-}
-
 obj AskOption {
     has id: str,
         name: str = "",
@@ -80,6 +61,7 @@ node Project {
         description: str = "",
         active: bool = True,
         created_at: str = "",
+        main_repo: str = "",
         task_total: int = 0,
         done_total: int = 0,
         seeded_done_total: int = 0,
@@ -213,7 +195,6 @@ node Agent {
         rules: str = "",
         model: str = "",
         enabled: bool = False,
-        canvas: Canvas = Canvas(nodes=[], edges=[]),
         runner: str = "",
         commands: list[str] = [],
         repo_id: str = "",
@@ -599,11 +580,10 @@ obj AgentView {
         mode: str,
         duties: list[str],
         prompt: str,
-        rules: str,
+        starting: str,
         model: str,
         enabled: bool,
         runs: bool,
-        canvas: Canvas,
         updated_at: str,
         runner: str = "",
         commands: list[str] = [],
@@ -645,8 +625,6 @@ obj AiKeys {
 }
 
 def agent_implements(a: Agent) -> bool;
-
-def agent_view(a: Agent) -> AgentView;
 
 def agent_run_view(r: AgentRun) -> AgentRunView;
 def run_event_view(e: RunEvent) -> RunEventView;
@@ -721,6 +699,7 @@ obj GhPrRow {
 def repo_view(r: Repo) -> RepoView;
 
 def projects_of(holder: Root) -> list[Project];
+def repo_of_project(p: Project) -> str;
 def default_project(holder: Root) -> Project | None;
 
 def roles_of(holder: Root) -> list[Role];

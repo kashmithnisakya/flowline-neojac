@@ -8,20 +8,24 @@ impl run_repo(holder: Root, t: Task, a: Agent) -> str {
         return t.gh_repo if t.gh_repo in connected else "";
     }
     for p in [t <-- [?:Project]] {
-        names = [r.full_name for r in [p ->:HasRepo:-> [?:Repo]]];
-        if len(names) == 1 {
-            return names[0];
+        named = repo_of_project(p);
+        if named {
+            return named;
         }
     }
-    named = resolve(a.repo_id) if a.repo_id else None;
-    return named.full_name if isinstance(named, Repo) and owned(holder, named) else "";
+    spare = resolve(a.repo_id) if a.repo_id else None;
+    return spare.full_name if isinstance(spare, Repo) and owned(holder, spare) else "";
 }
 
 impl why_not(holder: Root, t: Task, a: Agent) -> str {
     if not sandbox_host() {
         return "this server runs no coding agents";
     }
-    return "" if run_repo(holder, t, a) else "no repository";
+    if run_repo(holder, t, a) {
+        return "";
+    }
+    several = [p for p in [t <-- [?:Project]] if len([p ->:HasRepo:-> [?:Repo]]) > 1];
+    return "the project has no main repository" if several and not t.gh_repo else "no repository";
 }
 
 impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str {

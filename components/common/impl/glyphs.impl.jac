@@ -68,3 +68,21 @@ impl ClockIcon(size: int = 12, className: str = "") -> JsxElement {
         aria-hidden="true"
     ><circle cx={6} cy={6} r={4.6} /><path d="M6 3.4V6l1.8 1.2" /></svg>;
 }
+
+impl LockIcon(size: int = 14, className: str = "") -> JsxElement {
+    return <svg
+        className={"shrink-0 " + className}
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+    >
+        <rect x={3.25} y={7.25} width={9.5} height={6.5} rx={1.5} />
+        <path d="M5.5 7.25V5a2.5 2.5 0 0 1 5 0v2.25" />
+    </svg>;
+}

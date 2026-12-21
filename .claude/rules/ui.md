@@ -134,8 +134,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   Flowline" is a lock and plain text (`SetByFlowline`), never a chip that reads
   as a button (R9).
 - **Save shows only when there is something to save**: the task sheet's foot
-  and the agent canvas's Save and Discard appear once a field differs (R14,
-  R23). A setting in Settings saves as it is left, with no Save button, as iOS
+  and a skill file's Save and Discard appear once a word differs (R14, #222).
+  A long text half written is kept while another page is open, and its row says
+  Unsaved. A setting in Settings saves as it is left, with no Save button, as iOS
   Settings does (`AiLimitRow`, R13).
 - **A switch sits on its row's trailing edge, under one sentence.** A switch
   that cannot turn on is described by the notice that says why

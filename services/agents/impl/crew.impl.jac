@@ -63,10 +63,14 @@ impl kept_repo(holder: Root, rid: str) -> str {
     return jid(target) if isinstance(target, Repo) and owned(holder, target) else "";
 }
 
-impl edit_problem(f: dict[str, any]) -> dict[str, any] {
+impl edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any] {
     model: str = f["model"];
-    if len(f["prompt"]) > AGENT_SETUP["prompt"] or len(f["rules"]) > AGENT_SETUP["rules"] {
-        return refusal("too_long", "The brief or the rules are too long.");
+    if len(f["prompt"]) > AGENT_SETUP["prompt"] and f["prompt"] != skill_of(a) {
+        most = f"{AGENT_SETUP['prompt']:,}";
+        return refusal(
+            "too_long",
+            f"This skill file has {len(f['prompt']):,} characters. Keep it to " + most + ".",
+        );
     }
     if model {
         pk = model.split(":", 1)[0];
@@ -81,6 +85,53 @@ impl edit_problem(f: dict[str, any]) -> dict[str, any] {
 
 impl model_ready(holder: Root, model: str) -> bool {
     return model in [m[0] for m in read_keys(holder).models];
+}
+
+impl starting_skill(a: Agent) -> str {
+    said = [s for s in ROLE_SKILLS if s["role"].lower() == a.name.strip().lower()];
+    names = [w.name for w in [resolve(sid) for sid in a.steps] if isinstance(w, WorkflowStep)];
+    parts: list[str] = [];
+    for name in names {
+        for known in (said[0]["steps"] if said else []) {
+            if known["name"].lower() == name.strip().lower() {
+                parts.append("## When a task lands on " + name.strip() + "\n\n" + known["text"]);
+            }
+        }
+    }
+    return "\n\n".join([said[0]["lead"]] + parts) if parts else AGENT_DUTIES[0]["prompt"];
+}
+
+impl skill_of(a: Agent) -> str {
+    said = a.prompt.strip();
+    if said == AGENT_DUTIES[0]["prompt"] {
+        said = "";
+    }
+    return ((said or starting_skill(a)) + "\n\n" + a.rules.strip()).strip();
+}
+
+impl agent_view(a: Agent) -> AgentView {
+    return AgentView(
+        id=jid(a),
+        name=a.name,
+        role_id=a.role_id,
+        projects=list(a.projects),
+        steps=list(a.steps),
+        event=a.event,
+        tools=list(a.tools),
+        access=dict(a.access),
+        mode=a.mode,
+        duties=list(a.duties),
+        prompt=skill_of(a),
+        starting=starting_skill(a),
+        model=a.model,
+        enabled=a.enabled,
+        runs=agent_implements(a),
+        updated_at=a.updated_at,
+        runner=a.runner,
+        commands=list(a.commands),
+        repo_id=a.repo_id,
+        for_role=a.for_role,
+    );
 }
 
 impl role_agents(holder: Root, roles: list[Role], steps: list[WorkflowStep]) -> list[Agent] {
@@ -113,7 +164,6 @@ impl role_agents(holder: Root, roles: list[Role], steps: list[WorkflowStep]) -> 
             tools=list(duty["tools"]),
             access={"suggest": True, "write": True},
             duties=["implement"],
-            prompt=duty["prompt"],
             model=ROLE_AGENT_MODEL,
             runner=ACP_AGENTS[0]["key"],
             for_role=True,
@@ -173,8 +223,8 @@ impl listed(agents: list[Agent], holder: Root, today: str, monday: str) -> list[
     for ro in roles_of(holder) {
         order[jid(ro)] = ro.sort_order;
     }
-    rows = sorted(agents, key=lambda (a: Agent) { a.created_at + jid(a) });
-    rows.sort(key=lambda (a: Agent) { order.get(a.role_id, 0.0) if a.for_role else 1e12 });
+    rows = sorted([a for a in agents if a.for_role], key=lambda (a: Agent) { jid(a) });
+    rows.sort(key=lambda (a: Agent) { order.get(a.role_id, 0.0) });
     counts = run_counts(holder, today, monday);
     views: list[AgentView] = [];
     for a in rows {
@@ -220,12 +270,10 @@ impl SaveAgent.start with Root entry {
         report refusal("fixed_by_role", "An agent's role, steps and duty come from its role.");
         disengage;
     }
-    problem = edit_problem({
-        "prompt": self.prompt,
-        "rules": self.rules,
-        "model": self.model,
-        "commands": self.commands,
-    });
+    self.prompt = (self.prompt.strip() + "\n\n" + self.rules.strip()).strip();
+    problem = edit_problem(
+        chosen, {"prompt": self.prompt, "model": self.model, "commands": self.commands}
+    );
     if problem {
         report problem;
         disengage;
@@ -240,8 +288,10 @@ impl SaveAgent.update with Agent entry {
 }
 
 impl SaveAgent.apply(holder: Root, a: Agent) {
-    a.prompt = self.prompt.strip();
-    a.rules = self.rules.strip();
+    if self.prompt != skill_of(a) {
+        a.prompt = "" if self.prompt == starting_skill(a) else self.prompt;
+        a.rules = "";
+    }
     a.model = self.model;
     a.commands = kept_commands(self.commands);
     a.repo_id = kept_repo(holder, self.repo_id);
@@ -277,40 +327,6 @@ impl SetAgentEnabled.flip with Agent entry {
         disengage;
     }
     here.enabled = self.enabled;
-    here.updated_at = now_iso();
-    report {"ok": True, "agent": encode(agent_view(here))};
-    disengage;
-}
-
-impl clean_canvas(raw: Canvas) -> Canvas {
-    nodes: list[CanvasNode] = [];
-    held: list[str] = [];
-    for n in raw.nodes[:AGENT_SETUP["nodes"]] {
-        if n.id not in AGENT_CANVAS_NODES or n.id in held {
-            continue;
-        }
-        held.append(n.id);
-        nodes.append(
-            CanvasNode(
-                id=n.id, kind=n.id, x=max(0, min(4000, n.x)), y=max(0, min(4000, n.y)), cfg={}
-            ),
-        );
-    }
-    return Canvas(nodes=nodes, edges=[]);
-}
-
-impl SaveAgentCanvas.start with Root entry {
-    target = resolve(self.agent_id);
-    if isinstance(target, Agent) and owned(here, target) {
-        chosen: Agent = target;
-        visit [chosen];
-    } else {
-        report refusal("not_found", "Unknown agent.");
-    }
-}
-
-impl SaveAgentCanvas.save with Agent entry {
-    here.canvas = clean_canvas(self.canvas);
     here.updated_at = now_iso();
     report {"ok": True, "agent": encode(agent_view(here))};
     disengage;

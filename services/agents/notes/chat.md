@@ -34,8 +34,8 @@ sandbox is queued for one.
 
 ## chat_repo
 
-The repository a chat "with the repository" clones: the project's own, the first
-by name when it has several.
+The repository a chat "with the repository" clones: the project's own
+(`repo_of_project`), or the first by name when it has several and no main one.
 
 ## close_asks
 

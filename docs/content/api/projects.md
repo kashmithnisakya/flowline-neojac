@@ -47,6 +47,18 @@ stay. An archived project refuses new tasks
 (`CreateTask`) and new repos (`AddRepo`); its existing tasks still show on the
 board. No walker un-archives.
 
+::: walker SetMainRepo
+
+Names the repository that agents, and a chat with the repository, read for a task
+that came from no GitHub issue. It matters on a project with two or more; a
+project's only repository needs no naming.
+
+**Reports** `{"ok": true}`.
+**Refuses** `not_found` when `repo_id` is not one of the project's own
+repositories, and does nothing for an unknown or foreign project.
+**Notes** saved on the project as `main_repo`. Removing that repository, or
+connecting it to another project, leaves the project with no main one.
+
 ## Lookup base
 
 The base the jid-addressed walkers above extend: it resolves the id, checks ownership and only then visits. It is not an HTTP endpoint.

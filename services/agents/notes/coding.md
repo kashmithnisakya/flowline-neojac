@@ -24,9 +24,11 @@ End a run: its status, why, and a log line when it failed.
 
 Settle ai_state on each task whose runs this request moved.
 
-## agent_brief
+## coding_prompt
 
-The instructions an agent's run gets: its prompt, then its rules.
+What a run is told, in one order: the task, the step it landed on, the role's
+skill file (`skill_of` in crew), then `READ_ONLY`, which no skill file can move. A
+role with two steps has a section for each, so the step is named just before it.
 
 ## RUN_SECONDS
 

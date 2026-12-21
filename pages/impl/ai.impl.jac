@@ -14,9 +14,11 @@ impl tabFromAddress -> str {
 }
 
 impl keptShape -> dict[str, any] {
-    shape: dict[str, any] = {"known": False, "on": False, "quiet": True};
+    shape: dict[str, any] = {"known": False, "on": False, "quiet": True, "running": False};
     try {
-        word = (localStorage.getItem(AI_SHAPE_KEY) or "").split(":")[0];
+        kept = (localStorage.getItem(AI_SHAPE_KEY) or "").split(":");
+        word = kept[0];
+        shape["running"] = len(kept) > 1 and kept[1] == "running";
         if word in ["on", "off", "quiet"] {
             shape["known"] = True;
             shape["on"] = word == "on";
@@ -62,6 +64,10 @@ impl page -> JsxPage {
         failKind: str = "server",
         acting: bool = False,
         tab: str = tabFromAddress(),
+        visited: bool = tabFromAddress() == "agents",
+        keyLast: str = "",
+        keyed: bool = False,
+        sandbox: bool = False,
         tick: int = 0;
 
     async can with entry {
@@ -77,7 +83,7 @@ impl page -> JsxPage {
                 w.history.replaceState(blank, "", "/ai?tab=agents");
                 openSettings("ai", "");
             }
-            onChanged = lambda (e: any) { launch(loadSettings()); };
+            onChanged = lambda (e: any) { launch(loadAi()); };
             w.addEventListener(AI_CHANGED, onChanged);
             return lambda { w.removeEventListener(AI_CHANGED, onChanged); };
         },
@@ -101,7 +107,8 @@ impl page -> JsxPage {
         lambda -> any {
             timer: any = 0;
             if ready and not failed {
-                keepShape("on" if enabled else ("off" if hasRuns else "quiet"));
+                word = "on" if enabled else ("off" if hasRuns else "quiet");
+                keepShape(word + (":running" if enabled and keyed and sandbox else ""));
             }
             return lambda {
                 if timer {
@@ -109,13 +116,13 @@ impl page -> JsxPage {
                 }
             };
         },
-        [ready, failed, enabled, hasRuns],
+        [ready, failed, enabled, hasRuns, keyed, sandbox],
     );
 
     async def loadAll {
         loading = True;
         failed = False;
-        await together([loadSettings(), fetchRuns(attention, 1)]);
+        await together([loadSettings(), loadKeys(), fetchRuns(attention, 1)]);
         loading = False;
         ready = True;
     }
@@ -124,6 +131,24 @@ impl page -> JsxPage {
         loaded = await loadSettings();
         if not loaded {
             toast.error("Could not reload the AI settings");
+        }
+    }
+    async def loadAi {
+        await together([loadSettings(), loadKeys()]);
+    }
+    async def loadKeys {
+        try {
+            result = await (root spawn ListAiKeys());
+            held: AiKeys | None = result.reports[0] if result.reports else None;
+            if held {
+                connected = len(held.models) > 0;
+                sandbox = held.sandbox_ready;
+                keyed = connected;
+                keyLast = held.providers[0].key_last if connected else "";
+            }
+        } except Exception as e {
+            failed = True;
+            failKind = failureOf(e);
         }
     }
     async def refreshRuns {
@@ -198,6 +223,7 @@ impl page -> JsxPage {
     }
     def pickTab(wanted: str) {
         tab = wanted;
+        visited = visited or wanted == "agents";
         w: any = window;
         blank: dict[str, any] = {};
         w.history.replaceState(blank, "", "/ai?tab=" + wanted);
@@ -227,32 +253,49 @@ impl page -> JsxPage {
         onRetry={lambda (id: str) { act(id, True) }}
         onCancel={lambda (id: str) { act(id, False) }}
     />;
-    return <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="page-title">Agents</h1>
-            <AiTabs tab={tab} onTab={pickTab} />
+    running = (enabled and keyed and sandbox) if ready else shape["running"];
+    frame = "flex min-w-0 flex-col gap-4";
+    if tab == "agents" {
+        frame = frame + " lg:@min-[44rem]:h-[calc(100dvh-4rem)] lg:@min-[44rem]:min-h-[34rem]";
+    }
+    return <div className="@container">
+        <div className={frame}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <h1 className="page-title">Agents</h1>
+                <AiTabs tab={tab} onTab={pickTab} />
+                {
+                    if dailyLimit > 0 {
+                        <span key="used" className="num text-meta text-text-tertiary">
+                            {str(runsToday) + " of " + str(dailyLimit) + " runs used today"}
+                        </span>
+                    }
+                }
+                <ChatButton className="ml-auto" />
+            </div>
+            <AiState
+                enabled={on}
+                enabledAt={enabledAt}
+                known={ready or shape["known"]}
+                loading={not ready}
+                running={running}
+                keyLast={keyLast}
+                onAddKey={lambda { openSettings("ai", ""); }}
+                onChanged={reloadSettings}
+            />
             {
-                if dailyLimit > 0 {
-                    <span key="used" className="num text-meta text-text-tertiary">
-                        {str(runsToday) + " of " + str(dailyLimit) + " runs used today"}
-                    </span>
+                if visited {
+                    <div
+                        key="agents"
+                        hidden={tab != "agents"}
+                        className={"min-h-0 flex-1 flex-col" + (" flex" if tab == "agents" else "")}
+                    ><AgentsPanel sandbox={sandbox} keyed={keyed} ready={ready} /></div>
                 }
             }
-            <ChatButton className="ml-auto" />
-        </div>
-        <AiState
-            enabled={on}
-            enabledAt={enabledAt}
-            known={ready or shape["known"]}
-            loading={not ready}
-            onChanged={reloadSettings}
-        />
-        {
-            if tab == "agents" {
-                <AgentsPanel key="agents" onGoKeys={lambda { openSettings("ai", ""); }} />
-            } else {
-                <div key="activity" data-ai-layout={"quiet" if quiet else "busy"}>{runs}</div>
+            {
+                if tab != "agents" {
+                    <div key="activity" data-ai-layout={"quiet" if quiet else "busy"}>{runs}</div>
+                }
             }
-        }
+        </div>
     </div>;
 }

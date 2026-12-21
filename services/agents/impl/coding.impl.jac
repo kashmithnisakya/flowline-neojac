@@ -46,13 +46,9 @@ impl settle_tasks(holder: Root, moved: list[AgentRun], stamp: str) {
     }
 }
 
-impl agent_brief(a: Agent) -> str {
-    return (a.prompt + "\n\n" + a.rules).strip();
-}
-
-impl coding_prompt(t: Task, a: Agent, repo: str) -> str {
+impl coding_prompt(t: Task, a: Agent, run: AgentRun) -> str {
     parts = [
-        "You are in a checkout of " + repo + ", the current folder.",
+        "You are in a checkout of " + run.pr_repo + ", the current folder.",
         "# The task\n\n" + t.title,
     ];
     if t.notes.strip() {
@@ -62,19 +58,19 @@ impl coding_prompt(t: Task, a: Agent, repo: str) -> str {
         rows = [("- [x] " if i.done else "- [ ] ") + i.text for i in t.checklist];
         parts.append("Its checklist:\n\n" + "\n".join(rows));
     }
-    step = resolve(t.step_id) if t.step_id else None;
-    asked = agent_brief(a);
+    landed = resolve(run.step_id) if run.step_id else None;
+    step = landed.name if isinstance(landed, WorkflowStep) else "";
+    asked = skill_of(a);
     for (name, value) in {
         "{task.title}": t.title,
         "{task.notes}": t.notes,
-        "{step.name}": step.name if isinstance(step, WorkflowStep) else "",
+        "{step.name}": step,
         "{pr.diff}": "",
     }.items() {
         asked = asked.replace(name, value);
     }
-    if asked {
-        parts.append("# What to do\n\n" + asked);
-    }
+    where = ("The task landed on the step " + step + ".\n\n") if step else "";
+    parts.append("# What to do\n\n" + where + asked);
     parts.append("# This run\n\n" + READ_ONLY);
     return "\n\n".join(parts);
 }
@@ -138,7 +134,7 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         end_run(holder, run, "failed", str(setup["error"]), now);
         return {};
     }
-    prompt = coding_prompt(t, a, run.pr_repo);
+    prompt = coding_prompt(t, a, run);
     run.status = "running";
     run.attempts = run.attempts + 1;
     run.started_at = now;

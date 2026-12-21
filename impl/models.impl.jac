@@ -219,32 +219,6 @@ impl agent_implements(a: Agent) -> bool {
     return "read_repo" in a.tools and "edit_repo" in a.tools;
 }
 
-impl agent_view(a: Agent) -> AgentView {
-    return AgentView(
-        id=jid(a),
-        name=a.name,
-        role_id=a.role_id,
-        projects=list(a.projects),
-        steps=list(a.steps),
-        event=a.event,
-        tools=list(a.tools),
-        access=dict(a.access),
-        mode=a.mode,
-        duties=list(a.duties),
-        prompt=a.prompt,
-        rules=a.rules,
-        model=a.model,
-        enabled=a.enabled,
-        runs=agent_implements(a),
-        canvas=a.canvas,
-        updated_at=a.updated_at,
-        runner=a.runner,
-        commands=list(a.commands),
-        repo_id=a.repo_id,
-        for_role=a.for_role,
-    );
-}
-
 impl agent_run_view(r: AgentRun) -> AgentRunView {
     return AgentRunView(
         id=jid(r),
@@ -347,6 +321,12 @@ impl projects_of(holder: Root) -> list[Project] {
         out.extend([box --> [?:Project]]);
     }
     return out;
+}
+
+impl repo_of_project(p: Project) -> str {
+    held = [p ->:HasRepo:-> [?:Repo]];
+    chosen = held if len(held) == 1 else [r for r in held if jid(r) == p.main_repo];
+    return chosen[0].full_name if chosen else "";
 }
 
 impl default_project(holder: Root) -> Project | None {

@@ -70,6 +70,18 @@ impl ProjectsSection(
             toast.error("Could not remove that repository");
         }
     }
+    async def makeMain(repoId: str) {
+        try {
+            result = await (root spawn SetMainRepo(project_id=editingId, repo_id=repoId));
+            answer: any = result.reports[0] if result.reports else None;
+            if not answer or not answer["ok"] {
+                toast.error("Could not make that the main repository");
+            }
+            await refresh();
+        } except Exception as e {
+            toast.error("Could not make that the main repository");
+        }
+    }
     async def saveProject {
         if not fName.strip() {
             return;
@@ -134,6 +146,7 @@ impl ProjectsSection(
     }
 
     active = [p for p in projects if p.active];
+    edited = [p for p in projects if editingId and jid(p) == editingId];
     openCounts: dict[str, int] = {};
     for p in projects {
         openCounts[jid(p)] = p.task_total - p.done_total;
@@ -207,6 +220,8 @@ impl ProjectsSection(
             repos={[r for r in repos if editingId and r.project_id == editingId]}
             repoDraft={fRepoDraft}
             onRepoDraft={lambda (v: str) { fRepoDraft = v; }}
+            mainRepo={edited[0].main_repo if len(edited) > 0 else ""}
+            onMainRepo={makeMain}
             onRemoveRepo={removeRepo}
         />
         <ConfirmDialog

@@ -34,7 +34,7 @@ REPO = "gate-org/coding"
 INST = 4949
 KEY = "sk-ant-gate-ABCDEF0123456789"
 # What the gate sets on the agent Flowline made for Building's role.
-CODER = {"prompt": "Implement {task.title}.", "rules": "", "model": "anthropic:claude-haiku-5-5",
+CODER = {"prompt": "Implement {task.title}.\n\nLeave the lockfile alone.", "model": "anthropic:claude-haiku-5-5",
          "commands": ["make test"], "repo_id": ""}
 RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item"]
 # A chat's sandbox stops after this many quiet seconds here, not 10 minutes.
@@ -288,8 +288,8 @@ def main_suite(a, b):
 
 def agent_suite(a):
     """What the agent is handed, and what it may do with it."""
-    told, edit, tools = (land(a, "Where am I", "tell-surroundings"), land(a, "Edit it", "ask-to-edit"),
-                         land(a, "Use Flowline", "use-flowline"))
+    told, edit, tools, prompt = (land(a, "Where am I", "tell-surroundings"), land(a, "Edit it", "ask-to-edit"),
+                                 land(a, "Use Flowline", "use-flowline"), land(a, "Read me out", "tell-prompt"))
     run = ended(told)
     said = json.loads(run.get("summary") or "{}")
     check("agent: no settings of the repository's are read", said.get("meta")
@@ -299,6 +299,13 @@ def agent_suite(a):
     check("agent: it has the key and the model's name, and nothing of the server's",
           {"ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"} <= set(names)
           and not [n for n in names if n.startswith(("FLOWLINE", "DATABASE", "GITHUB", "JAC_"))], names)
+    run = ended(prompt)
+    told_ = "\n".join(e["body"] for e in events(run) if e["kind"] == "message")
+    parts = ["# The task\n\nRead me out", "# What to do\n\nThe task landed on the step Building.",
+             "Implement Read me out.\n\nLeave the lockfile alone.", "# This run\n\n"]
+    at = [told_.find(p) for p in parts]
+    check("agent: it is told the task, the step it landed on, the role's skill file, then the read-only rule",
+          -1 not in at and at == sorted(at), told_)
     run = ended(edit)
     check("agent: an edit is refused and the run goes on to its end", run.get("status") == "done"
           and [e["status"] for e in events(run) if e["kind"] == "step"] == ["failed"], (run, events(run)))
@@ -314,6 +321,16 @@ def skip_suite(b):
     bare = mg.project("No repository")
     t = land(b, "Nowhere to work", "plan-and-read", bare)
     check("skip: no repository", ag.runs(t) == [] and logged(t, "AI coding run skipped: no repository"), ag.task_log(t))
+    # Two repositories and no main one: a run would have to guess (#222).
+    first, second = (walker("AddRepo", {"full_name": name, "project_id": bare}).get("id", "") for name in ("ci-org/a-first", REPO))
+    t = land(b, "Which one", "plan-and-read", bare)
+    check("skip: two repositories and no main one", bool(first and second) and ag.runs(t) == []
+          and logged(t, "AI coding run skipped: the project has no main repository"), ag.task_log(t))
+    walker("SetMainRepo", {"project_id": bare, "repo_id": second})
+    t = land(b, "The main one", "plan-and-read", bare)
+    run = ended(t)
+    check("run: with a main repository named, it works there", run.get("pr_repo") == REPO and run.get("status") == "done", run)
+    walker("AddRepo", {"full_name": REPO, "project_id": b.pid})
     walker("SetAiEnabled", {"enabled": False})
     t = land(b, "AI is off", "plan-and-read")
     check("skip: AI is off", ag.runs(t) == [] and logged(t, "AI coding run skipped: AI is off"), ag.task_log(t))

@@ -29,3 +29,9 @@ walker:prot SaveProject {
 walker:prot ArchiveProject(find_project) {
     can archive with Project entry;
 }
+
+walker:prot SetMainRepo(find_project) {
+    has repo_id: str = "";
+
+    can choose with Project entry;
+}

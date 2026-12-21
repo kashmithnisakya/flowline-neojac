@@ -38,49 +38,50 @@ graph import {
     bridge.relay ++> bridge.sync { Relay }
     bridge.run ++> bridge.main { carry_out }
     bridge.sync ++> bridge.run { Line }
-    components.common.AiMark ++> components.agents.AgentRow { AiMark }
-    components.ui.switch ++> components.agents.AgentRow { Switch }
-    lib.agents ++> components.agents.AgentRow { stepsText, modelShort }
-    lib.runs ++> components.agents.AgentRow { codingAgent }
-    models ++> components.agents.AgentRow { AgentView, StepView }
-    components.agents.AgentRow ++> components.agents.AgentTable { AgentRow, AGENT_COLS }
-    components.ui.skeleton ++> components.agents.AgentTable { Skeleton }
-    models ++> components.agents.AgentTable { AgentView, StepView }
-    components.common.AiMark ++> components.agents.AgentCard { AiMark }
-    components.ui.button ++> components.agents.AgentCard { Button }
-    models ++> components.agents.AgentCard { AgentView, RepoView }
-    models ++> components.agents.OlderAgents { AgentView }
-    components.common.AiMark ++> components.agents.AgentSheet { AiMark }
-    components.agents.AllowedFields ++> components.agents.AgentSheet { AllowedFields }
-    lib.agents ++> components.agents.AgentSheet { modelOptions }
-    components.common.ErrorNote ++> components.agents.AgentSheet { ErrorNote }
-    components.agents.PickMenu ++> components.agents.AgentSheet { PickMenu }
-    components.ui.button ++> components.agents.AgentSheet { Button }
-    components.ui.label ++> components.agents.AgentSheet { Label }
-    components.ui.textarea ++> components.agents.AgentSheet { Textarea }
-    components.ui.sheet ++> components.agents.AgentSheet {
-        Sheet,
-        SheetContent,
-        SheetHeader,
-        SheetTitle,
-        SheetDescription,
-        SheetFooter,
+    components.common.Chevron ++> components.agents.RoleList { Chevron }
+    components.common.AiMark ++> components.agents.RoleList { AiMark }
+    components.common.StepBadge ++> components.agents.RoleList { StepIcon }
+    components.ui.switch ++> components.agents.RoleList { Switch }
+    lib.agents ++> components.agents.RoleList { stepsOf }
+    models ++> components.agents.RoleList { AgentView, StepView }
+    components.agents.SkillMenu ++> components.agents.SkillHead { SkillMenu }
+    components.agents.PickMenu ++> components.agents.SkillHead { PickMenu }
+    components.common.Chevron ++> components.agents.SkillHead { Chevron }
+    components.ui.button ++> components.agents.SkillHead { Button }
+    lib.agents ++> components.agents.SkillHead { modelOptions }
+    models ++> components.agents.SkillHead { AgentView }
+    components.common.CommandPalette ++> components.agents.SkillMenu { PageIcon }
+    components.ui.button ++> components.agents.SkillMenu { Button }
+    components.ui.dropdown_menu ++> components.agents.SkillMenu {
+        DropdownMenu,
+        DropdownMenuTrigger,
+        DropdownMenuContent,
+        DropdownMenuItem,
+        DropdownMenuSeparator,
     }
-    constants ++> components.agents.AgentSheet { AGENT_SETUP }
-    models ++> components.agents.AgentSheet { RepoView }
-    components.agents.AgentTable ++> components.agents.AgentsPanel { AgentTable }
-    components.agents.AgentCard ++> components.agents.AgentsPanel { AgentCard }
-    components.agents.AgentSheet ++> components.agents.AgentsPanel { AgentSheet }
-    components.agents.OlderAgents ++> components.agents.AgentsPanel { OlderAgents }
-    components.agents.KeyNeeded ++> components.agents.AgentsPanel { KeyNeeded }
+    lib.agents ++> components.agents.SkillMenu { readSkill, downloadSkill }
+    lib.run ++> components.agents.SkillMenu { launch }
+    models ++> components.agents.SkillMenu { AgentView }
+    components.agents.SkillHead ++> components.agents.SkillPane { SkillHead }
+    components.common.ErrorNote ++> components.agents.SkillPane { ErrorNote }
+    components.common.Markdown ++> components.agents.SkillPane { Markdown }
+    components.common.glyphs ++> components.agents.SkillPane { LockIcon }
+    components.ui.textarea ++> components.agents.SkillPane { Textarea }
+    constants ++> components.agents.SkillPane { AGENT_SETUP }
+    lib.agents ++> components.agents.SkillPane { countText }
+    models ++> components.agents.SkillPane { AgentView }
+    components.agents.RoleList ++> components.agents.AgentsPanel { RoleList }
+    components.agents.SkillPane ++> components.agents.AgentsPanel { SkillPane }
+    components.common.LoadFailed ++> components.agents.AgentsPanel { LoadFailed }
     components.common.glyphs ++> components.agents.AgentsPanel { WarnIcon }
-    lib.agents ++> components.agents.AgentsPanel { draftOf, saveAgentEdits }
+    components.ui.skeleton ++> components.agents.AgentsPanel { Skeleton }
+    lib.agents ++> components.agents.AgentsPanel { modelShort, saveAgentEdits }
     lib.dates ++> components.agents.AgentsPanel { todayIso }
+    lib.failure ++> components.agents.AgentsPanel { failureOf }
     lib.run ++> components.agents.AgentsPanel { launch, together }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
-    models ++> components.agents.AgentsPanel { AgentView, StepView, RepoView }
+    models ++> components.agents.AgentsPanel { AgentView, StepView }
     services.agents.crew ++> components.agents.AgentsPanel { ListAgents, SetAgentEnabled }
-    services.agents.keys ++> components.agents.AgentsPanel { ListAiKeys }
     components.dashboard.Panel ++> components.dashboard.AgentsWeek { Panel }
     lib.dates ++> components.dashboard.AgentsWeek { todayIso }
     models ++> components.dashboard.AgentsWeek { AgentView }
@@ -92,9 +93,6 @@ graph import {
     components.ui.input ++> components.agents.KeyField { Input }
     components.ui.label ++> components.agents.KeyField { Label }
     lib.run ++> components.agents.KeyField { launch }
-    components.common.glyphs ++> components.agents.KeyNeeded { WarnIcon }
-    components.ui.button ++> components.agents.KeyNeeded { Button }
-    components.workspace.icons ++> components.agents.PickChip { IconCheck }
     components.ui.select ++> components.agents.PickMenu {
         Select,
         SelectTrigger,
@@ -102,38 +100,8 @@ graph import {
         SelectContent,
         SelectItem,
     }
-    components.agents.canvas.CanvasEdges ++> components.agents.canvas.AgentCanvas { CanvasEdges }
-    components.agents.canvas.CanvasNode ++> components.agents.canvas.AgentCanvas { CanvasNode }
-    lib.canvas ++> components.agents.canvas.AgentCanvas {
-        CANVAS_W,
-        CANVAS_H,
-        nodeText,
-        NODE_TITLES,
-        FIXED_NODES,
-    }
-    models ++> components.agents.canvas.AgentCanvas { AgentView, StepView, RepoView }
-    lib.canvas ++> components.agents.canvas.CanvasEdges { findNode, edgePath }
-    constants ++> components.agents.canvas.CanvasEdges { AGENT_CANVAS_NODES }
-    components.agents.canvas.NodeHeader ++> components.agents.canvas.CanvasNode { NodeHeader }
-    components.ui.label ++> components.agents.canvas.InspectPrompt { Label }
-    components.ui.textarea ++> components.agents.canvas.InspectPrompt { Textarea }
-    constants ++> components.agents.canvas.InspectPrompt { AGENT_SETUP }
-    lib.canvas ++> components.agents.canvas.NodeHeader { NODE_W, NODE_H, CANVAS_W, CANVAS_H }
-    lib.run ++> components.agents.canvas.NodeHeader { launch }
-    components.agents.canvas.InspectPrompt ++> components.agents.canvas.NodeInspector {
-        InspectPrompt,
-    }
-    components.agents.canvas.InspectFixed ++> components.agents.canvas.NodeInspector {
-        InspectFixed,
-    }
-    components.agents.AllowedFields ++> components.agents.canvas.NodeInspector { AllowedFields }
-    components.agents.canvas.InspectAgent ++> components.agents.canvas.NodeInspector {
-        InspectAgent,
-    }
-    lib.canvas ++> components.agents.canvas.NodeInspector { NODE_TITLES, fixedLines }
-    models ++> components.agents.canvas.NodeInspector { AgentView, StepView, RoleView, RepoView }
     components.ai.AiSwitch ++> components.ai.AiState { AiSwitch }
-    components.common.AiMark ++> components.ai.AiState { AiMark }
+    components.ui.button ++> components.ai.AiState { Button }
     components.ui.skeleton ++> components.ai.AiState { Skeleton }
     lib.dates ++> components.ai.AiState { prettyDay }
     components.ai.ConsentDialog ++> components.ai.AiSwitch { ConsentDialog }
@@ -806,6 +774,7 @@ graph import {
     components.common.glyphs ++> components.flowlines.FlowKey { WarnIcon }
     components.flowlines.kinds ++> components.flowlines.FlowKey { KIND_LABEL, KIND_TONE }
     components.ui.skeleton ++> components.flowlines.FlowSkeleton { Skeleton }
+    components.common.glyphs ++> components.common.SetByFlowline { LockIcon }
     components.common.SetByFlowline ++> components.flowlines.FlowToolbar { SetByFlowline }
     components.flowlines.ViewSwitches ++> components.flowlines.FlowToolbar { ViewSwitches }
     components.flowlines.ZoomControls ++> components.flowlines.FlowToolbar { ZoomControls }
@@ -955,6 +924,10 @@ graph import {
     components.landing.Wordmark ++> components.landing.SiteNav { Wordmark }
     components.ui.button ++> components.landing.SiteNav { Button }
     components.common.glyphs ++> components.projects.ProjectDialog { Spinner }
+    components.projects.ProjectRepos ++> components.projects.ProjectDialog { ProjectRepos }
+    components.ui.button ++> components.projects.ProjectRepos { Button }
+    lib.run ++> components.projects.ProjectRepos { launch }
+    models ++> components.projects.ProjectRepos { RepoView }
     components.ui.button ++> components.projects.ProjectDialog { Button }
     components.ui.dialog ++> components.projects.ProjectDialog {
         Dialog,
@@ -1192,6 +1165,7 @@ graph import {
     services.projects.projects ++> components.workspace.ProjectsSection {
         SaveProject,
         ArchiveProject,
+        SetMainRepo,
     }
     services.roster.roster ++> components.workspace.ProjectsSection { AddRepo, RemoveRepo }
     components.common.StepName ++> components.workspace.RoleRow { StepName }
@@ -1215,13 +1189,6 @@ graph import {
     }
     components.workspace.icons ++> components.workspace.RowActions { IconMore }
     components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
-    constants ++> lib.agents { AGENT_TOOLS, AGENT_EVENTS, AI_PROVIDERS }
-    services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
-    models ++> lib.agents { AgentView, StepView }
-    lib.agents ++> lib.canvas { whenText, modelShort }
-    lib.runs ++> lib.canvas { codingAgent }
-    constants ++> lib.canvas { AGENT_CANVAS_NODES }
-    models ++> lib.canvas { AgentView, StepView, RoleView, Canvas, CanvasNode, RepoView }
     lib.dates ++> lib.facets { daysUntil, dueTone }
     models ++> lib.facets { TaskRow }
     constants ++> lib.filters { BOARD_FILTERS }
@@ -1229,6 +1196,9 @@ graph import {
     models ++> lib.filters { Project }
     constants ++> lib.runs { ACP_AGENTS, RUN_LIMITS }
     models ++> lib.runs { AgentRunView, RunEventView, RunEventPage }
+    constants ++> lib.agents { AI_PROVIDERS }
+    services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
+    models ++> lib.agents { AgentView, StepView }
     services.agents.events ++> lib.runs { ListRunEvents }
     lib.runs ++> lib.chat { RunMoment, timeline }
     models ++> lib.chat { ChatAsk, ChatView, ChatLine, ChatPage, RunEventView }
@@ -1245,21 +1215,6 @@ graph import {
     services.projects.projects ++> lib.workspace { ListProjects }
     services.workspace.workspace ++> lib.workspace { GetWorkspace }
     constants ++> models { is_pr_link }
-    components.agents.canvas.AgentCanvas ++> pages.agent { AgentCanvas }
-    components.chat.ChatButton ++> pages.agent { ChatButton }
-    lib.run ++> pages.agent { launch }
-    components.agents.canvas.NodeInspector ++> pages.agent { NodeInspector }
-    components.common.AiMark ++> pages.agent { AiMark }
-    components.common.LoadFailed ++> pages.agent { LoadFailed }
-    components.ui.button ++> pages.agent { Button }
-    components.ui.skeleton ++> pages.agent { Skeleton }
-    lib.agents ++> pages.agent { statusOf, draftOf, saveAgentEdits }
-    lib.canvas ++> pages.agent { findNode, roleName, layoutOf, positionsOf }
-    lib.failure ++> pages.agent { failureOf }
-    lib.workspace ++> pages.agent { loadWorkspace, forgetWorkspace }
-    models ++> pages.agent { AgentView, RoleView, StepView, RepoView, Canvas }
-    services.agents.crew ++> pages.agent { ListAgents, SaveAgentCanvas }
-    services.agents.keys ++> pages.agent { ListAiKeys }
     components.agents.AgentsPanel ++> pages.ai { AgentsPanel }
     components.chat.ChatButton ++> pages.ai { ChatButton }
     components.agents.AiTabs ++> pages.ai { AiTabs, AI_TABS }
@@ -1272,8 +1227,9 @@ graph import {
     components.settings.AiSection ++> pages.ai { AI_CHANGED }
     lib.session ++> pages.ai { AI_SHAPE_KEY }
     lib.workspace ++> pages.ai { forgetWorkspace }
-    models ++> pages.ai { AgentRunLine, AgentRunPage, AiSettings }
+    models ++> pages.ai { AgentRunLine, AgentRunPage, AiKeys, AiSettings }
     services.agents.agents ++> pages.ai { GetAiSettings, ListAgentRuns, RetryRun, CancelRun }
+    services.agents.keys ++> pages.ai { ListAiKeys }
     components.board.BoardActions ++> pages.board { BoardActions }
     components.board.BoardSkeleton ++> pages.board { BoardSkeleton, rememberGroups }
     components.board.ColumnHeads ++> pages.board { ColumnHeads }
@@ -1543,7 +1499,7 @@ graph import {
         AGENT_SETUP,
         ACP_AGENTS,
         ROLE_AGENT_MODEL,
-        AGENT_CANVAS_NODES,
+        ROLE_SKILLS,
     }
     models ++> services.agents.crew {
         Repo,
@@ -1554,7 +1510,7 @@ graph import {
         WorkflowStep,
         AgentRun,
         AgentRuns,
-        agent_view,
+        agent_implements,
         agents_box,
         roles_of,
         steps_of,
@@ -1562,8 +1518,6 @@ graph import {
         resolve,
         owned,
         on_attached,
-        Canvas,
-        CanvasNode,
     }
     services.agents.keys ++> services.agents.crew {
         refusal,
@@ -1621,6 +1575,7 @@ graph import {
         chats_of,
         events_of,
         owned,
+        repo_of_project,
         resolve,
         run_event_view,
     }
@@ -1669,7 +1624,6 @@ graph import {
         Agent,
         Project,
         Repo,
-        HasRepo,
         resolve,
         owned,
         Task,
@@ -1681,7 +1635,9 @@ graph import {
         agent_run_key,
         ai_enabled,
         on_attached,
+        repo_of_project,
         settle_ai,
+        HasRepo,
     }
     services.agents.sandbox ++> services.agents.runs { sandbox_host }
     services.sharedindex ++> services.agents.runs { note_queued }
@@ -1698,7 +1654,7 @@ graph import {
         owned,
         settle_ai,
     }
-    services.agents.crew ++> services.agents.coding { runner_problem }
+    services.agents.crew ++> services.agents.coding { runner_problem, skill_of }
     services.agents.keys ++> services.agents.coding {
         provider_credentials,
         tokens_left,
@@ -1985,8 +1941,10 @@ graph import {
     services.util ++> services.mcp.tools { iso_day }
     services.workspace.workspace ++> services.mcp.tools { GetWorkspace, organization_of }
     models ++> services.projects.projects {
+        HasRepo,
         Project,
         Projects,
+        Repo,
         resolve,
         on_attached,
         owned,
@@ -2165,15 +2123,6 @@ graph import {
         LIVE_WINDOW_MINUTES,
     }
     services.util ++> services.workspace.workspace { minutes_since, ensure_tallies, ensure_arrows }
-    models ++> components.agents.AllowedFields { RepoView }
-    constants ++> components.agents.AllowedFields { AGENT_SETUP }
-    components.ui.textarea ++> components.agents.AllowedFields { Textarea }
-    components.agents.PickMenu ++> components.agents.AllowedFields { PickMenu }
-    components.ui.label ++> components.agents.AllowedFields { Label }
-    lib.runs ++> components.agents.canvas.InspectAgent { codingAgent }
-    lib.agents ++> components.agents.canvas.InspectAgent { modelOptions }
-    components.agents.PickMenu ++> components.agents.canvas.InspectAgent { PickMenu }
-    components.ui.label ++> components.agents.canvas.InspectAgent { Label }
     components.landing.shotData ++> components.landing.BoardShot { ShotRow, SHOT_STEPS, SHOT_ROWS }
     components.common.AiMark ++> components.landing.BoardShot { AiMark }
     components.common.StepBadge ++> components.landing.BoardShot { StepIcon }

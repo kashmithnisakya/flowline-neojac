@@ -74,6 +74,12 @@ When it was made (SaveProject stamps it); the board and the flow
 line open on the earliest. Empty on a project from before the
 stamp, which sorts first, by name.
 
+## Project.main_repo
+
+The jid of the Repo agents and the chat read for a task that names none, picked in
+Settings when the project has two or more. Empty, or a repository the project no
+longer has, means none is named: ask `repo_of_project`, never this field.
+
 ## Project.task_total
 
 All-time tallies kept on every task write, so no count loads the
@@ -279,19 +285,22 @@ The agents' box. An agent is an AI teammate that plays one role.
 An agent plays the role `role_id` names, wakes when a task lands on one of
 `steps` (jids) or on `event`, may use `tools` within `access`, and runs on the
 workspace's own model (`model` is "provider:name"). `projects` empty means every
-project. `canvas` is the flow the user drew: {"nodes": [...], "edges": [...]}.
+project. `prompt` is the skill file its workspace wrote, empty while the role is on
+Flowline's own (`skill_of` in services/agents/crew). `rules` was a second text until
+#222 and is only read: a save joins it to `prompt`.
 
 ## Agent.for_role
 
 Flowline made this agent for its role (#196): only such an agent queues, and
-only its brief, rules, model, repository and commands can change. One made by
-hand before is an older agent: listed, never run.
+only its skill file, model, repository and commands can change. One made by
+hand before is an older agent: stored, never listed or run.
 
 ## Agent.runner
 
 For an agent that writes code: the ACP_AGENTS key that does the work, the
 `commands` it may run without asking, and the Repo (`repo_id`, a jid) it works
-in when its project has more than one. Empty on every other agent.
+in when its project names none of its own (`Project.main_repo`). Empty on every other
+agent.
 
 ## AiProviders
 
@@ -601,6 +610,10 @@ routing it through a view is what keeps internals off the wire.
 
 Live GitHub reads. These are request-scoped projections, never persisted,
 so they can change shape freely.
+
+## repo_of_project
+
+The repository a project's agents read: its only one, else its main one, else "".
 
 ## default_project
 

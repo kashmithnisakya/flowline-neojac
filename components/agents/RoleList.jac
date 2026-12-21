@@ -1,12 +1,12 @@
-"""The role agents as a table under one header: the role, its steps, the agent, its model, today and its switch."""
+"""The roles beside the skill file: each with its steps, a chip while it works, and its agent's switch."""
 
-def:pub AgentTable(
+def:pub RoleList(
     agents: list[AgentView],
     steps: list[StepView],
-    sandbox: bool,
     picked: str,
+    unsaved: list[str],
     busyId: str,
-    loading: bool,
+    blockedBy: str,
     onPick: Callable[[str], any],
     onToggle: Callable[[str, bool], any],
 ) -> JsxElement;

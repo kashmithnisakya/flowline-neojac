@@ -1,19 +1,9 @@
-"""The Agents tab: one agent for each role, its switch, what it ran today, and the sheet that edits it."""
+"""The Agents view: the roles, and beside them the picked one's skill file, or one of the two where it is narrow."""
 
 import from "sonner" { toast }
-import from stdjac { decode }
 
-glob BLANK_DRAFT: dict[str, any] = {
-    "id": "",
-    "name": "",
-    "role_id": "",
-    "steps": [],
-    "duties": [],
-    "prompt": "",
-    "rules": "",
-    "model": "",
-    "commands": [],
-    "repo_id": "",
-};
+glob DRAFTS: dict[str, str] = {};
 
-def:pub AgentsPanel(onGoKeys: Callable[[], any]) -> JsxElement;
+def focusSoon(id: str, tries: int = 10);
+
+def:pub AgentsPanel(sandbox: bool, keyed: bool, ready: bool) -> JsxElement;

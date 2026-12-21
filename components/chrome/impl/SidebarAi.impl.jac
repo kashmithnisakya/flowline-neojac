@@ -11,7 +11,7 @@ impl SidebarAi(path: str) -> JsxElement {
         [],
     );
 
-    on = isCurrent(path, "/ai") or isCurrent(path, "/agent");
+    on = isCurrent(path, "/ai");
     return <Link
         to="/ai"
         aria-current={"page" if on else None}
