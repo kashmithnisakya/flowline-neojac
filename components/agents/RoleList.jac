@@ -1,4 +1,4 @@
-"""The roles beside the skill file: when their agents start, then each role with its steps and a chip while it works."""
+"""The roles beside the skill file: when their agents start, then each with its steps, and its own agent if it has one."""
 
 def:pub RoleList(
     agents: list[AgentView],
@@ -6,5 +6,7 @@ def:pub RoleList(
     picked: str,
     unsaved: list[str],
     caption: str,
+    main: str,
+    keys: AiKeys | None,
     onPick: Callable[[str], any],
 ) -> JsxElement;

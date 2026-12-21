@@ -1,15 +1,44 @@
-impl agentsState(started: bool, keys: AiKeys, runsToday: int, dailyLimit: int) -> str {
-    held = [p for p in keys.providers if p.connected];
+impl makerOf(runner: str) -> dict[str, any] {
+    for a in ACP_AGENTS {
+        for p in AI_PROVIDERS {
+            if a["key"] == runner and a["provider"] == p["key"] {
+                return p;
+            }
+        }
+    }
+    return AI_PROVIDERS[0];
+}
+
+impl keyOf(keys: AiKeys | None, runner: str) -> ProviderView | None {
+    held = [
+        p
+        for p in (keys.providers if keys is not None else [])
+        if p.key == makerOf(runner)["key"] and p.connected
+    ];
+    return held[0] if len(held) > 0 else None;
+}
+
+impl keyTrouble(keys: AiKeys | None, runner: str) -> str {
+    held = keyOf(keys, runner);
+    maker = str(makerOf(runner)["name"]);
+    if held is None {
+        return "No " + maker + " key" if keys is not None else "";
+    }
+    return maker + " refused its key" if held.refused_at else "";
+}
+
+impl agentsState(started: bool, runner: str, keys: AiKeys, runsToday: int, dailyLimit: int) -> str {
+    held = keyOf(keys, runner);
     if not keys.sandbox_ready {
         return "no-host";
     }
-    if len(held) == 0 {
+    if held is None {
         return "no-key" if keys.secrets_ready else "no-secrets";
     }
     if not started {
         return "ready";
     }
-    if held[0].refused_at {
+    if held.refused_at {
         return "refused";
     }
     if dailyLimit > 0 and runsToday >= dailyLimit {
@@ -25,7 +54,10 @@ impl nextDay -> str {
     return str(shown.toLocaleTimeString([], {"hour": "numeric", "minute": "2-digit"}));
 }
 
-impl agentsWords(state: str, maker: str, dailyLimit: int, dailyTokens: int) -> AgentsWords {
+impl agentsWords(
+    state: str, runner: str, onIt: int, total: int, dailyLimit: int, dailyTokens: int
+) -> AgentsWords {
+    maker = str(makerOf(runner)["name"]);
     if state == "no-host" {
         return AgentsWords(
             title="This server can't run agents yet",
@@ -43,21 +75,26 @@ impl agentsWords(state: str, maker: str, dailyLimit: int, dailyTokens: int) -> A
     if state == "no-key" {
         return AgentsWords(
             title="Add a key and your agents start working",
-            note="They run on Claude, on your own key. " + keyTerms(maker),
+            note="Pick the coding agent they run on. It uses your own key. " + keyTerms(maker),
             caption="They wait for a key. " + READ_NOW,
         );
     }
     if state == "ready" {
         return AgentsWords(
             title="Your key is saved. Start your agents",
-            note="They run on Claude, on your own key. " + keyTerms(maker),
+            note="Pick the coding agent they run on. It uses your own key. " + keyTerms(maker),
             caption="They wait for you to start them. " + READ_NOW,
         );
     }
     if state == "refused" {
         return AgentsWords(
             title=maker + " refused this key",
-            note="No agent can start until you replace it.",
+            note=(
+                "The roles on " + codingAgent(runner) + " can't"
+                    if 0 < onIt and onIt < total
+                    else "No agent can"
+            )
+                + " start until you replace it.",
             caption="Waiting for a working key.",
             act="Replace key",
         );
@@ -67,7 +104,7 @@ impl agentsWords(state: str, maker: str, dailyLimit: int, dailyTokens: int) -> A
             title="All " + str(dailyLimit) + " runs for today are used",
             note="Tasks that land now get no run. The agents start again at " + nextDay() + ".",
             caption="Paused until " + nextDay() + ".",
-            act="Change key",
+            act="Change agent",
         );
     }
     if state == "tokens" {
@@ -81,11 +118,12 @@ impl agentsWords(state: str, maker: str, dailyLimit: int, dailyTokens: int) -> A
         );
     }
     return AgentsWords(
-        title="Your agents run on Claude",
-        note="Each one reads its task's repository and changes no file. To stop them, remove the "
-            "key.",
+        title="Your agents run on " + codingAgent(runner),
+        note=whoRuns(onIt, total)
+            + "An agent reads its task's repository and changes no file. To stop them, remove the "
+            + ("keys." if 0 < onIt and onIt < total else "key."),
         caption="Always on. An agent starts by itself when a task lands on its step.",
-        act="Change key",
+        act="Change agent",
     );
 }
 
@@ -93,11 +131,58 @@ impl keyTerms(maker: str) -> str {
     return maker + " bills you, and sees the task and the code an agent reads.";
 }
 
+impl chatNote(keys: AiKeys | None, runner: str) -> str {
+    maker = str(makerOf(CHAT_AGENT)["name"]);
+    if makerOf(runner)["name"] == maker {
+        return "";
+    }
+    said = "The chat stays on " + codingAgent(CHAT_AGENT);
+    if keyOf(keys, CHAT_AGENT) is None {
+        return said + " and needs an " + maker + " key of its own.";
+    }
+    return said + ", on your " + maker + " key.";
+}
+
+impl countWord(n: int) -> str {
+    words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    return words[n] if n < len(words) else str(n);
+}
+
+impl whoRuns(onIt: int, total: int) -> str {
+    if total == 0 {
+        return "";
+    }
+    if onIt < total {
+        rest = "The other has an agent of its own. "
+            if total - onIt == 1
+            else "The others have an agent of their own. ";
+        return str(onIt) + " of " + str(total) + " roles use it. " + rest;
+    }
+    return "All " + countWord(total) + " roles use it. " if total > 1 else "";
+}
+
+impl willRun(runner: str, role: str, total: int) -> str {
+    name = codingAgent(runner);
+    if role {
+        return "The " + role + " will run on " + name + ". Its skill file stays as it is.";
+    }
+    many = "All " + countWord(total) + " roles" if total > 1 else "Your one role";
+    return many + " will run on " + name + ". Your skill files stay as they are.";
+}
+
 impl modelShort(model: str) -> str {
     name = model.split(":")[-1] if model else "";
+    if not name {
+        return "Its default model" if model else "No model";
+    }
+    parts = name.split("-");
+    if parts[0] == "gpt" {
+        rest = [p[:1].upper() + p[1:] for p in parts[2:]];
+        return " ".join(["GPT-" + (parts[1] if len(parts) > 1 else "")] + rest);
+    }
     family = "";
     digits: list[str] = [];
-    for part in name.split("-") {
+    for part in parts {
         if part in ["haiku", "sonnet", "opus", "fable"] {
             family = part[:1].upper() + part[1:];
         } elif len(part) > 0 and len(part) <= 2 {
@@ -112,20 +197,35 @@ impl modelShort(model: str) -> str {
             }
         }
     }
-    if family {
-        return (family + " " + ".".join(digits)).strip();
-    }
-    return name or "No model";
+    return (family + " " + ".".join(digits)).strip() if family else name;
 }
 
-impl modelOptions -> list[list[str]] {
+impl modelOptions(runner: str) -> list[list[str]] {
+    maker = makerOf(runner);
     out: list[list[str]] = [];
-    for p in AI_PROVIDERS {
-        for m in p["models"] {
-            out.append([p["key"] + ":" + m, modelShort(m)]);
-        }
+    for m in maker["models"] {
+        value = str(maker["key"]) + ":" + str(m);
+        out.append([value, modelShort(value)]);
     }
     return out;
+}
+
+impl modelOfAll(agents: list[AgentView], runner: str) -> str {
+    held = [a.model for a in agents if a.runner == runner];
+    if len(held) == 0 {
+        return "";
+    }
+    for m in held {
+        if m != held[0] {
+            return "Set by role";
+        }
+    }
+    return "Its default" if held[0].endswith(":") else modelShort(held[0]);
+}
+
+impl runsOn(runner: str, model: str) -> str {
+    said = modelShort(model);
+    return codingAgent(runner) + ", " + ("its default model" if model.endswith(":") else said);
 }
 
 impl stepsOf(agent: AgentView, steps: list[StepView]) -> list[StepView] {
@@ -171,6 +271,7 @@ impl saveAgentEdits(id: str, changes: dict[str, any]) -> dict[str, any] {
             steps=held.steps,
             duties=held.duties,
             prompt=changes.get("prompt", held.prompt),
+            runner=held.runner,
             model=changes.get("model", held.model),
             commands=held.commands,
             repo_id=held.repo_id,

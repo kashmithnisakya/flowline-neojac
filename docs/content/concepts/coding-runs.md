@@ -45,7 +45,7 @@ agent itself is a program Flowline did not write.
 ## When a run is queued
 
 Agents are always on: there is no switch. Once a person has
-[started them](../api/ai-agents.md#startagents) with the workspace's key, a role's
+[started them](../api/ai-agents.md#startagents) with a key of the workspace's, a role's
 agent queues a run on any move that lands a task on one of its role's steps: a
 drag, the sheet, a GitHub trigger. A task made on the step, or imported onto it,
 queues nothing. An older agent, made by hand before each role had its own, never
@@ -55,7 +55,8 @@ its log line ends with "Queued AI coding run", or says why not:
 | The log says | Cause |
 | --- | --- |
 | `this server runs no coding agents` | The server has no sandbox host |
-| `Anthropic refused the key` | The saved key was turned away. **Replace key** on the Agents page puts it right |
+| `no OpenAI key is saved`, or Anthropic | The role's coding agent runs on a key the workspace does not have |
+| `Anthropic refused the key`, or OpenAI | The saved key was turned away. **Replace key** on the Agents page, or a new one in **Settings**, **AI**, puts it right |
 | `today's tokens are used` | The day's token budget is used up. It is yours to raise in **Settings**, **AI** |
 | `no repository` | None of the three places below names a connected repository |
 | `the project has no main repository` | The project has several repositories and none is its main one |
@@ -89,19 +90,28 @@ keep a plan, and to end with what it would change and what is unclear.
 
 ## What the agent may do
 
+Two coding agents can do the work, [Claude and Codex](../api/ai-agents.md#claude-or-codex).
+They meet the same sandbox, the same checkout and the same tools, and differ in one
+thing: Claude asks before it acts, and Codex does not.
+
 | It wants to | What happens |
 | --- | --- |
 | Read the files in its checkout | Allowed. It has the repository's recent history too (50 commits). |
 | Read the workspace's tasks, board and flow line | Allowed, through Flowline's [MCP endpoint](../api/mcp.md#a-coding-runs-token) |
 | Change its **own** task's fields, notes or checklist | Allowed, through the same endpoint. As in the app, this writes no line in the activity log; the run's steps show it. |
 | Create a task, move one, or change another task | Refused by Flowline |
-| Edit a file | It has to ask, and the bridge refuses every ask |
-| Run a command | It has to ask, and is refused. Commands that only read, such as `ls` and `cat`, it runs without asking. |
+| Change a file of its checkout | Not possible. The files belong to the bridge's user and the agent may only read them. Claude has to ask first, and the bridge refuses every ask. |
+| Run a command, on Claude | It has to ask, and is refused. Commands that only read, such as `ls` and `cat`, it runs without asking. |
+| Run a command, on Codex | It runs, any command, as the agent's user: it can write in its own home folder and `/tmp`, and nothing else |
 | Reach another address | Closed by the sandbox ([what it may reach](../get-started/sandbox-host.md#what-a-sandbox-may-reach)) |
 
-- **The refusal is the second lock.** The checkout is a copy that is deleted
-  with the sandbox, and nothing in this phase pushes. A file changed there
-  would reach nobody; the run would only report that files changed.
+- **Why Codex runs commands.** Codex holds its commands in a sandbox of its own, which
+  needs Linux features a container like ours does not give. So it runs with that
+  sandbox off, and Flowline's is the one that holds: no way out but
+  [three addresses](../get-started/sandbox-host.md#what-a-sandbox-may-reach), nothing of
+  the server's inside, and a checkout it cannot write.
+- **The checkout is a copy** that is deleted with the sandbox, and nothing in this
+  phase pushes.
 - **A repository cannot widen this.** Its own agent settings (hooks, allowed
   commands, tool servers, a model) are not loaded.
 - **The agent's allowed commands** are saved with it and used by nothing yet.
@@ -138,9 +148,9 @@ stateDiagram-v2
 | `queued` | Waiting for room, or for its next try. A workspace runs two coding sandboxes at once. Cancelled here, a run ends at once. |
 | `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. |
 | `done` | The agent came to its own end. The log says "AI coding run · nothing changed". |
-| `skipped` | When its turn came the task or the agent was gone, the agents had been stopped, the key had been refused, the server ran no coding agents, or the day's token budget was used up. |
+| `skipped` | When its turn came the task or the agent was gone, the agents had been stopped, its key was gone or had been refused, the server ran no coding agents, or the day's token budget was used up. |
 | `failed` | It could not start, stopped early or ran out of time: see below. The reason is on the card and in the log. |
-| `cancelled` | Someone cancelled it, its task was deleted, or the workspace's key was removed. |
+| `cancelled` | Someone cancelled it, its task was deleted, or the key it ran on was removed. |
 
 | What failed | Tried again by itself |
 | --- | --- |
@@ -148,7 +158,7 @@ stateDiagram-v2
 | The clone, the coding agent, or its model | No. The agent has used the key by then, and a new try would use it again. |
 | The time limit | No |
 | The key is missing or cannot be opened | No |
-| Anthropic refuses the key ("The coding agent could not sign in") | No. The key is marked, and no agent starts on it again until it is replaced or a test of it succeeds |
+| Its maker refuses the key ("The coding agent could not sign in") | No. The key is marked, and no agent starts on it again until it is replaced or a test of it succeeds |
 
 **Retry** queues a failed, skipped or cancelled run again with three new tries.
 The events of earlier attempts stay, under their own attempt. A restart of the
@@ -174,7 +184,8 @@ so a run can end over it.
 ## What is sent, and to whom
 
 The coding agent reads the repository's files as it needs them, and what it
-reads goes to the **model provider**, on the key the workspace saved. So do the
+reads goes to the **model provider**, Anthropic for Claude and OpenAI for Codex, on the
+key the workspace saved. So do the
 task's title, notes and checklist, the agent's prompt, and anything it reads
 through Flowline's tools, which cover the whole workspace. Flowline has no
 model key of its own.
@@ -192,15 +203,17 @@ model key of its own.
 
 `FLOWLINE_AGENTS_PAUSED=1` stops the server claiming new runs and starting chat
 sessions; the ones under way go on. The coding agents Flowline knows are the rows of `ACP_AGENTS` in
-`constants.jac`. Today there is one, the Claude Agent SDK, which takes a key and
-a model of Anthropic's.
+`constants.jac`: Claude, through the adapter `claude-agent-acp`, and Codex, through
+`codex-acp`. A row there is all that offers one, so a row waits until its agent has run in
+the sandbox.
 
 ## The chat
 
 The chat in the corner of every page is the same bridge and the same coding
 agent, in a sandbox of the workspace's third place, kept open between messages.
-It needs the workspace's Anthropic key and not that the agents were started, and
-runs on the role agents' first model (Sonnet). See the [Chat API](../api/chat.md).
+It stays on Claude whichever coding agent the roles run on, so it needs the workspace's
+Anthropic key. It does not need the agents to have been started, and
+runs on Sonnet. See the [Chat API](../api/chat.md).
 
 ```mermaid
 sequenceDiagram

@@ -42,6 +42,11 @@ can be told from a workspace with no project.
 
 How many AI runs were open when the workspace was last read, for the sidebar.
 
+## chatNeedsKey
+
+Whether a new chat has to ask for an Anthropic key. False until a page has read the
+workspace, so the panel never asks for one that may be there.
+
 ## forgetWorkspace
 
 Drop the cached view: every roster writer calls this right after its

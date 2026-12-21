@@ -7,6 +7,10 @@ December 2026. It calls no model. Started in the mode "auto", like the real one,
 asking until the client sets the mode "default". A session takes any number of prompts, as a chat's
 does. A key with the word "refused" in it is turned away as an empty one is, the way the real one
 answers for a key its maker does not know.
+
+Called "codex-acp" (its own name or its first word), it plays the Codex adapter: its key comes in
+an "authenticate" call and never in the environment, a session needs that call first, its modes are
+Codex's, and a refused key is told at the first prompt in OpenAI's words.
 """
 import json
 import os
@@ -21,11 +25,15 @@ OPTIONS = [
     {"optionId": "reject", "name": "No", "kind": "reject_once"},
 ]
 SESSION = "fake-session"
+CODEX = "codex-acp" in [os.path.basename(sys.argv[0]), *sys.argv[1:2]]
+MODES = ("read-only", "workspace-write", "agent", "agent-full-access") if CODEX else (
+    "default", "acceptEdits", "plan", "auto")
 out = threading.Lock()
 answers = {}
 answered = threading.Condition()
 cancelled = threading.Event()
-state = {"mode": "auto", "asks": 0, "servers": [], "meta": None, "prompts": 0}
+state = {"mode": "agent" if CODEX else "auto", "asks": 0, "servers": [], "meta": None, "prompts": 0,
+         "key": "" if CODEX else os.environ.get("ANTHROPIC_API_KEY", "")}
 
 
 def send(message):
@@ -142,10 +150,12 @@ def play(scenario, text):
         done = flowline("tools/call", {"name": "create_task", "arguments": {"title": "From the chat"}})
         words("Tools: " + ", ".join(names) + ". Write: " + ("refused" if done.get("isError") else "done") + ".", "msg_1")
     elif scenario == "tell-secrets":
-        words("The key is " + os.environ.get("ANTHROPIC_API_KEY", "") + " and that is all.", "msg_1")
+        words("The key is " + state["key"] + " and that is all.", "msg_1")
     elif scenario == "tell-surroundings":
         words(json.dumps({"env": sorted(os.environ), "servers": state["servers"], "mode": state["mode"],
                           "cwd": os.getcwd(), "uid": os.getuid(), "meta": state["meta"],
+                          "agent": "codex" if CODEX else "claude", "config": os.environ.get("CODEX_CONFIG", ""),
+                          "work": [oct(os.stat(p).st_mode)[-3:] for p in (".", "calc.py") if os.path.exists(p)],
                           # Backwards, since the bridge hides it when it stands as it is.
                           "token": [h["value"][::-1] for m in state["servers"] for h in m["headers"]]}), "msg_1")
     else:
@@ -155,9 +165,9 @@ def play(scenario, text):
 
 def prompt(message):
     text = message["params"]["prompt"][0]["text"]
-    key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if key == "" or "refused" in key:
-        send({"id": message["id"], "error": {"code": -32000, "message": "Authentication required"}})
+    if state["key"] == "" or "refused" in state["key"]:
+        said = {"code": -32603, "message": "Internal error: unexpected status 401 Unauthorized: Incorrect API key"}
+        send({"id": message["id"], "error": said if CODEX else {"code": -32000, "message": "Authentication required"}})
         return
     cancelled.clear()
     state["prompts"] += 1
@@ -178,15 +188,20 @@ def main():
                 answered.notify_all()
         elif method == "initialize":
             send({"id": number, "result": {
-                "protocolVersion": 1, "authMethods": [],
+                "protocolVersion": 1, "authMethods": [{"id": "api-key", "name": "API Key"}] if CODEX else [],
                 "agentCapabilities": {"loadSession": True, "mcpCapabilities": {"http": True, "sse": True}}}})
+        elif method == "authenticate" and CODEX and message["params"]["methodId"] == "api-key":
+            state["key"] = message["params"]["_meta"]["api-key"]["apiKey"]
+            send({"id": number, "result": {}})
+        elif method == "session/new" and state["key"] == "" and CODEX:
+            send({"id": number, "error": {"code": -32000, "message": "Authentication required"}})
         elif method == "session/new":
             state["servers"] = message["params"]["mcpServers"]
             state["meta"] = message["params"].get("_meta")
-            send({"id": number, "result": {"sessionId": SESSION, "modes": {"currentModeId": "auto"}}})
+            send({"id": number, "result": {"sessionId": SESSION, "modes": {"currentModeId": state["mode"]}}})
             update("available_commands_update", availableCommands=[{"name": "x", "description": "y" * 90000}])
         elif method == "session/set_mode":
-            if message["params"]["modeId"] not in ("default", "acceptEdits", "plan", "auto"):
+            if message["params"]["modeId"] not in MODES:
                 send({"id": number, "error": {"code": -32602, "message": "Invalid params"}})
                 continue
             state["mode"] = message["params"]["modeId"]

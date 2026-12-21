@@ -1,6 +1,7 @@
 impl AiSection -> JsxElement {
     has view: AiKeys | None = None,
-        started: bool = False;
+        started: bool = False,
+        runner: str = "";
 
     async can with entry {
         await together([loadKeys(), loadStarted()]);
@@ -20,6 +21,7 @@ impl AiSection -> JsxElement {
             settings: AiSettings | None = result.reports[0] if result.reports else None;
             if settings {
                 started = settings.enabled;
+                runner = settings.runner;
             }
         } except Exception as e {
             toast.error("Could not load the AI settings");
@@ -27,7 +29,7 @@ impl AiSection -> JsxElement {
     }
     async def changed {
         forgetWorkspace();
-        await together([loadKeys(), loadStarted()]);
+        await together([loadKeys(), loadStarted(), loadWorkspace()]);
         w: any = window;
         w.dispatchEvent(new(w.CustomEvent, AI_CHANGED));
     }
@@ -57,6 +59,8 @@ impl AiSection -> JsxElement {
                     <AiKeyRow
                         key={p.key + p.key_last}
                         provider={p}
+                        others={sum([q.roles for q in providers if q.key != p.key])}
+                        main={p.key == makerOf(runner)["key"]}
                         secretsReady={view.secrets_ready}
                         sandbox={view.sandbox_ready}
                         started={started}
@@ -76,9 +80,7 @@ impl AiSection -> JsxElement {
                 }
             }
         </div>
-        <div className="surface mb-4 bg-bg-elevated">
-            <AiSentRow maker={providers[0].name if len(providers) > 0 else "the provider"} />
-        </div>
+        <div className="surface mb-4 bg-bg-elevated"><AiSentRow /></div>
         <div className="surface bg-bg-elevated">
             <SettingRow label="The agents and their runs are on the Agents page.">
                 <Button asChild={True} variant="outline" size="sm">

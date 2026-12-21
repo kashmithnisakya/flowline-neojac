@@ -13,7 +13,8 @@ obj WorkspaceView {
         template_key: str,
         github: GithubConnectionView,
         webhook_live: bool,
-        ai_open: int = 0;
+        ai_open: int = 0,
+        chat_needs_key: bool = False;
 }
 
 def workspace_view(holder: Root) -> WorkspaceView;

@@ -511,9 +511,10 @@ setup writes. The app asks for no personal name and tracks no people
   the real key second gives a deterministic tiebreak).
 - **AI agents** (`services/agents/crew.jac`, `keys.jac`; `root ++> Agents ++> Agent`
   and `root ++> AiProviders ++> AiProvider`): an agent plays one `Role` (`role_id`),
-  wakes on `steps` (jids) in its `projects` (empty means all) and runs on the
-  workspace's own Anthropic key (`model` is `provider:name`; `AI_PROVIDERS` holds
-  `anthropic` only since #195). `AGENT_TOOLS`, `AGENT_DUTIES` (`implement` only)
+  wakes on `steps` (jids) in its `projects` (empty means all) and runs on a coding agent
+  (`runner`, a key of `ACP_AGENTS`: `claude` or, since part 3 of #222, `codex`) on the
+  workspace's own key for that agent's maker (`model` is `provider:name`; `AI_PROVIDERS`
+  holds `anthropic` and `openai`, and `openai:` with no name is Codex's own default). `AGENT_TOOLS`, `AGENT_DUTIES` (`implement` only)
   and `AI_PROVIDERS` in `constants.jac` are the registries. **Each role that owns a
   step has one agent, and nothing else runs** (#196): `role_agents` makes it
   (`Agent.for_role`, named for the role, the role's steps by `sort_order`, the
@@ -524,20 +525,30 @@ setup writes. The app asks for no personal name and tracks no people
   only, and `AgentRun.responsibility_id` names the `Agent`. A coding run is recorded
   under `implement`, with `kind` set, its repository in `pr_repo` and a `pr_number` of 0;
   a review run from before #195 has an empty `kind` and is history. **There is no create
-  and no delete:** `SaveAgent` edits the skill file, model, repository and commands
-  of a role's agent only (an empty or unknown id is `not_found`), refuses a change of
+  and no delete:** `SaveAgent` edits the skill file, coding agent, model, repository and
+  commands of a role's agent only (an empty or unknown id is `not_found`), refuses a change of
   `role_id`, `steps` or `duties` (`fixed_by_role`) and ignores every other field.
+  **`UseAgent`** sets coding agent, model and key for every role or one (`agent_id`) in
+  one write and starts nothing; `main_runner` is the agent most roles have, which the bar
+  speaks for (`AiSettings.runner`), and `StartAgents(runner)` with another one moves every
+  role to it. **The picker lists the rows of `ACP_AGENTS`
+  only**, so a row is added once its agent has run in the sandbox. **The chat stays on
+  Claude** whatever the roles run on (`WorkspaceView.chat_needs_key`, `ChatKeyNote`).
   An agent made by hand before #196 is an "older" agent: stored, never listed, queued,
   edited or deleted. **Agents are always on: there is no switch, one or many** (#222).
   `agents_started(holder)` is the one test: `AgentRuns.enabled`, the record that a person
-  pressed Start agents, and a connected key of a provider in `AI_PROVIDERS`.
+  pressed Start agents, and a role agent with a key to run on. **A key counts only through
+  `AiProvider.holds_key()`** (`has_key`, `key_trouble`): an OpenAI key saved before #195
+  was for reviews, so it counts only once given again (`for_agents`, set by `keep_key`;
+  `old_keys` in `AI_PROVIDERS`).
   `StartAgents` sets it with the first key or on the one saved (all or nothing; `no_sandbox`
-  while `FLOWLINE_SANDBOX` is unset), and removing the last key clears it, which cancels
-  what runs. `SaveProviderKey` alone starts nothing, so a workspace that had a key with
+  while `FLOWLINE_SANDBOX` is unset), and `RemoveProviderKey` clears it once no role agent
+  has a key left, which cancels what runs; a key removed while others remain cancels the
+  runs on it alone. `SaveProviderKey` alone starts nothing, so a workspace that had a key with
   AI off waits for a person. `Agent.enabled` is read by `came_on` alone, for the one note
-  that says which agents came on, until `SeenAlwaysOn`. A key Anthropic turned away is
+  that says which agents came on, until `SeenAlwaysOn`. A key its maker turned away is
   `AiProvider.refused_at` (`note_refused`, on the bridge's `SIGN_IN_FAILED` words, from a
-  run or a chat; `TestProvider`), cleared by a new key or a test that answers, and
+  run or a chat; `TestProvider`, which signs with the provider's `headers`), cleared by a new key or a test that answers, and
   nothing starts on it. What a landing cannot queue (`why_not`) is in the move's log line
   and is never queued later, so no text may say that it waits. `ListAgents(today, monday)` reports each agent's
   runs today, open runs and the week's runs, done, cancelled and tokens
@@ -585,10 +596,18 @@ setup writes. The app asks for no personal name and tracks no people
   `FLOWLINE_CHAT_IDLE_SECONDS` for the gates); `chat_idle` ends one that did not, and a
   sandbox lives two hours at most. The next message then starts a new sandbox told the
   conversation so far (`chat_preface`, `chat_memory`). **A repository's own agent
-  settings must stay off** (`session_meta` in `ACP_AGENTS`): without it a repository
+  settings must stay off**: for Claude `session_meta` in `ACP_AGENTS`, for Codex
+  `/etc/codex/config.toml` in `bridge/Dockerfile` (`/work` untrusted, no hooks, apps or
+  plugins, no stored login). Without them a repository
   runs its own hooks, key helper and tool server and picks the model, and the bridge is
-  never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. The same
-  field allows Flowline's own tools, since the bridge refuses every ask. The
+  never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. Claude's
+  field allows Flowline's own tools, since the bridge refuses every ask. **Codex runs in
+  `agent-full-access`** (`ask_mode`): its own sandbox needs namespaces our container
+  does not give, so it asks nothing and runs any command; what holds it is the container,
+  `way_out`, and **a checkout no agent can write** (`umask` 027 and a `chmod` in
+  `bridge/git`; the agent reads it through the `checkout` group). Its key goes over the
+  protocol (`sign_in`, ACP `authenticate`), never into its environment, and is a secret
+  for `Relay.hide` like `agent.env`. Never write that Codex asks before a command. The
   bridge reports through `services/agents/runapi` (`POST /agent-runs/sync` and
   `/result`, shaped like `/mcp`: no `root`, and an exception is let out). A quiet
   sync must write nothing: it comes every 2 seconds. `services/agents/sandbox` starts
@@ -611,13 +630,14 @@ setup writes. The app asks for no personal name and tracks no people
   against `tests/smoke/fake_agent.py`. The docs say all of this for a reader
   (`concepts/coding-runs`, `api/run-api`, `get-started/sandbox-host`, whose
   test-workspaces-only warning stays until the security review), so a change here
-  changes them. Never write that a run "runs no command": the Claude Agent SDK runs
-  read-only ones (`ls`, `cat`) without asking.
+  changes them. Never write that a run "runs no command": Claude runs read-only ones
+  (`ls`, `cat`) without asking, and Codex any.
   **Agents never use the platform's key.** A key is sealed with
   `FLOWLINE_SECRETS_KEY` (`seal` / `unseal`, Fernet), never reported (only
   `key_last`), opened in the coding lane's tenant context by `provider_credentials`
-  and handed to that run's sandbox only. A key saved before #195 for OpenAI or a
-  custom address stays sealed and unused; `RemoveProviderKey` still forgets it.
+  and handed to that run's sandbox only. A key saved before #195 for a custom address
+  stays sealed and unused, and so does an OpenAI one until it is given again;
+  `RemoveProviderKey` still forgets it.
   Tokens count against `AiProviders.day_tokens`
   (`tokens_left`, `note_tokens`). An agent's tools and access come from its role's
   duty, never from a save, so a prompt can never widen access.
@@ -925,8 +945,9 @@ File-based routing, one file a route, flat under `pages/`:
   open it, all through `openSettings(section, ask)` (`SETTINGS_EVENT`), which changes no
   address; a path change closes it. Its sections (`SETTINGS_SECTIONS`) are General (the
   organization's name), Projects, Flow line & roles (read only, #193: each role and the
-  steps it owns beside a "Set by Flowline" lock, R9; there is no People section), AI (the
-  switch, the Anthropic key, the daily token limit and What is sent: `AiSection`), GitHub,
+  steps it owns beside a "Set by Flowline" lock, R9; there is no People section), AI (a
+  key row for each maker, saying who runs on it, the daily token limit and What is sent:
+  `AiSection`), GitHub,
   MCP (the access tokens an AI client connects with: `McpSection`, which shows a new
   token once, in `McpTokenDialog`), Appearance and Account. Only the chosen section is
   mounted, so GitHub starts only when opened. The window has no Chat button: ⌘/ opens the
@@ -946,11 +967,13 @@ File-based routing, one file a route, flat under `pages/`:
   round trip from `/github` and writes `/workspace?tab=github` only on one of those
   addresses (`onSettingsAddress`); its own list view rides in `?view=`.
   **`/ai` is everything about the agents** (`pages/ai.jac`, `components/ai/`): one
-  bar at the top (`AiState`, #222: that the agents run, or the one reason nothing does,
-  with the key by its last four characters and the button that puts it right;
+  bar at the top (`AiState`, #222: the coding agent they run on, or the one reason nothing
+  does, with the model, the key by its last four characters and the button that puts it
+  right, Change agent while they run;
   `agentsState` in `lib/agents` picks the state and `agentsWords` holds every word of it,
   the line over the roles included), or, until they are started, `StartCard` in its
-  place (the key field or the saved key, what it means and Start agents), then once
+  place (Claude or Codex, the key field or the saved key, what it means and Start agents),
+  then once
   `CameOnNote`, then its views (below). The roles' AI responsibilities, their table and the
   review service's status went with #195.
 - **`/ai` is titled Agents and has two views** (`?tab=agents|activity`, the old `runs`
@@ -960,7 +983,11 @@ File-based routing, one file a route, flat under `pages/`:
   role's skill file) and Activity (`RunList`, the workspace's
   runs from `ListAgentRuns`, polled while one is open). The panel answers its own width
   (`@min-[44rem]`): in less, on a phone or beside the docked chat, it shows one of the
-  two and Agents goes back. `SkillHead` holds the model (`modelShort`: "Sonnet 5.5"),
+  two and Agents goes back. **Choosing a coding agent** is `ChooseAgent` with `ChooseForm`
+  (a dialog, a bottom sheet on a phone): from the bar for every role, from `SkillHead`'s
+  "Use another agent for this role" for one, sent as one `UseAgent`; a role off the main
+  agent says so in its row (`RoleAgent`, with its key's trouble). `SkillHead` holds the
+  coding agent and model (`modelShort`: "Sonnet 5.5", "GPT-6.2 Sol"),
   Edit, then Done, or Discard and Save once a word differs; `SkillMenu` replaces the file
   with a `.md`, downloads it and goes back to Flowline's version, and only Save sends
   anything. An edit in hand (`DRAFTS`) is the module's, so it is kept while another page
@@ -1489,11 +1516,13 @@ filter sets, the AI settings, a concurrent burst), `webhook_gate.py` (the connec
 deliveries queued by the receiver and applied by the drain, three workspaces
 kept apart, the scheduled pass), `automation_gate.py` (entry rules and the
 label, merge and review triggers), `agents_gate.py` (Start agents and its refusals, the
-Anthropic key, the agent and skill file each role is given and what an edit of them may
+keys (an OpenAI one from before #195 asked for again), Claude or Codex chosen for every
+role or one, the agent and skill file each role is given and what an edit of them may
 change, a project's main repository, the run API's refusals), `mcp_gate.py` (access tokens, both
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart), `acp_gate.py` (whole
-coding runs, what starts and stops the agents, a refused key, then a chat: two messages in one session, its read-only token, Stop,
+coding runs, what starts and stops the agents, a refused key, one role on Codex beside
+the others on Claude (its key over the protocol, a checkout no agent can write), then a chat: two messages in one session, its read-only token, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
 a workspace and the newest 20 kept; the built bridge, a clone from the stub's
 own repository and `fake_agent.py`, with no model and no container. The other gates need a
@@ -1534,7 +1563,9 @@ on its cut side (the step line), the Agents page's bar in each of its states and
 role that owns a step, with no switch, each with a skill file of its own, one edited in place, kept
 while another page is open, saved without losing another page's edit, replaced from a
 file, downloaded and put back on Flowline's version, its model from the app's own
-dropdown, one side at a time on a phone and beside the chat, a
+dropdown, one side at a time on a phone and beside the chat, Claude or Codex chosen for
+every role from the bar and for one from its skill file, on a desktop and as a phone's
+sheet, the chat saying it needs an Anthropic key, a
 project's main repository, each role naming its agent in Settings, the Overview's agents this week, a row's AI cell drawn
 dashed while its agent codes, the chat (its button at the top right of every page's
 header, the docked panel, a fresh chat's three questions that fill the composer, no

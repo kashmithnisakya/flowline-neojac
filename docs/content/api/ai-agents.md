@@ -2,15 +2,15 @@
 
 Every role that owns a step of the flow line has one agent, made by Flowline.
 It wakes when a task lands on one of its role's steps, does what its **skill
-file** says and runs on the workspace's **own** Anthropic key. No agent has a
-switch: the key starts them all, and taking it away stops them. Sources: `services/agents/crew.jac`
-(agents) and `services/agents/keys.jac` (the key).
+file** says and runs on **Claude** or **Codex**, on the workspace's **own** key.
+No agent has a switch: a key starts them, and taking it away stops them. Sources: `services/agents/crew.jac`
+(agents) and `services/agents/keys.jac` (the keys).
 { .fl-lede }
 
 !!! info "What runs today"
 
     `SeedWorkspace` makes the agents with the flow line, one for each role
-    that owns a step, on the Claude Agent SDK and on Sonnet. A workspace
+    that owns a step, on Claude and on Sonnet. A workspace
     set up before them gets them on its first `ListAgents`. None is created or
     deleted by hand ([#196](https://github.com/kashmithnisakya/flowline-neojac/issues/196)).
 
@@ -27,12 +27,33 @@ switch: the key starts them all, and taking it away stops them. Sources: `servic
 !!! warning "Bring your own key"
 
     Agent runs never use a key of Flowline's own. A coding run takes the
-    workspace's Anthropic key into its sandbox for that run only. A key is
+    workspace's key for its coding agent into its sandbox for that run only. A key is
     sealed with `FLOWLINE_SECRETS_KEY` before it is stored, is never reported
     (only its last four characters are), and never appears on a run. Tokens
     used count against the workspace's daily token budget.
 
 Every refusal is `{"ok": false, "error": <code>, "message": <text>}`.
+
+## Claude or Codex
+
+A **coding agent** is the program that does an agent's work in the sandbox. The
+Agents page offers the ones Flowline runs, and no other:
+
+| | Claude | Codex |
+| --- | --- | --- |
+| Made by | Anthropic | OpenAI |
+| Runs on | The workspace's Anthropic key | The workspace's OpenAI key |
+| Models | Haiku 5.5, Sonnet 5.5 (what a role starts on), Opus 5.5 | Its default model, GPT-6 Luna, GPT-6.2 Sol, GPT-6.3 Astra |
+| What a run may do | Reads files. It asks before it edits or runs a command, and is refused | Reads files and runs any command, in a sandbox where it can write nothing in the checkout ([what the agent may do](../concepts/coding-runs.md#what-the-agent-may-do)) |
+
+- **One choice is for all roles.** **Change agent** on the page's bar moves every role
+  at once, with its model and, where one is needed, its key.
+- **A role may have its own.** **Use another agent for this role**, beside its skill
+  file, moves that role alone. Its row then says what it runs on. The bar speaks for
+  the agent most roles have.
+- **A skill file stays as it is** when a role changes agent.
+- **The chat stays on Claude**, so a workspace on Codex alone has to add an Anthropic key
+  to use it. The page and the chat both say so.
 
 ## When agents run
 
@@ -41,7 +62,9 @@ Every refusal is `{"ok": false, "error": <code>, "message": <text>}`.
 | Has no key | Do nothing, and a move says nothing about them |
 | Has a key, saved while AI was off before #222 or with `SaveProviderKey` alone | Still do nothing, until a person presses **Start agents** |
 | Has a key and was started | All run, whenever a task lands on one of their steps |
-| Removes its key | Stop. A run that is working is cancelled, and one that waits is skipped |
+| Has roles on two agents and a key for one | The roles with a key run. A task that lands on another's step gets no run, and its log line says which key is missing |
+| Removes a key | The roles that ran on it stop. A run that is working is cancelled, and one that waits is skipped |
+| Has no key left that a role runs on | Have stopped, and wait for **Start agents** again |
 
 The page's bar says which it is, and when they were started but nothing can run,
 the one reason: the key was refused, or the day's runs or tokens are used. A task
@@ -84,7 +107,7 @@ and, from `monday` on, `week_runs`, `week_done`, `week_cancelled` and
 
 ::: walker SaveAgent h3
 
-Edits a role agent. It writes `prompt` (the skill file), `model`, `repo_id`
+Edits a role agent. It writes `prompt` (the skill file), `runner`, `model`, `repo_id`
 and `commands`; the rest of the setup is the role's, and any other field sent is
 ignored. `role_id`, `steps` and `duties` must be sent as they are. Each field is written
 as sent, so the page reads the agent again just before it saves and sends its
@@ -96,30 +119,47 @@ puts the role back on Flowline's version. `rules` joins the end of `prompt`.
 **Refuses** `not_found` (no `agent_id`, or an unknown or foreign agent: an agent
 is never created here), `older` (an older agent), `fixed_by_role` (`role_id`,
 `steps` or `duties` differ from the agent's), `too_long` (a changed skill file
-over 8,000 characters), `bad_model` (empty, or not one of
-Anthropic's models), or `bad_commands` (more than 20 allowed commands, or one
+over 8,000 characters), `no_runner` (not one of the coding agents), `bad_model`
+(empty, or not a model of that agent's), `no_key` (another agent than before, with no key
+saved for it), or `bad_commands` (more than 20 allowed commands, or one
 over 200 characters).
 
 | Field | Holds |
 | --- | --- |
+| `runner` | The coding agent, `claude` or `codex` (`ACP_AGENTS` in `constants.jac`). Left out, it stays as it is. |
+| `model` | `provider:name`, such as `anthropic:claude-sonnet-5-5`. `openai:` with no name is Codex's own default model. |
 | `repo_id` | The repository for a task that has none of its own and whose project names none. No page sets it since a project has a [main repository](projects.md#setmainrepo); one saved before keeps working. One that is not this workspace's is dropped. |
 | `commands` | What it may run without asking, up to 20, each one line of at most 200 characters. Nothing uses them yet: a run's every ask is refused. |
+
+::: walker UseAgent h3
+
+What **Change agent** and **Use another agent for this role** call: the coding agent, its
+model and, when one is sent, its key, in one write. `agent_id` names one role's agent;
+left out, every role moves. An empty `model` is the agent's own first one (Sonnet, or
+Codex's default). It does all of it or nothing, it starts nothing, and the skill files
+stay as they are.
+
+**Reports** `{"ok": true, "roles": <how many moved>}`. **Refuses** `no_runner`,
+`bad_model`, `not_found` (an unknown, foreign or older agent), `no_key` (none sent and
+none saved), `no_secrets` or `bad_key`.
 
 ## Start and stop
 
 ::: walker StartAgents h3
 
-What **Start agents** calls. It keeps `api_key` when one is sent, uses the key that
-is saved when none is, and records that a person started the agents. It does all of
+What **Start agents** calls. `runner` is the coding agent to start on; left out, the one
+most roles have. It keeps `api_key` when one is sent, uses the key that
+is saved when none is, and records that a person started the agents. An agent other than
+the one most roles have takes every role, on its first model. It does all of
 it or nothing: a refusal keeps no key.
 
 **Reports** `{"ok": true, "enabled": true, "enabled_at"}`. **Refuses**
-`unknown_provider`, `no_secrets`, `no_key` (none sent and none saved), `bad_key`,
+`no_runner`, `no_secrets`, `no_key` (none sent and none saved), `bad_key`,
 or `no_sandbox` (the server has no sandbox host).
 
 To stop them, remove the key ([`RemoveProviderKey`](#removeproviderkey)).
 
-## The key
+## The keys
 
 ::: walker ListAiKeys h3
 
@@ -128,24 +168,26 @@ its connected providers offer, the default model (no longer used), the daily tok
 the tokens used today. `secrets_ready` is false when the server has no
 `FLOWLINE_SECRETS_KEY`, so no key can be saved. `sandbox_ready` says whether the
 server can run an agent: agents start only then. A provider's `refused_at` is when
-it turned the saved key away, and is empty while the key works. Never a key.
+it turned the saved key away, and is empty while the key works; `roles` is how many
+roles run on it. Never a key.
 
 ::: walker SaveProviderKey h3
 
 Saves or replaces a provider's key, and clears `refused_at`. It starts nothing on
-its own. Anthropic is the only provider since
-[#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195): a key
-saved before for OpenAI or a custom address stays sealed and unused, and
-`RemoveProviderKey` still forgets it.
+its own. The providers are `anthropic` and `openai`. A key saved for OpenAI or a custom
+address before [#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195) was
+given for reviews of pull requests: it stays sealed and unused, OpenAI's is asked for
+again, and `RemoveProviderKey` still forgets it.
 
 **Reports** `{"ok": true}`. **Refuses** `unknown_provider`, `no_secrets`,
 `no_key`, `bad_key`.
 
 ::: walker RemoveProviderKey h3
 
-Forgets the key and clears a default model on it. With no key left the agents
-stop: a run that is working is cancelled, one that waits is skipped, and they run
-again only after [`StartAgents`](#startagents).
+Forgets the key and clears a default model on it. The roles that ran on it
+stop: a run that is working is cancelled and one that waits is skipped. When no role has
+a key left the agents have stopped, and run again only after
+[`StartAgents`](#startagents).
 
 **Reports** `{"ok": true}`.
 

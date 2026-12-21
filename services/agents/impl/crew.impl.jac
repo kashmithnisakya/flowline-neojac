@@ -7,23 +7,59 @@ impl tool_kind(key: str) -> str {
     return "";
 }
 
-impl runner_problem(holder: Root, runner: str, model: str) -> dict[str, any] {
+impl model_problem(runner: str, model: str) -> dict[str, any] {
     agent = acp_agent(runner);
     if not agent {
-        return refusal("no_runner", "Pick the coding agent that does the work.");
+        return refusal("no_runner", "Pick a coding agent from the list.");
     }
-    provider = provider_info(agent["provider"])["name"];
-    row = rows_by_key(holder).get(agent["provider"]);
-    if row is None or not is_connected(row) {
-        return refusal(
-            "no_key",
-            agent["name"] + " runs on a key for " + provider + ". Add it on the Agents page.",
-        );
+    (pk, _, name) = model.partition(":");
+    if pk != agent["provider"] {
+        maker = provider_info(agent["provider"])["name"];
+        return refusal("bad_model", agent["name"] + " takes a model of " + maker + " only.");
     }
-    if model and not model.startswith(agent["provider"] + ":") {
-        return refusal("bad_model", agent["name"] + " takes a model of " + provider + " only.");
+    if ":" not in model or name not in provider_info(pk)["models"] {
+        return refusal("bad_model", "Pick a model from the list.");
     }
     return {};
+}
+
+impl runner_problem(holder: Root, runner: str, model: str) -> dict[str, any] {
+    problem = model_problem(runner, model);
+    if not problem and not has_key(holder, model) {
+        agent = acp_agent(runner);
+        maker = provider_info(agent["provider"])["name"];
+        problem = refusal(
+            "no_key", agent["name"] + " runs on your own " + maker + " key. Add it first."
+        );
+    }
+    return problem;
+}
+
+impl agents_for_roles(holder: Root) -> list[Agent] {
+    out: list[Agent] = [];
+    for box in [holder --> [?:Agents]] {
+        out.extend([a for a in [box --> [?:Agent]] if a.for_role]);
+    }
+    return out;
+}
+
+impl main_runner(holder: Root) -> str {
+    held = [a.runner for a in agents_for_roles(holder)];
+    best = str(ACP_AGENTS[0]["key"]);
+    for row in ACP_AGENTS {
+        if held.count(row["key"]) > held.count(best) {
+            best = row["key"];
+        }
+    }
+    return best;
+}
+
+impl run_on(agents: list[Agent], runner: str, model: str) {
+    for a in agents {
+        a.runner = runner;
+        a.model = model;
+        a.updated_at = now_iso();
+    }
 }
 
 impl commands_problem(raw: list[str]) -> dict[str, any] {
@@ -61,7 +97,6 @@ impl kept_repo(holder: Root, rid: str) -> str {
 }
 
 impl edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any] {
-    model: str = f["model"];
     if len(f["prompt"]) > AGENT_SETUP["prompt"] and f["prompt"] != skill_of(a) {
         most = f"{AGENT_SETUP['prompt']:,}";
         return refusal(
@@ -69,11 +104,7 @@ impl edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any] {
             f"This skill file has {len(f['prompt']):,} characters. Keep it to " + most + ".",
         );
     }
-    info = provider_info(model.split(":", 1)[0]);
-    if not info or model.split(":", 1)[-1] not in info["models"] {
-        return refusal("bad_model", "Pick a model from the list.");
-    }
-    return commands_problem(f["commands"]);
+    return model_problem(f["runner"], f["model"]) or commands_problem(f["commands"]);
 }
 
 impl starting_skill(a: Agent) -> str {
@@ -259,9 +290,19 @@ impl SaveAgent.start with Root entry {
         disengage;
     }
     self.prompt = (self.prompt.strip() + "\n\n" + self.rules.strip()).strip();
+    self.runner = self.runner or chosen.runner;
     problem = edit_problem(
-        chosen, {"prompt": self.prompt, "model": self.model, "commands": self.commands}
+        chosen,
+        {
+            "prompt": self.prompt,
+            "runner": self.runner,
+            "model": self.model,
+            "commands": self.commands,
+        },
     );
+    if not problem and self.runner != chosen.runner {
+        problem = runner_problem(here, self.runner, self.model);
+    }
     if problem {
         report problem;
         disengage;
@@ -280,8 +321,46 @@ impl SaveAgent.apply(holder: Root, a: Agent) {
         a.prompt = "" if self.prompt == starting_skill(a) else self.prompt;
         a.rules = "";
     }
+    a.runner = self.runner;
     a.model = self.model;
     a.commands = kept_commands(self.commands);
     a.repo_id = kept_repo(holder, self.repo_id);
     a.updated_at = now_iso();
+}
+
+impl UseAgent.start with Root entry {
+    agent = acp_agent(self.runner);
+    self.model = self.model or str(agent.get("default_model", ""));
+    self.api_key = self.api_key.strip();
+    problem = model_problem(self.runner, self.model);
+    if not problem and self.agent_id {
+        target = resolve(self.agent_id);
+        if not isinstance(target, Agent) or not owned(here, target) or not target.for_role {
+            problem = refusal(
+                "not_found", "Unknown agent. Flowline makes one agent for each role."
+            );
+        }
+    }
+    if not problem {
+        problem = key_problem(agent["provider"], self.api_key)
+            if self.api_key
+            else runner_problem(here, self.runner, self.model);
+    }
+    if problem {
+        self.api_key = "";
+        report problem;
+        disengage;
+    }
+    visit ai_providers_box(here);
+}
+
+impl UseAgent.move with AiProviders entry {
+    if self.api_key {
+        keep_key(here, acp_agent(self.runner)["provider"], self.api_key);
+        self.api_key = "";
+    }
+    wanted = [a for a in agents_for_roles(root) if not self.agent_id or jid(a) == self.agent_id];
+    run_on(wanted, self.runner, self.model);
+    report {"ok": True, "roles": len(wanted)};
+    disengage;
 }

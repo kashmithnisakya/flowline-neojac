@@ -84,6 +84,9 @@ MODULES = {
     "MoveTask": "services.tasks.tasks",
     "RemoveRepo": "services.roster.roster",
     "SaveAgent": "services.agents.crew",
+    "UseAgent": "services.agents.crew",
+    "SaveProviderKey": "services.agents.keys",
+    "RemoveProviderKey": "services.agents.keys",
     "SaveProject": "services.projects.projects",
     "SetChecklistItem": "services.tasks.tasks",
     "StartGithubInstall": "services.github.github",
@@ -580,6 +583,7 @@ def run(page, tag: str) -> list[str]:
     start_agents_once(page)
     skill_file_once(page)
     agent_menus_once(page)
+    choose_agent_once(page)
     main_repo_once(page)
     agents_elsewhere_once(page)
     chat_once(page)
@@ -1292,7 +1296,7 @@ def first_report(answer: dict) -> dict:
 
 def stand_in_agents(page, **world) -> dict:
     """Stands in a server that can run agents, which the gated one cannot, and answers the dict that says
-    how it is: change it and the next read of the page sees that."""
+    how it is: change it and the next read of the page sees that. A `key_last` of None keeps the real keys."""
     world = {"started": True, "key_last": "7788", "refused_at": "", "sandbox": True, "secrets": True,
              "runs": 0, "tokens": 0, "came_on": [], "rows": [], **world}
 
@@ -1307,23 +1311,26 @@ def stand_in_agents(page, **world) -> dict:
     def keys(view: dict) -> None:
         view.update({"sandbox_ready": world["sandbox"], "secrets_ready": world["secrets"],
                      "tokens_today": world["tokens"], "daily_tokens": 500000})
-        view["providers"][0].update({"connected": bool(world["key_last"]), "key_last": world["key_last"],
-                                     "refused_at": world["refused_at"]})
+        view["providers"][0]["refused_at"] = world["refused_at"]
+        if world["key_last"] is not None:
+            view["providers"][0].update({"connected": bool(world["key_last"]), "key_last": world["key_last"]})
 
     page.route("**/ListAiKeys", held(keys))
     page.route("**/GetAiSettings", held(lambda v: v.update({"enabled": world["started"], "came_on": world["came_on"]})))
     page.route("**/ListAgentRuns", held(lambda v: v.update({"runs_today": world["runs"], "rows": world["rows"]})))
-    # What the page asks Anthropic after a key is saved. No gate calls a model's maker.
-    page.route("**/TestProvider", held(lambda v: (v.clear(), v.update({"ok": True}))))
+    # What the page asks a model's maker after a key is saved. Answered here and never
+    # sent on: the server would ask the maker itself about a made-up key.
+    page.route("**/TestProvider", lambda route: route.fulfill(
+        json={"ok": True, "data": {"fields": {}, "reports": [{"ok": True}]}}))
     return world
 
 
 # What the page says in each state (#222): the bar's title and button, and the line over the roles.
 AGENT_STATES = {
-    "on": ({}, "Your agents run on Claude", "Change key", r"^Always on\. An agent starts by itself"),
+    "on": ({}, "Your agents run on Claude", "Change agent", r"^Always on\. An agent starts by itself"),
     "refused": ({"refused_at": "2026-12-21T08:00:00Z"}, "Anthropic refused this key", "Replace key",
                 r"^Waiting for a working key\.$"),
-    "runs": ({"runs": 50}, "All 50 runs for today are used", "Change key", r"^Paused until \d"),
+    "runs": ({"runs": 50}, "All 50 runs for today are used", "Change agent", r"^Paused until \d"),
     "tokens": ({"tokens": 512000}, "Today's 500,000 tokens are used", "Change limit", r"^Paused until \d"),
     "ready": ({"started": False}, "Your key is saved. Start your agents", "Start agents",
               r"^They wait for you to start them\."),
@@ -1387,7 +1394,8 @@ def ai_bar_once(page) -> None:
         if name in ("ready", "no-key"):
             assert "Anthropic bills you, and sees the task and the code an agent reads." in said, said
         if name in ("on", "refused", "runs", "tokens"):
-            expect(bar.locator("[data-ai-key='7788']")).to_contain_text("Anthropic key ends in 7788")
+            expect(bar.locator("[data-ai-key='7788'] [data-ai-fact='Anthropic key']")).to_contain_text("ends in 7788")
+            expect(bar.locator("[data-ai-fact=Model]")).to_contain_text("Sonnet 5.5")
         expect(page.locator("main").get_by_role("switch")).to_have_count(0)
     page.set_viewport_size({"width": 1280, "height": 900})
 
@@ -1400,7 +1408,7 @@ def ai_bar_once(page) -> None:
     row = window.locator("[data-key-row=anthropic]")
     expect(row).to_contain_text("•••• 7788")
     expect(row.locator("[data-key-refused]")).to_have_text("Refused by Anthropic")
-    expect(row).to_contain_text("Remove it to stop your agents.")
+    expect(row).to_contain_text("Runs four roles and the chat. Remove the key to stop them.")
     expect(window.get_by_role("switch")).to_have_count(0)
     row.get_by_role("button", name="Change", exact=True).click()
     expect(row).to_contain_text("Anthropic bills you, and sees the task and the code an agent reads.")
@@ -1435,7 +1443,8 @@ def ai_bar_once(page) -> None:
 
 def start_agents_once(page) -> None:
     # #222: the first key starts the agents, in one step, with what it means
-    # beside the field. A key saved before asks for the press alone.
+    # beside the field. A key saved before asks for the press alone. The coding
+    # agent is picked there too, Claude or Codex and nothing that does not run.
     step("ai: the first visit asks for a key, says what it means and what is sent, and Start agents refuses in place")
     world = stand_in_agents(page, started=False, key_last="")
     sent: list[dict] = []
@@ -1450,14 +1459,23 @@ def start_agents_once(page) -> None:
     expect(terms).to_have_attribute("aria-expanded", "false")
     terms.click()
     expect(card.get_by_text("The task's title, notes and checklist.", exact=True)).to_be_visible()
-    expect(card.get_by_text("Both go to Anthropic on your workspace's own key", exact=False)).to_be_visible()
+    expect(card.get_by_text("An agent's part goes to its maker: Anthropic for Claude, OpenAI for Codex.", exact=False)).to_be_visible()
     terms.click()
+    picks = card.get_by_role("group", name="Coding agent", exact=True)
+    expect(picks.get_by_role("button")).to_have_text(["Claude", "Codex"])
+    expect(picks.get_by_role("button", name="Claude", exact=True)).to_have_attribute("aria-pressed", "true")
+    picks.get_by_role("button", name="Codex", exact=True).click()
+    expect(card.get_by_label("OpenAI API key", exact=True)).to_have_value("")
+    expect(card).to_contain_text("OpenAI bills you, and sees the task and the code an agent reads.")
+    expect(card).to_contain_text("The chat stays on Claude and needs an Anthropic key of its own.")
+    expect(card).to_have_attribute("data-ai-state", "no-key")
+    picks.get_by_role("button", name="Claude", exact=True).click()
     # The refusal is the gated server's own answer: it has no sandbox host.
     key = "sk-ant-gate-browser-0123456789"
     field.fill(key)
     start.click()
     expect(card.get_by_role("alert")).to_contain_text("This server is not set up to run agents.")
-    assert sent == [{"provider": "anthropic", "api_key": key}], f"Start agents sent {[sorted(x) for x in sent]}"
+    assert sent == [{"runner": "claude", "api_key": key}], f"Start agents sent {[sorted(x) for x in sent]}"
     expect(card).to_have_attribute("data-ai-state", "no-key")
 
     step("ai: a key that is taken starts every agent, and the card becomes the bar")
@@ -1476,7 +1494,7 @@ def start_agents_once(page) -> None:
     start.click()
     expect(page.get_by_text("Your agents have started", exact=True)).to_be_visible()
     expect(card).to_have_attribute("data-ai-state", "on")
-    expect(card).to_contain_text("Anthropic key ends in 6789")
+    expect(card.locator("[data-ai-fact='Anthropic key']")).to_contain_text("ends in 6789")
     expect(field).to_have_count(0)
     assert key not in page.content(), "the page still holds the key after it was saved"
 
@@ -1491,7 +1509,7 @@ def start_agents_once(page) -> None:
     start.focus()
     page.keyboard.press("Enter")
     expect(card).to_have_attribute("data-ai-state", "on")
-    assert sent == [{"provider": "anthropic", "api_key": ""}], f"Start agents sent {sent}"
+    assert sent == [{"runner": "claude", "api_key": ""}], f"Start agents sent {sent}"
 
     step("ai: agents that were off before say once that they came on")
     world.update({"came_on": ["Architect", "Product Engineer"]})
@@ -1571,7 +1589,8 @@ def ai_agents_once(page) -> None:
     for old in ("key", "models"):
         page.goto(f"{BASE}/ai?tab={old}")
         window = page.locator("[data-settings=window][data-section=ai]")
-        expect(window.get_by_text("Anthropic key", exact=True)).to_be_visible()
+        for maker in ("Anthropic", "OpenAI"):
+            expect(window.get_by_text(f"{maker} key", exact=True)).to_be_visible()
         expect(window.get_by_label("Daily token limit", exact=True)).to_be_visible()
         expect(page).to_have_url(re.compile(r"/ai\?tab=agents$"))
         page.keyboard.press("Escape")
@@ -1708,7 +1727,7 @@ def agent_menus_once(page) -> None:
     menu.click()
     with page.expect_response("**/SaveAgent"):
         page.get_by_role("option", name="Opus 5.5", exact=True).click()
-    expect(page.get_by_text(f"{agent['name']} runs on Opus 5.5", exact=True)).to_be_visible()
+    expect(page.get_by_text(f"The {agent['name']} runs on Claude, Opus 5.5", exact=True)).to_be_visible()
     now = builder_agent(page)
     assert (now["model"], now["prompt"], now["commands"]) == ("anthropic:claude-opus-5-5", agent["prompt"], agent["commands"]), \
         f"picking a model changed more than the model: {now}"
@@ -1758,6 +1777,167 @@ def agent_menus_once(page) -> None:
     expect(window.get_by_text("Default model", exact=False)).to_have_count(0)
     page.keyboard.press("Escape")
     expect(window).to_be_hidden()
+
+
+def choose_agent_once(page) -> None:
+    # #222: the roles can run on Codex as well as Claude. The bar moves all of
+    # them, a role's own head moves that role, and agent, model and key go in
+    # one write. The keys are made up and really saved; what no gate has, a
+    # sandbox host and an answer from a model's maker, is stood in.
+    claude, openai = "sk-ant-gate-picker-0123456789", "sk-proj-gate-picker-0123454321"
+    api(page, "SaveProviderKey", {"provider": "anthropic", "api_key": claude})
+    world = stand_in_agents(page, key_last=None)
+    sent: list[dict] = []
+    page.on("request", lambda r: sent.append(r.post_data_json["fields"]) if r.url.endswith("/UseAgent") else None)
+    made = role_agents(page)[0]
+    skills = {a["id"]: a["prompt"] for a in made}
+    bar = page.locator("[data-ai-state]")
+    act = bar.get_by_role("button", name="Change agent", exact=True)
+
+    def asks(shape: str = "dialog"):
+        box = page.locator(f"[data-choose={shape}]")
+        expect(box.get_by_role("heading", name="Choose a coding agent", exact=True)).to_be_visible()
+        return box
+
+    step("ai: Change agent lists the agents that run, Claude and Codex, each with how its key stands")
+    page.goto(f"{BASE}/ai")
+    expect(bar).to_have_attribute("data-ai-state", "on")
+    act.click()
+    box = asks()
+    expect(box.get_by_role("radio")).to_have_count(2)
+    expect(box.locator("[data-runner=claude]")).to_contain_text("Key ends in 6789")
+    expect(box.locator("[data-runner=codex]")).to_contain_text("Needs a key")
+    expect(box.get_by_role("radio", name=re.compile("^Claude"))).to_be_checked()
+    expect(box.get_by_text("Use it for", exact=True)).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(box).to_have_count(0)
+    expect(act).to_be_focused()
+
+    step("ai: Codex asks for an OpenAI key, says what will happen, and saves nothing without one")
+    page.keyboard.press("Enter")
+    box.get_by_role("radio", name=re.compile("^Claude")).focus()
+    page.keyboard.press("ArrowDown")
+    expect(box.get_by_role("radio", name=re.compile("^Codex"))).to_be_checked()
+    field = box.get_by_label("OpenAI API key", exact=True)
+    expect(field).to_have_attribute("type", "password")
+    expect(box.get_by_label("Model", exact=True)).to_have_text("Its default model")
+    expect(box.locator("[data-choose-says]")).to_have_text(
+        "All four roles will run on Codex. Your skill files stay as they are. The chat stays on Claude, on your Anthropic key.")
+    use = box.get_by_role("button", name="Use Codex", exact=True)
+    use.click(force=True)
+    expect(field).to_be_focused()
+    assert sent == [], f"a choice with no key was sent: {len(sent)}"
+    field.fill("short")
+    use.click()
+    expect(box.get_by_role("alert")).to_contain_text("does not look like an API key")
+    assert {a["runner"] for a in role_agents(page)[0]} == {"claude"}, "a refused choice moved a role"
+
+    step("ai: one press moves every role to Codex, with its key and model, and keeps their skill files")
+    sent.clear()
+    box.get_by_label("Model", exact=True).click()
+    expect(page.get_by_role("option")).to_have_text(["Its default model", "GPT-6 Luna", "GPT-6.2 Sol", "GPT-6.3 Astra"])
+    page.get_by_role("option", name="GPT-6 Luna", exact=True).click()
+    field.fill(openai)
+    field.press("Enter")
+    expect(page.get_by_text("Your agents run on Codex", exact=True).first).to_be_visible()
+    expect(box).to_have_count(0)
+    assert sent == [{"runner": "codex", "model": "openai:gpt-6-luna", "api_key": openai, "agent_id": ""}], \
+        f"the choice sent {[sorted(x) for x in sent]}"
+    expect(bar.get_by_role("heading", name="Your agents run on Codex", exact=True)).to_be_visible()
+    expect(bar.locator("[data-ai-fact=Model]")).to_contain_text("GPT-6 Luna")
+    expect(bar.locator("[data-ai-fact='OpenAI key']")).to_contain_text("ends in 4321")
+    expect(page.locator("#ai-act")).to_be_focused()
+    now = role_agents(page)[0]
+    assert {(a["runner"], a["model"]) for a in now} == {("codex", "openai:gpt-6-luna")}, now
+    assert {a["id"]: a["prompt"] for a in now} == skills, "moving to Codex changed a skill file"
+    assert openai not in page.content(), "the page still holds the key after it was saved"
+    expect(page.locator("[data-role-agent]")).to_have_count(0)
+
+    step("ai: one role goes back to Claude on the key that is there, and its row alone says so")
+    agent = builder_agent(page)
+    pane = skill_pane(page, agent)
+    other = pane.get_by_role("button", name="Use another agent for this role", exact=True)
+    other.click()
+    box = asks()
+    scope = box.get_by_role("group", name="Use it for", exact=True)
+    expect(scope.get_by_role("button", name="Only this role", exact=True)).to_have_attribute("aria-pressed", "true")
+    box.get_by_role("radio", name=re.compile("^Claude")).check()
+    expect(box).to_contain_text("It runs on the Anthropic key you saved.")
+    expect(box.locator("[data-choose-says]")).to_have_text(
+        f"The {agent['name']} will run on Claude. Its skill file stays as it is.")
+    sent.clear()
+    box.get_by_role("button", name="Use Claude", exact=True).click()
+    expect(box).to_have_count(0)
+    expect(other).to_be_focused()
+    assert [(x["runner"], x["api_key"], x["agent_id"]) for x in sent] == [("claude", "", agent["id"])], sent
+    said = page.locator("[data-role-agent]")
+    expect(said).to_have_count(1)
+    expect(role_row(page, agent).locator("[data-role-agent=claude]")).to_have_text("Runs on Claude")
+    expect(pane.get_by_label("Runs on Claude,", exact=True)).to_be_visible()
+    expect(bar).to_contain_text("3 of 4 roles use it. The other has an agent of its own.")
+    world["refused_at"] = "2026-12-21T08:00:00Z"
+    page.reload()
+    expect(bar).to_have_attribute("data-ai-state", "on")
+    expect(role_row(page, agent).locator("[data-role-trouble]")).to_contain_text("Anthropic refused its key")
+    world["refused_at"] = ""
+
+    step("settings: both keys say what each one runs")
+    window = settings_at(page, "ai")
+    expect(window.locator("[data-key-row=anthropic]")).to_contain_text("Runs one role and the chat. Remove the key to stop them.")
+    expect(window.locator("[data-key-row=openai]")).to_contain_text("Runs three roles. Remove the key to stop them.")
+    page.keyboard.press("Escape")
+    expect(window).to_be_hidden()
+
+    step("phone: the choice is a sheet from the bottom, every control 44 px, and All four agents moves them all")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/ai")
+    pane = skill_pane(page, agent)
+    pane.get_by_role("button", name="Use another agent for this role", exact=True).click()
+    box = asks("sheet")
+    page.wait_for_timeout(400)
+    at = box.bounding_box()
+    assert at["x"] == 0 and at["width"] == 390 and round(at["y"] + at["height"]) == 844, f"the sheet is {at}"
+    found = page.evaluate(SHORT_TARGETS, "[data-choose=sheet]")
+    assert found["seen"] >= 8 and not found["short"], f"the sheet has controls under 44 px: {found}"
+    assert page.evaluate(DASHED, "[data-choose=sheet]") == [], "the sheet draws a dashed edge"
+    box.get_by_role("button", name="All four agents", exact=True).click()
+    expect(box.locator("[data-choose-says]")).to_have_text(
+        "All four roles will run on Claude. Your skill files stay as they are.")
+    box.get_by_role("button", name="Use Claude", exact=True).click()
+    expect(box).to_have_count(0)
+    wide = page.evaluate("document.documentElement.scrollWidth")
+    assert wide <= 390, f"the Agents page is {wide} px wide on a phone"
+    page.set_viewport_size({"width": 1280, "height": 900})
+    expect(bar.get_by_role("heading", name="Your agents run on Claude", exact=True)).to_be_visible()
+    now = role_agents(page)[0]
+    assert {a["runner"] for a in now} == {"claude"} and {a["id"]: a["prompt"] for a in now} == skills, now
+
+    step("chat: with no Anthropic key a new chat says that it runs on Claude, and its button opens the key")
+    api(page, "UseAgent", {"runner": "claude", "model": "anthropic:claude-sonnet-5-5"})
+    for maker in ("anthropic", "openai"):
+        api(page, "RemoveProviderKey", {"provider": maker})
+
+    def keyless(route) -> None:
+        real = route.fetch()
+        data = real.json()
+        view = first_report(data)
+        view.get("workspace", view)["chat_needs_key"] = True
+        route.fulfill(response=real, json=data)
+
+    page.route("**/GetWorkspace", keyless)
+    page.goto(f"{BASE}/overview")
+    settle(page, "/overview", "Overview")
+    page.locator("[data-chat-launcher]").filter(visible=True).click()
+    note = page.locator("[data-chat-key-note]")
+    expect(note).to_contain_text("The chat runs on Claude, whichever agent your roles use, so it needs an Anthropic key.")
+    expect(page.locator("[data-chat-suggest]").first).to_be_hidden()
+    note.get_by_role("button", name="Add an Anthropic key", exact=True).click()
+    window = page.locator("[data-settings=window][data-section=ai]")
+    expect(window.locator("[data-key-row=anthropic]")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(window).to_be_hidden()
+    page.locator("[data-chat-launcher]").filter(visible=True).click()
+    page.unroute_all(behavior="wait")
 
 
 def main_repo_once(page) -> None:

@@ -14,8 +14,8 @@ glob PROMISES: list[Promise] = [
     Promise(
         title="An agent for every role",
         body="Each role's agent works the tasks on its steps through the Agent Client Protocol, in "
-            "a sandbox, on your own Anthropic key. For now it reads the repository and reports "
-            "what it would change.",
+            "a sandbox, on Claude or Codex and your own key. For now it reads the repository and "
+            "reports what it would change.",
     ),
     Promise(
         title="GitHub moves the work",

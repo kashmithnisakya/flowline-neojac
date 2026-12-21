@@ -12,6 +12,7 @@ impl ChatDock(
         chats: list[ChatLine] = [],
         listed: bool = False,
         sending: bool = False,
+        needsKey: bool = chatNeedsKey(),
         tick: int = 0,
         heldRef: Ref[any] = Ref({"id": "", "seq": 0, "rows": []}),
         logRef: Ref[any] = Ref(),
@@ -178,6 +179,16 @@ impl ChatDock(
         [open, docked],
     );
 
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            onView = lambda (e: any) { needsKey = chatNeedsKey(); };
+            w.addEventListener("flowline:workspace", onView);
+            return lambda { w.removeEventListener("flowline:workspace", onView); };
+        },
+        [],
+    );
+
     if docked and not open {
         return <span hidden={True} />;
     }
@@ -241,6 +252,8 @@ impl ChatDock(
                         draft = q;
                         window.setTimeout(lambda { focusComposer(); }, 30);
                     }}
+                    needsKey={needsKey}
+                    onKey={lambda { openSettings("ai", ""); }}
                 />
             }
         }

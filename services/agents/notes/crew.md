@@ -6,11 +6,21 @@ so every jid-addressed write resolves the row and checks owned() first. Only a
 role's agent (`for_role`) queues or is listed; one made by hand before is an
 older agent, which stays stored and never runs.
 
+## model_problem
+
+Why this coding agent cannot run this model, or {}: it is not one of ACP_AGENTS, or the
+model is another maker's or none of its own. "openai:" is Codex's default model: Flowline
+names none, so Codex picks.
+
 ## runner_problem
 
-Why this coding agent cannot be used here, or {}: it is not one of ACP_AGENTS, the
-workspace has no key for its provider, or the model is another provider's.
+`model_problem`, or no key for the agent's maker.
 The coding lane asks it before it starts a run.
+
+## main_runner
+
+The coding agent most role agents have, for the bar and the first visit's card; a tie goes
+to the first in ACP_AGENTS. Nothing stores it: it is what the roles say.
 
 ## edit_problem
 
@@ -68,8 +78,8 @@ The caller's day and the Monday of its week, as dates. Empty, the server's.
 
 ## SaveAgent.agent_id
 
-Edit a role's agent: its skill file, model, repository and commands. There
-is no create. Role, steps and duty are the role's: sent changed, they are
+Edit a role's agent: its skill file, coding agent, model, repository and commands. There
+is no create. An empty `runner` keeps the one it has. Role, steps and duty are the role's: sent changed, they are
 refused; every other field sent is ignored. `rules` still arrives from a page
 loaded before #222, and joins the end of the file.
 
@@ -77,6 +87,12 @@ loaded before #222, and joins the end of the file.
 
 Flowline's own text is kept as an empty `prompt`, so the role goes on following
 it. A save that changes only the model leaves `prompt` and `rules` as they are.
+
+## UseAgent.runner
+
+Choose the coding agent, its model and, where it needs one, its key, for every role or
+the one `agent_id` names, in one write: a half of it would leave a role with no key to run
+on. It starts nothing (`StartAgents` does), and the skill files stay as they are.
 
 ## commands_problem
 

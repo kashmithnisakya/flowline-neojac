@@ -17,6 +17,8 @@ machine. A server without one has no coding agents and no chat.
     - The coding agent holds the workspace's model key while it works, and
       reads text anyone may have written, such as an issue or a file in the
       repository. Save a key made for this, with a low spending limit.
+    - Codex runs any command inside the sandbox without asking. Claude runs only
+      ones that read.
     - The switch is for the whole server. Once it is on, every workspace on it
       can save a coding agent.
 
@@ -50,14 +52,16 @@ machine. A server without one has no coding agents and no chat.
         ```
 
 2.  **Build the image** from what that wrote to `dist/`. It holds the bridge,
-    `git` and the coding agent, at the version `bridge/Dockerfile` pins.
+    `git` and the coding agents, Claude's and Codex's, at the versions
+    `bridge/Dockerfile` pins. Codex is most of its size.
 
     ```bash
     docker build -t flowline-bridge -f bridge/Dockerfile dist
     ```
 
     A start never pulls an image, so it has to be on the machine. Build it
-    again when you update Flowline.
+    again when you update Flowline: one from before Codex was offered fails every
+    run on Codex.
 
 3.  **Set the variables** and start the server again.
 
@@ -81,17 +85,17 @@ machine. A server without one has no coding agents and no chat.
         network.
 
 4.  **Start the agents.** Connect a public repository under **Settings** (⌘,),
-    **GitHub**. Then open the **Agents** page, paste your Anthropic key and press
-    **Start agents**. Every role's agent is on from then, and each one runs when a
+    **GitHub**. Then open the **Agents** page, pick Claude or Codex, paste your key for
+    it and press **Start agents**. Every role's agent is on from then, and each one runs when a
     task lands on a step of its role (Model Pilot Engineer owns Building). What it
     does is its [skill file](../api/ai-agents.md#the-skill-file), beside it. In a
     project with several repositories, pick the main one under **Settings**,
-    **Projects**. To stop them all, remove the key under **Settings**, **AI**.
+    **Projects**. To stop them, remove the key they run on under **Settings**, **AI**.
 
 5.  **Try it.** Move a task onto the agent's step and open the task. The run
     shows as a card, first Queued, then Working. While it works, `docker ps`
     lists its two containers, `flowline-run-...` and the same name with
-    `-egress`. The **Chat** button in the page's header needs only the key: its first
+    `-egress`. The **Chat** button in the page's header needs only an Anthropic key: its first
     message waits about 5 seconds on "Starting the agent", and its sandbox
     stops after 10 quiet minutes.
 
@@ -108,8 +112,8 @@ flowchart LR
             agent["Coding agent<br/><small>user agent</small>"]
             work[("/work<br/><small>the checkout</small>")]
             bridge -- "starts, and refuses its asks" --> agent
-            bridge --- work
-            agent --- work
+            bridge -- "clones into" --> work
+            agent -- "reads" --> work
         end
         proxy["Proxy<br/><small>a container of its own</small>"]
     end
@@ -119,8 +123,8 @@ flowchart LR
     proxy --> model["Model provider"]
 ```
 
-**Two users.** The bridge and the coding agent share the checkout and nothing
-else. The run's job, which holds the bridge's token, is a file only the
+**Two users.** The bridge and the coding agent share the checkout, which the agent
+can read and not write, and nothing else. The run's job, which holds the bridge's token, is a file only the
 bridge's user can read, and the agent runs with no capabilities. So the agent
 cannot report as the bridge, or read what the bridge holds.
 
@@ -131,7 +135,7 @@ cannot report as the bridge, or read what the bridge holds.
 | Capabilities | All dropped but four, which start the bridge as its own user and the agent as the other |
 | Open ports, mounted folders | None. The Docker socket is not in it. |
 | Server secrets | None: not the database's address, `FLOWLINE_SECRETS_KEY` or the GitHub App's key |
-| The workspace's model key | In the coding agent's environment, since the agent calls the model itself |
+| The workspace's model key | With the coding agent, which calls the model itself: in Claude's environment, or handed to Codex as it signs in |
 
 ## What a sandbox may reach
 
@@ -142,7 +146,7 @@ runs on and its private network included.
 | --- | --- |
 | Flowline's own | The bridge's reports and the agent's `/mcp` calls. The only one that may be a private address. |
 | `github.com` | Cloning the repository |
-| The model provider's, `api.anthropic.com` for the Claude Agent SDK | The agent's model calls |
+| The model provider's, `api.anthropic.com` for Claude or `api.openai.com` for Codex | The agent's model calls. A run reaches its own agent's only. |
 
 A package registry is not among them, so nothing can be installed during a run.
 
@@ -160,7 +164,8 @@ docker network ls --filter label=flowline.sandbox
 | --- | --- |
 | The Agents page says "This server can't run agents yet" | `FLOWLINE_SANDBOX` is unset or misspelled in the server's environment |
 | "The sandbox could not be started." | The server's output, a line that starts with `sandbox`: Docker is not answering or is older than 28, or the image is not on the machine (`No such image`) |
-| "The coding agent could not sign in. Check the model key.", or "Anthropic refused this key" on the Agents page | The key saved under **Settings**, **AI** is wrong, or was revoked. No agent starts on it again until it is replaced |
+| "The coding agent could not sign in. Check the model key.", or "Anthropic refused this key" (or OpenAI) on the Agents page | The key saved under **Settings**, **AI** is wrong, or was revoked. No agent starts on it again until it is replaced |
+| "The coding agent could not be started." for Codex alone | The image was built before Codex was offered. Build it again. |
 | "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
 | "The repository could not be cloned: it is private, or there is no such repository" | Only a public repository works for now |
 | A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |

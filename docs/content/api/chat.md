@@ -1,6 +1,6 @@
 # Chat
 
-The chat in the corner of every page: Claude Agent SDK in a sandbox, reading
+The chat every page's header opens: Claude in a sandbox, reading
 the workspace through Flowline's own tools, one session kept open between
 messages. How it runs is on [Coding runs](../concepts/coding-runs.md#the-chat).
 Source: `services/agents/chat.jac`.
@@ -9,8 +9,9 @@ Source: `services/agents/chat.jac`.
 !!! info "What the chat needs"
 
     A server with a [sandbox host](../get-started/sandbox-host.md) and a
-    workspace with an Anthropic key ([AI agents](ai-agents.md)). The agents need
-    not have been started. It reads and changes nothing: its token on
+    workspace with an Anthropic key ([AI agents](ai-agents.md)): the chat stays on
+    Claude whichever coding agent the roles run on. `WorkspaceView.chat_needs_key` says
+    when that key is missing. The agents need not have been started. It reads and changes nothing: its token on
     [`/mcp`](mcp.md) offers the reading tools only.
 
 No walker here waits on the model. A message is stored, the chat's sandbox

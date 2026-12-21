@@ -16,7 +16,7 @@ impl git(args: list[str], more: dict[str, str] = {}, seconds: float = GIT_SECOND
         stdin=DEVNULL,
         stdout=PIPE,
         stderr=PIPE,
-        umask=0o002,
+        umask=0o027,
         env={
             **surroundings(),
             "LC_ALL": "C",
@@ -71,6 +71,7 @@ impl clone(repo: dict[str, any], work: str, kept: str) -> Checkout {
     }
     await git(["-C", work, "checkout", "--quiet", "-b", str(repo["branch"])]);
     await asyncio.to_thread(shutil.copytree, os.path.join(work, ".git"), kept);
+    os.chmod(work, os.stat(work).st_mode & 0o7755);
     return made;
 }
 

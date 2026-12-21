@@ -35,10 +35,11 @@ impl Agent.call(method: str, params: dict[str, any]) -> dict[str, any] {
     said = await waiting;
     failed = said.get("error");
     if isinstance(failed, dict) {
-        if failed.get("code") == SIGN_IN_NEEDED {
+        said_why = str(failed.get("message"));
+        if failed.get("code") == SIGN_IN_NEEDED or KEY_REFUSED in said_why {
             raise AgentFailed("The coding agent could not sign in. Check the model key.");
         }
-        raise AgentFailed("The coding agent refused " + method + ": " + str(failed.get("message")));
+        raise AgentFailed("The coding agent refused " + method + ": " + said_why);
     }
     result = said.get("result");
     return result if isinstance(result, dict) else {};
@@ -121,7 +122,10 @@ impl Agent.answer(asked: dict[str, any]) {
 }
 
 impl Agent.open(
-    servers: Callable[[bool], list[dict[str, any]]], ask_mode: str, meta: dict[str, any]
+    servers: Callable[[bool], list[dict[str, any]]],
+    ask_mode: str,
+    meta: dict[str, any],
+    sign_in: dict[str, any],
 ) {
     hello = await self.call(
         "initialize",
@@ -136,6 +140,11 @@ impl Agent.open(
     );
     if hello.get("protocolVersion") != ACP_VERSION {
         raise AgentFailed("The coding agent speaks another version of the protocol.");
+    }
+    if sign_in {
+        method = str(sign_in["method"]);
+        held: dict[str, any] = {method: {"apiKey": sign_in["key"]}};
+        await self.call("authenticate", {"methodId": method, "_meta": held});
     }
     offers = hello.get("agentCapabilities");
     mcp = offers.get("mcpCapabilities") if isinstance(offers, dict) else None;

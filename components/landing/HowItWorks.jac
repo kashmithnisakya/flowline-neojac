@@ -11,8 +11,8 @@ glob HOW_STEPS: list[list[str]] = [
     ],
     [
         "Agents report back",
-        "Add your Anthropic key and each role's agent runs on the tasks that reach its steps. A "
-        "run shows its plan, its steps and a summary on the task.",
+        "Pick Claude or Codex, add your own key, and each role's agent runs on the tasks that "
+        "reach its steps. A run shows its plan, its steps and a summary on the task.",
     ],
 ];
 

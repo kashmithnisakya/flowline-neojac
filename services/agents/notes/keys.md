@@ -3,11 +3,11 @@
 The workspace's own model accounts. Agents run on a key the workspace saves
 here, never on Flowline's. A key is sealed with FLOWLINE_SECRETS_KEY before it
 is stored, is never reported (only its last four characters are), and goes to
-a coding run's sandbox as the one variable its agent reads. Anthropic is the one
-provider (#195). Also the daily token budget those runs share.
+a coding run's sandbox, where its agent signs in with it. One key a maker: Anthropic's
+for Claude, OpenAI's for Codex (#222). Also the daily token budget those runs share.
 
-A key is also what the agents run on or stop for (#222): `StartAgents` starts them,
-and removing the last key stops them. There is no other switch.
+A key is also what the agents run on or stop for (#222): `StartAgents` starts them, and
+they stop once no role has a key left to run on. There is no other switch.
 
 ## SIGN_IN_FAILED
 
@@ -34,10 +34,14 @@ changed since the key was saved).
 The workspace's own key for a run's model: {"ok", "api_key"}, or {"ok": False,
 "error"}. The key goes into the run's sandbox and nowhere else.
 
-## key_refused
+## has_key
 
-"Anthropic refused the key", or "" while it has not. Said by the log line of a move, a
-run that is skipped, and the chat.
+Whether a model's maker has a key here that agents may use (`AiProvider.holds_key`).
+
+## key_trouble
+
+What is wrong with the key a model needs: "no OpenAI key is saved" or "OpenAI refused the
+key", else "". Said by the log line of a move, a run that is skipped, and the chat.
 
 ## note_refused
 
@@ -58,18 +62,24 @@ The workspace's model accounts, models and token budget. Never a key.
 
 Save or replace a provider's key. The key is sealed before it is stored.
 
-## StartAgents.provider
+## StartAgents.runner
 
-Start the workspace's agents: with a first key, which it keeps, or with none, on the
-key already saved. Pressing it is a person's agreement (`AgentRuns.enabled`), so a key
-saved while AI was off starts nothing until then. Refused whole on a server with no
-sandbox host, key included.
+Start the workspace's agents on this coding agent, or on the main one with none named:
+with a first key for its maker, which it keeps, or on the key already saved. Pressing it
+is a person's agreement (`AgentRuns.enabled`), so a key saved while AI was off starts
+nothing until then. Refused whole on a server with no sandbox host, key included.
+
+## StartAgents.start
+
+An agent other than the main one takes every role, on its default model: that is what the
+card says. The main one leaves each role as it is.
 
 ## RemoveProviderKey.provider
 
-Forget a provider's key, and a default model on it. With no key left the agents stop:
-nothing more is queued, a queued run is skipped, and a running one is cancelled at the
-coding lane's next look.
+Forget a provider's key, and a default model on it. The roles that ran on it stop:
+nothing more is queued for them, a queued run is skipped, and a running one is cancelled
+at the coding lane's next look. With no role left that has a key, the agents have stopped
+(`AgentRuns.enabled`), so a key given later waits for a person again.
 
 ## TestProvider.provider
 

@@ -40,10 +40,6 @@ impl unseal(token: str) -> str {
     }
 }
 
-impl is_connected(p: AiProvider) -> bool {
-    return bool(p.key_last);
-}
-
 impl key_problem(provider: str, secret: str) -> dict[str, any] {
     if not provider_info(provider) {
         return refusal("unknown_provider", "There is no provider called that.");
@@ -73,6 +69,7 @@ impl keep_key(box: AiProviders, provider: str, secret: str) {
     row.key_last = secret[-4:];
     row.tested_at = "";
     row.refused_at = "";
+    row.for_agents = True;
     row.updated_at = now_iso();
 }
 
@@ -92,22 +89,24 @@ impl read_keys(holder: Root) -> AiKeys {
     box = boxes[0] if boxes else None;
     shown: list[ProviderView] = [];
     models: list[list[str]] = [];
+    makers = [acp_agent(a.runner).get("provider", "") for a in agents_for_roles(holder)];
     for info in AI_PROVIDERS {
         p = rows.get(info["key"]);
-        on = p is not None and is_connected(p);
+        on = p is not None and p.holds_key();
         shown.append(
             ProviderView(
                 key=info["key"],
                 name=info["name"],
                 connected=on,
-                key_last=p.key_last if p else "",
-                tested_at=p.tested_at if p else "",
-                refused_at=p.refused_at if p else "",
+                key_last=p.key_last if on else "",
+                tested_at=p.tested_at if on else "",
+                refused_at=p.refused_at if on else "",
+                roles=makers.count(info["key"]),
             ),
         );
         if on and p is not None {
             for m in info["models"] {
-                models.append([info["key"] + ":" + m, info["name"] + " / " + m]);
+                models.append([info["key"] + ":" + m, info["name"] + " / " + (m or "its default")]);
             }
         }
     }
@@ -130,8 +129,9 @@ impl provider_credentials(holder: Root, model: str) -> dict[str, any] {
     name = model.split(":", 1)[1];
     info = provider_info(pk);
     row = rows_by_key(holder).get(pk);
-    if not info or row is None or not is_connected(row) {
-        return {"ok": False, "error": "No Anthropic key is saved. Add it on the Agents page."};
+    if not info or row is None or not row.holds_key() {
+        named = str(info.get("name", "model"));
+        return {"ok": False, "error": "No " + named + " key is saved. Add it on the Agents page."};
     }
     wanted = info["models"];
     if name not in wanted {
@@ -144,13 +144,19 @@ impl provider_credentials(holder: Root, model: str) -> dict[str, any] {
     return {"ok": True, "api_key": secret};
 }
 
-impl key_refused(holder: Root, model: str) -> str {
+impl has_key(holder: Root, model: str) -> bool {
+    row = rows_by_key(holder).get(model.split(":", 1)[0]);
+    return row is not None and row.holds_key();
+}
+
+impl key_trouble(holder: Root, model: str) -> str {
     pk = model.split(":", 1)[0];
+    maker = str(provider_info(pk).get("name", "model"));
     row = rows_by_key(holder).get(pk);
-    if row is None or not row.refused_at {
-        return "";
+    if row is None or not row.holds_key() {
+        return "no " + maker + " key is saved";
     }
-    return provider_info(pk).get("name", "The provider") + " refused the key";
+    return maker + " refused the key" if row.refused_at else "";
 }
 
 impl note_refused(holder: Root, model: str, error: str, began: str) {
@@ -193,6 +199,7 @@ impl ListAiKeys.start with Root entry {
 impl SaveProviderKey.start with Root entry {
     problem = key_problem(self.provider, self.api_key.strip());
     if problem {
+        self.api_key = "";
         report problem;
         disengage;
     }
@@ -201,21 +208,25 @@ impl SaveProviderKey.start with Root entry {
 
 impl SaveProviderKey.save with AiProviders entry {
     keep_key(here, self.provider, self.api_key.strip());
+    self.api_key = "";
     report {"ok": True};
     disengage;
 }
 
 impl StartAgents.start with Root entry {
-    held = rows_by_key(here).get(self.provider);
-    kept = held is not None and is_connected(held) and bool(provider_info(self.provider));
+    self.runner = self.runner or main_runner(here);
+    agent = acp_agent(self.runner);
     problem: dict[str, any] = {};
-    if self.api_key.strip() or not kept {
-        problem = key_problem(self.provider, self.api_key.strip());
+    if not agent {
+        problem = refusal("no_runner", "Pick a coding agent from the list.");
+    } elif self.api_key.strip() or not has_key(here, agent["default_model"]) {
+        problem = key_problem(agent["provider"], self.api_key.strip());
     }
     if not problem and not sandbox_host() {
         problem = refusal("no_sandbox", "This server is not set up to run agents.");
     }
     if problem {
+        self.api_key = "";
         report problem;
         disengage;
     }
@@ -223,12 +234,17 @@ impl StartAgents.start with Root entry {
 }
 
 impl StartAgents.begin with AiProviders entry {
+    agent = acp_agent(self.runner);
     runs = agent_runs_box(root);
     if not agents_started(root) {
         runs.enabled_at = now_iso();
     }
     if self.api_key.strip() {
-        keep_key(here, self.provider, self.api_key.strip());
+        keep_key(here, agent["provider"], self.api_key.strip());
+        self.api_key = "";
+    }
+    if self.runner != main_runner(root) {
+        run_on(agents_for_roles(root), self.runner, agent["default_model"]);
     }
     runs.enabled = True;
     runs.told_always_on = True;
@@ -250,9 +266,9 @@ impl RemoveProviderKey.remove with AiProviders entry {
         here.default_model = "";
     }
     left = [
-        p
-        for p in rows_by_key(root).values()
-        if p.key != self.provider and is_connected(p) and provider_info(p.key)
+        a
+        for a in agents_for_roles(root)
+        if has_key(root, a.model) and not a.model.startswith(self.provider + ":")
     ];
     if not left {
         for runs in [root --> [?:AgentRuns]] {
@@ -266,7 +282,7 @@ impl RemoveProviderKey.remove with AiProviders entry {
 impl TestProvider.start with Root entry {
     info = provider_info(self.provider);
     row = rows_by_key(here).get(self.provider);
-    if not info or row is None or not is_connected(row) {
+    if not info or row is None or not row.holds_key() {
         report refusal("no_key", "Save a key first.");
         disengage;
     }
@@ -276,7 +292,7 @@ impl TestProvider.start with Root entry {
         disengage;
     }
     base = str(info["base"]);
-    headers = {"x-api-key": secret, "anthropic-version": "2023-06-01"};
+    headers = {str(k): str(v).replace("{key}", secret) for (k, v) in info["headers"].items()};
     try {
         got = requests.get(
             base.rstrip("/") + "/models",

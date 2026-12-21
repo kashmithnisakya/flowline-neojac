@@ -3,7 +3,13 @@ import subprocess;
 import tempfile;
 import time;
 
-glob KEY: str = "sk-model-key-1234";
+glob KEY: str = "sk-model-key-1234",
+     CODEX: dict[str, any] = {
+         "command": ["python3", os.path.abspath("tests/smoke/fake_agent.py"), "codex-acp"],
+         "env": {},
+         "sign_in": {"method": "api-key", "key": KEY},
+         "ask_mode": "agent-full-access",
+     };
 
 obj Desk {
     has refuse: list[int] = [],
@@ -221,7 +227,7 @@ test "a run ends before its prompt when the agent has no such mode" {
     assert t.desk.words("step", "ref") == [];
 }
 
-test "an agent that leaves the asking mode is ended" {
+test "an agent that leaves its mode is ended" {
     t = asyncio.run(play("scenario: leave-mode", Desk()));
     assert t.desk.results[0]["stop"] == "failed";
     assert "left the mode" in t.desk.results[0]["error"];
@@ -268,6 +274,32 @@ test "a missing key and an agent that dies are told apart" {
     assert t.desk.results[0]["error"] == "The coding agent stopped by itself.";
     t = asyncio.run(play("x", Desk(), agent={"command": ["no-such-agent"]}));
     assert t.desk.results[0]["error"].startswith("The coding agent could not be started");
+}
+
+test "an agent that signs in over the protocol gets its key there, and nowhere else" {
+    t = asyncio.run(play("scenario: tell-secrets", Desk(), CODEX));
+    assert t.desk.results[0]["error"] == "" and "The key is [hidden]" in t.shown;
+    assert KEY not in t.shown;
+    t = asyncio.run(play("scenario: tell-surroundings", Desk(), CODEX));
+    seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
+    assert (seen["agent"], seen["mode"]) == ("codex", "agent-full-access");
+    assert not [name for name in seen["env"] if "KEY" in name];
+}
+
+test "a sign-in that is missing or refused is the same trouble as a missing key" {
+    said = "The coding agent could not sign in. Check the model key.";
+    t = asyncio.run(play("scenario: plan-and-read", Desk(), {**CODEX, "sign_in": {}}));
+    assert t.desk.results[0]["error"] == said;
+    refused: dict[str, any] = {"method": "api-key", "key": "sk-refused-1234"};
+    t = asyncio.run(play("scenario: plan-and-read", Desk(), {**CODEX, "sign_in": refused}));
+    assert t.desk.results[0]["error"] == said and "sk-refused" not in t.shown;
+}
+
+test "the checkout is readable to the agent's group and writable to nobody but the bridge" {
+    t = asyncio.run(play("scenario: tell-surroundings", Desk()));
+    seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
+    assert [int(mode, 8) & 0o022 for mode in seen["work"]] == [0, 0];
+    assert int(seen["work"][1], 8) & 0o040;
 }
 
 test "a repository that cannot be cloned is reported" {

@@ -8,9 +8,10 @@ seconds and a clone can take longer. In phase 1 a run may only read.
 The job, as `claim` hands it over: `attempt`, `seq` (the run's highest stored
 event), `flowline`, `tokens` (`bridge`, `agent`), `repo` (`full_name`,
 `clone_url`, `clone_token`, `base`, `branch`; an empty `base` is the default
-branch), `agent` (`command`, `env`, `open_env`, `ask_mode`, `session_meta`),
+branch), `agent` (`command`, `env`, `open_env`, `sign_in`, `ask_mode`, `session_meta`),
 `prompt` and `limits` (`minutes`, which may be a fraction). Every value in `env` is a
-secret; `open_env` is for what is not, such as the model's name. A chat's job has
+secret, and so is the `key` of `sign_in` (`method`, `key`); `open_env` is for what is not,
+such as the model's name. A chat's job has
 `chat` (`took`, `preface`, `idle_minutes`), `turn_minutes` in `limits`, tokens
 `bridge` and `chat`, and an empty `repo` unless it reads the repository.
 
@@ -31,9 +32,10 @@ name here goes there too.
 
 ## Run.heard
 
-`ask_mode` is the mode in which the agent asks before it acts ("default" for the
-Claude Agent SDK, which starts in one where it does not ask). An agent that leaves
-it is ended: refusing every ask protects nothing then.
+`ask_mode` is the mode the agent is held to: for Claude "default", in which it asks before
+it acts (it starts in one where it does not), for Codex "agent-full-access", the one that
+works without the sandbox of its own it can't have here. An agent that leaves its mode is
+ended: what protects a run was worked out for that one.
 
 ## Run.asked
 
@@ -42,8 +44,8 @@ Refuses every ask, and says so on the step.
 ## Run.made_agent
 
 `setpriv` makes the agent another user with no capabilities, so it cannot read the
-job, the bridge's memory or its git folder. Its environment is built here: the
-workspace's model key is in it and nothing of the bridge's is.
+job, the bridge's memory or its git folder. Its environment is built here: Claude's key is
+in it, Codex signs in with its own (`Agent.open`), and nothing of the bridge's is.
 
 ## Run.count_tokens
 
@@ -51,7 +53,7 @@ What the model read counts the cached tokens too. A chat's turns add up.
 
 ## Run.open_agent
 
-Start the agent and open its session, in the mode where it asks first.
+Start the agent and open its session, in the mode its row names.
 
 ## Run.drive
 

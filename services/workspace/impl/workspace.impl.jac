@@ -57,6 +57,7 @@ impl workspace_view(holder: Root) -> WorkspaceView {
         webhook_live=github.connected
             and minutes_since(github.webhook_seen_at) < LIVE_WINDOW_MINUTES,
         ai_open=open_run_count(holder),
+        chat_needs_key=bool(sandbox_host()) and not has_key(holder, ROLE_AGENT_MODEL),
     );
 }
 

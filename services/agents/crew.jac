@@ -3,7 +3,11 @@
 import from stdjac { encode }
 
 def tool_kind(key: str) -> str;
+def model_problem(runner: str, model: str) -> dict[str, any];
 def runner_problem(holder: Root, runner: str, model: str) -> dict[str, any];
+def agents_for_roles(holder: Root) -> list[Agent];
+def main_runner(holder: Root) -> str;
+def run_on(agents: list[Agent], runner: str, model: str);
 
 def commands_problem(raw: list[str]) -> dict[str, any];
 def kept_commands(raw: list[str]) -> list[str];
@@ -50,4 +54,15 @@ walker:prot SaveAgent {
     can update with Agent entry;
 
     def apply(holder: Root, a: Agent);
+}
+
+walker:prot UseAgent {
+    has runner: str = "",
+        model: str = "",
+        api_key: str = "",
+        agent_id: str = "";
+
+    can start with Root entry;
+
+    can move with AiProviders entry;
 }

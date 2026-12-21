@@ -25,6 +25,12 @@ so the board polls its queue every 20 s; otherwise once per poll.
 
 AI runs queued or running, which the sidebar's AI link shows.
 
+## WorkspaceView.chat_needs_key
+
+This server runs agents and the workspace has no Anthropic key, which the chat runs on
+whichever agent the roles use (#222). False where there is no sandbox host: a key would
+not help there.
+
 ## workspace_view
 
 The one definition of the workspace lists and their order. `ensure_bound`

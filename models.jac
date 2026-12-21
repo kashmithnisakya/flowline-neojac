@@ -217,7 +217,10 @@ node AiProvider {
         custom_model: str = "",
         tested_at: str = "",
         refused_at: str = "",
+        for_agents: bool = False,
         updated_at: str = "";
+
+    def holds_key -> bool;
 }
 
 node AgentRun {
@@ -568,7 +571,8 @@ obj AgentRunPage {
 obj AiSettings {
     has enabled: bool,
         enabled_at: str,
-        came_on: list[str] = [];
+        came_on: list[str] = [],
+        runner: str = "";
 }
 
 obj AgentView {
@@ -614,7 +618,8 @@ obj ProviderView {
         connected: bool,
         key_last: str,
         tested_at: str,
-        refused_at: str = "";
+        refused_at: str = "",
+        roles: int = 0;
 }
 
 obj AiKeys {

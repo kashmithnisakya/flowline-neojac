@@ -1,12 +1,10 @@
-"""The first visit's card: the key field, or the key already saved, what it means, and Start agents."""
+"""The first visit's card: the coding agent, its key or the one already saved, what that means, and Start agents."""
 
 def:pub StartCard(
-    words: AgentsWords,
-    provider: str,
-    maker: str,
-    keyLast: str,
+    runner: str,
+    keys: AiKeys,
     busy: bool,
     refused: str,
-    onStart: Callable[[str], any],
+    onStart: Callable[[str, str], any],
     onKey: Callable[[], any],
 ) -> JsxElement;

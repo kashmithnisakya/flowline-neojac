@@ -4,7 +4,7 @@ impl refusal(error: str, message: str) -> dict[str, any] {
 
 impl read_ai(holder: Root) -> AiSettings {
     if not agents_started(holder) {
-        return AiSettings(enabled=False, enabled_at="");
+        return AiSettings(enabled=False, enabled_at="", runner=main_runner(holder));
     }
     at = "";
     news: list[str] = [];
@@ -12,7 +12,7 @@ impl read_ai(holder: Root) -> AiSettings {
         at = box.enabled_at;
         news = [] if box.told_always_on else came_on(holder);
     }
-    return AiSettings(enabled=True, enabled_at=at, came_on=news);
+    return AiSettings(enabled=True, enabled_at=at, came_on=news, runner=main_runner(holder));
 }
 
 impl came_on(holder: Root) -> list[str] {

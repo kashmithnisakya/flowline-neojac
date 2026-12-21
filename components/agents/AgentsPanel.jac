@@ -6,4 +6,13 @@ glob DRAFTS: dict[str, str] = {};
 
 def focusSoon(id: str, tries: int = 10);
 
-def:pub AgentsPanel(caption: str) -> JsxElement;
+def:pub AgentsPanel(
+    agents: list[AgentView],
+    loading: bool,
+    failKind: str,
+    caption: str,
+    main: str,
+    keys: AiKeys | None,
+    onReload: Callable[[], any],
+    onChoose: Callable[[str], any],
+) -> JsxElement;

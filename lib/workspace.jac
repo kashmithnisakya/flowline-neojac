@@ -8,6 +8,7 @@ def:pub rememberWorkspace(view: any);
 def:pub cachedProjects -> list[any];
 def:pub workspaceKnown -> bool;
 def:pub cachedAiOpen -> int;
+def:pub chatNeedsKey -> bool;
 def:pub forgetWorkspace;
 
 def fresh -> bool;

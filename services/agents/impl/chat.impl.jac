@@ -2,13 +2,14 @@ impl chat_problem(holder: Root) -> dict[str, any] {
     if not sandbox_host() {
         return refusal("no_sandbox", "This server runs no coding agents, so it has no chat.");
     }
-    problem = runner_problem(holder, CHAT_RUNNER, ROLE_AGENT_MODEL);
-    if problem {
-        return problem;
+    if not has_key(holder, ROLE_AGENT_MODEL) {
+        return refusal(
+            "no_key", "The chat runs on Claude and needs an Anthropic key. Add one in Settings, AI."
+        );
     }
-    refused = key_refused(holder, ROLE_AGENT_MODEL);
+    refused = key_trouble(holder, ROLE_AGENT_MODEL);
     if refused {
-        return refusal("key_refused", refused + ". Replace it in Settings.");
+        return refusal("key_refused", refused + ". Replace it in Settings, AI.");
     }
     if not tokens_left(holder) {
         return refusal("no_tokens", "The daily token budget is used up.");

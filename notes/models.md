@@ -315,6 +315,15 @@ key; it is never reported, only its last four characters are. `refused_at` is wh
 provider refused it, "" while it works or nobody knows. `base_url` and
 `custom_model` were a custom provider's, which went in #195: read by nothing.
 
+## AiProvider.for_agents
+
+The key was given for the agents (#222). One saved before #195 was given for reviews of
+pull requests, so OpenAI's of that time stays sealed and counts as none.
+
+## AiProvider.holds_key
+
+The one test of whether there is a key: the page, the lanes and the chat all ask it.
+
 ## AgentRun
 
 One run of an agent on a task, what the task sheet shows. It names the task
@@ -554,6 +563,7 @@ One page of the workspace's runs, and how much of today's budget is used.
 
 Whether the workspace's agents have started and when, and the names of those that had
 a switch before #222, were off then and run now, until a person has read of it.
+`runner` is the coding agent most roles have (`main_runner`).
 
 ## AgentView.runs
 
@@ -573,6 +583,7 @@ is made, and of which only a digest is kept.
 ## ProviderView
 
 What the page learns of a provider account: never the key.
+`roles` is how many roles run on it, which Settings says beside the key.
 
 ## AiKeys.models
 

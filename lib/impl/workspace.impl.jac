@@ -13,6 +13,7 @@ impl emptyWorkspace(why: str = "server") -> dict[str, any] {
         "github": None,
         "webhook_live": False,
         "ai_open": 0,
+        "chat_needs_key": False,
     };
 }
 
@@ -31,6 +32,7 @@ impl shapeOf(view: any) -> dict[str, any] {
         "github": view.github,
         "webhook_live": view.webhook_live,
         "ai_open": view.ai_open,
+        "chat_needs_key": view.chat_needs_key,
     };
 }
 
@@ -54,6 +56,11 @@ impl workspaceKnown -> bool {
 impl cachedAiOpen -> int {
     view: any = CACHE["view"];
     return view["ai_open"] if view else 0;
+}
+
+impl chatNeedsKey -> bool {
+    view: any = CACHE["view"];
+    return view["chat_needs_key"] if view else False;
 }
 
 impl forgetWorkspace {

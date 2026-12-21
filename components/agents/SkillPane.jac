@@ -15,4 +15,5 @@ def:pub SkillPane(
     onDiscard: Callable[[], any],
     onSave: Callable[[], any],
     onModel: Callable[[str], any],
+    onChoose: Callable[[], any],
 ) -> JsxElement;

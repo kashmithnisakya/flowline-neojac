@@ -1,5 +1,24 @@
+impl agentOf(provider: ProviderView) -> str {
+    return [str(a["name"]) for a in ACP_AGENTS if a["provider"] == provider.key][0];
+}
+
+impl usedBy(provider: ProviderView) -> str {
+    roles = "";
+    if provider.roles > 0 {
+        roles = countWord(provider.roles) + (" role" if provider.roles == 1 else " roles");
+    }
+    chat = "the chat" if provider.name == makerOf(CHAT_AGENT)["name"] else "";
+    said = " and ".join([part for part in [roles, chat] if part]);
+    if not said {
+        return "For roles that run on " + agentOf(provider) + ". Choose it on the Agents page.";
+    }
+    return ("Runs " if provider.connected else "For ") + said + ".";
+}
+
 impl AiKeyRow(
     provider: ProviderView,
+    others: int,
+    main: bool,
     secretsReady: bool,
     sandbox: bool,
     started: bool,
@@ -9,14 +28,14 @@ impl AiKeyRow(
         busy: bool = False;
 
     saved = provider.connected;
-    starts = not saved and sandbox;
+    starts = not saved and sandbox and main;
 
     async def run(what: str, key: str) {
         busy = True;
         try {
             result: any = None;
             if what == "save" and starts {
-                result = await (root spawn StartAgents(provider=provider.key, api_key=key));
+                result = await (root spawn StartAgents(api_key=key));
             } elif what == "save" {
                 result = await (root spawn SaveProviderKey(provider=provider.key, api_key=key));
             } elif what == "test" {
@@ -26,8 +45,11 @@ impl AiKeyRow(
             }
             answer: any = result.reports[0] if result.reports else None;
             if what == "remove" {
+                stopped = "The roles on " + agentOf(provider) if others > 0 else "Your agents";
                 toast.success(
-                    "Key removed. Your agents have stopped." if started else "Key removed"
+                    "Key removed. " + stopped + " have stopped."
+                        if started and provider.roles > 0
+                        else "Key removed",
                 );
             } elif answer and answer["ok"] {
                 toast.success(
@@ -52,13 +74,14 @@ impl AiKeyRow(
         busy = False;
     }
 
-    hint = "Sealed when saved, never shown again.";
+    hint = usedBy(provider);
     if starts {
-        hint = "Adding one starts your agents. " + hint;
-    } elif saved and started {
-        hint = "Remove it to stop your agents. " + hint;
-    } elif saved and sandbox {
-        hint = "Your agents have not started. Start them on the Agents page.";
+        hint = hint + " Adding one starts your agents.";
+    } elif saved and started and provider.roles > 0 {
+        alone = provider.roles == 1 and provider.name != makerOf(CHAT_AGENT)["name"];
+        hint = hint + " Remove the key to stop " + ("it." if alone else "them.");
+    } elif saved and sandbox and main {
+        hint = hint + " Your agents have not started. Start them on the Agents page.";
     }
     return <div className="not-first:border-t" data-key-row={provider.key}>
         <SettingRow label={provider.name + " key"} hint={hint}>
@@ -87,7 +110,7 @@ impl AiKeyRow(
             if changing {
                 <div key="change" className="flex flex-col gap-3 border-t px-4 py-3">
                     <p className="text-meta text-pretty text-text-secondary">
-                        {keyTerms(provider.name)}
+                        {keyTerms(provider.name) + " Sealed when saved, never shown again."}
                     </p>
                     <KeyField
                         provider={provider.key}

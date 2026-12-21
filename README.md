@@ -59,7 +59,7 @@ Only `DATABASE_URL` is required. `.env.example` says how to fill in each value.
 | `SSO_GOOGLE_CLIENT_ID`, `SSO_GOOGLE_CLIENT_SECRET` | Google sign-in (also needs `JAC_AUTH_ORIGIN`) |
 | `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | GitHub sign-in |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_WEBHOOK_SECRET` | The GitHub App that syncs issues and pull requests (its settings are in `.env.example`) |
-| `FLOWLINE_SECRETS_KEY` | Seals each workspace's Anthropic key; set once, never change (`openssl rand -hex 32`) |
+| `FLOWLINE_SECRETS_KEY` | Seals each workspace's Anthropic and OpenAI keys; set once, never change (`openssl rand -hex 32`) |
 | `FLOWLINE_SANDBOX` | `docker` to run coding agents and the chat |
 | `FLOWLINE_SANDBOX_IMAGE` | The sandbox image (default `flowline-bridge`) |
 | `FLOWLINE_MCP_ORIGINS` | Other origins allowed to call `/mcp`, comma-separated |

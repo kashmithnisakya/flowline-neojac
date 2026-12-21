@@ -19,7 +19,8 @@ obj BoardData {
         board_filters: dict[str, str],
         board_set: str,
         board_saved: bool,
-        ai_open: int = 0;
+        ai_open: int = 0,
+        chat_needs_key: bool = False;
 }
 
 walker:prot BoardSnapshot {
