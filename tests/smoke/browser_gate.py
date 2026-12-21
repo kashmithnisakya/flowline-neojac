@@ -114,6 +114,13 @@ def called(url: str, name: str) -> bool:
     return url.endswith("/" + name)
 
 
+def close_over_settings(page) -> None:
+    """Esc on a dialog over the Settings window, until it is off the page: one still
+    animating out takes the next Esc, and the window stays open."""
+    page.keyboard.press("Escape")
+    expect(page.locator("[role=dialog]:not([data-settings])")).to_have_count(0)
+
+
 def step(name: str) -> None:
     print(f"step  {name}", flush=True)
 
@@ -1689,7 +1696,7 @@ def main_repo_once(page) -> None:
     shown = dialog()
     expect(shown.get_by_role("button", name="Main: ci-org/main-b", exact=True)).to_be_visible()
     expect(shown.get_by_role("button", name=re.compile("^Main: "))).to_have_count(1)
-    page.keyboard.press("Escape")
+    close_over_settings(page)
     page.keyboard.press("Escape")
     for repo in api(page, "ListRepos", {}):
         if repo["full_name"].startswith("ci-org/main-"):
@@ -1934,8 +1941,7 @@ def card_surfaces_once(page) -> None:
     made = page.locator('[data-slot="dialog-content"]:not([data-settings])')
     expect(made).to_be_visible()
     judge("the New project dialog", True, '[data-slot="dialog-content"]:not([data-settings])')
-    page.keyboard.press("Escape")
-    expect(made).to_have_count(0)
+    close_over_settings(page)
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
     page.goto(f"{BASE}/overview")
@@ -1988,13 +1994,11 @@ def page_scroll_once(page) -> None:
     expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
     assert "new=" not in page.evaluate("window.location.search"), "the ask went into the address"
     assert page.evaluate("window.location.pathname") == "/overview", "opening Settings left the page"
-    page.keyboard.press("Escape")
-    expect(dialog).to_have_count(0)
+    close_over_settings(page)
     expect(window).to_be_visible()
     window.get_by_role("button", name="New project", exact=True).click()
     expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
-    page.keyboard.press("Escape")
-    expect(dialog).to_have_count(0)
+    close_over_settings(page)
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
     assert page.evaluate("window.scrollY") == held, "the page under Settings lost its scroll"
