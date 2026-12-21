@@ -3345,8 +3345,10 @@ def roadmap_agenda_once(page) -> None:
     assert drawn["parts"][0]["name"].startswith("Past due"), f"the list opens with {drawn['parts'][0]['name']}"
     assert listed[late][0].startswith("Past due") and listed[late][1]["tone"] == "late", f"{listed[late]}"
     assert "3d overdue" in listed[late][1]["facts"], f"the late task says {listed[late][1]['facts']!r}"
-    assert listed[now][0].startswith("This week") and listed[now][1]["days"] == 2, f"{listed[now]}"
-    assert "to today" in listed[now][1]["facts"], f"the task that ends today says {listed[now][1]['facts']!r}"
+    # A Monday holds one day of the two: the other is last week's, and the row says Until today.
+    days, said = (2, "to today") if today.weekday() else (1, "Until today")
+    assert listed[now][0].startswith("This week") and listed[now][1]["days"] == days, f"{listed[now]}"
+    assert said in listed[now][1]["facts"], f"the task that ends today says {listed[now][1]['facts']!r}"
     end = today + timedelta(days=24)
     monday = end - timedelta(days=end.weekday())
     assert listed[long][0].startswith(f"{monday.strftime('%b')} {monday.day} to "), f"five weeks are listed under {listed[long][0]}"
