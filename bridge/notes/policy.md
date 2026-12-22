@@ -20,7 +20,14 @@ the list: `make test; curl ...` starts with `make test`.
 
 ## NEEDS_PERSON
 
-Until a person can answer (item 16), an ask is refused with these words.
+Why an ask is an ask. A run puts it to a person (`Run.ask_person`), so these words are
+never on a step.
+
+## ONCE
+
+What a person is offered: Flowline never picks an "always" for anyone (`allowance`), so a
+person's yes is for this step only too. An "always" may also move Claude to another mode,
+which ends the run (`Run.heard`).
 
 ## decide
 
@@ -46,3 +53,7 @@ whatever its path.
 
 Picks by the option's kind, never by its place. With no way to refuse, the answer
 is "cancelled", which is the protocol's own way to allow nothing.
+
+## once_options
+
+The agent's own ids and words, as `options` in the ask Flowline stores.

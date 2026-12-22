@@ -71,6 +71,11 @@ is "bridge" or "agent", and only the token's SHA-256 `digest` is kept.
 The run token whose digest this is, or None once it has expired. A row with no
 `expires_at` reads as expired.
 
+## stretch_run_tokens
+
+Moves a run's tokens' end on, never back: a run waiting on a person outlives the end
+they were made with.
+
 ## void_run_tokens
 
 Forget a run's tokens, at once. It drops every expired row as well, so a run

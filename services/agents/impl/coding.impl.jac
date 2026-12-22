@@ -21,6 +21,8 @@ impl finish(holder: Root, run: AgentRun, status: str, why: str, stamp: str) {
     run.status = status;
     run.error = why;
     run.lease_until = "";
+    run.ask = RunAsk();
+    run.ask_until = "";
     run.finished_at = stamp;
     t = resolve(run.task_id);
     if status == "failed" and isinstance(t, Task) and owned(holder, t) {
@@ -165,6 +167,9 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     run.error = "";
     run.cancel = False;
     run.result = RunResult();
+    run.ask = RunAsk();
+    run.ask_until = "";
+    run.waited = 0;
     (run.tokens_in, run.tokens_out, run.cost_usd) = (0, 0, 0.0);
     (run.agent, run.model) = (a.runner, a.model);
     run.branch = "flowline/task-"
@@ -189,7 +194,7 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         "policy": {"edit": edit, "mode": a.mode, "commands": list(a.commands)},
         "limits": {
             "minutes": RUN_SECONDS / 60,
-            "ask_minutes": RUN_LIMITS["ask_minutes"],
+            "ask_minutes": ASK_SECONDS / 60,
             "diff_bytes": RUN_LIMITS["diff_bytes"],
         },
     };
@@ -208,7 +213,7 @@ impl start_run(name: str, job: dict[str, any]) {
 }
 
 impl end_run(holder: Root, run: AgentRun, status: str, why: str, now: str) {
-    ran = run.status == "running";
+    ran = run.status in OPEN_RUN;
     void_run_tokens(jid(run));
     if ran {
         note_tokens(holder, run.tokens_in + run.tokens_out);
@@ -273,6 +278,8 @@ impl lose_run(holder: Root, run: AgentRun, why: str, now: str) {
         run.status = "queued";
         run.error = why;
         run.lease_until = "";
+        run.ask = RunAsk();
+        run.ask_until = "";
         run.next_try_at = stamp_after(
             BACKOFF_SECONDS * BACKOFF_STEPS[min(tries, len(BACKOFF_STEPS)) - 1]
         );
@@ -304,6 +311,10 @@ impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
         run.cancel = True;
         return True;
     }
+    if run.status == "waiting" and not run.ask.answer and run.ask_until < now {
+        end_run(holder, run, "failed", NO_ANSWER, now);
+        return True;
+    }
     if time.monotonic() - UP_SINCE < LEASE {
         return False;
     }
@@ -311,7 +322,10 @@ impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
         lose_run(holder, run, "The sandbox stopped answering.", now);
         return True;
     }
-    if minutes_since(run.started_at) * 60 > RUN_SECONDS + LATE_SECONDS {
+    if run.status == "waiting" {
+        return False;
+    }
+    if minutes_since(run.started_at) * 60 - run.waited > RUN_SECONDS + LATE_SECONDS {
         end_run(holder, run, "failed", "The run went past its time limit.", now);
         return True;
     }
@@ -324,11 +338,13 @@ impl tend(holder: Root) {
     due: list[AgentRun] = [];
     left = False;
     for box in [holder --> [?:AgentRuns]] {
-        running.extend([
-            r
-            for r in [box --> [?:AgentRun, status == "running"]]
-            if r.kind == CODING
-        ]);
+        for state in OPEN_RUN {
+            running.extend([
+                r
+                for r in [box --> [?:AgentRun, status == state]]
+                if r.kind == CODING
+            ]);
+        }
         for r in [box --> [?:AgentRun, status == "queued"]] {
             if r.kind == CODING {
                 left = True;
@@ -353,7 +369,7 @@ impl tend(holder: Root) {
             moved.append(run);
             heard.append(name);
         }
-        if run.status != "running" {
+        if run.status not in OPEN_RUN {
             over.append(name);
         }
     }

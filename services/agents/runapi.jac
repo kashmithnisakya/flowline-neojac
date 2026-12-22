@@ -10,7 +10,10 @@ glob RUN_CALLS_PER_MINUTE: int = 120,
          "head_sha": 64,
          "summary": 8000,
          "error": 1000,
-     };
+     },
+     ASK_KINDS: list[str] = ["allow_once", "allow_always", "reject_once", "reject_always"],
+     ASK_OPTIONS: int = 8,
+     ASK_WORDS: int = 200;
 
 def turned_away(status: int, why: str, headers: dict[str, str] = {}) -> Response;
 def counted(raw: any) -> bool;
@@ -21,6 +24,10 @@ def with_run(
     act: Callable[[AgentRun, dict[str, any]], Response],
     act_chat: Callable[[ChatSession, dict[str, any]], Response],
 ) -> Response;
+def good_ask(given: any) -> bool;
+def made_ask(given: dict[str, any], now: str) -> RunAsk;
+def close_ask(run: AgentRun);
+def keep_ask(run: AgentRun, given: any) -> bool;
 def take_sync(run: AgentRun, said: dict[str, any]) -> Response;
 def take_result(run: AgentRun, said: dict[str, any]) -> Response;
 def ended_turns(chat: ChatSession, sent: list[dict[str, any]]);

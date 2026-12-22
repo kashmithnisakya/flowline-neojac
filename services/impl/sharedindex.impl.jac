@@ -414,6 +414,15 @@ impl find_run_token(digest: str) -> RunToken | None {
     return found[0] if found and found[0].expires_at > utc_stamp() else None;
 }
 
+impl stretch_run_tokens(run_jid: str, expires_at: str) {
+    wanted = run_jid;
+    for held in [run_tokens_box() --> [?:RunToken, run_jid == wanted]] {
+        if held.expires_at < expires_at {
+            held.expires_at = expires_at;
+        }
+    }
+}
+
 impl void_run_tokens(run_jid: str) {
     now = utc_stamp();
     for held in [run_tokens_box() --> [?:RunToken]] {

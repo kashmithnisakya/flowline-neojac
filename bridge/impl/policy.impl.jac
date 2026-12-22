@@ -99,3 +99,17 @@ impl refusal(options: any) -> dict[str, any] {
     }
     return {"outcome": "cancelled"};
 }
+
+impl once_options(options: any) -> list[dict[str, str]] {
+    found: list[dict[str, str]] = [];
+    for o in options if isinstance(options, list) else [] {
+        if isinstance(o, dict) and o.get("kind") in ONCE and isinstance(o.get("optionId"), str) {
+            found.append({
+                "id": o["optionId"],
+                "name": str(o.get("name") or ""),
+                "kind": o["kind"],
+            });
+        }
+    }
+    return found;
+}

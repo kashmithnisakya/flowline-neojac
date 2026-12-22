@@ -40,6 +40,47 @@ impl Relay.refused(ref: str, why: str) {
     self.add({"kind": "step", "ref": ref, "body": "Refused: " + why});
 }
 
+impl Relay.allowed(ref: str) {
+    self.add({"kind": "step", "ref": ref, "body": ALLOWED});
+}
+
+impl Relay.ask_of(
+    step: dict[str, any], offered: list[dict[str, str]], most: int
+) -> dict[str, any] {
+    return {
+        "ref": str(step.get("toolCallId") or ""),
+        "tool": str(step.get("kind") or "other"),
+        "title": self.hide(str(step.get("title") or ""))[:ASK_TITLE],
+        "body": self.hide(ask_body(step, self.folder))[:most],
+        "options": [{**o, "name": self.hide(o["name"])} for o in offered],
+    };
+}
+
+impl ask_body(step: dict[str, any], folder: str) -> str {
+    parts: list[str] = [];
+    content = step.get("content");
+    for item in content if isinstance(content, list) else [] {
+        if isinstance(item, dict) and item.get("type") == "diff" {
+            path = str(item.get("path") or "");
+            inside = folder + os.sep;
+            shown = path[len(inside):] if path.startswith(inside) else path;
+            old = item.get("oldText");
+            new = item.get("newText");
+            lines = ["--- " + shown, "+++ " + shown];
+            lines.extend(["-" + row for row in (old if isinstance(old, str) else "").splitlines()]);
+            lines.extend(["+" + row for row in (new if isinstance(new, str) else "").splitlines()]);
+            parts.append("\n".join(lines));
+        }
+    }
+    if not parts {
+        command = command_of(step);
+        if command {
+            parts.append(command);
+        }
+    }
+    return "\n".join(parts);
+}
+
 impl Relay.hear(update: dict[str, any]) {
     kind = update.get("sessionUpdate");
     if kind == "agent_message_chunk" {

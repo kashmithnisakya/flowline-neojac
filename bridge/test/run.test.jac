@@ -22,7 +22,27 @@ obj Desk {
         prompts: list[dict[str, any]] = [],
         halt: int = 0,
         halt_taken: int = 0,
-        ready: bool = False;
+        ready: bool = False,
+        answer: str = "",
+        answer_ref: str = "",
+        answer_after: float = 0.0,
+        asks: list[dict[str, any]] = [],
+        seen_at: float = 0.0;
+
+    def told(said: dict[str, any]) -> dict[str, any] | None {
+        ask = said.get("ask");
+        if not isinstance(ask, dict) {
+            return None;
+        }
+        if not self.asks or self.asks[-1]["ref"] != ask["ref"] {
+            self.asks.append(ask);
+            self.seen_at = time.monotonic();
+        }
+        if not self.answer or time.monotonic() - self.seen_at < self.answer_after {
+            return None;
+        }
+        return {"ref": self.answer_ref or ask["ref"], "option": self.answer};
+    }
 
     def offer(said: dict[str, any]) -> dict[str, any] {
         took = int(said.get("took") or 0);
@@ -47,7 +67,7 @@ obj Desk {
             }
         }
         over = self.cancel_after > 0 and self.syncs >= self.cancel_after;
-        answer = {"ok": True, "stored": self.stored, "cancel": over, "answer": None};
+        answer = {"ok": True, "stored": self.stored, "cancel": over, "answer": self.told(said)};
         return (200, {**answer, **self.offer(said)});
     }
 
@@ -128,6 +148,7 @@ async def play(
     minutes: float = 1.0,
     chat: dict[str, any] = {},
     policy: dict[str, any] = {},
+    ask_minutes: float = 0.01,
 ) -> Trial {
     folder = os.path.realpath(tempfile.mkdtemp());
     server = await asyncio.start_server(desk.serve, "127.0.0.1", 0);
@@ -156,7 +177,7 @@ async def play(
                 **agent,
             },
             "prompt": prompt,
-            "limits": {"minutes": minutes},
+            "limits": {"minutes": minutes, "ask_minutes": ask_minutes},
         };
         if policy {
             job["policy"] = policy;
@@ -223,14 +244,61 @@ test "an edit run makes the change it was allowed, and says which ones it was re
     assert (t.desk.results[0]["changed"], t.desk.results[0]["files"]) == (True, 1);
     t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy={"edit": True}));
     assert t.edited == "a\n";
-    assert t.desk.words("step", "body") == [
-        "Refused: only a person may allow it, and a run cannot ask one yet.",
-    ];
+    assert t.desk.words("step", "body") == ["Refused: nobody answered in time."];
     t = asyncio.run(
         play("scenario: ask-to-edit-git", Desk(), policy={"edit": True, "mode": "apply"})
     );
     assert t.desk.words("step", "body") == ["Refused: nothing under .git is the agent's."];
     assert t.desk.words("step", "status")[-1] == "failed";
+}
+
+test "an edit in suggest mode goes to a person, with its diff and the agent's once options" {
+    desk = Desk(answer="allow-once");
+    t = asyncio.run(play("scenario: ask-to-edit", desk, policy={"edit": True}));
+    assert len(desk.asks) == 1, str(desk.asks);
+    ask = desk.asks[0];
+    assert (ask["ref"], ask["tool"], ask["title"]) == ("call_1", "edit", "Edit calc.py");
+    assert ask["body"] == "--- calc.py\n+++ calc.py\n-a\n+a\n+edited", ask["body"];
+    assert ask["options"] == [
+        {"id": "allow-once", "name": "Yes", "kind": "allow_once"},
+        {"id": "reject", "name": "No", "kind": "reject_once"},
+    ];
+    assert t.edited == "a\nedited\n";
+    assert desk.words("step", "body") == ["Allowed: a person said yes."];
+    assert (desk.results[0]["changed"], desk.results[0]["files"]) == (True, 1);
+}
+
+test "a person's no keeps the edit out, and an answer to another ask is not taken" {
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(answer="reject"), policy={"edit": True}));
+    assert t.edited == "a\n" and t.desk.words("step", "body") == ["Refused: a person said no."];
+    stray = Desk(answer="allow-once", answer_ref="call_9");
+    t = asyncio.run(play("scenario: ask-to-edit", stray, policy={"edit": True}));
+    assert t.edited == "a\n"
+        and stray.words("step", "body") == ["Refused: nobody answered in time."];
+}
+
+test "a wait for a person does not count against the run's time" {
+    desk = Desk(answer="allow-once", answer_after=4.0);
+    t = asyncio.run(
+        play("scenario: ask-to-edit", desk, policy={"edit": True}, minutes=0.05, ask_minutes=1.0)
+    );
+    assert t.took > 4.0 and desk.results[0]["stop"] == "end_turn", t.shown;
+    assert t.edited == "a\nedited\n";
+}
+
+test "a cancel while the agent waits answers its ask, and ends the run" {
+    desk = Desk(cancel_after=3);
+    t = asyncio.run(play("scenario: ask-to-edit", desk, policy={"edit": True}, ask_minutes=1.0));
+    assert len(desk.asks) == 1 and t.edited == "a\n", t.shown;
+    assert desk.results[0]["stop"] == "cancelled" and t.took < 30.0, t.shown;
+}
+
+test "two asks at once go to a person one after the other" {
+    desk = Desk(answer="allow-once");
+    t = asyncio.run(play("scenario: ask-twice", desk, policy={"edit": True}));
+    assert [a["ref"] for a in desk.asks] == ["call_1", "call_2"], str(desk.asks);
+    assert t.edited == "a\nedited\n" and desk.results[0]["files"] == 2, t.shown;
+    assert desk.words("step", "body") == ["Allowed: a person said yes."] * 2;
 }
 
 test "a chat never edits, whatever its job says" {

@@ -57,7 +57,7 @@ impl Run.heard(update: dict[str, any]) {
 }
 
 impl Run.asked(params: dict[str, any]) -> dict[str, any] {
-    if self.stopping {
+    if self.ended() {
         return {"outcome": "cancelled"};
     }
     said = decide(params, self.rules(), self.work);
@@ -68,12 +68,88 @@ impl Run.asked(params: dict[str, any]) -> dict[str, any] {
         }
         said = Verdict(say="reject", why=NO_ONCE);
     }
-    step = params.get("toolCall");
-    if isinstance(step, dict) and step.get("toolCallId") {
+    given = params.get("toolCall");
+    step: dict[str, any] = given if isinstance(given, dict) else {};
+    if said.say == "ask" and step.get("toolCallId") and not self.job.get("chat") {
+        return await self.ask_person(params, step);
+    }
+    if step.get("toolCallId") {
         self.relay.hear({**step, "sessionUpdate": "tool_call_update"});
         self.relay.refused(str(step["toolCallId"]), said.why);
     }
     return refusal(params.get("options"));
+}
+
+impl Run.ask_person(params: dict[str, any], step: dict[str, any]) -> dict[str, any] {
+    ref = str(step["toolCallId"]);
+    offered = once_options(params.get("options"));
+    self.relay.hear({**step, "sessionUpdate": "tool_call_update"});
+    if not [o for o in offered if o["kind"] == "allow_once"] {
+        self.relay.refused(ref, NO_ONCE);
+        return refusal(params.get("options"));
+    }
+    limits: dict[str, any] = self.job["limits"];
+    window = float(limits.get("ask_minutes") or 30) * 60;
+    window = window + min(window, ASK_SLACK_SECONDS);
+    chosen = "";
+    await self.one_ask.acquire();
+    try {
+        if self.ended() {
+            return {"outcome": "cancelled"};
+        }
+        clock = asyncio.get_running_loop();
+        self.line.answer = "";
+        self.line.ask = self.relay.ask_of(
+            step, offered, int(limits.get("diff_bytes") or DIFF_CHARS)
+        );
+        self.line.hurry();
+        self.asking_since = clock.time();
+        while not chosen and not self.ended() and clock.time() - self.asking_since < window {
+            await asyncio.sleep(ASK_CHECK_SECONDS);
+            chosen = self.line.answer;
+        }
+        self.paused += clock.time() - self.asking_since;
+        self.asking_since = 0.0;
+        self.line.ask = {};
+        self.line.answer = "";
+        self.line.hurry();
+    } finally {
+        self.one_ask.release();
+    }
+    picked = [o for o in offered if o["id"] == chosen];
+    if picked {
+        if picked[0]["kind"] == "allow_once" {
+            self.relay.allowed(ref);
+        } else {
+            self.relay.refused(ref, SAID_NO);
+        }
+        return {"outcome": "selected", "optionId": chosen};
+    }
+    if self.ended() {
+        return {"outcome": "cancelled"};
+    }
+    self.relay.refused(ref, NO_ANSWER);
+    return refusal(params.get("options"));
+}
+
+impl Run.ended -> bool {
+    return self.stopping or self.line.cancelled or bool(self.line.gone);
+}
+
+impl Run.worked -> float {
+    now = asyncio.get_running_loop().time();
+    held = self.paused + (now - self.asking_since if self.asking_since else 0.0);
+    return now - self.began - held;
+}
+
+impl Run.keep_time(doing: asyncio.Task[str], told: asyncio.Task[any], seconds: float) {
+    while not doing.done() and not told.done() {
+        left = seconds - self.worked();
+        if left <= 0 {
+            return;
+        }
+        await asyncio.wait([doing, told], timeout=left, return_when=asyncio.FIRST_COMPLETED);
+    }
 }
 
 impl Run.rules -> dict[str, any] {
@@ -258,10 +334,11 @@ impl Run.hand_over(stop: str, error: str) -> int {
 
 impl Run.go -> int {
     minutes = float(self.job["limits"]["minutes"]);
+    self.began = asyncio.get_running_loop().time();
     beat = asyncio.create_task(self.line.keep(self.relay));
     told = asyncio.create_task(self.line.news.wait());
     doing = asyncio.create_task(self.drive());
-    await asyncio.wait([doing, told], timeout=minutes * 60, return_when=asyncio.FIRST_COMPLETED);
+    await self.keep_time(doing, told, minutes * 60);
     stop = "";
     error = "";
     if not doing.done() and not self.line.gone {

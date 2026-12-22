@@ -225,13 +225,22 @@ impl run_counts(holder: Root, today: str, monday: str) -> dict[str, dict[str, in
                 c["tokens"] = c["tokens"] + r.tokens_in + r.tokens_out;
             }
         }
-        for r in [box --> [?:AgentRun, status == "running"]] {
-            c = out.get(r.responsibility_id, {});
-            if not c {
-                c = {"today": 0, "working": 0, "runs": 0, "done": 0, "cancelled": 0, "tokens": 0};
-                out[r.responsibility_id] = c;
+        for state in ["running", "waiting"] {
+            for r in [box --> [?:AgentRun, status == state]] {
+                c = out.get(r.responsibility_id, {});
+                if not c {
+                    c = {
+                        "today": 0,
+                        "working": 0,
+                        "runs": 0,
+                        "done": 0,
+                        "cancelled": 0,
+                        "tokens": 0,
+                    };
+                    out[r.responsibility_id] = c;
+                }
+                c["working"] = c["working"] + 1;
             }
-            c["working"] = c["working"] + 1;
         }
     }
     return out;

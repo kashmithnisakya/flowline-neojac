@@ -9,8 +9,9 @@ steps show on the task as they happen.
 !!! info "What a run does today"
 
     A coding run reads a repository and says what it would change, file by
-    file. It cannot change a file in it. Edits a person approves, a pushed
-    branch and a pull request are planned and **not built**
+    file. On Building it may change its own copy: Claude asks a person first,
+    and Codex does not ask. The card a person answers from on the task sheet, a
+    pushed branch and a pull request are planned and **not built**
     ([the plan](https://github.com/kashmithnisakya/flowline-neojac/issues/117)).
 
     A server runs coding agents only when its operator has set up a
@@ -108,10 +109,10 @@ thing: Claude asks before it acts, and Codex does not.
 | Read the workspace's tasks, board and flow line | Allowed, through Flowline's [MCP endpoint](../api/mcp.md#a-coding-runs-token) |
 | Change its **own** task's fields, notes or checklist | Allowed, through the same endpoint. As in the app, this writes no line in the activity log; the run's steps show it. |
 | Create a task, move one, or change another task | Refused by Flowline |
-| Change a file of its checkout, on Building | Claude asks first. No one can answer an ask yet, so the bridge refuses it and the agent says what it would have changed. Codex changes it without asking. Nothing under `.git`, and nothing is pushed. |
+| Change a file of its checkout, on Building | Claude asks first and the run waits for a person's answer ([`AnswerPermission`](../api/agents.md#answerpermission)), 30 minutes at most. A yes lets that one edit through, a no keeps it out and the agent goes on. Codex changes it without asking. Nothing under `.git`, and nothing is pushed. |
 | Change a file of its checkout, on another step | Not possible. The files belong to the bridge's user and the agent may only read them. Claude's ask is refused. |
 | Change anything under `.git`, or outside the checkout | Refused, on every step. On Building `.git` stays the bridge's alone. |
-| Run a command, on Claude | Commands that only read, such as `ls` and `cat`, it runs without asking. On Building a command on the agent's list runs; any other it has to ask for, and is refused. On every other step every ask is refused. |
+| Run a command, on Claude | Commands that only read, such as `ls` and `cat`, it runs without asking. On Building a command on the agent's list runs; any other waits for a person's answer, as an edit does. On every other step every ask is refused. |
 | Run a command, on Codex | It runs, any command, as the agent's user: it can write in its own home folder, `/tmp` and, on Building, the checkout apart from `.git`, and nothing else |
 | Reach another address | Closed by the sandbox ([what it may reach](../get-started/sandbox-host.md#what-a-sandbox-may-reach)) |
 
@@ -134,6 +135,13 @@ agent, its model, the time and what it used, then the plan, then each step and
 message as it arrives. The board row's AI chip says **Queued**, then **Coding**,
 and goes once the run ends. The Agents page's **Activity** lists every run.
 
+- **A run that waits for a person** stays a live card, and **Cancel** works on it.
+  The card that shows the change and answers it is not built yet
+  ([#230](https://github.com/kashmithnisakya/flowline-neojac/issues/230)), so for now
+  an answer goes through [`AnswerPermission`](../api/agents.md#answerpermission).
+- **A settled ask** says so on its step: "Allowed: a person said yes.", "Refused: a
+  person said no." or "Refused: nobody answered in time."
+
 - A step shows its tool, its title and its file. What a tool read or printed is
   not sent to Flowline, and neither is the agent's reasoning.
 - The agent's last message is the run's summary.
@@ -152,12 +160,18 @@ stateDiagram-v2
     running --> done: finished
     running --> failed: stopped early
     running --> cancelled: Cancel
+    running --> waiting: asks a person
+    waiting --> running: answered
+    waiting --> failed: no answer in time
+    waiting --> cancelled: Cancel
+    waiting --> queued: sandbox lost
 ```
 
 | Status | Meaning |
 | --- | --- |
 | `queued` | Waiting for room, or for its next try. A workspace runs two coding sandboxes at once. Cancelled here, a run ends at once. |
 | `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. |
+| `waiting` | The agent asked a person, and waits for the answer until `ask_until`, 30 minutes on. Its time limit stands still meanwhile. **Cancel** works as on `running`. |
 | `done` | The agent came to its own end. The log says "AI coding run · nothing changed". |
 | `skipped` | When its turn came the task or the agent was gone, the agents had been stopped, its key was gone or had been refused, the server ran no coding agents, or the day's token budget was used up. |
 | `failed` | It could not start, stopped early or ran out of time: see below. The reason is on the card and in the log. |
@@ -168,6 +182,7 @@ stateDiagram-v2
 | The sandbox could not be started, or stopped answering | Yes: three tries in all, after 30 seconds and then 2 minutes |
 | The clone, the coding agent, or its model | No. The agent has used the key by then, and a new try would use it again. |
 | The time limit | No |
+| Nobody answered an ask in time ("Nobody answered the agent in time.") | No |
 | The key is missing or cannot be opened | No |
 | Its maker refuses the key ("The coding agent could not sign in") | No. The key is marked, and no agent starts on it again until it is replaced or a test of it succeeds |
 

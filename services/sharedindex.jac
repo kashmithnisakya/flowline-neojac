@@ -118,5 +118,6 @@ def access_tokens_of(root_jid: str) -> list[AccessToken];
 def run_tokens_box -> RunTokens;
 def find_run_token(digest: str) -> RunToken | None;
 def void_run_tokens(run_jid: str);
+def stretch_run_tokens(run_jid: str, expires_at: str);
 def acquire_lease(key: str, ttl_seconds: int, owner: str) -> bool;
 def release_lease(key: str, owner: str);

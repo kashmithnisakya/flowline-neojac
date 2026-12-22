@@ -8,7 +8,9 @@ glob MESSAGE_SECONDS: float = 5.0,
      MESSAGE_CHARS: int = 4000,
      SUMMARY_CHARS: int = 8000,
      EVENTS_MOST: int = 2000,
-     HIDDEN: str = "[hidden]";
+     HIDDEN: str = "[hidden]",
+     ALLOWED: str = "Allowed: a person said yes.",
+     ASK_TITLE: int = 300;
 
 obj Relay {
     has seq: int,
@@ -28,6 +30,8 @@ obj Relay {
     def add(event: dict[str, str]);
     def notice(title: str);
     def refused(ref: str, why: str);
+    def allowed(ref: str);
+    def ask_of(step: dict[str, any], offered: list[dict[str, str]], most: int) -> dict[str, any];
     def hear(update: dict[str, any]);
     def hear_words(update: dict[str, any]);
     def hear_step(update: dict[str, any]);
@@ -37,3 +41,5 @@ obj Relay {
     def batch(most: int) -> list[dict[str, any]];
     def stored(seq: int);
 }
+
+def ask_body(step: dict[str, any], folder: str) -> str;

@@ -33,7 +33,17 @@ graph import {
     bridge.acp ++> bridge.run { Agent, AgentFailed }
     bridge.egress ++> bridge.main { keep_door }
     bridge.git ++> bridge.run { Checkout, GitFailed, clone, surroundings }
-    bridge.policy ++> bridge.run { NO_ONCE, Verdict, allowance, decide, refusal }
+    bridge.policy ++> bridge.run {
+        NO_ONCE,
+        SAID_NO,
+        NO_ANSWER,
+        Verdict,
+        allowance,
+        decide,
+        once_options,
+        refusal,
+    }
+    bridge.policy ++> bridge.relay { command_of }
     bridge.relay ++> bridge.run { Relay }
     bridge.relay ++> bridge.sync { Relay }
     bridge.run ++> bridge.main { carry_out }
@@ -1519,6 +1529,7 @@ graph import {
         AgentRuns,
         AgentRun,
         RunResult,
+        RunAsk,
         AiSettings,
         AgentRunView,
         AgentRunLine,
@@ -1591,12 +1602,32 @@ graph import {
     services.agents.agents ++> services.agents.events { find_run }
     services.util ++> services.agents.events { page_bounds, now_iso }
     constants ++> services.agents.events { RUN_LIMITS }
-    models ++> services.agents.runapi { AgentRun, ChatSession, RunResult }
-    services.agents.coding ++> services.agents.runapi { LEASE, stamp_after }
-    services.agents.events ++> services.agents.runapi { sent_text, good_events, store_events }
+    models ++> services.agents.runapi {
+        AgentRun,
+        ChatSession,
+        RunResult,
+        RunAsk,
+        AskOption,
+        home_of,
+    }
+    services.agents.coding ++> services.agents.runapi {
+        LEASE,
+        ASK_SECONDS,
+        RUN_SECONDS,
+        TOKEN_SECONDS,
+        stamp_after,
+    }
+    services.agents.events ++> services.agents.runapi {
+        EVENT_TEXT,
+        sent_text,
+        good_events,
+        store_events,
+    }
+    services.agents.agents ++> services.agents.runapi { settle_run_task }
+    constants ++> services.agents.runapi { RUN_LIMITS }
     services.agents.runtokens ++> services.agents.runapi { read_run_token, open_run, open_chat }
     services.mcp.server ++> services.agents.runapi { MAX_BODY_BYTES, bearer_of, reply }
-    services.sharedindex ++> services.agents.runapi { workspace_root }
+    services.sharedindex ++> services.agents.runapi { workspace_root, stretch_run_tokens }
     services.util ++> services.agents.runapi { minutes_since, now_iso }
     models ++> services.agents.runtokens { AgentRun, ChatSession, resolve, owned }
     services.mcp.tokens ++> services.agents.runtokens { token_digest }
@@ -1703,6 +1734,7 @@ graph import {
         AgentRun,
         AgentRuns,
         RunResult,
+        RunAsk,
         Task,
         WorkflowStep,
         agent_implements,
@@ -1723,7 +1755,7 @@ graph import {
     services.agents.metrics ++> services.agents.coding { note_run }
     services.agents.runs ++> services.agents.coding { CODING, catalogue_name }
     services.agents.runs ++> services.tasks.tasks { queue_agents }
-    services.agents.runtokens ++> services.agents.coding { make_run_tokens }
+    services.agents.runtokens ++> services.agents.coding { make_run_tokens, OPEN_RUN }
     services.agents.sandbox ++> services.agents.coding {
         acp_agent,
         own_address,

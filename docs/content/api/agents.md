@@ -82,9 +82,24 @@ stay apart, and gets three new tries.
 
 ::: walker CancelRun h3
 
-Cancels a `queued` or `running` run. A running coding run is asked to stop: it
-reads `running` with `cancel` true until its sandbox has ended, a few seconds as a
-rule and about 90 when the sandbox no longer answers.
+Cancels a `queued`, `running` or `waiting` run. Such a coding run is asked to
+stop: it reads its status with `cancel` true until its sandbox has ended, a few
+seconds as a rule and about 90 when the sandbox no longer answers. An ask it was
+waiting on is answered `cancelled`.
 
 **Reports** `{"ok": true, "run": `[`AgentRunView`](types.md#agentrunview)`}`.
 **Refuses** `not_cancellable` or `not_found`.
+
+::: walker AnswerPermission h3
+
+A person's answer to what a `waiting` coding run asks: `ref` names the ask (the
+run view's `ask.ref`) and `option` the id of one of its `ask.options`. Flowline
+keeps the choice, the run's bridge takes it at its next sync (about 2 seconds),
+and the run reads `running` again once the agent has its answer. Only the agent's
+once options are offered, so a yes is for that step alone. No MCP tool answers an
+ask.
+
+**Reports** `{"ok": true, "run": `[`AgentRunView`](types.md#agentrunview)`}`.
+**Refuses** `not_waiting` (the run waits on nothing), `other_ask` (it has asked
+something else since), `answered` (someone already did), `late` (its `ask_until`
+has passed), `bad_option`, or `not_found`.

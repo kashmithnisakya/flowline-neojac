@@ -10,7 +10,10 @@ glob OPEN_SECONDS: float = 180.0,
      CANCEL_SECONDS: float = 10.0,
      TURN_CHECK_SECONDS: float = 0.5,
      REPORT_SECONDS: float = 600.0,
-     SECRET_CHARS: int = 8;
+     SECRET_CHARS: int = 8,
+     ASK_CHECK_SECONDS: float = 0.5,
+     ASK_SLACK_SECONDS: float = 30.0,
+     DIFF_CHARS: int = 20000;
 
 obj Run {
     has job: dict[str, any],
@@ -21,12 +24,20 @@ obj Run {
         line: Line,
         agent: Agent | None = None,
         checkout: Checkout | None = None,
-        stopping: bool = False;
+        stopping: bool = False,
+        one_ask: asyncio.Lock = asyncio.Lock(),
+        began: float = 0.0,
+        paused: float = 0.0,
+        asking_since: float = 0.0;
 
     def mcp_token -> str;
     def servers(over_http: bool) -> list[dict[str, any]];
     def heard(update: dict[str, any]);
-    def asked(params: dict[str, any]) -> dict[str, any];
+    async def asked(params: dict[str, any]) -> dict[str, any];
+    async def ask_person(params: dict[str, any], step: dict[str, any]) -> dict[str, any];
+    def ended -> bool;
+    def worked -> float;
+    async def keep_time(doing: asyncio.Task[str], told: asyncio.Task[any], seconds: float);
     def rules -> dict[str, any];
     def may_edit -> bool;
     def made_agent -> Agent;

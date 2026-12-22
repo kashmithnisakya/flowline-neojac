@@ -89,8 +89,9 @@ a server with a [sandbox host](../get-started/sandbox-host.md).
 
 `ACP_AGENTS` lists the coding agents a [coding run](../concepts/coding-runs.md)
 can use, each a program that speaks the Agent Client Protocol, and `RUN_LIMITS`
-what one run may take. `ask_minutes` and `rounds` are for parts that are not
-built, and nothing uses them yet.
+what one run may take. `ask_minutes` is how long a person has to answer a run's
+ask (`FLOWLINE_RUN_ASK_SECONDS` sets it in seconds for the gates). `rounds` is for
+a part that is not built, and nothing uses it yet.
 
 ::: glob ACP_AGENTS
 

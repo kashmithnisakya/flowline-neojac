@@ -74,17 +74,95 @@ impl with_run(
     return act_chat(chat, said);
 }
 
+impl good_ask(given: any) -> bool {
+    if not isinstance(given, dict) or not sent_text(given, "ref", 1) {
+        return False;
+    }
+    options = given.get("options");
+    if not isinstance(options, list) or not 0 < len(options) <= ASK_OPTIONS {
+        return False;
+    }
+    seen: list[str] = [];
+    for o in options {
+        if not isinstance(o, dict) or not sent_text(o, "id", 1) or o.get("kind") not in ASK_KINDS {
+            return False;
+        }
+        seen.append(str(o["id"]));
+    }
+    return len(set(seen)) == len(seen);
+}
+
+impl made_ask(given: dict[str, any], now: str) -> RunAsk {
+    return RunAsk(
+        ref=sent_text(given, "ref", EVENT_TEXT["ref"]),
+        tool=sent_text(given, "tool", EVENT_TEXT["tool"]),
+        title=sent_text(given, "title", EVENT_TEXT["title"]),
+        body=sent_text(given, "body", RUN_LIMITS["diff_bytes"]),
+        options=[
+            AskOption(
+                id=sent_text(o, "id", ASK_WORDS),
+                name=sent_text(o, "name", ASK_WORDS),
+                kind=str(o["kind"]),
+            )
+            for o in given["options"]
+        ],
+        asked_at=now,
+    );
+}
+
+impl close_ask(run: AgentRun) {
+    if run.ask.asked_at {
+        run.waited = run.waited + int(max(0.0, minutes_since(run.ask.asked_at) * 60));
+    }
+    run.ask = RunAsk();
+    run.ask_until = "";
+}
+
+impl keep_ask(run: AgentRun, given: any) -> bool {
+    if given is None {
+        if not run.ask.ref {
+            return False;
+        }
+        close_ask(run);
+        moved = run.status == "waiting";
+        run.status = "running";
+        return moved;
+    }
+    fresh = made_ask(given, stamp_after(0));
+    if fresh.ref == run.ask.ref {
+        return False;
+    }
+    if run.ask.ref {
+        close_ask(run);
+    }
+    run.ask = fresh;
+    run.ask_until = stamp_after(ASK_SECONDS);
+    stretch_run_tokens(jid(run), stamp_after(ASK_SECONDS + RUN_SECONDS + TOKEN_SECONDS));
+    moved = run.status != "waiting";
+    run.status = "waiting";
+    return moved;
+}
+
 impl take_sync(run: AgentRun, said: dict[str, any]) -> Response {
     sent = said.get("events", []);
     if not good_events(sent) {
         return turned_away(400, "bad_events");
     }
+    given = said.get("ask");
+    if given is not None and not good_ask(given) {
+        return turned_away(400, "bad_ask");
+    }
     store_events(run, sent);
     keep_usage(run, said.get("usage"));
+    if keep_ask(run, given) {
+        settle_run_task(home_of(run), run, now_iso());
+    }
     if not run.cancel {
         renew_lease(run);
     }
-    return reply(200, {"ok": True, "stored": run.seq, "cancel": run.cancel, "answer": None});
+    held: RunAsk = run.ask;
+    answer = {"ref": held.ref, "option": held.answer} if held.answer else None;
+    return reply(200, {"ok": True, "stored": run.seq, "cancel": run.cancel, "answer": answer});
 }
 
 impl take_result(run: AgentRun, said: dict[str, any]) -> Response {

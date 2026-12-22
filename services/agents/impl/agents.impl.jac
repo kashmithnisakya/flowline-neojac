@@ -139,6 +139,9 @@ impl RetryRun.retry with AgentRun entry {
     here.tries_from = here.attempts;
     here.cancel = False;
     here.result = RunResult();
+    here.ask = RunAsk();
+    here.ask_until = "";
+    here.waited = 0;
     here.started_at = "";
     here.finished_at = "";
     settle_run_task(root, here, stamp);
@@ -148,11 +151,11 @@ impl RetryRun.retry with AgentRun entry {
 }
 
 impl CancelRun.cancel with AgentRun entry {
-    if here.status not in ["queued", "running"] {
+    if here.status not in ["queued", "running", "waiting"] {
         report refusal("not_cancellable", "Only a queued or running run can be cancelled.");
         disengage;
     }
-    if here.kind == CODING and here.status == "running" {
+    if here.kind == CODING and here.status in ["running", "waiting"] {
         here.cancel = True;
         report {"ok": True, "run": encode(agent_run_view(here))};
         disengage;
@@ -163,6 +166,45 @@ impl CancelRun.cancel with AgentRun entry {
     here.lease_until = "";
     here.finished_at = stamp;
     settle_run_task(root, here, stamp);
+    report {"ok": True, "run": encode(agent_run_view(here))};
+    disengage;
+}
+
+impl with_answer(asked: RunAsk, option: str) -> RunAsk {
+    return RunAsk(
+        ref=asked.ref,
+        tool=asked.tool,
+        title=asked.title,
+        body=asked.body,
+        options=asked.options,
+        answer=option,
+        asked_at=asked.asked_at,
+    );
+}
+
+impl AnswerPermission.answer with AgentRun entry {
+    asked: RunAsk = here.ask;
+    if here.kind != CODING or here.status != "waiting" or not asked.ref {
+        report refusal("not_waiting", "This run is not waiting for an answer.");
+        disengage;
+    }
+    if self.ref != asked.ref {
+        report refusal("other_ask", "The agent has asked something else since.");
+        disengage;
+    }
+    if asked.answer {
+        report refusal("answered", "Someone already answered.");
+        disengage;
+    }
+    if here.ask_until < now_iso() {
+        report refusal("late", "The time to answer has passed.");
+        disengage;
+    }
+    if self.option not in [o.id for o in asked.options] {
+        report refusal("bad_option", "The agent did not offer that answer.");
+        disengage;
+    }
+    here.ask = with_answer(asked, self.option);
     report {"ok": True, "run": encode(agent_run_view(here))};
     disengage;
 }

@@ -38,7 +38,18 @@ nothing of a call that raises, and the bridge sends it again.
 
 Store the events and the usage, renew the lease, and say how far the run has
 been stored, whether a person cancelled it, and their answer to its question.
-There is no `answer` yet: nothing takes a question.
+The status moves here alone: an ask turns the run `waiting`, and the first sync
+without it turns it `running` again, so an answer whose sandbox died never reads as
+running.
+
+## keep_ask
+
+Written only when the `ref` is new, since the bridge sends its open ask every 2
+seconds and a quiet sync writes nothing. Each wait is added to `AgentRun.waited`.
+
+## good_ask
+
+A malformed ask is a `400`, which ends the bridge, as a malformed event does.
 
 ## take_result
 

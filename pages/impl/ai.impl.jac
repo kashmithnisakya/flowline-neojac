@@ -41,7 +41,7 @@ impl keepShape(state: str, quiet: bool, runner: str) {
 
 impl anyLive(rows: list[AgentRunLine]) -> bool {
     for r in rows {
-        if r.status == "queued" or r.status == "running" {
+        if r.status in ["queued", "running", "waiting"] {
             return True;
         }
     }

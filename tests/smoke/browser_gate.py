@@ -2992,7 +2992,8 @@ def stood_run(task_id: str, **more) -> dict:
             "model": "anthropic:claude-sonnet-5-5", "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0, "attempts": 1,
             "next_try_at": "", "queued_at": "2026-12-17T07:59:00Z", "started_at": "2026-12-17T08:00:00Z",
             "finished_at": "2026-12-17T08:02:00Z", "kind": "implement", "agent": "claude", "branch": "", "seq": 0,
-            "cancel": False, **more}
+            "cancel": False, "ask_until": "", "ask": {"ref": "", "tool": "", "title": "", "body": "", "options": [],
+                                                    "answer": "", "asked_at": ""}, **more}
 
 
 def answer_with(rows: list):

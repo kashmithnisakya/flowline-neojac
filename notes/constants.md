@@ -54,7 +54,8 @@ arrow writes for a repo with label sync; only `validated` stays.
 
 Caps on what one workspace's AI may do: runs per day, and tries at one run.
 
-`waiting` is a run that asked a person something. Nothing sets it yet.
+`waiting` is a run that asked a person something (#229): the run API's sync sets it,
+and the next sync without the ask clears it.
 
 What an agent may be given. A tool's kind is the access it needs: read
 always, suggest and write only when the agent's access allows them. A row
