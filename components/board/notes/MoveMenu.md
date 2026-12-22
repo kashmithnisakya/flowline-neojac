@@ -20,4 +20,8 @@ closed, so opening swaps nothing visible.
 Menu content is portaled, but React still bubbles its
 events to the card that owns it.
 
+The trigger keeps its keys from the card, so it answers M itself: in the
+sheet, focus is back on Move after a move or Escape, and M did nothing
+there until a click moved focus (#9).
+
 Land on the first row, the next step, so Enter moves on.
