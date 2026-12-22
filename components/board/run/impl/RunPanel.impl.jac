@@ -56,7 +56,7 @@ impl RunPanel(run: AgentRunView) -> JsxElement {
                 <RunPlan
                     key="plan"
                     entries={planOf(rows, run.attempts)}
-                    live={run.status == "running"}
+                    live={run.status in ["running", "waiting"]}
                 />
             }
         }

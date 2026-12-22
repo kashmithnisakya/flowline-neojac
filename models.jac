@@ -260,6 +260,7 @@ node AgentRun {
         ask: RunAsk = RunAsk(),
         ask_until: str = "",
         waited: int = 0,
+        may_edit: bool = False,
         seq: int = 0,
         cancel: bool = False,
         result: RunResult = RunResult();
@@ -511,7 +512,8 @@ obj AgentRunView {
         seq: int = 0,
         cancel: bool = False,
         ask: RunAsk = RunAsk(),
-        ask_until: str = "";
+        ask_until: str = "",
+        may_edit: bool = False;
 }
 
 obj RunEventView {

@@ -130,20 +130,30 @@ thing: Claude asks before it acts, and Codex does not.
 
 ## What you see
 
-The task sheet shows the run as a card above the notes. Opened, it holds the
+The task sheet shows the run as a card above the notes. Its line says what the run
+does: reading a repository it cannot change, or, on Building, working in one it may
+change (and, for Codex, that it does not ask first). Opened, it holds the
 agent, its model, the time and what it used, then the plan, then each step and
-message as it arrives. The board row's AI chip says **Queued**, then **Coding**,
-and goes once the run ends. The Agents page's **Activity** lists every run.
+message as it arrives. The board row's AI chip says **Queued**, then **Coding**, or
+**Asking** while the run waits for a person, and goes once the run ends. The Agents
+page's **Activity** lists every run, and its **Needs a look** list starts with the runs
+that wait.
 
-- **A run that waits for a person** stays a live card, and **Cancel** works on it.
-  The card that shows the change and answers it is not built yet
-  ([#230](https://github.com/kashmithnisakya/flowline-neojac/issues/230)), so for now
-  an answer goes through [`AnswerPermission`](../api/agents.md#answerpermission).
+- **A run that waits for a person** shows the ask in its card, whether the card is open
+  or not: the step, then the change as a diff (the old lines, then the new ones) or the
+  whole command, then the agent's own options, **Allow once** and **Refuse**. The card
+  says when the wait ends, and the run fails if nobody has answered by then. **Cancel**
+  works on it too. A program can answer through
+  [`AnswerPermission`](../api/agents.md#answerpermission).
+- **An answer** shows in the card until the agent has taken it, a few seconds later. If
+  someone answered first, or the agent has asked something else since, the card says so.
 - **A settled ask** says so on its step: "Allowed: a person said yes.", "Refused: a
   person said no." or "Refused: nobody answered in time."
 
 - A step shows its tool, its title and its file. What a tool read or printed is
-  not sent to Flowline, and neither is the agent's reasoning.
+  not sent to Flowline, and neither is the agent's reasoning. What the agent asks
+  about is: the diff or the command of an ask is kept with the run, and anyone in the
+  workspace can read it.
 - The agent's last message is the run's summary.
 - The workspace's model key and the run's tokens are replaced by `[hidden]`
   wherever the agent repeats one as it is written.

@@ -34,7 +34,8 @@ One task's runs, newest first. A task holds a few, so the list is whole.
 
 ## attention_runs
 
-The runs that want a person's eye: failed, or sent back, lately.
+The runs that want a person's eye: waiting for an answer, first, then failed or sent back
+lately.
 
 ## ListAgentRuns.attention
 

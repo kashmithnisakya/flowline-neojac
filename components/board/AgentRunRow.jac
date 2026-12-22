@@ -10,4 +10,5 @@ def:pub AgentRunRow(
     busy: bool,
     onRetry: Callable[[str], any],
     onCancel: Callable[[str], any],
+    onAnswered: Callable[[], any] = None,
 ) -> JsxElement;

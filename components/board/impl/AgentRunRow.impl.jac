@@ -49,6 +49,7 @@ impl AgentRunRow(
     busy: bool,
     onRetry: Callable[[str], any],
     onCancel: Callable[[str], any],
+    onAnswered: Callable[[], any] = None,
 ) -> JsxElement {
     if run.kind {
         return <CodingRun
@@ -57,6 +58,7 @@ impl AgentRunRow(
             busy={busy}
             onRetry={onRetry}
             onCancel={onCancel}
+            onAnswered={onAnswered}
         />;
     }
     live = run.status == "queued" or run.status == "running";

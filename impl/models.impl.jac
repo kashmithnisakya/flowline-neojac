@@ -251,6 +251,7 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
         cancel=r.cancel,
         ask=r.ask,
         ask_until=r.ask_until,
+        may_edit=r.may_edit,
     );
 }
 

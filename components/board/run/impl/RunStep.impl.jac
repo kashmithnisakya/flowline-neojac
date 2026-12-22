@@ -1,14 +1,17 @@
-impl stepWord(status: str, live: bool) -> str {
+impl stepWord(status: str, live: bool, asking: bool) -> str {
     if status == "completed" {
         return "";
     }
     if status == "failed" {
         return "Failed";
     }
+    if asking {
+        return "Asking";
+    }
     return "Running" if live else "Not finished";
 }
 
-impl RunStep(moment: RunMoment, live: bool) -> JsxElement {
+impl RunStep(moment: RunMoment, live: bool, asking: bool = False) -> JsxElement {
     row = moment.row;
     if moment.kind == "message" {
         return <li data-moment="message">
@@ -26,7 +29,7 @@ impl RunStep(moment: RunMoment, live: bool) -> JsxElement {
             {row.title or row.body}
         </li>;
     }
-    word = "" if row.body else stepWord(row.status, live);
+    word = "" if row.body else stepWord(row.status, live, asking);
     title = row.title or row.path or "A step with no name";
     return <li
         data-moment="step"

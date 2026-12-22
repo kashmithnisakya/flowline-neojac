@@ -2,7 +2,7 @@ impl emptyText(run: AgentRunView) -> str {
     if run.status == "queued" {
         return "No steps yet. They show here once the run starts.";
     }
-    if run.status == "running" {
+    if run.status in ["running", "waiting"] {
         return "No steps yet. The run is starting.";
     }
     return "This run ended before its first step.";
@@ -42,7 +42,8 @@ impl RunSteps(run: AgentRunView, rows: list[RunEventView]) -> JsxElement {
                     <RunStep
                         key={m.key}
                         moment={m}
-                        live={run.status == "running" and m.row.attempt == run.attempts}
+                        live={run.status in ["running", "waiting"] and m.row.attempt == run.attempts}
+                        asking={run.status == "waiting" and m.row.ref == run.ask.ref}
                     />
                 }
             }

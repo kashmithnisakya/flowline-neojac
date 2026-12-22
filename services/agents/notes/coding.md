@@ -108,6 +108,7 @@ done, so a run whose edits wait for a person still ends with something a person 
 The job for the bridge (bridge/notes/run.md says what it reads), or {} for a run
 that was settled instead. The clone needs no token in this phase, so only a public
 repository works. The new tokens shut out whatever an earlier attempt left running.
+Whether the attempt may edit is kept on the run (`may_edit`) as well as sent in the job.
 
 ## end_run
 

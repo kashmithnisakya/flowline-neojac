@@ -372,6 +372,11 @@ run ended. A stored node holds typed objects only, never a dict of `any`.
 
 Seconds the run waited on a person, left out of its time limit (`watch_run`).
 
+## AgentRun.may_edit
+
+Whether this attempt may change its checkout (`edits_here` when it is claimed), kept so the
+task sheet can say it: "It cannot change files" is true only off Building.
+
 ## AgentRun.seq
 
 The highest event number stored. It never goes back: a new attempt numbers its

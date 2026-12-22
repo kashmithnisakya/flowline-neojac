@@ -2993,7 +2993,7 @@ def stood_run(task_id: str, **more) -> dict:
             "next_try_at": "", "queued_at": "2026-12-17T07:59:00Z", "started_at": "2026-12-17T08:00:00Z",
             "finished_at": "2026-12-17T08:02:00Z", "kind": "implement", "agent": "claude", "branch": "", "seq": 0,
             "cancel": False, "ask_until": "", "ask": {"ref": "", "tool": "", "title": "", "body": "", "options": [],
-                                                    "answer": "", "asked_at": ""}, **more}
+                                                    "answer": "", "asked_at": ""}, "may_edit": False, **more}
 
 
 def answer_with(rows: list):
@@ -3321,6 +3321,101 @@ def coding_run_once(page, task_id: str) -> None:
     page.unroute_all(behavior="wait")
 
 
+def coding_ask_once(page, task_id: str) -> None:
+    # Item 17 (#230): a run that waits on a person shows the ask in its card, open or
+    # closed, and answers it. CI's server has no sandbox, so the run, AnswerPermission's
+    # reply and the events are this step's.
+    step("ai: a waiting run shows its ask in the closed card, and the row says Asking")
+    old, new = "    return sum(values)", "    return sum(values, 0.0)  # " + "x" * 400
+    ask = {"ref": "call_1", "tool": "edit", "title": "Edit src/calc.py", "answer": "", "asked_at": "",
+           "body": f"--- src/calc.py\n+++ src/calc.py\n-{old}\n+{new}",
+           "options": [{"id": "allow-once", "name": "Yes", "kind": "allow_once"},
+                       {"id": "reject", "name": "No", "kind": "reject_once"}]}
+    run = stood_run(task_id, status="waiting", finished_at="", seq=2, may_edit=True, ask=ask,
+                    ask_until="2099-12-17T08:30:00Z")
+    sent: list = []
+    settled = {"seq": 3, "first_seq": 2, "attempt": 1, "kind": "step", "ref": "call_1", "tool": "edit",
+               "status": "completed", "title": "Edit src/calc.py", "path": "", "body": "Allowed: a person said yes.",
+               "at": "2026-12-17T08:01:00Z"}
+
+    def answer_ask(route) -> None:
+        asked = route.request.post_data_json["fields"]
+        sent.append((asked["run_id"], asked["ref"], asked["option"]))
+        run["ask"] = {**ask, "answer": asked["option"]}
+        answer_with({"ok": True, "run": dict(run)})(route)
+
+    def answer_events(route) -> None:
+        after = route.request.post_data_json["fields"]["after"]
+        new = [settled] if after < settled["seq"] else []
+        real = route.fetch()
+        data = real.json()
+        data["data"]["reports"] = [{"rows": new, "last_seq": max(after, settled["seq"]), "has_more": False}]
+        route.fulfill(response=real, json=data)
+
+    def waiting_row(route) -> None:
+        real = route.fetch()
+        data = real.json()
+
+        def mark(node) -> None:
+            if isinstance(node, dict):
+                if node.get("id") == task_id:
+                    node.update({"ai_state": "waiting" if run["status"] == "waiting" else "coding"})
+                for value in node.values():
+                    mark(value)
+            elif isinstance(node, list):
+                for value in node:
+                    mark(value)
+        mark(data)
+        route.fulfill(response=real, json=data)
+
+    page.route("**/ListRuns", lambda route: answer_with([dict(run)])(route))
+    page.route("**/AnswerPermission", answer_ask)
+    page.route("**/ListRunEvents", answer_events)
+    page.route("**/BoardSnapshot", waiting_row)
+    page.goto(f"{BASE}/board?task={task_id}")
+    settle(page, "/board", "Board")
+    expect(page.locator(f"[data-task-row='{task_id}'] .ai-chip").filter(visible=True)).to_have_text("Asking")
+    card = page.get_by_role("region", name="AI runs").locator("[data-run]")
+    head = card.get_by_role("button", name="Coding run")
+    expect(head).to_contain_text("Asking")
+    expect(head).to_have_attribute("aria-expanded", "false")
+    expect(card).to_contain_text("If nobody answers by")
+    held = card.locator("[data-ask]")
+    expect(held).to_contain_text("Edit src/calc.py")
+    expect(held.locator("[data-diff='file']")).to_have_text("src/calc.py")
+    expect(held.locator("[data-diff='del']")).to_contain_text("return sum(values)")
+    expect(held.locator("[data-diff='add']")).to_contain_text("sum(values, 0.0)")
+    options = held.get_by_role("group", name="Answer the agent").get_by_role("button")
+    expect(options).to_have_text(["Allow once", "Refuse"])
+    past = card.evaluate("""el => {
+        let room = el.parentElement;
+        while (!/auto|scroll/.test(getComputedStyle(room).overflowY)) room = room.parentElement;
+        return [room.scrollWidth - room.clientWidth,
+                Math.round(el.getBoundingClientRect().right - room.getBoundingClientRect().right)];
+    }""")
+    assert past[0] <= 0 and past[1] < 0, f"a long line in the diff pushes the card past the sheet: {past}"
+
+    step("ai: the ask is answered by keyboard, and the settled step says how it ended")
+    head.focus()
+    page.keyboard.press("Tab")
+    expect(held.get_by_role("region", name="The change")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(options.first).to_be_focused()
+    page.keyboard.press("Enter")
+    chosen = held.get_by_text("Answered: Allow once.", exact=True)
+    expect(chosen).to_be_visible()
+    expect(chosen).to_be_focused()
+    assert sent == [(run["id"], "call_1", "allow-once")], f"AnswerPermission was sent {sent}"
+    expect(head).to_contain_text("Answered")
+    run.update({"status": "running", "seq": 3, "ask": {**ask, "ref": "", "options": [], "body": "", "title": ""}})
+    expect(held).to_have_count(0, timeout=15_000)
+    expect(head).to_be_focused()
+    expect(card).to_contain_text("Working in stub-org/ai-repo. It may change files there.")
+    head.press("Enter")
+    expect(card.locator("[data-moment='step']")).to_contain_text("Allowed: a person said yes.")
+    page.unroute_all(behavior="wait")
+
+
 def ai_run_once(page) -> None:
     # The task sheet's AI runs, on a real task. CI's server has no sandbox host,
     # so no coding agent saves there and every run here is stood in (#195: the
@@ -3356,6 +3451,7 @@ def ai_run_once(page) -> None:
     role_chip_working_once(page, made["id"])
     ai_chip_catches_up(page, made["id"])
     coding_run_once(page, made["id"])
+    coding_ask_once(page, made["id"])
     page.set_viewport_size({"width": 1280, "height": 900})
 
     step("ai: the AI page lists a run with its task")

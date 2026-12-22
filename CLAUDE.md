@@ -1021,7 +1021,8 @@ File-based routing, one file a route, flat under `pages/`:
   that works there (`StepAiCard`; a step itself carries no agent chip, on any page, since
   each would say the same), the Overview an "Agents this week" panel (`components/dashboard/
   AgentsWeek`, drawn only while an agent ran this week) and a board row's AI cell
-  is a dashed teal "Coding" chip (`.ai-chip`) while its task's `ai_state` is `coding`.
+  is a dashed teal "Coding" chip (`.ai-chip`) while its task's `ai_state` is `coding`, and
+  "Asking" while its run waits for a person.
   `node` and `test` are Jac keywords: neither can name a parameter or an ability.
 - Pages are **thin stateful shells**: they own `has` state and handlers (bodies
   in `.impl.jac` annexes under `pages/(auth)/impl/`) and compose presentational
@@ -1165,7 +1166,14 @@ File-based routing, one file a route, flat under `pages/`:
   a `kind`, `components/board/run/CodingRun`, whose head opens `RunPanel`: the facts, the plan, then
   steps and messages (`timeline` in `lib/runs`). The panel has no timer: it reads
   `ListRunEvents` after the last number it holds, only when the run's `seq` moved. An agent's text
-  is drawn through `Markdown`, which runs no HTML.
+  is drawn through `Markdown`, which runs no HTML. **A waiting run's ask is drawn in the card**,
+  open or closed (`AskCard`, #230): the step, `AskDiff` (the diff or the whole command in a well
+  that scrolls inside itself) and the agent's own options under Flowline's words (`answerWord`),
+  sent by `answerAsk` in `lib/runs`. It is a part of the run's dashed card under a hairline,
+  never a second dashed card, and neither option is the ink button. `AgentRuns` calls
+  `onSettled` on any change of a run's status, so the row's chip follows a run that starts or
+  stops waiting. A run's line says whether it may change files from `AgentRun.may_edit`, kept
+  at the claim; "It cannot change files" is true only where it is false.
 - **A task's checklist is not part of the form.** `Task.checklist` is written
   only by `AddChecklistItem` / `SetChecklistItem` / `RemoveChecklistItem`,
   each applied at once from `components/board/Checklist.jac`, so a sheet

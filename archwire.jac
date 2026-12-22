@@ -228,7 +228,8 @@ graph import {
     lib.failure ++> components.board.AgentRuns { failureOf }
     lib.run ++> components.board.AgentRuns { launch }
     models ++> components.board.AgentRuns { AgentRunView }
-    services.agents.agents ++> components.board.AgentRuns { ListRuns, RetryRun, CancelRun }
+    services.agents.agents ++> components.board.AgentRuns { ListRuns }
+    lib.runs ++> components.board.AgentRuns { actOn, anyOpen }
     components.common.AiMark ++> components.board.AiChip { AiMark }
     models ++> components.board.AiChip { TaskRow }
     components.common.CommandPalette ++> components.board.BoardActions { PageIcon }
@@ -452,7 +453,15 @@ graph import {
     components.common.AiMark ++> components.board.run.CodingRun { AiMark }
     components.common.Chevron ++> components.board.run.CodingRun { Chevron }
     components.common.Markdown ++> components.board.run.CodingRun { Markdown }
-    lib.runs ++> components.board.run.CodingRun { codingStatus, codingLine, leadOf }
+    lib.runs ++> components.board.run.CodingRun { codingStatus, codingLine, leadOf, stampAt }
+    components.board.run.AskCard ++> components.board.run.CodingRun { AskCard }
+    components.board.run.AskDiff ++> components.board.run.AskCard { AskDiff }
+    components.board.run.ToolGlyph ++> components.board.run.AskCard { ToolGlyph }
+    components.ui.button ++> components.board.run.AskCard { Button }
+    lib.failure ++> components.board.run.AskCard { failureOf, failureText }
+    lib.run ++> components.board.run.AskCard { launch }
+    lib.runs ++> components.board.run.AskCard { answerAsk, answerOf, answerWord, askTitle }
+    models ++> components.board.run.AskCard { AgentRunView }
     models ++> components.board.run.CodingRun { AgentRunView }
     components.ui.button ++> components.board.run.RunActions { Button }
     models ++> components.board.run.RunActions { AgentRunView }
@@ -1230,7 +1239,8 @@ graph import {
     lib.session ++> lib.filters { BOARD_FILTERS_KEY }
     models ++> lib.filters { Project }
     constants ++> lib.runs { ACP_AGENTS, RUN_LIMITS }
-    models ++> lib.runs { AgentRunView, RunEventView, RunEventPage }
+    models ++> lib.runs { AgentRunView, AskOption, RunAsk, RunEventView, RunEventPage }
+    services.agents.agents ++> lib.runs { AnswerPermission, RetryRun, CancelRun }
     constants ++> lib.agents { ACP_AGENTS, AI_PROVIDERS }
     lib.runs ++> lib.agents { codingAgent }
     services.agents.crew ++> lib.agents { ListAgents, SaveAgent }

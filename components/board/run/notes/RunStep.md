@@ -11,4 +11,6 @@ is ordinary and says so under its title. Red is for a run that failed.
 
 ## stepWord
 
-A step its run left behind is not finished, however the run ended.
+A step its run left behind is not finished, however the run ended. The step a waiting
+run asks about says Asking until it is answered; its outcome then shows under its title,
+in the bridge's words ("Allowed: a person said yes.").

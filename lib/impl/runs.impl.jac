@@ -1,6 +1,21 @@
+impl anyOpen(runs: list[AgentRunView]) -> bool {
+    for r in runs {
+        if r.status in ["queued", "running", "waiting"] {
+            return True;
+        }
+    }
+    return False;
+}
+
 impl codingStatus(run: AgentRunView) -> str {
     if run.status == "running" {
         return "Stopping" if run.cancel else "Working";
+    }
+    if run.status == "waiting" {
+        if run.cancel {
+            return "Stopping";
+        }
+        return "Answered" if run.ask.answer else "Asking";
     }
     if run.status == "queued" {
         return "Retrying" if run.attempts > 0 else "Queued";
@@ -9,13 +24,27 @@ impl codingStatus(run: AgentRunView) -> str {
 }
 
 impl codingLine(run: AgentRunView) -> str {
-    if run.status == "running" {
-        if run.cancel {
-            return "Stopping. This takes a few seconds, "
-                + str(RUN_LIMITS["lease_seconds"])
-                + " at most.";
+    if run.status in ["running", "waiting"] and run.cancel {
+        return "Stopping. This takes a few seconds, "
+            + str(RUN_LIMITS["lease_seconds"])
+            + " at most.";
+    }
+    if run.status == "waiting" {
+        if run.ask.answer {
+            return "The agent goes on in a few seconds.";
         }
-        return "Reading " + run.pr_repo + ". It cannot change files.";
+        return "It asks before it goes on. If nobody answers by "
+            + clockAt(run.ask_until)
+            + ", the run fails.";
+    }
+    if run.status == "running" {
+        if not run.may_edit {
+            return "Reading " + run.pr_repo + ". It cannot change files.";
+        }
+        if run.agent == "codex" {
+            return "Working in " + run.pr_repo + ". Codex does not ask before it changes a file.";
+        }
+        return "Working in " + run.pr_repo + ". It may change files there.";
     }
     if run.status == "queued" {
         if run.attempts > 0 {
@@ -49,6 +78,71 @@ impl leadOf(summary: str) -> str {
         }
     }
     return summary.strip();
+}
+
+impl answerWord(option: AskOption) -> str {
+    if option.kind in ANSWER_WORDS {
+        return ANSWER_WORDS[option.kind];
+    }
+    return option.name or option.id;
+}
+
+impl answerOf(asked: RunAsk, optionId: str) -> str {
+    for o in asked.options {
+        if o.id == optionId {
+            return answerWord(o);
+        }
+    }
+    return optionId;
+}
+
+impl askTitle(asked: RunAsk) -> str {
+    said = asked.title.replace("`", "");
+    if not said {
+        return "The agent asks to go on";
+    }
+    if asked.body and not asked.body.startswith("--- ") and sameWords(said, asked.body) {
+        return "Run a command";
+    }
+    return said;
+}
+
+impl clockAt(iso: str) -> str {
+    d = new(Date, iso);
+    if not iso or isNaN(d.getTime()) {
+        return "the end of its time";
+    }
+    return str(d.toLocaleTimeString([], {"hour": "numeric", "minute": "2-digit"}));
+}
+
+impl stampAt(iso: str) -> str {
+    d = new(Date, iso);
+    if not iso or isNaN(d.getTime()) {
+        return "";
+    }
+    return str(d.toLocaleString());
+}
+
+impl answerAsk(runId: str, ref: str, option: str) -> str {
+    result = await (root spawn AnswerPermission(run_id=runId, ref=ref, option=option));
+    said: dict[str, any] = result.reports[0] if result.reports else {};
+    if "ok" in said and said["ok"] {
+        return "";
+    }
+    return str(said["message"]) if "message" in said else "The answer was not kept.";
+}
+
+impl actOn(runId: str, retry: bool) -> bool {
+    try {
+        if retry {
+            await (root spawn RetryRun(run_id=runId));
+        } else {
+            await (root spawn CancelRun(run_id=runId));
+        }
+    } except Exception as e {
+        return False;
+    }
+    return True;
 }
 
 impl sameWords(one: str, other: str) -> bool {

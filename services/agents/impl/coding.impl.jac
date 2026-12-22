@@ -170,6 +170,7 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     run.ask = RunAsk();
     run.ask_until = "";
     run.waited = 0;
+    run.may_edit = edit;
     (run.tokens_in, run.tokens_out, run.cost_usd) = (0, 0, 0.0);
     (run.agent, run.model) = (a.runner, a.model);
     run.branch = "flowline/task-"
