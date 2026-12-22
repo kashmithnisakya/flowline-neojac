@@ -58,8 +58,10 @@ impl attention_runs(box: AgentRuns) -> list[AgentRun] {
     since = shift_day(today_iso(), -ATTENTION_DAYS);
     out = list([box --> [?:AgentRun, status == "failed", queued_at >= since]]);
     out.extend([box --> [?:AgentRun, verdict == "request_changes", queued_at >= since]]);
+    out.extend([box --> [?:AgentRun, status == "waiting"]]);
     out.sort(key=lambda (r: AgentRun) { jid(r) }, reverse=True);
     out.sort(key=lambda (r: AgentRun) { r.queued_at }, reverse=True);
+    out.sort(key=lambda (r: AgentRun) { r.status != "waiting" });
     return out;
 }
 

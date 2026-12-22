@@ -16,7 +16,7 @@ impl secondsOf(run: AgentRunView, clock: float) -> int {
 impl RunFacts(run: AgentRunView) -> JsxElement {
     has clock: float = Date.now();
 
-    running = run.status == "running";
+    running = run.status in ["running", "waiting"];
     useEffect(
         lambda -> any {
             timer: any = 0;

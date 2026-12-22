@@ -52,8 +52,8 @@ task reads empty. Never cached.
 
 What the Agents page's Activity shows. `page` and `page_size` page the workspace's runs, newest
 first, each with the title and project of the task it ran on (a deleted task
-leaves its run, with an empty title). `attention` narrows it to what failed or
-requested changes in the last two weeks.
+leaves its run, with an empty title). `attention` narrows it to the runs waiting for a
+person's answer, first, then what failed or requested changes in the last two weeks.
 
 **Reports** one [`AgentRunPage`](types.md#agentrunpage), which also carries
 today's run count and the daily limit. Never cached.

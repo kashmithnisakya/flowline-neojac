@@ -2,15 +2,6 @@ impl runName(key: str) -> str {
     return RUN_NAMES[key] if key in RUN_NAMES else key;
 }
 
-impl anyOpen(list_: list[AgentRunView]) -> bool {
-    for r in list_ {
-        if r.status in ["queued", "running", "waiting"] {
-            return True;
-        }
-    }
-    return False;
-}
-
 impl AgentRuns(
     taskId: str, refreshKey: str = "", onSettled: Callable[[], any] = None
 ) -> JsxElement {
@@ -19,7 +10,7 @@ impl AgentRuns(
         why: str = "",
         missedAt: float = 0.0,
         busy: bool = False,
-        wasOpen: Ref[bool] = Ref(True),
+        seen: Ref[str] = Ref(""),
         showAll: bool = False;
 
     async can with (taskId, refreshKey, tick) entry {
@@ -34,11 +25,12 @@ impl AgentRuns(
         }
         why = "";
         runs = got;
-        live = anyOpen(got);
-        if wasOpen.current and not live and len(got) > 0 and onSettled {
+        states = ",".join([r.id + ":" + r.status for r in got]);
+        moved = states != seen.current if seen.current else not anyOpen(got);
+        if moved and len(got) > 0 and onSettled {
             launch(onSettled());
         }
-        wasOpen.current = live;
+        seen.current = states;
     }
 
     useEffect(
@@ -58,20 +50,8 @@ impl AgentRuns(
 
     async def act(runId: str, retry: bool) {
         busy = True;
-        sent = True;
-        try {
-            if retry {
-                await (root spawn RetryRun(run_id=runId));
-            } else {
-                await (root spawn CancelRun(run_id=runId));
-            }
-        } except Exception as e {
-            sent = False;
-        }
+        await actOn(runId, retry);
         busy = False;
-        if sent {
-            wasOpen.current = True;
-        }
         tick = tick + 1;
     }
 
@@ -92,6 +72,7 @@ impl AgentRuns(
                         busy={busy}
                         onRetry={lambda (id: str) { act(id, True) }}
                         onCancel={lambda (id: str) { act(id, False) }}
+                        onAnswered={lambda { tick = tick + 1; }}
                     />
                 }
             }

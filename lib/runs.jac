@@ -2,7 +2,13 @@
 
 import from stdjac { decode }
 
-glob EVENTS_AT_ONCE: int = 500;
+glob EVENTS_AT_ONCE: int = 500,
+     ANSWER_WORDS: dict[str, str] = {
+         "allow_once": "Allow once",
+         "allow_always": "Always allow",
+         "reject_once": "Refuse",
+         "reject_always": "Always refuse",
+     };
 
 obj:pub PlanEntry {
     has text: str = "",
@@ -16,10 +22,18 @@ obj:pub RunMoment {
         text: str = "";
 }
 
+def:pub anyOpen(runs: list[AgentRunView]) -> bool;
 def:pub codingStatus(run: AgentRunView) -> str;
 def:pub codingLine(run: AgentRunView) -> str;
 def:pub codingAgent(key: str) -> str;
 def:pub leadOf(summary: str) -> str;
+def:pub answerWord(option: AskOption) -> str;
+def:pub answerOf(asked: RunAsk, optionId: str) -> str;
+def:pub askTitle(asked: RunAsk) -> str;
+def:pub clockAt(iso: str) -> str;
+def:pub stampAt(iso: str) -> str;
+async def:pub answerAsk(runId: str, ref: str, option: str) -> str;
+async def:pub actOn(runId: str, retry: bool) -> bool;
 def:pub sameWords(one: str, other: str) -> bool;
 async def:pub eventsAfter(runId: str, after: int) -> RunEventPage;
 def:pub mergeEvents(held: list[RunEventView], fresh: list[RunEventView]) -> list[RunEventView];
