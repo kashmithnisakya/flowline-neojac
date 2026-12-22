@@ -89,8 +89,8 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
     8. **Agents gate** (`tests/smoke/agents_gate.py`): nothing starts the
        agents but a key and a person (no switch is served, and Start agents
        refuses with nothing kept while there is no key or no sandbox host), the
-       workspace's own Anthropic key (sealed, never reported, the only
-       provider), the agent the seed makes for each role that owns a step
+       workspace's own keys (sealed, never reported, an OpenAI one from before
+       #195 asked for again), Claude or Codex for every role or for one, the agent the seed makes for each role that owns a step
        (its role, steps and duty fixed, its skill file Flowline's own for the
        role until it is edited), a project's main repository, two workspaces
        kept apart, and the run API refusing every caller without a run

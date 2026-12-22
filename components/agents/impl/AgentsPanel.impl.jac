@@ -12,11 +12,18 @@ impl focusSoon(id: str, tries: int = 10) {
     );
 }
 
-impl AgentsPanel(caption: str) -> JsxElement {
-    has agents: list[AgentView] = [],
-        steps: list[StepView] = [],
-        loading: bool = True,
-        failKind: str = "",
+impl AgentsPanel(
+    agents: list[AgentView],
+    loading: bool,
+    failKind: str,
+    caption: str,
+    main: str,
+    keys: AiKeys | None,
+    onReload: Callable[[], any],
+    onChoose: Callable[[str], any],
+) -> JsxElement {
+    has steps: list[StepView] = [],
+        stepsIn: bool = False,
         picked: str = "",
         opened: bool = False,
         drafts: dict[str, str] = {**DRAFTS},
@@ -24,25 +31,9 @@ impl AgentsPanel(caption: str) -> JsxElement {
         saving: bool = False;
 
     async can with entry {
-        await together([loadSteps(), loadAgents()]);
-        loading = False;
-    }
-    async def loadSteps {
         ws = await loadWorkspace();
         steps = ws["steps"];
-    }
-    async def loadAgents {
-        try {
-            read = await (root spawn ListAgents(today=todayIso()));
-            agents = read.reports[0] if read.reports else [];
-            failKind = "";
-        } except Exception as e {
-            if len(agents) == 0 {
-                failKind = failureOf(e);
-            } else {
-                toast.error("Could not load the agents");
-            }
-        }
+        stepsIn = True;
     }
     async def keep(a: AgentView, changes: dict[str, any], said: str) {
         if saving {
@@ -54,7 +45,7 @@ impl AgentsPanel(caption: str) -> JsxElement {
             answer = await saveAgentEdits(a.id, changes);
             if answer["ok"] {
                 forgetWorkspace();
-                await loadAgents();
+                await onReload();
                 if "prompt" in changes {
                     leave(a.id);
                 }
@@ -100,13 +91,9 @@ impl AgentsPanel(caption: str) -> JsxElement {
     }
 
     if failKind {
-        return <LoadFailed
-            title="Could not load the agents"
-            kind={failKind}
-            onRetry={loadAgents}
-        />;
+        return <LoadFailed title="Could not load the agents" kind={failKind} onRetry={onReload} />;
     }
-    if loading {
+    if loading or not stepsIn {
         return <Skeleton className="h-96 w-full" />;
     }
     if len(agents) == 0 {
@@ -135,6 +122,8 @@ impl AgentsPanel(caption: str) -> JsxElement {
                     picked={shown.id}
                     unsaved={unsaved}
                     caption={caption}
+                    main={main}
+                    keys={keys}
                     onPick={pick}
                 />
             </div>
@@ -156,7 +145,8 @@ impl AgentsPanel(caption: str) -> JsxElement {
                     onReplace={lambda (text: str) { replace(shown.id, text); }}
                     onDiscard={lambda { leave(shown.id); }}
                     onSave={lambda { save(shown); }}
-                    onModel={lambda (model: str) { keep(shown, {"model": model}, shown.name + " runs on " + modelShort(model)) }}
+                    onModel={lambda (model: str) { keep(shown, {"model": model}, "The " + shown.name + " runs on " + runsOn(shown.runner, model)) }}
+                    onChoose={lambda { onChoose(shown.id) }}
                 />
             </div>
         </div>

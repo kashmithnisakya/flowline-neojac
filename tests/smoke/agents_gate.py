@@ -2,12 +2,14 @@
 """Smoke test for AI agents against a running server: that nothing starts them
 but a key and a person (#222: no switch, and Start agents refuses with nothing
 kept where the server has no sandbox host, as this one), the workspace's own
-Anthropic key (sealed, never reported, the only provider), the agent each role
-is given (#196: fixed role, steps and duty, an edit of the rest) and its skill
-file (Flowline's text for the role until the workspace writes its own), a
-project's main repository, another workspace sees none of it, and the run API
-refuses every caller without a run token. Coding runs are acp_gate's. Reuses
-webhook_gate's helpers. Usage: agents_gate.py [base_url] [stub_url]"""
+keys (a maker each for Claude and Codex, sealed, never reported), the agent each
+role is given (#196: fixed role, steps and duty, an edit of the rest) and its
+skill file (Flowline's text for the role until the workspace writes its own),
+the one write that puts every role, or one, on another coding agent with its key
+and model, a project's main repository, another workspace sees none of it, and
+the run API refuses every caller without a run token. Coding runs are
+acp_gate's. Reuses webhook_gate's helpers.
+Usage: agents_gate.py [base_url] [stub_url]"""
 import base64
 import json
 import os
@@ -20,6 +22,7 @@ from webhook_gate import check, walker, project, req
 
 REPO = "ci-org/agents-repo"
 SECRET = "sk-ant-gate-ABCDEF0123456789"
+OPENAI = "sk-proj-gate-ZYXWVU9876543210"
 SETTLED = ("done", "failed", "skipped", "cancelled")
 
 
@@ -130,19 +133,23 @@ def start_suite():
     check("the two switches are gone", [served("services.agents.agents", "SetAiEnabled", {"enabled": True}),
                                         served("services.agents.crew", "SetAgentEnabled")] == [404, 404])
     refused = {
-        "no key": walker("StartAgents", {"provider": "anthropic"}),
-        "another provider": walker("StartAgents", {"provider": "openai", "api_key": SECRET}),
-        "not a key": walker("StartAgents", {"provider": "anthropic", "api_key": "short"}),
-        "no sandbox host": walker("StartAgents", {"provider": "anthropic", "api_key": SECRET}),
+        "no key": walker("StartAgents"),
+        "no key for the agent picked": walker("StartAgents", {"runner": "codex"}),
+        "no such agent": walker("StartAgents", {"runner": "gemini", "api_key": SECRET}),
+        "not a key": walker("StartAgents", {"api_key": "short"}),
+        "no sandbox host": walker("StartAgents", {"runner": "codex", "api_key": OPENAI}),
     }
-    check("Start agents needs a key, its provider and a server that can run them",
+    check("Start agents needs a coding agent, its key and a server that can run it",
           {k: v.get("error") for k, v in refused.items()} == {
-              "no key": "no_key", "another provider": "unknown_provider", "not a key": "bad_key",
-              "no sandbox host": "no_sandbox"} and all(v.get("message") for v in refused.values()), refused)
+              "no key": "no_key", "no key for the agent picked": "no_key", "no such agent": "no_runner",
+              "not a key": "bad_key", "no sandbox host": "no_sandbox"} and all(v.get("message") for v in refused.values()), refused)
     now, keys = walker("GetAiSettings"), walker("ListAiKeys")
     check("  and a refusal keeps nothing, not even the key", now == fresh
           and not any(p.get("connected") or p.get("key_last") for p in keys.get("providers", [])), (now, keys))
-    walker("SaveProviderKey", {"provider": "anthropic", "api_key": SECRET})
+    _, saved, kept = wg.spawn("SaveProviderKey", {"provider": "anthropic", "api_key": SECRET})
+    turned = wg.spawn("StartAgents", {"runner": "codex", "api_key": OPENAI})[2]
+    check("no reply says a key back, kept or refused", saved == [{"ok": True}] and SECRET.encode() not in kept
+          and b"no_sandbox" in turned and OPENAI.encode() not in turned, (kept[:200], turned[:200]))
     move(tid, bid)
     landed = move(tid, rid)
     check("a key saved on its own starts nothing", walker("GetAiSettings").get("enabled") is False
@@ -194,9 +201,10 @@ def agent_suite():
           and "{task" not in t for t in own.values()), own)
     keys = walker("ListAiKeys")
     check("agent: the server can seal a key", keys.get("secrets_ready") is True and keys.get("models") == [], keys)
-    check("agent: Anthropic is the only provider", [p.get("key") for p in keys.get("providers", [])]
-          == ["anthropic"], keys.get("providers"))
-    for provider in ("openai", "custom"):
+    check("agent: the providers are the makers of the agents that run, and every role is on the first",
+          [(p.get("key"), p.get("roles")) for p in keys.get("providers", [])]
+          == [("anthropic", len(made)), ("openai", 0)], keys.get("providers"))
+    for provider in ("google", "custom"):
         got = walker("SaveProviderKey", {"provider": provider, "api_key": SECRET})
         check(f"agent: a key for {provider} is refused", got.get("error") == "unknown_provider", got)
 
@@ -208,17 +216,22 @@ def agent_suite():
         "another role": walker("SaveAgent", {**edit, "role_id": seeded_role("Architect").get("id", "x")}).get("error"),
         "other steps": walker("SaveAgent", {**edit, "steps": [line.get("In review", {}).get("id", "")]}).get("error"),
         "no duty": walker("SaveAgent", {**edit, "duties": []}).get("error"),
-        "another provider": walker("SaveAgent", {**edit, "model": "openai:gpt-4o-mini"}).get("error"),
+        "another maker's model": walker("SaveAgent", {**edit, "model": "openai:"}).get("error"),
+        "another agent with no key": walker("SaveAgent", {**edit, "runner": "codex", "model": "openai:"}).get("error"),
+        "no such agent": walker("SaveAgent", {**edit, "runner": "other"}).get("error"),
+        "no default model": walker("SaveAgent", {**edit, "model": "anthropic:"}).get("error"),
         "a model not listed": walker("SaveAgent", {**edit, "model": "anthropic:claude-2"}).get("error"),
         "no model": walker("SaveAgent", {**edit, "model": ""}).get("error"),
         "two-line command": walker("SaveAgent", {**edit, "commands": ["make\ntest"]}).get("error"),
     }
     check("agent: an edit cannot make an agent or change its role, steps or duty",
           refused == {"no id": "not_found", "another role": "fixed_by_role", "other steps": "fixed_by_role",
-                      "no duty": "fixed_by_role", "another provider": "bad_model",
+                      "no duty": "fixed_by_role", "another maker's model": "bad_model",
+                      "another agent with no key": "no_key", "no such agent": "no_runner",
+                      "no default model": "bad_model",
                       "a model not listed": "bad_model", "no model": "bad_model",
                       "two-line command": "bad_commands"}, refused)
-    saved = walker("SaveAgent", {**edit, "name": "Renamed", "tools": ["read_pr"], "runner": "other"}).get("agent") or {}
+    saved = walker("SaveAgent", {**edit, "name": "Renamed", "tools": ["read_pr"]}).get("agent") or {}
     joined = edit["prompt"] + "\n\n" + edit["rules"]
     check("agent: an edit keeps the skill file, the model and the commands, and nothing else",
           saved.get("prompt") == joined and saved.get("model") == edit["model"]
@@ -247,7 +260,7 @@ def agent_suite():
     check("agent: a saved key is not refused until Anthropic says so, and this server has no sandbox host",
           walker("ListAiKeys")["providers"][0].get("refused_at") == ""
           and walker("ListAiKeys").get("sandbox_ready") is False, walker("ListAiKeys"))
-    refused = walker("StartAgents", {"provider": "anthropic"})
+    refused = walker("StartAgents")
     check("agent: so they still cannot start", refused.get("error") == "no_sandbox"
           and walker("GetAiSettings").get("enabled") is False, refused)
     check("agent: and no step carries an AI mark", all(st.get("ai") == [] for st in flow_steps().values()))
@@ -269,6 +282,82 @@ def agent_suite():
     check("agent: and a key it removes is only its own", walker("ListAiKeys")["providers"][0].get("connected") is True)
     now = next((a for a in agents() if a.get("id") == aid), {})
     check("  and the agent is as it was", (now.get("model"), now.get("prompt")) == (edit["model"], joined), now)
+
+
+def choose_suite():
+    """Another coding agent for every role or for one: agent, model and key in one write, all or nothing (#222)."""
+    wg.login("agents-choose")
+    project()
+    seeded()
+    made = agents()
+    one = next((a for a in made if a["name"] == "Architect"), {})
+
+    def on():
+        return {a["name"]: (a["runner"], a["model"]) for a in agents()}
+
+    def makers():
+        return {p["key"]: (p["connected"], p["roles"]) for p in walker("ListAiKeys").get("providers", [])}
+
+    claude, codex = ("claude", "anthropic:claude-sonnet-5-5"), ("codex", "openai:")
+    fresh = {a["name"]: claude for a in made}
+    check("choose: every role starts on Claude", len(made) > 1 and on() == fresh
+          and walker("GetAiSettings").get("runner") == "claude", on())
+    refused = {
+        "no key": walker("UseAgent", {"runner": "codex"}),
+        "no such agent": walker("UseAgent", {"runner": "gemini", "api_key": OPENAI}),
+        "another maker's model": walker("UseAgent", {"runner": "codex", "model": "anthropic:claude-haiku-5-5", "api_key": OPENAI}),
+        "a model not listed": walker("UseAgent", {"runner": "codex", "model": "openai:gpt-4o-mini", "api_key": OPENAI}),
+        "not a key": walker("UseAgent", {"runner": "codex", "api_key": "short"}),
+        "not an agent": walker("UseAgent", {"runner": "codex", "api_key": OPENAI, "agent_id": one.get("role_id", "")}),
+    }
+    check("choose: a refusal names its reason", {k: v.get("error") for k, v in refused.items()} == {
+        "no key": "no_key", "no such agent": "no_runner", "another maker's model": "bad_model",
+        "a model not listed": "bad_model", "not a key": "bad_key", "not an agent": "not_found"}
+        and all(v.get("message") for v in refused.values()), refused)
+    check("  and keeps nothing, not even the key", on() == fresh and makers() == {
+        "anthropic": (False, len(made)), "openai": (False, 0)}, (on(), makers()))
+
+    walker("SaveAgent", {**{k: one[k] for k in ("role_id", "steps", "duties", "model")}, "agent_id": one["id"],
+                         "prompt": "My own brief.", "rules": "", "commands": [], "repo_id": ""})
+    _, rep, raw = wg.spawn("UseAgent", {"runner": "codex", "api_key": OPENAI, "agent_id": one["id"]})
+    got = rep[0] if rep else {}
+    check("choose: one role goes to Codex on its default model, and the others stay", got.get("ok") is True
+          and got.get("roles") == 1 and on() == {**fresh, "Architect": codex}, (got, on()))
+    turned = wg.spawn("UseAgent", {"runner": "codex", "model": "openai:gpt-4o-mini", "api_key": OPENAI})[2]
+    check("  and neither that reply nor a refusal says the key back", OPENAI.encode() not in raw
+          and b"bad_model" in turned and OPENAI.encode() not in turned, (raw[:200], turned[:200]))
+    check("  its key is kept with it, and Claude is still what most roles run on", makers() == {
+        "anthropic": (False, len(made) - 1), "openai": (True, 1)} and walker("GetAiSettings").get("runner") == "claude", makers())
+    mine = next(a for a in agents() if a["name"] == "Architect")
+    check("  and its skill file is as it was", mine["prompt"] == "My own brief.", mine)
+    seen = json.dumps([walker("ListAiKeys"), agents(), got])
+    check("  and the key is never reported, only its last four", OPENAI not in seen and OPENAI[-4:] in seen, seen[:200])
+    got = walker("SaveAgent", {**{k: mine[k] for k in ("role_id", "steps", "duties", "prompt")}, "agent_id": one["id"],
+                               "model": "openai:gpt-6.2-sol", "rules": "", "commands": [], "repo_id": ""})
+    check("choose: a model of Codex's is saved for it with the agent left out", (got.get("agent") or {}).get("runner") == "codex"
+          and on()["Architect"] == ("codex", "openai:gpt-6.2-sol"), got)
+    got = walker("UseAgent", {"runner": "codex", "model": "openai:gpt-6-luna"})
+    check("choose: every role goes to Codex in one write, on the key that is there", got.get("roles") == len(made)
+          and on() == {n: ("codex", "openai:gpt-6-luna") for n in fresh}
+          and walker("GetAiSettings").get("runner") == "codex", (got, on()))
+    check("  and choosing starts nothing", walker("GetAiSettings").get("enabled") is False)
+    check("chat: a server that runs no agents asks for no key", walker("GetWorkspace").get("chat_needs_key") is False
+          and walker("ListAiKeys")["providers"][0]["connected"] is False)
+    walker("SaveProviderKey", {"provider": "anthropic", "api_key": SECRET})
+
+    home, held = wg.TOKEN, on()
+    wg.login("agents-choose-b")
+    project()
+    seeded()
+    theirs = {a["id"]: (a["runner"], a["model"]) for a in agents()}
+    got = walker("UseAgent", {"runner": "codex", "api_key": OPENAI, "agent_id": one["id"]})
+    check("choose: another workspace cannot move this one's role", got.get("error") == "not_found"
+          and not any(p["connected"] for p in walker("ListAiKeys")["providers"]), got)
+    walker("UseAgent", {"runner": "codex", "api_key": OPENAI})
+    check("  and moving its own", {a["id"] for a in agents() if a["runner"] == "codex"} == set(theirs))
+    walker("UseAgent", {"runner": "claude", "api_key": SECRET})
+    wg.TOKEN = home
+    check("  leaves this one's as they were", on() == held, on())
 
 
 def main_repo_suite():
@@ -323,6 +412,7 @@ def main() -> int:
         return 2
     start_suite()
     agent_suite()
+    choose_suite()
     main_repo_suite()
     run_api_suite()
     password = os.environ.get("GRAFANA_ADMIN_PASSWORD", "ci-grafana")

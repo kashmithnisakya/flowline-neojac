@@ -1,4 +1,5 @@
-impl WhatIsSent(maker: str) -> JsxElement {
+impl WhatIsSent -> JsxElement {
+    makers = [str(makerOf(str(a["key"]))["name"]) + " for " + str(a["name"]) for a in ACP_AGENTS];
     return <div className="flex flex-col gap-2 text-ui">
         <p className="font-medium">
                 For an agent, only while it runs on a task:
@@ -18,7 +19,11 @@ impl WhatIsSent(maker: str) -> JsxElement {
             >With the repository switched on, the files it reads in its copy of the project's repository, inside a sandbox.</li>
         </ul>
         <p className="max-w-[66ch] text-meta text-text-tertiary">
-            {"Both go to " + maker + " on your workspace's own key, and " + maker + " bills you."}
+            {"An agent's part goes to its maker: "
+                + ", ".join(makers)
+                + ". The chat's goes to "
+                + str(makerOf(CHAT_AGENT)["name"])
+                + ". Each on your workspace's own key, and each bills you."}
         </p>
     </div>;
 }

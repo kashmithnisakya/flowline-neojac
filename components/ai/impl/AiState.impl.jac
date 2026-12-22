@@ -2,11 +2,13 @@ impl AiState(
     state: str,
     words: AgentsWords,
     maker: str,
+    model: str,
     keyLast: str,
     loading: bool,
-    onKey: Callable[[], any],
+    onAct: Callable[[], any],
 ) -> JsxElement {
     stopped = state not in ["", "on"];
+    facts = [["Model", model], [maker + " key", "ends in " + keyLast if keyLast else ""]];
     return <section
         className={"surface flex min-h-12 shrink-0 flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3" + (" border-warning/60" if stopped else "")}
         aria-labelledby="ai-state-title"
@@ -41,18 +43,29 @@ impl AiState(
                     key="key"
                     id="ai-key"
                     data-ai-key={keyLast or "none"}
-                    className="flex shrink-0 items-center justify-between gap-4 text-meta text-text-secondary @max-[30rem]:w-full"
+                    className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 @min-[30rem]:gap-x-6 @max-[30rem]:w-full"
                 >
-                    {
-                        if loading {
-                            <Skeleton key="wait" className="h-4 w-32" />
-                        } else {
-                            <span key="last" className="num">
-                                {maker + " key ends in " + keyLast}
-                            </span>
+                    <dl className="flex gap-4 @min-[30rem]:gap-6">
+                        {
+                            for f in facts {
+                                <div key={f[0]} data-ai-fact={f[0]}>
+                                    <dt className="text-meta text-text-secondary">{f[0]}</dt>
+                                    <dd className="num text-ui font-medium">
+                                        {
+                                            if loading or not f[1] {
+                                                <Skeleton key="wait" className="my-0.5 h-4 w-20" />
+                                            } else {
+                                                <span key="said">{f[1]}</span>
+                                            }
+                                        }
+                                    </dd>
+                                </div>
+                            }
                         }
-                    }
-                    <Button variant="outline" onClick={lambda { onKey() }}>{words.act}</Button>
+                    </dl>
+                    <Button id="ai-act" variant="outline" onClick={lambda { onAct() }}>
+                        {words.act}
+                    </Button>
                 </div>
             }
         }

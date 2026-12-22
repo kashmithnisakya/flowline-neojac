@@ -26,7 +26,6 @@ def sealer -> any;
 def seal(text: str) -> str;
 def unseal(token: str) -> str;
 
-def is_connected(p: AiProvider) -> bool;
 def key_problem(provider: str, secret: str) -> dict[str, any];
 def keep_key(box: AiProviders, provider: str, secret: str);
 
@@ -35,7 +34,8 @@ def rows_by_key(holder: Root) -> dict[str, AiProvider];
 def read_keys(holder: Root) -> AiKeys;
 def provider_credentials(holder: Root, model: str) -> dict[str, any];
 
-def key_refused(holder: Root, model: str) -> str;
+def has_key(holder: Root, model: str) -> bool;
+def key_trouble(holder: Root, model: str) -> str;
 def note_refused(holder: Root, model: str, error: str, began: str);
 
 def tokens_today(holder: Root) -> int;
@@ -59,7 +59,7 @@ walker:prot SaveProviderKey {
 }
 
 walker:prot StartAgents {
-    has provider: str = "",
+    has runner: str = "",
         api_key: str = "";
 
     can start with Root entry;

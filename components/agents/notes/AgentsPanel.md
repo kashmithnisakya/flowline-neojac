@@ -6,7 +6,8 @@ docked) it shows one of the two, and Agents above the file goes back. It answers
 own width, not the window's.
 
 Whether the agents run is the bar's to say (`AiState`), and the list's first line says
-what that means for the roles (`caption`).
+what that means for the roles (`caption`). The page holds the agents and hands them down:
+the bar counts the same rows.
 
 ## DRAFTS
 

@@ -790,7 +790,7 @@ def ai_suite(task_id, tag):
     fresh = settings()
     check("ai: a fresh workspace's agents have not started", fresh.get("enabled") is False
           and fresh.get("enabled_at") == "", str(fresh))
-    none = report("StartAgents", {"provider": "anthropic"})
+    none = report("StartAgents")
     check("ai: StartAgents without a key starts nothing", none.get("error") == "no_key" and settings() == fresh, str(none))
     check("ai: a task with no runs lists none", report("ListRuns", {"task_id": task_id}) == [], "")
     activity = report("ListAgentRuns")

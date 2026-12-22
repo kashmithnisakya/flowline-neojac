@@ -3,7 +3,9 @@ impl say(text: str) {
 }
 
 impl secrets_of(job: dict[str, any]) -> list[str] {
-    held = [*job["tokens"].values(), *job["agent"]["env"].values(), job["repo"].get("clone_token")];
+    agent: dict[str, any] = job["agent"];
+    key = (agent.get("sign_in") or {}).get("key");
+    held = [*job["tokens"].values(), *agent["env"].values(), key, job["repo"].get("clone_token")];
     return [str(s) for s in held if s and len(str(s)) >= SECRET_CHARS];
 }
 
@@ -48,7 +50,7 @@ impl Run.heard(update: dict[str, any]) {
     mode = update.get("currentModeId");
     ask_mode = self.job["agent"].get("ask_mode");
     if update.get("sessionUpdate") == "current_mode_update" and ask_mode and mode != ask_mode {
-        self.agent.fail("The coding agent left the mode in which it asks first.");
+        self.agent.fail("The coding agent left the mode it was started in.");
         return;
     }
     self.relay.hear(update);
@@ -116,7 +118,9 @@ impl Run.open_agent {
     try {
         row = self.job["agent"];
         ask_mode = str(row.get("ask_mode") or "");
-        opening = self.agent.open(self.servers, ask_mode, row.get("session_meta") or {});
+        opening = self.agent.open(
+            self.servers, ask_mode, row.get("session_meta") or {}, row.get("sign_in") or {}
+        );
         await asyncio.wait_for(opening, OPEN_SECONDS);
     } except TimeoutError {
         raise AgentFailed("The coding agent did not start in time.");

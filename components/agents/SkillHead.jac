@@ -1,4 +1,4 @@
-"""The head of a skill file: whose it is, whose words it holds, Edit or Save, its menu, and the model it runs on."""
+"""The head of a skill file: whose it is, whose words it holds, Edit or Save, its menu, and the agent and model it runs on."""
 
 def:pub SkillHead(
     agent: AgentView,
@@ -11,4 +11,5 @@ def:pub SkillHead(
     onDiscard: Callable[[], any],
     onSave: Callable[[], any],
     onModel: Callable[[str], any],
+    onChoose: Callable[[], any],
 ) -> JsxElement;

@@ -4,12 +4,26 @@ Agents on the client: the state they are in and the words for it, how a page nam
 agent's steps and model, its skill file as a file to download or read in, and the one
 save. Only `saveAgentEdits` calls a walker.
 
+## makerOf
+
+The row of `AI_PROVIDERS` whose key a coding agent runs on.
+
+## keyOf
+
+The maker's key as Settings shows it, or None while none is saved.
+
+## keyTrouble
+
+What a role with an agent of its own says beside it: "No OpenAI key" or "OpenAI refused its
+key". The bar says it for the main agent, so a role on that one says nothing.
+
 ## agentsState
 
 Why nothing runs, or "on": `no-host` (the server has no sandbox host), `no-secrets` (it
 cannot keep a key), `no-key`, `ready` (a key, and nobody has pressed Start agents),
 `refused` (the provider refused the key), `runs` and `tokens` (a day's limit is used).
-The first that holds is the one to mend first, so it is the only one said.
+The first that holds is the one to mend first, so it is the only one said. It speaks for the
+main agent (`runner`, the one most roles have) and its key.
 
 ## nextDay
 
@@ -25,6 +39,19 @@ lands while nothing can run is never made up later, so no sentence says it waits
 
 What a key means, said wherever one is typed (#222): the agreement a dialog asked for.
 
+## chatNote
+
+The chat runs on Claude whichever agent the roles use, so the picker says so, and that it
+needs a key of its own, wherever another agent is picked. "" beside Claude.
+
+## whoRuns
+
+How many roles use the main agent, once some have one of their own.
+
+## willRun
+
+What a choice will do, said before it is made.
+
 ## MD_BYTES
 
 The largest file read in. Past it nothing is read: a file that size is never a
@@ -33,11 +60,17 @@ skill file, whose limit is 8,000 characters.
 ## modelShort
 
 A model as a person names it: `anthropic:claude-sonnet-5-5` is "Sonnet 5.5"
-(R5). A date in the identifier is dropped; an unknown name is shown as it is.
+(R5) and `openai:gpt-6.2-sol` "GPT-6.2 Sol". A date in the identifier is dropped; an
+unknown name is shown as it is. No name ("openai:") is the agent's own default.
 
 ## modelOptions
 
-The models a role may run on: every model of every provider, by its one word.
+The models of one coding agent, each by its short name.
+
+## modelOfAll
+
+The model the bar names for the roles on the main agent: theirs, or "Set by role" when they
+differ.
 
 ## stepsOf
 

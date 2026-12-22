@@ -14,4 +14,6 @@ def:pub ChatLog(
     roomy: bool,
     onStop: Callable[[], any],
     onSuggest: Callable[[str], any] = None,
+    needsKey: bool = False,
+    onKey: Callable[[], any] = None,
 ) -> JsxElement;

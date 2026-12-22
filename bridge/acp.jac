@@ -7,6 +7,7 @@ import from asyncio.subprocess { PIPE, Process }
 glob ACP_VERSION: int = 1,
      LINE_BYTES: int = 33554432,
      SIGN_IN_NEEDED: int = -32000,
+     KEY_REFUSED: str = "401 Unauthorized",
      NOT_FOUND: int = -32601,
      LOG_LINES: int = 20;
 
@@ -34,7 +35,10 @@ obj Agent {
     def take(line: bytes);
     def answer(asked: dict[str, any]);
     async def open(
-        servers: Callable[[bool], list[dict[str, any]]], ask_mode: str, meta: dict[str, any]
+        servers: Callable[[bool], list[dict[str, any]]],
+        ask_mode: str,
+        meta: dict[str, any],
+        sign_in: dict[str, any],
     );
     async def prompt(text: str) -> dict[str, any];
     def fail(why: str);

@@ -6,6 +6,8 @@ impl ChatLog(
     roomy: bool,
     onStop: Callable[[], any],
     onSuggest: Callable[[str], any] = None,
+    needsKey: bool = False,
+    onKey: Callable[[], any] = None,
 ) -> JsxElement {
     waiting = state == "starting" or state == "answering";
     fresh = len(turns) == 0 and not waiting;
@@ -20,7 +22,19 @@ impl ChatLog(
                 </h3>
                 <p className="text-meta text-muted-foreground">{tools}</p>
             </div>
-            <ul className="grid gap-2" aria-label="Questions to start with">
+            {
+                if needsKey {
+                    <ChatKeyNote
+                        key="key"
+                        onKey={lambda {
+                            if onKey {
+                                onKey();
+                            }
+                        }}
+                    />
+                }
+            }
+            <ul className="grid gap-2" aria-label="Questions to start with" hidden={needsKey}>
                 {
                     for q in SUGGESTIONS {
                         <li key={q}>

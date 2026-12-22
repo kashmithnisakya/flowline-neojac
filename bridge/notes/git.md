@@ -1,8 +1,9 @@
 # git
 
-The agent can write everything in the checkout, its `.git` included, and a git
-config can name commands to run. So the bridge never runs git on that folder once
-the agent has started: it uses its own copy, made before.
+The agent reads the checkout through the group the two users share and can write nothing in
+it (#222): Codex's own sandbox can't run inside ours, so it runs with none and would
+otherwise write. The bridge still never runs git on that folder once the agent has
+started: a git config can name commands to run, so it uses its own copy, made before.
 
 ## CLONE_DEPTH
 
@@ -19,7 +20,7 @@ command line for that one host, so it is in no file and in no config.
 
 ## git
 
-`umask` leaves the checkout writable for the group the two users share. Only
+`umask` leaves the checkout readable for the group the two users share, and no more. Only
 `https`, `http` and `file` addresses are cloned: git's `ext` runs a command.
 
 ## Checkout.changes

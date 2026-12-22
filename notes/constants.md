@@ -68,13 +68,18 @@ that writes code (read_repo plus edit_repo) runs: the review duties and tools we
 with the review runner (#195).
 
 The coding agents a sandbox can start, each over the Agent Client Protocol:
-the command, the provider whose key it runs on and the variable it reads that
-key from. A row is added once the agent has run with no person and no
-terminal. --hide-claude-auth keeps it on that key, never on a Claude login.
-`model_env` names the variable it reads its model from, and `ask_mode` the mode in
-which it asks before it acts.
+the command, the provider whose key it runs on and how it gets that key: from the
+variable `key_env`, or over the protocol with the method `sign_in`. A row is added once
+the agent has run with no person and no
+terminal, and the picker lists the rows, so it offers only what runs. --hide-claude-auth
+keeps Claude on that key, never on a Claude login.
+`model_env` names the variable it reads its model from, `model_value` what goes in it, and
+`ask_mode` the mode it is held to. Codex's is the one without a sandbox of its own: that
+one needs namespaces our container does not give (tried on 2026-12-21), so the container
+and a checkout it can't write are what hold it. Its other settings are in the image
+(`/etc/codex/config.toml` in `bridge/Dockerfile`).
 
-`session_meta` goes out when its session opens. Here it turns off the settings file
+`session_meta` goes out when its session opens. Claude's turns off the settings file
 a repository can carry, which could allow every command, run hooks of its own, start
 MCP servers and pick the model, all without an ask (tried on 2026-12-16). The agent
 then does not load a CLAUDE.md either, so a run's prompt tells it to read one.
@@ -92,8 +97,11 @@ memory, processors and processes of its container.
 Bounds on what an agent may hold: the characters of its skill file, how many
 commands it may run, and the length of one.
 
-Where an agent's model comes from: the workspace's own Anthropic account, the
-only provider since #195. A key stored for another is left sealed and unused.
+Where an agent's model comes from: the workspace's own account with the agent's maker.
+`base` is also what a sandbox may reach (`way_out`), and `headers` how `TestProvider` signs
+its question. The model "" is the agent's own default: no name is sent. `old_keys` says
+that a key saved before #195 still counts. OpenAI's do not: they were given for reviews,
+so a person is asked again (`AiProvider.for_agents`).
 
 Kind -> legacy status. A move writes both, so insights, GitHub sync
 and the assistant never have to learn what a step is.

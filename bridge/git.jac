@@ -1,4 +1,4 @@
-"""The repository a run works on: the checkout the agent may touch, and the bridge's own git folder."""
+"""The repository a run works on: the checkout the agent may only read, and the bridge's own git folder."""
 
 import asyncio;
 import os;

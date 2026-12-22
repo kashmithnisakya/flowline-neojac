@@ -51,9 +51,12 @@ the bridges are still trying to reach it. They get one lease to come back.
 
 ## READ_ONLY
 
-The last part of every prompt in this phase. The bridge refuses the asks either
-way: this keeps an agent from spending its run on them. The agent does not load the
-repository's own instructions by itself (see ACP_AGENTS), so it is told to read them.
+The last part of every prompt in this phase. The bridge refuses Claude's asks and the
+checkout refuses Codex's writes either way: this keeps an agent from spending its run on
+them. It names commands that only read, since Codex reads files with commands alone:
+told "do not run commands", its first real run read nothing (2026-12-22). The agent does
+not load the repository's own instructions by itself (see ACP_AGENTS), so it is told to
+read them.
 
 ## starting
 

@@ -13,8 +13,9 @@ glob FAQS: list[QA] = [
     ),
     QA(
         q="Which agent runs the work?",
-        a="The Claude Agent SDK, over the Agent Client Protocol, in a sandbox on your Flowline "
-            "server, on your workspace's own Anthropic key. Nothing runs until you add that key "
+        a="Claude or Codex, over the Agent Client Protocol, in a sandbox on your Flowline server. "
+            "Each runs on your workspace's own key: Anthropic's for Claude, OpenAI's for Codex. "
+            "Pick one for every role, or one for a single role. Nothing runs until you add a key "
             "and start your agents, and removing it stops them. Today a run reads the repository "
             "and reports what it would change: it changes no file and opens no pull request.",
     ),
@@ -22,9 +23,10 @@ glob FAQS: list[QA] = [
         q="What does the AI see?",
         a="An agent, only for a task it runs on, sees the task's title, notes and checklist, its "
             "own skill file, and the files it reads in its copy of the task's repository, inside a "
-            "sandbox. Its run goes to Anthropic on your workspace's own key. The chat, when you "
-            "use it, sees what you type and what its agent reads through Flowline's tools (and, if "
-            "you switch it on, a copy of the repository), and goes to Anthropic on the same key.",
+            "sandbox. Its run goes to the maker of the agent you picked, Anthropic or OpenAI, on "
+            "your workspace's own key. The chat, when you use it, runs on Claude: it sees what you "
+            "type and what its agent reads through Flowline's tools (and, if you switch it on, a "
+            "copy of the repository), and goes to Anthropic on your Anthropic key.",
     ),
     QA(
         q="Can I ask about the work?",

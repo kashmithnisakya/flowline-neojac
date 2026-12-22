@@ -85,11 +85,13 @@ impl runner_setup(holder: Root, runner: str, model: str) -> dict[str, any] {
         return {"error": creds["error"]};
     }
     row = acp_agent(runner);
+    name = model.split(":", 1)[1];
     return {
         "key": runner,
         "command": row["command"],
-        "env": {row["key_env"]: creds["api_key"]},
-        "open_env": {row["model_env"]: model.split(":", 1)[1]},
+        "env": {row["key_env"]: creds["api_key"]} if row["key_env"] else {},
+        "sign_in": {"method": row["sign_in"], "key": creds["api_key"]} if row["sign_in"] else {},
+        "open_env": {row["model_env"]: row["model_value"].replace("{model}", name)} if name else {},
         "ask_mode": row["ask_mode"],
         "session_meta": row["session_meta"],
     };
@@ -111,9 +113,9 @@ impl cannot_start(holder: Root, run: AgentRun) -> list[str] {
     if not agents_started(holder) {
         return ["skipped", "The agents were stopped."];
     }
-    refused = key_refused(holder, a.model);
-    if refused {
-        return ["skipped", refused + "."];
+    trouble = key_trouble(holder, a.model);
+    if trouble {
+        return ["skipped", trouble[:1].upper() + trouble[1:] + "."];
     }
     if not sandbox_host() {
         return ["skipped", "This server runs no coding agents."];
@@ -278,7 +280,9 @@ impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
         run.lease_until = stamp_after(LEASE);
         return True;
     }
-    kept = isinstance(resolve(run.task_id), Task) and agents_started(holder);
+    kept = isinstance(resolve(run.task_id), Task)
+        and agents_started(holder)
+        and has_key(holder, run.model);
     if not run.cancel and not kept {
         run.cancel = True;
         return True;

@@ -449,14 +449,22 @@ impl open_run_count(holder: Root) -> int {
     return total;
 }
 
+impl AiProvider.holds_key -> bool {
+    for p in AI_PROVIDERS {
+        if p["key"] == self.key {
+            return bool(self.key_last) and (self.for_agents or p["old_keys"]);
+        }
+    }
+    return False;
+}
+
 impl agents_started(holder: Root) -> bool {
     if not [b for b in [holder --> [?:AgentRuns]] if b.enabled] {
         return False;
     }
-    offered = [p["key"] for p in AI_PROVIDERS];
     for box in [holder --> [?:AiProviders]] {
         for p in [box --> [?:AiProvider]] {
-            if p.key_last and p.key in offered {
+            if p.holds_key() {
                 return True;
             }
         }

@@ -41,13 +41,49 @@ graph import {
     components.common.Chevron ++> components.agents.RoleList { Chevron }
     components.common.AiMark ++> components.agents.RoleList { AiMark }
     components.common.StepBadge ++> components.agents.RoleList { StepIcon }
-    lib.agents ++> components.agents.RoleList { stepsOf }
-    models ++> components.agents.RoleList { AgentView, StepView }
+    lib.agents ++> components.agents.RoleList { keyTrouble, stepsOf }
+    models ++> components.agents.RoleList { AgentView, AiKeys, StepView }
+    components.agents.RoleAgent ++> components.agents.RoleList { RoleAgent }
+    components.common.glyphs ++> components.agents.RoleAgent { WarnIcon }
+    lib.runs ++> components.agents.RoleAgent { codingAgent }
+    constants ++> components.agents.RunnerRows { ACP_AGENTS }
+    lib.agents ++> components.agents.RunnerRows { keyOf, keyTrouble, makerOf }
+    models ++> components.agents.RunnerRows { AiKeys }
+    components.ui.dialog ++> components.agents.ChooseAgent {
+        Dialog,
+        DialogContent,
+        DialogHeader,
+        DialogTitle,
+        DialogDescription,
+    }
+    components.ui.sheet ++> components.agents.ChooseAgent {
+        Sheet,
+        SheetContent,
+        SheetHeader,
+        SheetTitle,
+        SheetDescription,
+    }
+    components.agents.PickMenu ++> components.agents.ChooseForm { PickMenu }
+    components.agents.ChooseKey ++> components.agents.ChooseForm { ChooseKey }
+    components.agents.ScopePick ++> components.agents.ChooseForm { ScopePick }
+    components.ui.input ++> components.agents.ChooseKey { Input }
+    components.ui.label ++> components.agents.ChooseKey { Label }
+    components.ui.label ++> components.agents.ScopePick { Label }
+    lib.agents ++> components.agents.ScopePick { countWord }
+    components.agents.RunnerRows ++> components.agents.ChooseForm { RunnerRows }
+    components.common.ErrorNote ++> components.agents.ChooseForm { ErrorNote }
+    components.agents.ChooseFoot ++> components.agents.ChooseForm { ChooseFoot }
+    components.ui.button ++> components.agents.ChooseFoot { Button }
+    components.ui.label ++> components.agents.ChooseForm { Label }
+    lib.agents ++> components.agents.ChooseForm { chatNote, keyOf, makerOf, modelOptions, willRun }
+    lib.runs ++> components.agents.ChooseForm { codingAgent }
+    models ++> components.agents.ChooseForm { AiKeys }
     components.agents.SkillMenu ++> components.agents.SkillHead { SkillMenu }
     components.agents.PickMenu ++> components.agents.SkillHead { PickMenu }
     components.common.Chevron ++> components.agents.SkillHead { Chevron }
     components.ui.button ++> components.agents.SkillHead { Button }
     lib.agents ++> components.agents.SkillHead { modelOptions }
+    lib.runs ++> components.agents.SkillHead { codingAgent }
     models ++> components.agents.SkillHead { AgentView }
     components.common.CommandPalette ++> components.agents.SkillMenu { PageIcon }
     components.ui.button ++> components.agents.SkillMenu { Button }
@@ -73,13 +109,10 @@ graph import {
     components.agents.SkillPane ++> components.agents.AgentsPanel { SkillPane }
     components.common.LoadFailed ++> components.agents.AgentsPanel { LoadFailed }
     components.ui.skeleton ++> components.agents.AgentsPanel { Skeleton }
-    lib.agents ++> components.agents.AgentsPanel { modelShort, saveAgentEdits }
-    lib.dates ++> components.agents.AgentsPanel { todayIso }
-    lib.failure ++> components.agents.AgentsPanel { failureOf }
-    lib.run ++> components.agents.AgentsPanel { launch, together }
+    lib.agents ++> components.agents.AgentsPanel { runsOn, saveAgentEdits }
+    lib.run ++> components.agents.AgentsPanel { launch }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
-    models ++> components.agents.AgentsPanel { AgentView, StepView }
-    services.agents.crew ++> components.agents.AgentsPanel { ListAgents }
+    models ++> components.agents.AgentsPanel { AgentView, AiKeys, StepView }
     components.dashboard.Panel ++> components.dashboard.AgentsWeek { Panel }
     lib.dates ++> components.dashboard.AgentsWeek { todayIso }
     models ++> components.dashboard.AgentsWeek { AgentView }
@@ -101,10 +134,16 @@ graph import {
     components.ui.button ++> components.ai.AiState { Button }
     lib.agents ++> components.ai.AiState { AgentsWords }
     components.agents.KeyField ++> components.ai.StartCard { KeyField }
+    components.agents.RunnerTabs ++> components.ai.StartCard { RunnerTabs }
     components.ai.WhatIsSent ++> components.ai.StartCard { WhatIsSent }
     components.common.ErrorNote ++> components.ai.StartCard { ErrorNote }
     components.ui.button ++> components.ai.StartCard { Button }
-    lib.agents ++> components.ai.StartCard { AgentsWords }
+    lib.agents ++> components.ai.StartCard { agentsWords, chatNote, keyOf, makerOf }
+    models ++> components.ai.StartCard { AiKeys }
+    constants ++> components.ai.WhatIsSent { ACP_AGENTS }
+    lib.agents ++> components.ai.WhatIsSent { CHAT_AGENT, makerOf }
+    constants ++> components.agents.RunnerTabs { ACP_AGENTS }
+    components.ui.label ++> components.agents.RunnerTabs { Label }
     components.ui.button ++> components.ai.CameOnNote { Button }
     components.ui.skeleton ++> components.ai.AiState { Skeleton }
     components.board.AgentRunRow ++> components.ai.RunLine { runStatus, runLine }
@@ -142,7 +181,8 @@ graph import {
     lib.project ++> components.chat.ChatDock { currentProject }
     lib.run ++> components.chat.ChatDock { launch }
     lib.runs ++> components.chat.ChatDock { codingAgent, mergeEvents }
-    lib.workspace ++> components.chat.ChatDock { cachedProjects }
+    lib.settings ++> components.chat.ChatDock { openSettings }
+    lib.workspace ++> components.chat.ChatDock { cachedProjects, chatNeedsKey }
     models ++> components.chat.ChatDock { ChatView, ChatLine, RunEventView }
     components.common.AiMark ++> components.chat.ChatHead { AiMark }
     components.ui.button ++> components.chat.ChatHead { Button }
@@ -150,7 +190,11 @@ graph import {
     models ++> components.chat.ChatHistory { ChatLine }
     components.chat.ChatTurnView ++> components.chat.ChatLog { ChatTurnView }
     components.chat.Waiting ++> components.chat.ChatLog { Waiting }
+    components.chat.ChatKeyNote ++> components.chat.ChatLog { ChatKeyNote }
     lib.chat ++> components.chat.ChatLog { ChatTurn }
+    components.ui.button ++> components.chat.ChatKeyNote { Button }
+    lib.agents ++> components.chat.ChatKeyNote { CHAT_AGENT, makerOf }
+    lib.runs ++> components.chat.ChatKeyNote { codingAgent }
     components.board.run.RunStep ++> components.chat.ChatTurnView { RunStep }
     lib.chat ++> components.chat.ChatTurnView { ChatTurn }
     lib.runs ++> components.chat.ChatTurnView { RunMoment }
@@ -1177,9 +1221,10 @@ graph import {
     models ++> lib.filters { Project }
     constants ++> lib.runs { ACP_AGENTS, RUN_LIMITS }
     models ++> lib.runs { AgentRunView, RunEventView, RunEventPage }
-    constants ++> lib.agents { AI_PROVIDERS }
+    constants ++> lib.agents { ACP_AGENTS, AI_PROVIDERS }
+    lib.runs ++> lib.agents { codingAgent }
     services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
-    models ++> lib.agents { AgentView, AiKeys, StepView }
+    models ++> lib.agents { AgentView, AiKeys, ProviderView, StepView }
     services.agents.events ++> lib.runs { ListRunEvents }
     lib.runs ++> lib.chat { RunMoment, timeline }
     models ++> lib.chat { ChatAsk, ChatView, ChatLine, ChatPage, RunEventView }
@@ -1202,8 +1247,13 @@ graph import {
     components.ai.AiState ++> pages.ai { AiState }
     components.ai.CameOnNote ++> pages.ai { CameOnNote }
     components.ai.StartCard ++> pages.ai { StartCard }
-    constants ++> pages.ai { AI_PROVIDERS }
-    lib.agents ++> pages.ai { agentsState, agentsWords }
+    constants ++> pages.ai { ACP_AGENTS }
+    lib.agents ++> pages.ai { agentsState, agentsWords, keyOf, makerOf, modelOfAll }
+    lib.runs ++> pages.ai { codingAgent }
+    lib.dates ++> pages.ai { todayIso }
+    services.agents.crew ++> pages.ai { ListAgents, UseAgent }
+    components.agents.ChooseAgent ++> pages.ai { ChooseAgent }
+    components.agents.ChooseForm ++> pages.ai { ChooseForm }
     components.ai.RunList ++> pages.ai { RunList }
     components.common.LoadFailed ++> pages.ai { LoadFailed }
     lib.failure ++> pages.ai { failureOf }
@@ -1211,8 +1261,8 @@ graph import {
     lib.settings ++> pages.ai { openSettings }
     components.settings.AiSection ++> pages.ai { AI_CHANGED }
     lib.session ++> pages.ai { AI_SHAPE_KEY }
-    lib.workspace ++> pages.ai { forgetWorkspace }
-    models ++> pages.ai { AgentRunLine, AgentRunPage, AiKeys, AiSettings }
+    lib.workspace ++> pages.ai { forgetWorkspace, loadWorkspace }
+    models ++> pages.ai { AgentRunLine, AgentRunPage, AgentView, AiKeys, AiSettings }
     services.agents.agents ++> pages.ai {
         GetAiSettings,
         SeenAlwaysOn,
@@ -1504,8 +1554,10 @@ graph import {
         WorkflowStep,
         AgentRun,
         AgentRuns,
+        AiProviders,
         agent_implements,
         agents_box,
+        ai_providers_box,
         roles_of,
         steps_of,
         week_start,
@@ -1516,9 +1568,12 @@ graph import {
     services.agents.keys ++> services.agents.crew {
         refusal,
         provider_info,
-        rows_by_key,
-        is_connected,
+        has_key,
+        key_problem,
+        keep_key,
     }
+    services.agents.crew ++> services.agents.keys { agents_for_roles, main_runner, run_on }
+    services.agents.crew ++> services.agents.agents { main_runner }
     services.util ++> services.agents.crew { now_iso, today_iso }
     services.agents.crew ++> services.flowlines.flowlines { role_agents }
     services.agents.sandbox ++> services.agents.crew { acp_agent }
@@ -1580,13 +1635,13 @@ graph import {
         runner_setup,
         stamp_after,
     }
-    services.agents.crew ++> services.agents.chat { runner_problem }
     services.agents.events ++> services.agents.chat { EVENTS_PAGE, EVENTS_PAGE_MAX }
     services.agents.keys ++> services.agents.chat {
         refusal,
         tokens_left,
         note_tokens,
-        key_refused,
+        has_key,
+        key_trouble,
         note_refused,
     }
     services.agents.runtokens ++> services.agents.chat { CHAT_TOKEN_SCOPES, make_run_tokens }
@@ -1617,7 +1672,7 @@ graph import {
         agents_started,
         ai_providers_box,
     }
-    services.agents.sandbox ++> services.agents.keys { sandbox_host }
+    services.agents.sandbox ++> services.agents.keys { acp_agent, sandbox_host }
     services.util ++> services.agents.keys { now_iso, today_iso }
     constants ++> services.agents.runs { AGENT_LIMITS, RUN_NAMES }
     models ++> services.agents.runs {
@@ -1639,7 +1694,7 @@ graph import {
         settle_ai,
         HasRepo,
     }
-    services.agents.keys ++> services.agents.runs { key_refused, tokens_left }
+    services.agents.keys ++> services.agents.runs { key_trouble, tokens_left }
     services.agents.sandbox ++> services.agents.runs { sandbox_host }
     services.sharedindex ++> services.agents.runs { note_queued }
     constants ++> services.agents.coding { AGENT_LIMITS, RUN_LIMITS }
@@ -1661,7 +1716,8 @@ graph import {
         provider_credentials,
         tokens_left,
         note_tokens,
-        key_refused,
+        has_key,
+        key_trouble,
         note_refused,
     }
     services.agents.metrics ++> services.agents.coding { note_run }
@@ -2127,6 +2183,9 @@ graph import {
         LIVE_WINDOW_MINUTES,
     }
     services.util ++> services.workspace.workspace { minutes_since, ensure_tallies, ensure_arrows }
+    services.agents.keys ++> services.workspace.workspace { has_key }
+    services.agents.sandbox ++> services.workspace.workspace { sandbox_host }
+    constants ++> services.workspace.workspace { ROLE_AGENT_MODEL }
     components.landing.shotData ++> components.landing.BoardShot { ShotRow, SHOT_STEPS, SHOT_ROWS }
     components.common.AiMark ++> components.landing.BoardShot { AiMark }
     components.common.StepBadge ++> components.landing.BoardShot { StepIcon }
@@ -2176,12 +2235,14 @@ graph import {
     components.workspace.SectionHeader ++> components.settings.AiSection { SectionHeader }
     components.workspace.SettingRow ++> components.settings.AiSection { SettingRow }
     lib.run ++> components.settings.AiSection { together }
-    lib.workspace ++> components.settings.AiSection { forgetWorkspace }
+    lib.agents ++> components.settings.AiSection { makerOf }
+    lib.workspace ++> components.settings.AiSection { forgetWorkspace, loadWorkspace }
     models ++> components.settings.AiSection { AiKeys, AiSettings }
     services.agents.agents ++> components.settings.AiSection { GetAiSettings }
     services.agents.keys ++> components.settings.AiSection { ListAiKeys }
     components.agents.KeyField ++> components.settings.AiKeyRow { KeyField }
-    lib.agents ++> components.settings.AiKeyRow { keyTerms }
+    lib.agents ++> components.settings.AiKeyRow { CHAT_AGENT, countWord, keyTerms, makerOf }
+    constants ++> components.settings.AiKeyRow { ACP_AGENTS }
     components.ui.button ++> components.settings.AiKeyRow { Button }
     components.workspace.SettingRow ++> components.settings.AiKeyRow { SettingRow }
     lib.run ++> components.settings.AiKeyRow { launch }

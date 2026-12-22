@@ -43,6 +43,7 @@ impl BoardSnapshot.gather with Root entry {
     board_set = "";
     board_saved = False;
     ai_open = 0;
+    chat_needs_key = False;
     if self.with_workspace {
         ws = workspace_view(here);
         projects = ws.projects;
@@ -56,6 +57,7 @@ impl BoardSnapshot.gather with Root entry {
         github = ws.github;
         filter_sets = ws.filter_sets;
         ai_open = ws.ai_open;
+        chat_needs_key = ws.chat_needs_key;
         for box in [here --> [?:FilterSets]][:1] {
             board_filters = dict(box.board);
             board_set = box.board_set;
@@ -82,5 +84,6 @@ impl BoardSnapshot.gather with Root entry {
         board_set=board_set,
         board_saved=board_saved,
         ai_open=ai_open,
+        chat_needs_key=chat_needs_key,
     );
 }

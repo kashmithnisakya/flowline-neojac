@@ -9,6 +9,7 @@ impl SkillHead(
     onDiscard: Callable[[], any],
     onSave: Callable[[], any],
     onModel: Callable[[str], any],
+    onChoose: Callable[[], any],
 ) -> JsxElement {
     edited = agent.prompt != agent.starting;
     return <header className="flex flex-col gap-3 border-b px-4 py-4 @min-[44rem]:px-6">
@@ -68,17 +69,29 @@ impl SkillHead(
                 <SkillMenu agent={agent} onReplace={onReplace} />
             </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-ui text-text-secondary">
-            <label htmlFor="skill-model">Runs on Claude,</label>
-            <div className="w-32">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 text-ui text-text-secondary">
+            <label htmlFor="skill-model">
+                Runs on <span
+                    data-skill-agent={agent.runner}
+                    className="font-medium text-text-primary"
+                >{codingAgent(agent.runner)}</span>,
+            </label>
+            <div className="w-40">
                 <PickMenu
                     id="skill-model"
                     value={agent.model}
-                    options={modelOptions()}
+                    options={modelOptions(agent.runner)}
                     placeholder="Choose a model"
                     onPick={onModel}
                 />
             </div>
+            <button
+                type="button"
+                id="skill-agent"
+                tabIndex={0}
+                className="ml-4 underline decoration-border-strong underline-offset-[3px] hover:text-text-primary hover:decoration-current max-lg:ml-0"
+                onClick={lambda { onChoose() }}
+            >Use another agent for this role</button>
         </div>
     </header>;
 }

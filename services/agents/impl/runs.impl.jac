@@ -21,9 +21,9 @@ impl why_not(holder: Root, t: Task, a: Agent) -> str {
     if not sandbox_host() {
         return "this server runs no coding agents";
     }
-    refused = key_refused(holder, a.model);
-    if refused {
-        return refused;
+    trouble = key_trouble(holder, a.model);
+    if trouble {
+        return trouble;
     }
     if not tokens_left(holder) {
         return "today's tokens are used";

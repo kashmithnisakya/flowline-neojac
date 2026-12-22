@@ -9,7 +9,7 @@ def tabFromAddress -> str;
 
 def keptShape -> dict[str, any];
 
-def keepShape(state: str, quiet: bool);
+def keepShape(state: str, quiet: bool, runner: str);
 
 def anyLive(rows: list[AgentRunLine]) -> bool;
 

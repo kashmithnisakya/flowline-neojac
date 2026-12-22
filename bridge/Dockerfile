@@ -13,8 +13,34 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
 # The coding agents of ACP_AGENTS, each pinned to the version it was tried with.
-RUN npm install -g --no-fund --no-audit @agentclientprotocol/claude-agent-acp@0.117.1 \
+RUN npm install -g --no-fund --no-audit \
+        @agentclientprotocol/claude-agent-acp@0.117.1 \
+        @agentclientprotocol/codex-acp@2.16.1 \
     && npm cache clean --force
+# Codex reads this for every session, and the agent's user can't write it. "untrusted" keeps a
+# repository's own .codex settings, hooks and rules off, as `settingSources` does for Claude.
+COPY <<"SETTINGS" /etc/codex/config.toml
+cli_auth_credentials_store = "ephemeral"
+check_for_update_on_startup = false
+web_search = "disabled"
+
+[projects."/work"]
+trust_level = "untrusted"
+
+[history]
+persistence = "none"
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[features]
+apps = false
+hooks = false
+plugins = false
+SETTINGS
 # The two users share /work through the group `checkout`, and nothing else.
 RUN groupadd -g 10000 checkout \
     && groupadd -g 10001 bridge && useradd -m -u 10001 -g bridge -G checkout bridge \

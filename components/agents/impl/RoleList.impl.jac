@@ -4,6 +4,8 @@ impl RoleList(
     picked: str,
     unsaved: list[str],
     caption: str,
+    main: str,
+    keys: AiKeys | None,
     onPick: Callable[[str], any],
 ) -> JsxElement {
     return <>
@@ -65,6 +67,15 @@ impl RoleList(
                                 <Chevron facing="right" />
                             </span>
                         </div>
+                        {
+                            if a.runner != main {
+                                <RoleAgent
+                                    key="own"
+                                    runner={a.runner}
+                                    trouble={keyTrouble(keys, a.runner)}
+                                />
+                            }
+                        }
                     </li>
                 }
             }

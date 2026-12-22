@@ -10,6 +10,7 @@ impl SkillPane(
     onDiscard: Callable[[], any],
     onSave: Callable[[], any],
     onModel: Callable[[str], any],
+    onChoose: Callable[[], any],
 ) -> JsxElement {
     editing = draft is not None;
     text = draft if draft is not None else agent.prompt;
@@ -30,6 +31,7 @@ impl SkillPane(
             onDiscard={onDiscard}
             onSave={onSave}
             onModel={onModel}
+            onChoose={onChoose}
         />
         <div
             className="flex min-h-0 flex-1 flex-col gap-3 px-4 py-4 @min-[44rem]:px-6 lg:@min-[44rem]:overflow-y-auto"
