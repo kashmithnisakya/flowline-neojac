@@ -466,6 +466,26 @@ view; swap it into whichever list holds the card so the card updates.
 The sheet's GetTask hands the open task's notes here: into the form and
 its opened copy alike, so loading them never reads as an unsaved edit.
 
+## BoardPage.rowForm
+
+A row as the sheet's form holds it. Notes are not on a row: the sheet's
+GetTask brings them (absorbDetails).
+
+## BoardPage.adoptServer
+
+What the server now says about the open task, merged into the sheet field by
+field. A field the person has not touched takes the server's value; one they
+changed keeps theirs. Either way the opened copy moves to the server's value,
+so Save sends only the person's changes and never an old value back. Until
+#39 the sheet kept what it opened with: an issue made from the sheet showed
+no link, and the next Save cleared it (`UpdateTask` overwrites every field).
+
+## BoardPage.rebaseOpen
+
+Every reload of the rows (the poll, a drain that applied deliveries, a sync,
+a save elsewhere) brings the open task's newest row to adoptServer, so a
+change GitHub or another tab made while the sheet was open shows in it.
+
 ## BoardPage.openTaskById
 
 Jump the open dialog to another card of the same family. A row not in
