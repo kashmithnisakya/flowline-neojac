@@ -17,7 +17,33 @@ impl run_repo(holder: Root, t: Task, a: Agent) -> str {
     return spare.full_name if isinstance(spare, Repo) and owned(holder, spare) else "";
 }
 
-impl why_not(holder: Root, t: Task, a: Agent) -> str {
+impl edits_on(holder: Root, step_id: str, a: Agent) -> bool {
+    landed = resolve(step_id) if step_id else None;
+    if not isinstance(landed, WorkflowStep)
+        or not owned(holder, landed)
+        or "edit_repo" not in a.tools
+    {
+        return False;
+    }
+    for arrow in landed.transitions {
+        onto = resolve(str(arrow.get("to") or ""));
+        if isinstance(onto, WorkflowStep) and onto.needs_pr and owned(holder, onto) {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl contents_short(holder: Root) -> bool {
+    for c in [holder --> [?:GithubConnection]] {
+        if c.installation_id > 0 and c.status == "ok" and c.contents in ["none", "read"] {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl why_not(holder: Root, t: Task, a: Agent, step_id: str) -> str {
     if not sandbox_host() {
         return "this server runs no coding agents";
     }
@@ -29,7 +55,9 @@ impl why_not(holder: Root, t: Task, a: Agent) -> str {
         return "today's tokens are used";
     }
     if run_repo(holder, t, a) {
-        return "";
+        return "GitHub has not been given the Contents permission"
+            if edits_on(holder, step_id, a) and contents_short(holder)
+            else "";
     }
     several = [p for p in [t <-- [?:Project]] if len([p ->:HasRepo:-> [?:Repo]]) > 1];
     return "the project has no main repository" if several and not t.gh_repo else "no repository";
@@ -47,7 +75,7 @@ impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str 
     skipped: dict[str, list[str]] = {};
     for a in wanted {
         name = catalogue_name(CODING).lower();
-        why = why_not(holder, t, a);
+        why = why_not(holder, t, a, jid(step));
         if not why and active_run(holder, jid(t), jid(a)) {
             continue;
         }

@@ -41,6 +41,13 @@ out: that is how Flowline learns it is settled. One at a time (`Run.ask_person`)
 
 What a sync's reply asks: a message to answer, one to stop, or the end. A message
 it already took is not taken again. An answer counts only for the open ask's `ref`.
+A `repo_token` replaces the one git holds and is hidden from then on (#231).
+
+## Line.git_token
+
+GitHub's token for the repository, kept for git. Past `fresh_after` seconds from
+`git_since` (the clone's, by the bridge's own clock) every sync asks for a fresh one
+(`fresh_token`) until one comes, since GitHub's lasts an hour.
 
 ## Line.hurry
 

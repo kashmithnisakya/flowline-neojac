@@ -571,6 +571,19 @@ setup writes. The app asks for no personal name and tracks no people
   (`edits_here`: an arrow into a `needs_pr` step, Building on the seeded line, and
   `edit_repo` in the agent's tools; #120 item 15). The job's `policy` (`edit`, `mode`,
   `commands`) is what `bridge/policy` decides Claude's asks by, and nothing pushes yet.
+  **A run clones with a token for its one repository** (#231, item 18): `repo_token` in
+  `services/github/util` mints Contents write for a run that may edit and read for the
+  rest and the chat, on the start's thread (`start_run`, `start_chat`: the tick never
+  calls GitHub), into the job's `repo.clone_token` alone, never cached or stored. A
+  write token GitHub refuses skips the run with its reason, one it does not answer
+  loses the attempt, and a read token that fails clones without one. What the
+  installation holds is `GithubConnection.contents` (`learn_contents`, the install and
+  `installation` deliveries); `why_not` and `claim_run` skip an edit run while it is
+  short (`contents_short`). The bridge asks for a fresh token past `repo.fresh_seconds`
+  (`fresh_token` in the sync, `repo_token` in a later reply, minted at most once a
+  `FRESH_GAP`). Settings › GitHub says so while it is short (`ContentsNote`).
+  Without a connection a clone carries no token, as before (item 19 decides an edit
+  run's fate there).
   **An ask that needs a person makes the run wait** (#229): the bridge sends it with
   every sync (`Line.ask`, one at a time, the agent's once options only), the sync's
   `keep_ask` stores it and turns the run `waiting` until `ask_until`
@@ -598,7 +611,8 @@ setup writes. The app asks for no personal name and tracks no people
   coding run sets `cancel` and the run ends when its bridge does; `RetryRun` keeps
   `attempts`, since events are numbered by attempt. A fresh commit queues nothing.
   The gates' knobs are `FLOWLINE_RUN_SECONDS`, `FLOWLINE_RUN_LEASE_SECONDS`,
-  `FLOWLINE_RUN_ASK_SECONDS` and `FLOWLINE_RUN_BACKOFF_SECONDS`. **The chat is a lane of its own** (#197,
+  `FLOWLINE_RUN_ASK_SECONDS`, `FLOWLINE_RUN_BACKOFF_SECONDS` and
+  `FLOWLINE_REPO_TOKEN_SECONDS`. **The chat is a lane of its own** (#197,
   `services/agents/chat`, `run_chats` every 2 s): a `ChatSession` under `AgentRuns`
   keeps its asks (`list[ChatAsk]`) and its `RunEvent` rows, and a `turn` event (`ref`
   the ask's number, `status` the stop reason) moves `answered`. It runs Claude on
@@ -1552,7 +1566,11 @@ the others on Claude (its key over the protocol, a checkout only Building's agen
 that makes a run wait (its diff, `AnswerPermission` and its refusals, a yes that lets the
 edit through, a cancel while waiting, and nobody answering), then a chat: two messages in one session, its read-only token, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
-a workspace and the newest 20 kept; the built bridge, a clone from the stub's
+a workspace and the newest 20 kept; then the repository token: a private repository
+cloned with a token for it alone, write or read, a fresh one past its age and none in any
+reply or log, a refused write token skipping the run and the next move, the
+installation's acceptance reaching the workspace, and a repository it does not hold;
+the built bridge, a clone from the stub's
 own repository and `fake_agent.py`, with no model and no container. The other gates need a
 server with no sandbox host, so it starts the server again with
 `FLOWLINE_SANDBOX=fake` through `FLOWLINE_GATE_RESTART` and puts the plain one back;
@@ -1602,7 +1620,8 @@ button, the phone's sheet;
 the server's replies stood in), an MCP token made and
 revoked in Settings, no dashed edge on anything that is not AI's work, then
 GitHub's install redirect against the
-stub with exactly one `CompleteGithubInstall`, two filter sets
+stub with exactly one `CompleteGithubInstall` (the connect card listing Contents and the
+GitHub section's note on it only where the server runs coding agents), two filter sets
 saved on the board and one renamed, the Filter popover (every facet with its counts, Role first,
 the keyboard, Due kept on the account, a facet typed into search), a row's AI chip
 catching up when its sheet finds the run ended and a

@@ -13,6 +13,8 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
      LEASE: int = knob("FLOWLINE_RUN_LEASE_SECONDS", RUN_LIMITS["lease_seconds"], 4),
      ASK_SECONDS: int = knob("FLOWLINE_RUN_ASK_SECONDS", RUN_LIMITS["ask_minutes"] * 60, 1),
      BACKOFF_SECONDS: int = knob("FLOWLINE_RUN_BACKOFF_SECONDS", 30, 1),
+     FRESH_SECONDS: int = knob("FLOWLINE_REPO_TOKEN_SECONDS", 2700, 1),
+     FRESH_GAP: int = 60,
      BACKOFF_STEPS: list[int] = [1, 4, 20],
      LATE_SECONDS: int = 120,
      TOKEN_SECONDS: int = 900,
@@ -42,6 +44,9 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
          "refusal": "The model refused this task.",
      },
      starting: dict[str, str] = {},
+     token_news: dict[str, dict[str, str]] = {},
+     fresh: dict[str, dict[str, str]] = {},
+     minting: dict[str, float] = {},
      starts: threading.Lock = threading.Lock(),
      log: logging.Logger = logging.getLogger("flowline.agents");
 
@@ -55,8 +60,12 @@ def runner_setup(holder: Root, runner: str, model: str) -> dict[str, any];
 def agent_setup(holder: Root, a: Agent) -> dict[str, any];
 def cannot_start(holder: Root, run: AgentRun) -> list[str];
 
+def token_ask(holder: Root, full_name: str, write: bool) -> dict[str, any];
+def learn_contents(holder: Root, news: dict[str, str]) -> bool;
 def claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any];
-def start_run(name: str, job: dict[str, any]);
+def start_run(name: str, job: dict[str, any], ask: dict[str, any]);
+def mint_fresh(name: str, ask: dict[str, any]);
+def fresh_token(holder: Root, run: AgentRun) -> dict[str, str] | None;
 
 def end_run(holder: Root, run: AgentRun, status: str, why: str, now: str);
 def settle_run(holder: Root, run: AgentRun, now: str);

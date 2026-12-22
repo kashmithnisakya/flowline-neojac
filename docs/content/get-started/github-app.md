@@ -11,7 +11,9 @@ issues import as tasks, and a card can open or close an issue.
     discarded. Reading issues and pull requests needs a credential of
     its own, which is what the App provides. flowline stores an
     **installation id, never a token**: each request mints a one-hour
-    installation token in memory and drops it.
+    installation token in memory and drops it. A coding run's sandbox is
+    handed a token for its one repository, which is not stored either
+    ([below](#contents-read-and-write)).
 
 ## 1. Create the App
 
@@ -26,7 +28,7 @@ Open <https://github.com/settings/apps/new> (or your organization's
 | Webhook | **Active**, URL `<ORIGIN>/webhook/GithubEvent`, secret from `openssl rand -hex 32` |
 | Webhook content type | `application/json` |
 | Subscribe to events | Issues, Pull request, Pull request review, Sub-issues |
-| Repository permissions | Issues: read and write, Pull requests: read and write, Metadata: read |
+| Repository permissions | Issues: read and write, Pull requests: read and write, Metadata: read, and Contents: read and write where the server runs [coding agents](sandbox-host.md) |
 
 `<ORIGIN>` is the address people reach the app at, with its scheme, such as
 `https://flowline.example.com`.
@@ -38,13 +40,34 @@ GitHub section, which finishes the install round trip; an App registered with
 
 !!! note "Pull requests: read and write"
 
-    Write access to pull requests is for AI code review, which posts its
-    review on the pull request. On an App registered with read only, raising
-    it sends every account that installed the App a request to approve the
-    new permission (an organization owner approves it under **Settings,
-    GitHub Apps**). Until they approve, the installation keeps read access,
-    everything else works as before, and an AI review fails with a message
-    asking for that approval.
+    Write access to pull requests is for label sync, where an arrow's GitHub
+    label goes on a task's linked pull request rather than its issue (see
+    [GitHub sync](../concepts/github-sync.md#writing-back-to-github)).
+
+### Contents: read and write
+
+A [coding run](../concepts/coding-runs.md#the-clone) clones its repository
+with a token GitHub mints for that one repository: **Contents: write** for a
+run that may change files (on Building, the step a pull request leaves from),
+**read** for every other run and for the chat. Nothing pushes yet: the run's
+changes stay in its sandbox. A server that runs no coding agents does not need
+this permission.
+
+- The token goes to the run's sandbox only. Flowline does not store it, no
+  reply or log carries it, and git is given it through its environment, never
+  in the checkout's `.git`.
+- GitHub's token lasts an hour, so a run older than 45 minutes is handed a
+  fresh one.
+- **An App registered without it:** adding the permission sends every account
+  that installed the App a request to accept it (an organization owner accepts
+  it under **Settings, GitHub Apps**; a personal account under **Settings,
+  Applications, Installed GitHub Apps**). Until they accept, a run that may
+  change files is skipped ("GitHub has not been given the Contents
+  permission."), and the other runs and the chat clone public repositories
+  only. A workspace learns of the acceptance from the App's `installation`
+  event, or from the next token GitHub gives.
+- **Settings, GitHub** says so while it is missing, where the server runs
+  coding agents, and the connect card lists it only there.
 
 !!! danger "Two settings that are not optional"
 
@@ -137,6 +160,9 @@ delivery on its own.
 | Delivery status `401` | The signature did not match: the App's webhook secret and `GITHUB_APP_WEBHOOK_SECRET` differ, or the variable is empty where the server runs. |
 | Delivery status `400` | The webhook content type is not `application/json`, so the body is not JSON. |
 | A reconnect banner | A GitHub call returned `401` or `404` and the connection was marked invalid. Reconnect from the GitHub page. |
+| A run skipped with "GitHub has not been given the Contents permission." | The App does not ask for **Contents: read and write**, or the installation has not accepted it. See [Contents](#contents-read-and-write). |
+| A run skipped with "the repository is not in the App's installation, or it was renamed or moved" | The installation was not granted that repository, or it has a new name: grant it on GitHub, or add it again under its new name. |
+| A run skipped with "The GitHub App is no longer installed where this workspace connected it." | The installation was removed on GitHub. Reconnect from the GitHub page. |
 
 For the full pipeline (receiver, queue, drain and reconcile poll) read
 [GitHub sync](../concepts/github-sync.md). For the walkers, see the

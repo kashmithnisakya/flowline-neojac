@@ -33,7 +33,7 @@ def close_asks(chat: ChatSession, upto: int, why: str);
 def chat_memory(chat: ChatSession) -> str;
 def chat_preface(holder: Root, chat: ChatSession) -> str;
 def claim_chat(holder: Root, chat: ChatSession, now: str) -> dict[str, any];
-def start_chat(name: str, job: dict[str, any]);
+def start_chat(name: str, job: dict[str, any], ask: dict[str, any]);
 def end_chat(holder: Root, chat: ChatSession, why: str);
 def idle_seconds -> int;
 def chat_idle(chat: ChatSession) -> bool;

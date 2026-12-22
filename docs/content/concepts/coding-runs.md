@@ -62,6 +62,7 @@ its log line ends with "Queued AI coding run", or says why not:
 | `no repository` | None of the three places below names a connected repository |
 | `the project has no main repository` | The project has several repositories and none is its main one |
 | `daily AI budget reached` | The workspace queued its 50 runs today |
+| `GitHub has not been given the Contents permission` | The run would change files (on Building), and the App's installation has not accepted **Contents: read and write**. See [Connect GitHub](../get-started/github-app.md#contents-read-and-write) |
 
 A landing that got no run gets none later. Days are counted in UTC, and the Agents
 page says when the next one starts in your own time.
@@ -78,8 +79,28 @@ coding run. A linked pull request is not needed.
    **Projects** when it has two or more.
 3. The one saved on the agent (`repo_id`) before projects had a main one.
 
-For now only a **public** repository works. The clone carries no token, so a
-private one fails with "it is private, or there is no such repository".
+### The clone
+
+Where the workspace has connected GitHub, the sandbox clones with a token GitHub
+mints for that one repository, so a private one works too:
+
+| Run | Token | If GitHub will not give it |
+| --- | --- | --- |
+| May change files (Building) | **Contents: write**, that repository only | Skipped, with GitHub's reason, and not tried again. If GitHub did not answer at all, the attempt is lost and tried again like a sandbox that could not start ("GitHub did not give a token for the repository.") |
+| Any other run, and the chat | **Contents: read**, that repository only | It goes on with no token, so only a public repository clones |
+
+- The token is minted when the run starts, on the server, and goes to the
+  sandbox only. Flowline does not store it, no reply or event carries it, and
+  git is given it through its environment, never in the checkout's `.git`.
+- GitHub's token lasts an hour. Past 45 minutes the bridge asks for a fresh one
+  with its next sync, and git uses that one from then on. The time a run waits
+  for a person counts here, though not against its own time limit.
+- GitHub's reasons for a refusal: the installation has not accepted
+  **Contents: read and write**; the repository is not in the App's installation,
+  or it was renamed or moved; the App is no longer installed.
+- Without a GitHub connection, or with one GitHub turned away, the clone carries
+  no token: only a public repository works, and a private one fails with "it is
+  private, or there is no such repository".
 
 ## What the agent is told
 
@@ -183,13 +204,14 @@ stateDiagram-v2
 | `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. |
 | `waiting` | The agent asked a person, and waits for the answer until `ask_until`, 30 minutes on. Its time limit stands still meanwhile. **Cancel** works as on `running`. |
 | `done` | The agent came to its own end. The log says "AI coding run · nothing changed". |
-| `skipped` | When its turn came the task or the agent was gone, the agents had been stopped, its key was gone or had been refused, the server ran no coding agents, or the day's token budget was used up. |
+| `skipped` | When its turn came the task or the agent was gone, the agents had been stopped, its key was gone or had been refused, the server ran no coding agents, the day's token budget was used up, or GitHub would not give a token that may change its repository ([the clone](#the-clone)). |
 | `failed` | It could not start, stopped early or ran out of time: see below. The reason is on the card and in the log. |
 | `cancelled` | Someone cancelled it, its task was deleted, or the key it ran on was removed. |
 
 | What failed | Tried again by itself |
 | --- | --- |
 | The sandbox could not be started, or stopped answering | Yes: three tries in all, after 30 seconds and then 2 minutes |
+| GitHub did not answer for a run's token that may change files | Yes, the same way |
 | The clone, the coding agent, or its model | No. The agent has used the key by then, and a new try would use it again. |
 | The time limit | No |
 | Nobody answered an ask in time ("Nobody answered the agent in time.") | No |

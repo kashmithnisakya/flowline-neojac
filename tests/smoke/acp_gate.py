@@ -12,7 +12,10 @@ may change its checkout but not .git, and a run on another step may only read.
 An edit Claude asks about waits for a person: an answer lets it through, one
 nobody gives fails the run, and a cancel ends it. Then a chat: two messages in one session, Stop, the idle stop
 and a new session told the conversation, its token, a chat with the
-repository, and the 20 a workspace keeps. The
+repository, and the 20 a workspace keeps. Then a private repository: a token
+for it alone clones it, a workspace with no GitHub cannot, a run past the
+token's age gets a fresh one, and a workspace that has not accepted Contents
+skips the run that may edit, with the reason, until it does. The
 server it is given has no sandbox host, as the other gates need, so it starts
 that server again with one (FLOWLINE_GATE_RESTART) and puts the plain one back
 at the end. FLOWLINE_BRIDGE names the built bridge. Usage: acp_gate.py
@@ -35,6 +38,7 @@ import webhook_gate as wg
 from webhook_gate import check, walker
 
 REPO = "gate-org/coding"
+SECRET = "gate-org/secret"
 INST = 4949
 KEY = "sk-ant-gate-ABCDEF0123456789"
 # fake_agent.py turns this one away, as the real agent does a key its maker does not know.
@@ -48,6 +52,8 @@ RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item"]
 IDLE = 15
 # A run waits this many seconds for a person's answer here, not 30 minutes.
 ASK = 15
+# A bridge asks for a fresh repository token after this many seconds here, not 45 minutes.
+FRESH = 4
 # The server's temp folder while this gate runs, so every sandbox is in here.
 RIG = os.path.realpath(tempfile.mkdtemp(prefix="flowline-acp-gate-"))
 
@@ -85,7 +91,8 @@ def with_host(**settings):
             f.write(f"#!/bin/sh\nexec '{sys.executable}' '{agent}' {name}\n")
         os.chmod(program, 0o755)
     return {"FLOWLINE_SANDBOX": "fake", "TMPDIR": RIG, "PATH": folder + os.pathsep + os.environ["PATH"],
-            "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), "FLOWLINE_RUN_ASK_SECONDS": str(ASK), **settings}
+            "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), "FLOWLINE_RUN_ASK_SECONDS": str(ASK),
+            "FLOWLINE_REPO_TOKEN_SECONDS": str(FRESH), **settings}
 
 
 def sandbox(run, attempt=1):
@@ -240,6 +247,7 @@ def setup_suite():
 
     a = workspace("acp-a")
     check("setup: connect GitHub", wg.connect(INST).get("ok"))
+    check("setup: the install says what the App may do with Contents", contents() == "write", contents())
     a.repo = walker("AddRepo", {"full_name": REPO, "project_id": a.pid}).get("id", "")
     check("setup: the keys say this server runs coding agents", walker("ListAiKeys").get("sandbox_ready") is True)
     for what, change, code in (
@@ -787,6 +795,90 @@ def codex_suite(a, b):
           and key_row("openai").get("connected") is False, ag.agents())
 
 
+def minted(**want):
+    """The repository tokens the stub gave, with these fields."""
+    return [m for m in wg.stub_state().get("minted", []) if all(m.get(k) == v for k, v in want.items())]
+
+
+def contents():
+    return walker("GithubStatus").get("contents")
+
+
+def repo_suite(a, b):
+    """A private repository clones with a token for it alone, never the installation's."""
+    wg.TOKEN = a.session
+    check("token: the chat with the repository got a read token for it alone",
+          any(m["repositories"] == ["coding"] for m in minted(installation=INST, contents="read")), minted())
+    ag.stub("/_stub/git", {"full_name": SECRET, "files": {"README.md": "# Secret\n", "calc.py": "x = 1\n"},
+                           "private": True})
+    hidden = mg.project("Private")
+    walker("AddRepo", {"full_name": SECRET, "project_id": hidden})
+    seen = walker("GithubStatus")
+    check("token: connecting kept what the installation accepted", seen.get("contents") == "write"
+          and seen.get("sandbox_ready") is True, seen)
+    t = land(a, "Read the secret", "plan-and-read", hidden)
+    run = ended(t)
+    given = minted(installation=INST, repositories=["secret"], contents="write")
+    check("token: a private repository clones, the run that may edit with a write token for it alone",
+          run.get("status") == "done" and len(given) >= 1, (run, given))
+    check("  and git sent that token to clone it", {"repo": SECRET, "token": given[0]["token"] if given else "-"}
+          in wg.stub_state().get("git_auth", []), wg.stub_state().get("git_auth"))
+
+    wg.TOKEN = b.session
+    # The skip suite used up its day; the key suite sets the budget again anyway.
+    walker("SaveAiLimits", {"default_model": "", "daily_tokens": 500000})
+    theirs = mg.project("Not connected")
+    walker("AddRepo", {"full_name": SECRET, "project_id": theirs})
+    lost = ended(land(b, "No way in", "plan-and-read", theirs))
+    check("token: a workspace with no GitHub cannot clone it", lost.get("status") == "failed"
+          and "it is private, or there is no such repository" in lost.get("error", ""), lost)
+
+    wg.TOKEN = a.session
+    before = len(minted(installation=INST, repositories=["secret"], contents="write"))
+    t = land(a, "Stay a while", "never-finish", hidden)
+    run = going(t)
+    log = os.path.join(sandbox(run), "bridge.log")
+    came = until(lambda: os.path.exists(log) and "a fresh token for the repository came" in open(log).read(), 30)
+    given = minted(installation=INST, repositories=["secret"], contents="write")[before:]
+    check("token: a run past the token's age asks for a fresh one, and its bridge has it", came
+          and len(given) == 2 and given[0]["token"] != given[1]["token"], given)
+    held = json.load(open(os.path.join(sandbox(run), "job.json")))["repo"]
+    check("  and the job file held the first, never the installation's", bool(given)
+          and held.get("clone_token") == given[0]["token"] and "stub-install-token" not in json.dumps(held), held)
+    _, _, raw = wg.spawn("ListRuns", {"task_id": t})
+    shown = [raw.decode(), json.dumps(events(coding(t))), json.dumps(ag.task_log(t)), open(log).read()]
+    check("  and no report, event, log line or bridge line carries a token",
+          not any(m["token"] in s for m in minted() for s in shown), [s[:200] for s in shown])
+    walker("CancelRun", {"run_id": run["id"]})
+    check("  and the run still cancels", ended(t).get("status") == "cancelled", coding(t))
+
+    ag.stub("/_stub/contents", {"installation": INST, "contents": "read"})
+    t = land(a, "Not accepted", "plan-and-read", hidden)
+    run = ended(t)
+    check("token: a write token GitHub refuses skips the run, with the reason", run.get("status") == "skipped"
+          and run.get("error") == "GitHub has not been given the Contents permission." and run.get("attempts") == 1, run)
+    time.sleep(6)
+    check("  and it is not tried again", coding(t).get("status") == "skipped" and coding(t).get("attempts") == 1
+          and contents() == "read", (coding(t), contents()))
+    t = land(a, "Still not accepted", "plan-and-read", hidden)
+    check("  and the next move says why and queues nothing", ag.runs(t) == []
+          and logged(t, "AI coding run skipped: GitHub has not been given the Contents permission"), ag.task_log(t))
+    ag.stub("/_stub/contents", {"installation": INST, "contents": "write"})
+    wg.push("installation", {"action": "new_permissions_accepted", "sender": {"login": "octocat", "type": "User"},
+                             "installation": {"id": INST, "permissions": {"contents": "write", "issues": "write"}}})
+    check("token: accepting it on GitHub reaches the workspace", contents() == "write", contents())
+    run = ended(land(a, "Accepted", "plan-and-read", hidden))
+    check("  and the next move runs", run.get("status") == "done", run)
+
+    walker("AddRepo", {"full_name": "gate-org/renamed", "project_id": hidden})
+    walker("SetMainRepo", {"project_id": hidden, "repo_id": next(
+        (r["id"] for r in walker("GetWorkspace").get("repos", []) if r["full_name"] == "gate-org/renamed"), "")})
+    run = ended(land(a, "Moved away", "plan-and-read", hidden))
+    check("token: a repository the installation does not hold is skipped, and says so", run.get("status") == "skipped"
+          and "not in the App's installation, or it was renamed or moved" in run.get("error", "")
+          and contents() == "write", (run, contents()))
+
+
 def key_suite(a, b):
     """What stops the agents: the day's tokens, a key taken away and a key Anthropic refuses."""
     wg.TOKEN = b.session
@@ -867,6 +959,7 @@ def main() -> int:
             commit_suite(a)
             codex_suite(a, b)
             chat_suite(a, b)
+            repo_suite(a, b)
             key_suite(a, b)
             restart_suite(a, slots_suite(a, b))
     finally:

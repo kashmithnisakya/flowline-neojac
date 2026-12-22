@@ -35,7 +35,7 @@ object and the bridge's token as a bearer token.
 
 | Route | Sends | Answers |
 | --- | --- | --- |
-| `POST /agent-runs/sync` | `attempt`, and any of `events`, `usage` and `ask`; a chat's also `took` and `ready` | `{"ok": true, "stored", "cancel", "answer"}`, and a chat's `prompt` and `halt` |
+| `POST /agent-runs/sync` | `attempt`, and any of `events`, `usage`, `ask` and `fresh_token`; a chat's also `took` and `ready` | `{"ok": true, "stored", "cancel", "answer", "repo_token"}`, and a chat's `prompt` and `halt` |
 | `POST /agent-runs/result` | `attempt`, `stop`, and any of `changed`, `branch`, `head_sha`, `files`, `summary`, `error` and `usage` | `{"ok": true}` |
 
 ```http
@@ -50,7 +50,7 @@ Content-Type: application/json
 ```
 
 ```json
-{ "ok": true, "stored": 2, "cancel": false, "answer": null }
+{ "ok": true, "stored": 2, "cancel": false, "answer": null, "repo_token": null }
 ```
 
 - **`stored`** is the highest event number the run holds. An event at or under
@@ -59,6 +59,13 @@ Content-Type: application/json
   The bridge then stops the agent and sends its result.
 - **`answer`** is `{"ref", "option"}` once a person has answered the run's open
   ask, and null before that. A chat's is always null: a chat never asks.
+- **`fresh_token`**, sent as `true`, asks for a new repository token once the
+  one the run cloned with is older than the job's `repo.fresh_seconds` (2,700,
+  45 minutes). The bridge sends it with each sync until one comes. The server
+  mints it apart from the request, at most once a minute for a run, and a
+  later sync's **`repo_token`** carries it once: `{"token", "expires_at"}`, null
+  otherwise. The bridge keeps it for git and hides it like every other secret
+  of the job. See [the clone](../concepts/coding-runs.md#the-clone).
 - **A sync keeps the run alive.** A run that says nothing for 90 seconds is
   taken for lost. A sync with nothing new writes nothing, unless less than half
   of that is left.
@@ -168,7 +175,9 @@ Each is the attempt's total so far and replaces the last one. Anything else in
 ## A run's two tokens
 
 Made when a run is claimed, put in the sandbox's job and nowhere else, and
-kept by the server only as SHA-256 digests.
+kept by the server only as SHA-256 digests. The job's GitHub token for the
+repository (`repo.clone_token`) is a third, GitHub's own, and the server keeps
+nothing of it: see [the clone](../concepts/coding-runs.md#the-clone).
 
 | Token | Held by | Opens |
 | --- | --- | --- |

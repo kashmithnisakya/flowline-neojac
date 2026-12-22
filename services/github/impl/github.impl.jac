@@ -7,7 +7,12 @@ impl connection_view(c: any) -> GithubConnectionView {
     gaps = missing_config();
     configured = not gaps;
     if not isinstance(c, GithubConnection) or c.installation_id == 0 {
-        return GithubConnectionView(connected=False, configured=configured, missing_config=gaps);
+        return GithubConnectionView(
+            connected=False,
+            configured=configured,
+            missing_config=gaps,
+            sandbox_ready=bool(sandbox_host()),
+        );
     }
     return GithubConnectionView(
         connected=True,
@@ -19,6 +24,8 @@ impl connection_view(c: any) -> GithubConnectionView {
         webhook_seen_at=installation_seen_at(c.installation_id),
         configured=configured,
         missing_config=gaps,
+        contents=c.contents,
+        sandbox_ready=bool(sandbox_host()),
     );
 }
 
@@ -156,6 +163,7 @@ impl CompleteGithubInstall.finish with Root entry {
     target.account_avatar = avatar;
     target.status = "ok";
     target.connected_at = now_iso();
+    target.contents = contents_of(record.get("permissions"));
     bind_installation(self.installation_id, jid(here));
     report {"ok": True, "connection": encode(connection_view(target))};
 }
@@ -1489,10 +1497,18 @@ impl apply_family(
     return delivery_outcome("applied", parent_key + " > " + child_key);
 }
 
-impl apply_installation(ctx: SyncContext, action: str) -> dict[str, any] {
+impl apply_installation(ctx: SyncContext, action: str, contents: str) -> dict[str, any] {
     c = ctx.connection;
     if not isinstance(c, GithubConnection) {
         return delivery_outcome("ignored", "installation." + action);
+    }
+    if contents and action != "deleted" {
+        c.contents = contents;
+    }
+    if action == "new_permissions_accepted" {
+        return delivery_outcome(
+            "applied", "installation permissions, contents " + (contents or "unknown")
+        );
     }
     if action == "deleted" {
         c.status = "invalid";
@@ -1541,7 +1557,7 @@ impl apply_delivery(ctx: SyncContext, payload: dict[str, any]) -> dict[str, any]
     kind = str(payload.get("event") or "");
     action = str(payload.get("action") or "");
     if kind == "installation" {
-        return apply_installation(ctx, action);
+        return apply_installation(ctx, action, str(payload.get("contents") or ""));
     }
     if kind == "installation_repositories" {
         return apply_repo_access(ctx, action, payload.get("repositories_removed") or []);

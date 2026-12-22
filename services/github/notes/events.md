@@ -28,6 +28,10 @@ One delivery from the App's webhook, served at /webhook/GithubEvent, the
 address the GitHub App is configured with. The reply lands in GitHub's
 delivery log.
 
+An `installation` delivery carries the installation's permissions: the receiver
+queues their Contents word with it (`contents_of`), and only when the payload has
+them, so the drain never reads a missing object as "none".
+
 ## DrainGithubEvents
 
 Apply the deliveries queued for this workspace, oldest first, without

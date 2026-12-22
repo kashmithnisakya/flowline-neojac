@@ -76,6 +76,7 @@ impl receive(event: str, delivery: str, payload: dict[str, any]) -> dict[str, an
             }
         }
     }
+    perms = part(part(payload, "installation"), "permissions");
     queued: dict[str, any] = {
         "event": kind,
         "action": action,
@@ -89,6 +90,7 @@ impl receive(event: str, delivery: str, payload: dict[str, any]) -> dict[str, an
         "sub_issue_repo": part(payload, "sub_issue_repo"),
         "parent_issue_repo": part(payload, "parent_issue_repo"),
         "repositories_removed": removed,
+        "contents": contents_of(perms) if perms and kind == "installation" else "",
     };
     return outcome(enqueue_delivery(inst, delivery, queued), delivery);
 }

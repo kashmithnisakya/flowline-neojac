@@ -27,7 +27,9 @@ obj Desk {
         answer_ref: str = "",
         answer_after: float = 0.0,
         asks: list[dict[str, any]] = [],
-        seen_at: float = 0.0;
+        seen_at: float = 0.0,
+        fresh: str = "",
+        fresh_asks: int = 0;
 
     def told(said: dict[str, any]) -> dict[str, any] | None {
         ask = said.get("ask");
@@ -67,7 +69,18 @@ obj Desk {
             }
         }
         over = self.cancel_after > 0 and self.syncs >= self.cancel_after;
-        answer = {"ok": True, "stored": self.stored, "cancel": over, "answer": self.told(said)};
+        came: dict[str, any] | None = None;
+        if said.get("fresh_token") == True {
+            self.fresh_asks += 1;
+            came = {"token": self.fresh, "expires_at": ""} if self.fresh else None;
+        }
+        answer = {
+            "ok": True,
+            "stored": self.stored,
+            "cancel": over,
+            "answer": self.told(said),
+            "repo_token": came,
+        };
         return (200, {**answer, **self.offer(said)});
     }
 
@@ -481,6 +494,30 @@ test "a clone token goes to the repository's own host, and is kept nowhere" {
     );
     assert t.desk.results[0]["stop"] == "end_turn";
     assert "[remote" in t.config and "ghs_clone_token" not in t.config and "helper" not in t.config;
+}
+
+test "a token past its age is asked for again, and one that is not is never" {
+    young = {"clone_token": "ghs_clone_token", "fresh_seconds": 600};
+    t = asyncio.run(play("scenario: plan-and-read", Desk(), repo=young));
+    assert t.desk.results[0]["stop"] == "end_turn" and t.desk.fresh_asks == 0;
+    t = asyncio.run(play("scenario: plan-and-read", Desk(), repo={"fresh_seconds": 0.01}));
+    assert t.desk.fresh_asks == 0;
+    old = {"clone_token": "ghs_clone_token", "fresh_seconds": 0.01};
+    t = asyncio.run(play("scenario: plan-and-read", Desk(fresh="ghs_fresh_token"), repo=old));
+    assert t.desk.results[0]["stop"] == "end_turn" and t.desk.fresh_asks >= 1;
+    assert "ghs_fresh_token" not in t.shown and "ghs_clone_token" not in t.shown;
+}
+
+test "a fresh token is kept for git and hidden from then on" {
+    line = Line(
+        base="http://127.0.0.1:9", token="t", attempt=1, git_token="ghs_old_token", fresh_after=1.0
+    );
+    relay = Relay(seq=0, folder="/");
+    line.heard({"repo_token": None}, relay);
+    assert line.git_token == "ghs_old_token" and relay.secrets == [];
+    line.heard({"repo_token": {"token": "ghs_fresh_token", "expires_at": ""}}, relay);
+    assert line.git_token == "ghs_fresh_token" and line.git_since > 0;
+    assert relay.hide("it is ghs_fresh_token here") == "it is [hidden] here";
 }
 
 test "a chat answers two messages in one session, the rules before the first only" {

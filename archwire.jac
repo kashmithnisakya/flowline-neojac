@@ -905,7 +905,10 @@ graph import {
     components.ui.switch ++> components.github.AutomationRow { Switch }
     components.common.glyphs ++> components.github.ConnectCard { Spinner }
     components.ui.button ++> components.github.ConnectCard { Button }
-    components.workspace.icons ++> components.github.ConnectCard { IconGithub, IconCheck, IconLock }
+    components.workspace.icons ++> components.github.ConnectCard { IconGithub }
+    components.github.ConnectScopes ++> components.github.ConnectCard { ConnectScopes }
+    components.workspace.icons ++> components.github.ConnectScopes { IconCheck, IconLock }
+    components.common.glyphs ++> components.github.ContentsNote { LockIcon }
     components.common.StepName ++> components.github.IssueImportTable { StepName }
     components.common.glyphs ++> components.github.IssueImportTable { Spinner }
     components.ui.button ++> components.github.IssueImportTable { Button }
@@ -1100,6 +1103,7 @@ graph import {
     components.common.Chevron ++> components.workspace.GithubSection { Chevron }
     components.common.Reveal ++> components.workspace.GithubSection { Reveal }
     components.github.ConnectCard ++> components.workspace.GithubSection { ConnectCard }
+    components.github.ContentsNote ++> components.workspace.GithubSection { ContentsNote }
     components.github.IssueImportTable ++> components.workspace.GithubSection { IssueImportTable }
     components.github.PrTable ++> components.workspace.GithubSection { PrTable }
     components.github.ReconnectBanner ++> components.workspace.GithubSection { ReconnectBanner }
@@ -1626,6 +1630,7 @@ graph import {
         RUN_SECONDS,
         TOKEN_SECONDS,
         stamp_after,
+        fresh_token,
     }
     services.agents.events ++> services.agents.runapi {
         EVENT_TEXT,
@@ -1675,6 +1680,7 @@ graph import {
         WORKSPACES_AT_ONCE,
         runner_setup,
         stamp_after,
+        token_ask,
     }
     services.agents.events ++> services.agents.chat { EVENTS_PAGE, EVENTS_PAGE_MAX }
     services.agents.keys ++> services.agents.chat {
@@ -1693,7 +1699,7 @@ graph import {
         start_sandbox,
         stop_sandbox,
     }
-    services.github.util ++> services.agents.chat { GITHUB_WEB }
+    services.github.util ++> services.agents.chat { GITHUB_WEB, repo_token }
     services.sharedindex ++> services.agents.chat {
         workspace_root,
         queued_workspaces,
@@ -1718,6 +1724,7 @@ graph import {
     constants ++> services.agents.runs { AGENT_LIMITS, RUN_NAMES }
     models ++> services.agents.runs {
         Agent,
+        GithubConnection,
         Project,
         Repo,
         resolve,
@@ -1742,6 +1749,7 @@ graph import {
     models ++> services.agents.coding {
         Agent,
         AgentRun,
+        GithubConnection,
         AgentRuns,
         RunResult,
         RunAsk,
@@ -1763,7 +1771,12 @@ graph import {
         note_refused,
     }
     services.agents.metrics ++> services.agents.coding { note_run }
-    services.agents.runs ++> services.agents.coding { CODING, catalogue_name }
+    services.agents.runs ++> services.agents.coding {
+        CODING,
+        catalogue_name,
+        edits_on,
+        contents_short,
+    }
     services.agents.runs ++> services.tasks.tasks { queue_agents }
     services.agents.runtokens ++> services.agents.coding { make_run_tokens, OPEN_RUN }
     services.agents.sandbox ++> services.agents.coding {
@@ -1774,7 +1787,7 @@ graph import {
         start_sandbox,
         stop_sandbox,
     }
-    services.github.util ++> services.agents.coding { GITHUB_WEB }
+    services.github.util ++> services.agents.coding { GITHUB_WEB, NO_CONTENTS, repo_token }
     services.log.log ++> services.agents.coding { record_task_event }
     services.sharedindex ++> services.agents.coding {
         workspace_root,
@@ -1865,7 +1878,7 @@ graph import {
         not_connected,
         drain_deliveries,
     }
-    services.github.util ++> services.github.events { bot_login }
+    services.github.util ++> services.github.events { bot_login, contents_of }
     services.sharedindex ++> services.github.events {
         root_for_installation,
         enqueue_delivery,
@@ -1904,6 +1917,7 @@ graph import {
         steps_of,
     }
     services.github.util ++> services.github.github {
+        contents_of,
         missing_config,
         install_url,
         new_state,
@@ -1932,6 +1946,7 @@ graph import {
         store_repo_list,
     }
     services.tasks.tasks ++> services.github.github { find_task, status_for_step, follow_trigger }
+    services.agents.sandbox ++> services.github.github { sandbox_host }
     services.util ++> services.github.github {
         now_iso,
         minutes_since,

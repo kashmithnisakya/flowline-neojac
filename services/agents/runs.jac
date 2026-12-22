@@ -8,5 +8,7 @@ glob CODING: str = "implement",
 
 def catalogue_name(key: str) -> str;
 def run_repo(holder: Root, t: Task, a: Agent) -> str;
-def why_not(holder: Root, t: Task, a: Agent) -> str;
+def edits_on(holder: Root, step_id: str, a: Agent) -> bool;
+def contents_short(holder: Root) -> bool;
+def why_not(holder: Root, t: Task, a: Agent, step_id: str) -> str;
 def queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str;

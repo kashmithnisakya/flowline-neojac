@@ -163,7 +163,13 @@ impl claim_chat(holder: Root, chat: ChatSession, now: str) -> dict[str, any] {
     };
 }
 
-impl start_chat(name: str, job: dict[str, any]) {
+impl start_chat(name: str, job: dict[str, any], ask: dict[str, any]) {
+    if ask {
+        got = repo_token(int(ask["installation"]), str(ask["repo"]), False);
+        if got["ok"] {
+            job["repo"]["clone_token"] = got["token"];
+        }
+    }
     up = "";
     try {
         up = start_sandbox(job);
@@ -268,6 +274,7 @@ impl tend_chats(holder: Root) {
     heard: list[str] = [];
     over: list[str] = [];
     jobs: dict[str, dict[str, any]] = {};
+    asks: dict[str, dict[str, any]] = {};
     for chat in live {
         name = sandbox_name(jid(chat), chat.attempts);
         if watch_chat(holder, chat, now) {
@@ -302,6 +309,7 @@ impl tend_chats(holder: Root) {
         moved = True;
         if job {
             jobs[sandbox_name(jid(chat), chat.attempts)] = job;
+            asks[sandbox_name(jid(chat), chat.attempts)] = token_ask(holder, chat.repo, False);
         }
     }
     if not moved {
@@ -321,7 +329,7 @@ impl tend_chats(holder: Root) {
     }
     for name in jobs {
         threading.Thread(
-            target=start_chat, args=(name, jobs[name]), name="sandbox", daemon=True
+            target=start_chat, args=(name, jobs[name], asks[name]), name="sandbox", daemon=True
         ).start();
     }
 }

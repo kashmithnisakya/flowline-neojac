@@ -33,10 +33,7 @@ named just before it.
 
 ## edits_here
 
-Whether a run may change the checkout (#120, item 15): its step has an arrow into a step
-that needs a pull request, which on the seeded line is Building alone (into In review),
-and its agent's duty gives it `edit_repo`. No step name is assumed, and the arrow is the
-one the task moves along once the run's pull request is linked.
+Whether a run may change the checkout: `edits_on` in runs, which `why_not` asks too.
 
 ## RUN_SECONDS
 
@@ -81,7 +78,35 @@ read them.
 
 A sandbox's name to "asked", "up" or "down", from the claim until a tick has seen
 what came of the start. While it is "asked" the run is left alone: a start can take
-longer than a lease.
+longer than a lease. "refused" is a write token GitHub would not give (#231), which
+skips the run; "down" with a `why` in `token_news` is GitHub not answering.
+
+## token_news
+
+What a start learned of the installation's Contents and why a token failed, for the
+tick that sees the start (`learn_contents`, `watch_run`). Kept beside `starting`,
+since the start's thread has no store to write to.
+
+## fresh
+
+A fresh token minted for a sandbox, handed over by its next sync once (`fresh_token`).
+`minting` stamps when one was asked for, so a bridge that asks every 2 seconds starts
+one mint a `FRESH_GAP`; a mint that lands after its attempt ended is dropped.
+
+## FRESH_SECONDS
+
+When the bridge asks for a fresh repository token: 45 minutes, inside GitHub's hour.
+The clock is the bridge's own, from the clone, so a restarted server loses nothing.
+
+## token_ask
+
+What `start_run` mints for: the installation, the repository and whether to write.
+Empty without a connection that is ok, and then the clone carries no token, as before.
+
+## learn_contents
+
+GitHub's answer kept on the connection. A refusal and a write token are exact; a read
+token says only "at least read", so it never lowers a stored "write".
 
 ## runner_setup
 
@@ -106,9 +131,27 @@ done, so a run whose edits wait for a person still ends with something a person 
 ## claim_run
 
 The job for the bridge (bridge/notes/run.md says what it reads), or {} for a run
-that was settled instead. The clone needs no token in this phase, so only a public
-repository works. The new tokens shut out whatever an earlier attempt left running.
-Whether the attempt may edit is kept on the run (`may_edit`) as well as sent in the job.
+that was settled instead. The new tokens shut out whatever an earlier attempt left
+running. Whether the attempt may edit is kept on the run (`may_edit`) as well as sent
+in the job. An edit run on a connection known to be short of Contents write is skipped
+here, before a sandbox starts; the repository token itself is minted by `start_run`,
+since the tick never calls GitHub.
+
+## start_run
+
+Mints the repository token on its own thread, then starts the sandbox. A write token
+GitHub refuses ends the start there ("refused"); a read token that fails is no reason
+to stop, since a public repository clones without one.
+
+## mint_fresh
+
+A fresh token's mint, on a thread of its own. Nothing is kept when it fails: the bridge
+asks again a `FRESH_GAP` later, while the token it has still lasts a quarter hour.
+
+## fresh_token
+
+What `take_sync` hands a bridge that asked: a minted token once, else None while one
+is minted. A cancelled run is given none.
 
 ## end_run
 

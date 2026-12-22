@@ -787,7 +787,13 @@ impl GithubSection(
     lastEventAgo = "";
     liveNow = False;
     exactStamps = "";
+    contentsShort = "";
+    sandboxReady = False;
     if conn {
+        sandboxReady = bool(conn.sandbox_ready);
+        if conn.connected and sandboxReady and conn.contents in ["none", "read"] {
+            contentsShort = conn.contents;
+        }
         connected = conn.connected;
         invalid = conn.status == "invalid";
         login = conn.account_login;
@@ -840,6 +846,10 @@ impl GithubSection(
                 <div key="banner" className="px-4 pt-4">
                     <ReconnectBanner busy={starting} onReconnect={startInstall} />
                 </div>
+            } elif contentsShort {
+                <div key="contents" className="px-4 pt-4">
+                    <ContentsNote contents={contentsShort} />
+                </div>
             }
         }
         <Reveal ready={not loading} frame={<GithubFrame />}>
@@ -858,6 +868,7 @@ impl GithubSection(
                         <ConnectCard
                             starting={starting}
                             missing={configGaps}
+                            coding={sandboxReady}
                             onInstall={startInstall}
                         />
                     </div>
