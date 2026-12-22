@@ -557,6 +557,7 @@ def run(page, tag: str) -> list[str]:
 
     delete_task_once(page, tag, title)
     sidebar_count_once(page, title)
+    sheet_move_key_once(page, title)
     keyboard_sheet_once(page, title)
     board_header_once(page)
     sheet_document_once(page, title)
@@ -935,6 +936,36 @@ def sidebar_count_once(page, title: str) -> None:
     sheet.get_by_role("button", name="Move", exact=False).first.click()
     page.get_by_role("menuitem").filter(has_text=FIRST).first.click()
     expect(count).to_have_text("1 open")
+    sheet.get_by_role("button", name="Close", exact=True).click()
+    expect(sheet).to_be_hidden()
+
+
+def sheet_move_key_once(page, title: str) -> None:
+    # Issue #9: a move or Escape puts focus back on the sheet's Move, whose
+    # trigger kept every key from the sheet, so M did nothing until a click.
+    step("board: M in the sheet opens Move again right after a move, and after Escape")
+    page.get_by_role("button", name=title, exact=True).first.click()
+    sheet = page.locator("[data-task-sheet]")
+    expect(sheet.get_by_label("Title", exact=True)).to_have_value(title)
+    move = sheet.get_by_role("button", name="Move", exact=False).first
+    menu = page.get_by_role("menu")
+    page.keyboard.press("m")
+    expect(menu).to_be_visible()
+    with page.expect_response("**/MoveTask") as moved:
+        page.keyboard.press(str(FLOW.index(WORK) + 1))
+    assert moved.value.ok, f"the move to {WORK} answered {moved.value.status}"
+    expect(menu).to_be_hidden()
+    expect(move).to_be_focused()
+    page.keyboard.press("m")
+    expect(menu).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(move).to_be_focused()
+    page.keyboard.press("m")
+    expect(menu).to_be_visible()
+    with page.expect_response("**/MoveTask"):
+        page.keyboard.press(str(FLOW.index(FIRST) + 1))
+    expect(menu).to_be_hidden()
     sheet.get_by_role("button", name="Close", exact=True).click()
     expect(sheet).to_be_hidden()
 
