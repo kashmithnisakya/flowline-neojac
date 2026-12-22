@@ -76,6 +76,13 @@ The token for this workspace's installation, or "" when the workspace is
 not connected. A 401 anywhere flips the connection to "invalid" so every
 GitHub surface can show one reconnect banner.
 
+## connection_view
+
+`contents` is what the installation holds for Contents (#231), and `sandbox_ready`
+whether this server runs coding agents, which is when Settings › GitHub cares:
+the connect card lists Contents and the section says when it is short. Both are
+sent unconnected too, since the card needs `sandbox_ready` before any install.
+
 ## read_connection
 
 Declared a pure read so the browser caches GithubStatus. ensure_bound's
@@ -102,6 +109,9 @@ installation ids are small integers a forged link could otherwise pick.
 
 One shot: burn the nonce before doing any work with it, so a
 replayed callback cannot take a second run at the checks.
+
+The install's own row from `/user/installations` names its permissions, so the
+connection knows its Contents word from the start (`contents_of`).
 
 ## DisconnectGithub.reports
 
@@ -447,6 +457,9 @@ come straight from the payload instead of the poll's child-list refetch.
 The App's own lifecycle: none of it touches tasks. A deleted installation
 leaves the connection in place, invalid, so the GitHub tab shows the
 reconnect banner; the index row goes so the receiver drops what follows.
+Any action that carried permissions records their Contents word
+(`new_permissions_accepted` is the one that changes it), and the next edit run
+reads it in `claim_run`.
 
 ## apply_repo_access
 

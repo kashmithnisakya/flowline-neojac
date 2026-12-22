@@ -42,6 +42,10 @@ The status moves here alone: an ask turns the run `waiting`, and the first sync
 without it turns it `running` again, so an answer whose sandbox died never reads as
 running.
 
+`fresh_token` from the bridge (its repository token is past the job's
+`fresh_seconds`) is answered by `repo_token`: a fresh one once it is minted, null
+before then, and none for a run being cancelled (#231).
+
 ## keep_ask
 
 Written only when the `ref` is new, since the bridge sends its open ask every 2

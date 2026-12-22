@@ -15,7 +15,11 @@ glob log: logging.Logger = logging.getLogger("flowline.github"),
      GITHUB_API: str = os.environ.get("GITHUB_API_BASE") or "https://api.github.com",
      GITHUB_WEB: str = os.environ.get("GITHUB_WEB_BASE") or "https://github.com",
      TOKEN_CACHE: dict[str, dict[str, any]] = {},
-     SYNC_LEASE: str = "sync:";
+     SYNC_LEASE: str = "sync:",
+     NO_CONTENTS: str = "GitHub has not been given the Contents permission.",
+     NO_APP: str = "GitHub is not set up on this server.",
+     NO_ANSWER: str = "GitHub did not give a token for the repository.",
+     APP_GONE: str = "The GitHub App is no longer installed where this workspace connected it.";
 
 def app_id -> str;
 
@@ -30,6 +34,9 @@ def install_url(state: str) -> str;
 def new_state -> str;
 def app_jwt -> str;
 def installation_token(installation_id: int) -> str;
+def installation_contents(installation_id: int) -> str;
+def repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, any];
+def contents_of(permissions: any) -> str;
 
 def forget_installation(installation_id: int);
 

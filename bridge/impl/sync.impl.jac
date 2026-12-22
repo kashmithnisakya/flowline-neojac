@@ -41,7 +41,7 @@ impl Line.slow_down(answer: Answer) {
     }
 }
 
-impl Line.heard(said: dict[str, any]) {
+impl Line.heard(said: dict[str, any], relay: Relay) {
     asked = said.get("prompt");
     n = asked.get("n") if isinstance(asked, dict) else None;
     text = asked.get("text") if isinstance(asked, dict) else None;
@@ -63,6 +63,16 @@ impl Line.heard(said: dict[str, any]) {
     {
         self.answer = told["option"];
     }
+    came = said.get("repo_token");
+    token = came.get("token") if isinstance(came, dict) else None;
+    if isinstance(token, str) and token {
+        self.git_token = token;
+        self.git_since = time.monotonic();
+        if token not in relay.secrets {
+            relay.secrets.append(token);
+        }
+        print("bridge: a fresh token for the repository came", file=sys.stderr, flush=True);
+    }
     if said.get("cancel") == True {
         self.cancelled = True;
         self.news.set();
@@ -76,6 +86,12 @@ impl Line.sync(relay: Relay) -> bool {
     if self.ask {
         body["ask"] = self.ask;
     }
+    if self.git_token
+        and self.fresh_after > 0
+        and time.monotonic() - self.git_since >= self.fresh_after
+    {
+        body["fresh_token"] = True;
+    }
     answer = await asyncio.to_thread(self.call, "/agent-runs/sync", body);
     if answer.status != 200 {
         self.slow_down(answer);
@@ -83,7 +99,7 @@ impl Line.sync(relay: Relay) -> bool {
     }
     relay.stored(int(answer.said.get("stored") or 0));
     self.pause = 0.0 if len(going) == self.most else SYNC_SECONDS;
-    self.heard(answer.said);
+    self.heard(answer.said, relay);
     return True;
 }
 

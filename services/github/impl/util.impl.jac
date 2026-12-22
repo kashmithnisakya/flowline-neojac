@@ -114,6 +114,112 @@ impl installation_token(installation_id: int) -> str {
     return token;
 }
 
+impl installation_contents(installation_id: int) -> str {
+    signed = app_jwt();
+    if not signed {
+        return "";
+    }
+    try {
+        resp = requests.get(
+            GITHUB_API + "/app/installations/" + str(installation_id),
+            headers={
+                "Authorization": "Bearer " + signed,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            timeout=10,
+        );
+    } except Exception {
+        return "";
+    }
+    status = resp.status_code as int;
+    if status == 404 {
+        return "gone";
+    }
+    if status != 200 {
+        return "";
+    }
+    body: any = resp.json();
+    return contents_of(body.get("permissions") if isinstance(body, dict) else None);
+}
+
+impl repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, any] {
+    wanted = "write" if write else "read";
+    signed = app_jwt();
+    if not signed {
+        return {"ok": False, "refused": True, "contents": "", "why": NO_APP};
+    }
+    try {
+        resp = requests.post(
+            GITHUB_API + "/app/installations/" + str(installation_id) + "/access_tokens",
+            headers={
+                "Authorization": "Bearer " + signed,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            json={
+                "repositories": [full_name.split("/", 1)[-1]],
+                "permissions": {"contents": wanted},
+            },
+            timeout=10,
+        );
+    } except Exception {
+        return {"ok": False, "refused": False, "contents": "", "why": NO_ANSWER};
+    }
+    status = resp.status_code as int;
+    body: any = None;
+    try {
+        body = resp.json();
+    } except Exception {
+        body = None;
+    }
+    token = str(body.get("token") or "") if isinstance(body, dict) else "";
+    if status == 201 and token {
+        return {
+            "ok": True,
+            "token": token,
+            "expires_at": str(body.get("expires_at") or ""),
+            "contents": wanted,
+        };
+    }
+    said = str(body.get("message") or "") if isinstance(body, dict) else "";
+    if status >= 500 or status == 429 or status == 201 or "rate limit" in said.lower() {
+        log.warning("github: no token for one repository, GitHub answered " + str(status));
+        return {"ok": False, "refused": False, "contents": "", "why": NO_ANSWER};
+    }
+    held = installation_contents(installation_id);
+    log.warning(
+        "github: installation "
+            + str(installation_id)
+            + " refused a token for one repository with "
+            + str(status)
+            + ", its contents permission is "
+            + (held or "unknown"),
+    );
+    if held == "gone" {
+        return {"ok": False, "refused": True, "contents": "", "why": APP_GONE};
+    }
+    if held == "none" or (write and held == "read") {
+        return {"ok": False, "refused": True, "contents": held, "why": NO_CONTENTS};
+    }
+    return {
+        "ok": False,
+        "refused": True,
+        "contents": held,
+        "why": "GitHub would not give a token for "
+            + full_name
+            + ": the repository is not in the App's installation, or it was renamed or moved.",
+    };
+}
+
+impl contents_of(permissions: any) -> str {
+    if not isinstance(permissions, dict) {
+        return "";
+    }
+    held = str(permissions.get("contents") or "none");
+    return held if held in ["read", "write"] else "none";
+}
+
 impl forget_installation(installation_id: int) {
     key = str(installation_id);
     if key in TOKEN_CACHE {

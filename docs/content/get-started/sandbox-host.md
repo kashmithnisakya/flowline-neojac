@@ -31,7 +31,7 @@ machine. A server without one has no coding agents and no chat.
 | Docker Engine 28 or newer | An older one cannot close a sandbox's network to the machine it runs on, so the server refuses it |
 | The `docker` command, usable by the server's user | The server starts sandboxes with it. Whoever can use it controls the machine, so keep that user to the server. |
 | `FLOWLINE_SECRETS_KEY` set | The workspace's model key is saved sealed with it |
-| The [GitHub App](github-app.md) | A run works in a repository the workspace has connected. Only a public one works for now. |
+| The [GitHub App](github-app.md), with **Contents: read and write** | A run works in a repository the workspace has connected, and clones it with a token for that repository alone ([Contents](github-app.md#contents-read-and-write)). Without the permission, a run on Building is skipped and the others clone public repositories only. |
 | About 4 GB of memory for each run | The most a sandbox may use; three may run at once for each workspace, two runs and one chat |
 
 ## Set it up
@@ -84,7 +84,7 @@ machine. A server without one has no coding agents and no chat.
         `JAC_FLOWLINE_LISTEN=0.0.0.0:8000`, which also opens it to your
         network.
 
-4.  **Start the agents.** Connect a public repository under **Settings** (⌘,),
+4.  **Start the agents.** Connect a repository under **Settings** (⌘,),
     **GitHub**. Then open the **Agents** page, pick Claude or Codex, paste your key for
     it and press **Start agents**. Every role's agent is on from then, and each one runs when a
     task lands on a step of its role (Model Pilot Engineer owns Building). What it
@@ -167,7 +167,9 @@ docker network ls --filter label=flowline.sandbox
 | "The coding agent could not sign in. Check the model key.", or "Anthropic refused this key" (or OpenAI) on the Agents page | The key saved under **Settings**, **AI** is wrong, or was revoked. No agent starts on it again until it is replaced |
 | "The coding agent could not be started." for Codex alone | The image was built before Codex was offered. Build it again. |
 | "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
-| "The repository could not be cloned: it is private, or there is no such repository" | Only a public repository works for now |
+| "The repository could not be cloned: it is private, or there is no such repository" | The workspace has no GitHub connection, or GitHub gave no token for a run that only reads: a private repository needs both, and **Contents** accepted by the installation |
+| A run skipped with "GitHub has not been given the Contents permission." | The App does not ask for **Contents: read and write**, or the installation has not accepted it ([Contents](github-app.md#contents-read-and-write)) |
+| "GitHub did not give a token for the repository." | GitHub did not answer when the run started. It is tried again like a sandbox that could not start; the server's output has a line that starts with `github:` |
 | A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |
 | The chat says "Starting the agent" and nothing comes | The same causes as a run's: the server's output, a line that starts with `chat sandbox` |
 

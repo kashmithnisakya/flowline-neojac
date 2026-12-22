@@ -40,11 +40,14 @@ obj Line {
         answer: str = "",
         prompts: list[dict[str, any]] = [],
         nudge: asyncio.Event = asyncio.Event(),
-        poke: asyncio.Event = asyncio.Event();
+        poke: asyncio.Event = asyncio.Event(),
+        git_token: str = "",
+        fresh_after: float = 0.0,
+        git_since: float = 0.0;
 
     def call(path: str, body: dict[str, any]) -> Answer;
     def slow_down(answer: Answer);
-    def heard(said: dict[str, any]);
+    def heard(said: dict[str, any], relay: Relay);
     def hurry;
     async def sync(relay: Relay) -> bool;
     async def next_prompt(seconds: float) -> dict[str, any] | None;

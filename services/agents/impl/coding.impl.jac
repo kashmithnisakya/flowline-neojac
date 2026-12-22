@@ -49,20 +49,7 @@ impl settle_tasks(holder: Root, moved: list[AgentRun], stamp: str) {
 }
 
 impl edits_here(holder: Root, run: AgentRun, a: Agent) -> bool {
-    landed = resolve(run.step_id) if run.step_id else None;
-    if not isinstance(landed, WorkflowStep)
-        or not owned(holder, landed)
-        or "edit_repo" not in a.tools
-    {
-        return False;
-    }
-    for arrow in landed.transitions {
-        onto = resolve(str(arrow.get("to") or ""));
-        if isinstance(onto, WorkflowStep) and onto.needs_pr and owned(holder, onto) {
-            return True;
-        }
-    }
-    return False;
+    return edits_on(holder, run.step_id, a);
 }
 
 impl coding_prompt(t: Task, a: Agent, run: AgentRun, edit: bool) -> str {
@@ -145,6 +132,28 @@ impl cannot_start(holder: Root, run: AgentRun) -> list[str] {
     return [];
 }
 
+impl token_ask(holder: Root, full_name: str, write: bool) -> dict[str, any] {
+    for c in [holder --> [?:GithubConnection]] {
+        if c.installation_id > 0 and c.status == "ok" and full_name {
+            return {"installation": c.installation_id, "repo": full_name, "write": write};
+        }
+    }
+    return {};
+}
+
+impl learn_contents(holder: Root, news: dict[str, str]) -> bool {
+    exact = str(news.get("contents") or "");
+    least = str(news.get("least") or "");
+    for c in [holder --> [?:GithubConnection]] {
+        want = exact or (least if c.contents in ["", "none"] else "");
+        if c.installation_id > 0 and want and c.contents != want {
+            c.contents = want;
+            return True;
+        }
+    }
+    return False;
+}
+
 impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     refused = cannot_start(holder, run);
     if refused {
@@ -159,6 +168,10 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         return {};
     }
     edit = edits_here(holder, run, a);
+    if edit and contents_short(holder) {
+        end_run(holder, run, "skipped", NO_CONTENTS, now);
+        return {};
+    }
     prompt = coding_prompt(t, a, run, edit);
     run.status = "running";
     run.attempts = run.attempts + 1;
@@ -187,6 +200,7 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
             "full_name": run.pr_repo,
             "clone_url": GITHUB_WEB + "/" + run.pr_repo + ".git",
             "clone_token": "",
+            "fresh_seconds": FRESH_SECONDS,
             "base": run.base,
             "branch": run.branch,
         },
@@ -201,7 +215,23 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     };
 }
 
-impl start_run(name: str, job: dict[str, any]) {
+impl start_run(name: str, job: dict[str, any], ask: dict[str, any]) {
+    news: dict[str, str] = {};
+    if ask {
+        got = repo_token(int(ask["installation"]), str(ask["repo"]), bool(ask["write"]));
+        if got["ok"] {
+            job["repo"]["clone_token"] = got["token"];
+            news = {"contents": "write"} if ask["write"] else {"least": "read"};
+        } elif ask["write"] {
+            with starts {
+                starting[name] = "refused" if got["refused"] else "down";
+                token_news[name] = {"contents": str(got["contents"]), "why": str(got["why"])};
+            }
+            return;
+        } else {
+            news = {"contents": str(got["contents"])};
+        }
+    }
     up = "";
     try {
         up = start_sandbox(job);
@@ -210,7 +240,36 @@ impl start_run(name: str, job: dict[str, any]) {
     }
     with starts {
         starting[name] = "up" if up else "down";
+        token_news[name] = news;
     }
+}
+
+impl mint_fresh(name: str, ask: dict[str, any]) {
+    got = repo_token(int(ask["installation"]), str(ask["repo"]), bool(ask["write"]));
+    if got["ok"] {
+        with starts {
+            if name in minting {
+                fresh[name] = {"token": str(got["token"]), "expires_at": str(got["expires_at"])};
+            }
+        }
+    }
+}
+
+impl fresh_token(holder: Root, run: AgentRun) -> dict[str, str] | None {
+    name = sandbox_name(jid(run), run.attempts);
+    ask = token_ask(holder, run.pr_repo, run.may_edit);
+    with starts {
+        came = fresh.pop(name, None);
+        if came is not None {
+            return came;
+        }
+        if not ask or (name in minting and time.monotonic() - minting[name] < FRESH_GAP) {
+            return None;
+        }
+        minting[name] = time.monotonic();
+    }
+    threading.Thread(target=mint_fresh, args=(name, ask), name="repo-token", daemon=True).start();
+    return None;
 }
 
 impl end_run(holder: Root, run: AgentRun, status: str, why: str, now: str) {
@@ -288,16 +347,23 @@ impl lose_run(holder: Root, run: AgentRun, why: str, now: str) {
 }
 
 impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
-    said = starting.get(sandbox_name(jid(run), run.attempts), "");
+    name = sandbox_name(jid(run), run.attempts);
+    said = starting.get(name, "");
     if said == "asked" {
         return False;
     }
+    news = token_news.get(name, {});
+    learn_contents(holder, news);
     if run.result.stop {
         settle_run(holder, run, now);
         return True;
     }
+    if said == "refused" {
+        end_run(holder, run, "skipped", str(news.get("why") or NO_CONTENTS), now);
+        return True;
+    }
     if said == "down" {
-        lose_run(holder, run, "The sandbox could not be started.", now);
+        lose_run(holder, run, str(news.get("why") or "The sandbox could not be started."), now);
         return True;
     }
     if said == "up" {
@@ -364,6 +430,7 @@ impl tend(holder: Root) {
     heard: list[str] = [];
     over: list[str] = [];
     jobs: dict[str, dict[str, any]] = {};
+    asks: dict[str, dict[str, any]] = {};
     for run in running {
         name = sandbox_name(jid(run), run.attempts);
         if watch_run(holder, run, now) {
@@ -389,6 +456,9 @@ impl tend(holder: Root) {
         moved.append(run);
         if job {
             jobs[sandbox_name(jid(run), run.attempts)] = job;
+            asks[sandbox_name(jid(run), run.attempts)] = token_ask(
+                holder, run.pr_repo, run.may_edit
+            );
         }
     }
     if not moved {
@@ -399,6 +469,11 @@ impl tend(holder: Root) {
     with starts {
         for name in heard {
             starting.pop(name, None);
+            token_news.pop(name, None);
+        }
+        for name in over {
+            fresh.pop(name, None);
+            minting.pop(name, None);
         }
         for name in jobs {
             starting[name] = "asked";
@@ -409,7 +484,7 @@ impl tend(holder: Root) {
     }
     for name in jobs {
         threading.Thread(
-            target=start_run, args=(name, jobs[name]), name="sandbox", daemon=True
+            target=start_run, args=(name, jobs[name], asks[name]), name="sandbox", daemon=True
         ).start();
     }
 }

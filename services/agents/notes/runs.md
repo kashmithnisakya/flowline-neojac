@@ -21,12 +21,25 @@ before a project could name its own (#222). Only one the workspace still has
 connected. A task from a repository that was removed gets none, never another one's
 code.
 
+## edits_on
+
+Whether a run on `step_id` may change the checkout (#120, item 15): the step has an arrow
+into a step that needs a pull request, which on the seeded line is Building alone (into
+In review), and the agent's duty gives it `edit_repo`. No step name is assumed, and the
+arrow is the one the task moves along once the run's pull request is linked.
+
+## contents_short
+
+The workspace's GitHub connection is ok and known to hold Contents read or none, so an
+edit run would be refused its token. Unknown (`""`) is not short: the mint decides.
+
 ## why_not
 
 Why nothing is queued for this agent, as the log line says it, or "". A project
 with several repositories and no main one says so, since that is what to set. Once
 the day's tokens are used a landing queues nothing, as the page's bar says; a run
 that was already waiting then is skipped when its turn comes (`coding.cannot_start`).
+An edit run on a connection short of Contents write is not queued either (#231).
 
 ## queue_agents
 

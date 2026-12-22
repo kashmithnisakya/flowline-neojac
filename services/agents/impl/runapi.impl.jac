@@ -162,7 +162,13 @@ impl take_sync(run: AgentRun, said: dict[str, any]) -> Response {
     }
     held: RunAsk = run.ask;
     answer = {"ref": held.ref, "option": held.answer} if held.answer else None;
-    return reply(200, {"ok": True, "stored": run.seq, "cancel": run.cancel, "answer": answer});
+    came = fresh_token(home_of(run), run)
+        if said.get("fresh_token") == True and not run.cancel
+        else None;
+    return reply(
+        200,
+        {"ok": True, "stored": run.seq, "cancel": run.cancel, "answer": answer, "repo_token": came},
+    );
 }
 
 impl take_result(run: AgentRun, said: dict[str, any]) -> Response {

@@ -8,8 +8,9 @@ the checkout (`bridge/policy`), and a chat never does.
 
 The job, as `claim` hands it over: `attempt`, `seq` (the run's highest stored
 event), `flowline`, `tokens` (`bridge`, `agent`), `repo` (`full_name`,
-`clone_url`, `clone_token`, `base`, `branch`; an empty `base` is the default
-branch), `agent` (`command`, `env`, `open_env`, `sign_in`, `ask_mode`, `session_meta`),
+`clone_url`, `clone_token`, `fresh_seconds`, `base`, `branch`; an empty `base` is the
+default branch, and `clone_token`, GitHub's token for that repository alone, is empty
+without a GitHub connection), `agent` (`command`, `env`, `open_env`, `sign_in`, `ask_mode`, `session_meta`),
 `prompt`, `policy` (`edit`, `mode`, `commands`) and `limits` (`minutes` and `ask_minutes`, which
 may be fractions, and `diff_bytes`). Every value in `env` is a
 secret, and so is the `key` of `sign_in` (`method`, `key`); `open_env` is for what is not,

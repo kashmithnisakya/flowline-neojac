@@ -256,7 +256,7 @@ def apply_family(
     child: dict[str, any],
     child_repo: dict[str, any],
 ) -> dict[str, any];
-def apply_installation(ctx: SyncContext, action: str) -> dict[str, any];
+def apply_installation(ctx: SyncContext, action: str, contents: str) -> dict[str, any];
 def apply_repo_access(
     ctx: SyncContext, action: str, removed: list[dict[str, any]]
 ) -> dict[str, any];

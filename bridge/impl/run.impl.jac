@@ -22,6 +22,9 @@ impl made_run(job: dict[str, any], work: str, kept: str, agent_user: str) -> Run
             token=str(job["tokens"]["bridge"]),
             attempt=int(job["attempt"]),
             took=int((job.get("chat") or {}).get("took") or 0),
+            git_token=str(job["repo"].get("clone_token") or ""),
+            fresh_after=float(job["repo"].get("fresh_seconds") or 0),
+            git_since=time.monotonic(),
         ),
     );
 }

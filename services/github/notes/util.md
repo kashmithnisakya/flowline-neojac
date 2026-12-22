@@ -57,6 +57,31 @@ Mint (or reuse) the 1-hour token that acts on one installation.
 Trust our own clock over parsing GitHub's expires_at: 55 minutes is
 inside the 60-minute lifetime with room for a slow request.
 
+## repo_token
+
+A coding run's token for one repository and one Contents level (#231, item 18): write
+for a run that may edit, read otherwise. Never cached and never stored: it goes into
+that run's job alone, and no log line carries it. `refused` tells a refusal (which a
+retry would meet again) from GitHub not answering; on a refusal `installation_contents`
+names the cause, so the run's reason is GitHub's and not a guess.
+
+## installation_contents
+
+What the installation holds for Contents, read with the app's own JWT: "write",
+"read", "none", "gone" for an App no longer installed, or "" when GitHub did not say.
+The reply is typed `any`: untyped, it is Python's dict and `isinstance(body, dict)`
+is false, which read every installation as unknown.
+
+## contents_of
+
+A permissions object as one word. "" when there is none to read (a delivery without
+one must not wipe what is known); "none" when it holds no Contents.
+
+## NO_CONTENTS
+
+The reasons a run is skipped or lost for want of a repository token, in the words
+the run, its log line and the docs share.
+
 ## bind_installation
 
 A GitHub App has one webhook URL for every installation, and a delivery

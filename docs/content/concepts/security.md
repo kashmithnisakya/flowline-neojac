@@ -191,6 +191,7 @@ nothing an agent may do is decided there:
 | Concern | How it is handled |
 | --- | --- |
 | Long-lived secrets | None stored in the graph. A workspace stores an installation id; each request mints a one-hour installation token from the App's private key and caches it in the program's memory only. |
+| A coding run's repository token | Minted for one repository and one permission (Contents write for a run that may change files, read otherwise), never cached or stored, and handed to that run's sandbox only. The bridge gives it to git through its environment, so it is not in the checkout's `.git`, and hides it in everything it sends. A run past 45 minutes is handed a fresh one through its sync. |
 | Forged install callbacks | `StartGithubInstall` stores a one-shot nonce. `CompleteGithubInstall` burns it before any check, requires it to match, and expires it after 15 minutes. |
 | Claiming someone else's installation | Installation ids are small integers, so completing a connection exchanges GitHub's OAuth code for the installer's user token and requires that installation to be visible to that user. The user token is then dropped. |
 | Repo names in API paths | `valid_full_name` accepts exactly `owner/repo` with alphanumerics and `-_.`, so `..`, `?` or `#` cannot redirect a request. |

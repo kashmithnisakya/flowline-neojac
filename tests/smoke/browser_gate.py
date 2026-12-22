@@ -1326,6 +1326,20 @@ def first_report(answer: dict) -> dict:
     return (fields if "reports" in fields else answer["data"])["reports"][0]
 
 
+def coding_github(contents: str | None = None):
+    """Answers the GitHub connection of a server that runs coding agents, holding `contents` if given."""
+    def answer(route) -> None:
+        real = route.fetch()
+        data = real.json()
+        view = first_report(data)
+        held = view["github"] if "github" in view else view
+        held["sandbox_ready"] = True
+        if contents is not None:
+            held["contents"] = contents
+        route.fulfill(response=real, json=data)
+    return answer
+
+
 def stand_in_agents(page, **world) -> dict:
     """Stands in a server that can run agents, which the gated one cannot, and answers the dict that says
     how it is: change it and the next read of the page sees that. A `key_last` of None keeps the real keys."""
@@ -2607,6 +2621,18 @@ def github_install_once(page) -> None:
     # twice on that load (see CLAUDE.md), and issue #187 was the second mount
     # firing the callback again: the two calls raced and left the connection
     # blank. So the assertion is the request count, not only the end state.
+    step("github: the connect card lists Contents only where the server runs coding agents")
+    scopes = settings_at(page, "github").locator("[data-github-scopes]")
+    clone = "Clone a repository for a coding agent's run, with a token for that repository alone"
+    expect(scopes).to_have_text("Issues: read and write · Pull requests: read and write · Metadata: read")
+    expect(page.get_by_text(clone, exact=True)).to_have_count(0)
+    page.route("**/GetWorkspace", coding_github())
+    page.route("**/GithubStatus", coding_github())
+    window = settings_at(page, "github")
+    expect(scopes).to_contain_text("Contents: read and write")
+    expect(window.get_by_text(clone, exact=True)).to_be_visible()
+    page.unroute_all(behavior="wait")
+
     step("github: the stub owns one installation")
     body = json.dumps({"installations": [INSTALLATION], "repos": {}}).encode()
     req = urllib.request.Request(f"{STUB}/_stub/reset", data=body, method="POST",
@@ -2650,6 +2676,24 @@ def github_install_once(page) -> None:
         raise AssertionError(f"install did not finish; callback answers: {answers}") from exc
     page.wait_for_timeout(1500)
     assert len(callbacks) == 1, f"CompleteGithubInstall was called {len(callbacks)} times, expected exactly 1"
+
+    step("github: a note says why a run that may edit is skipped while the App may not change code")
+    note = page.locator("[data-contents-note]")
+    expect(note).to_have_count(0)
+    for held, title in (("read", "The GitHub App may read code here, not change it"),
+                        ("none", "The GitHub App has no access to code here"), ("write", "")):
+        page.route("**/GetWorkspace", coding_github(held))
+        page.route("**/GithubStatus", coding_github(held))
+        settings_at(page, "github")
+        expect(page.get_by_text("@stub-org", exact=True)).to_be_visible()
+        if title:
+            expect(note).to_have_attribute("data-contents-note", held)
+            expect(note).to_contain_text(title)
+            expect(note).to_contain_text("accepts Contents: read and write under GitHub Apps")
+        else:
+            page.wait_for_timeout(500)
+            expect(note).to_have_count(0)
+        page.unroute_all(behavior="wait")
 
     # The GitHub poll runs on the server's schedule: a board open with a
     # connected workspace spawns no SyncGithub, and drains the webhook queue

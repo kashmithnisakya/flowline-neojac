@@ -270,6 +270,9 @@ The org's GitHub App installation, singleton per root. It stores an
 installation id, NOT a credential: tokens are minted on demand in ghutil.
 `pending_state` is the one-shot CSRF nonce for an install round trip;
 without it a forged callback could bind someone else's installation here.
+`contents` is what the installation holds for Contents ("write", "read", "none", or
+"" while unknown), learned from the install, `installation` deliveries and each
+repository token GitHub gives or refuses (#231). An edit run needs "write".
 
 ## Role
 
@@ -636,6 +639,7 @@ The agents that start when a task lands here, by name.
 What the client is allowed to know about the GitHub link. The connection
 node itself is never reported: `report <node>` serializes every field, so
 routing it through a view is what keeps internals off the wire.
+`sandbox_ready` says the server runs coding agents, so the page shows `contents`.
 
 ## GhRepoRow
 

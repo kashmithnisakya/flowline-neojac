@@ -61,6 +61,13 @@ bridge checks a clone out on a branch of its own, so the chat names one, as a
 coding run does: with none, `git checkout -b ""` failed every such chat. A chat
 that cannot start ends its messages instead.
 
+## start_chat
+
+Mints a read token for the chat's repository on the start's thread, then starts the
+sandbox. A chat clones once and runs no git after, so it never asks for a fresh one,
+and a mint that fails leaves the clone without a token, which a public repository
+does not need.
+
 ## end_chat
 
 The sandbox is gone. A failure ends every waiting message with why; a quiet end

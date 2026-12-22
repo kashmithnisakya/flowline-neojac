@@ -170,7 +170,8 @@ node GithubConnection {
         connected_at: str = "",
         last_sync_at: str = "",
         pending_state: str = "",
-        pending_at: str = "";
+        pending_at: str = "",
+        contents: str = "";
 }
 
 node Role {
@@ -680,7 +681,9 @@ obj GithubConnectionView {
         last_sync_at: str = "",
         webhook_seen_at: str = "",
         configured: bool = False,
-        missing_config: list[str] = [];
+        missing_config: list[str] = [],
+        contents: str = "",
+        sandbox_ready: bool = False;
 }
 
 obj GhRepoRow {
