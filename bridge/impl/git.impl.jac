@@ -9,14 +9,16 @@ impl login(url: str) -> list[str] {
     return ["-c", "credential.helper=", "-c", place + helper];
 }
 
-impl git(args: list[str], more: dict[str, str] = {}, seconds: float = GIT_SECONDS) -> str {
+impl git(
+    args: list[str], more: dict[str, str] = {}, seconds: float = GIT_SECONDS, mask: int = SHUT
+) -> str {
     child = await asyncio.create_subprocess_exec(
         "git",
         *args,
         stdin=DEVNULL,
         stdout=PIPE,
         stderr=PIPE,
-        umask=0o027,
+        umask=mask,
         env={
             **surroundings(),
             "LC_ALL": "C",
@@ -45,7 +47,7 @@ impl git(args: list[str], more: dict[str, str] = {}, seconds: float = GIT_SECOND
     return out.decode("utf-8", "replace");
 }
 
-impl clone(repo: dict[str, any], work: str, kept: str) -> Checkout {
+impl clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -> Checkout {
     url = str(repo["clone_url"]);
     token = str(repo.get("clone_token") or "");
     base = str(repo.get("base") or "");
@@ -61,7 +63,8 @@ impl clone(repo: dict[str, any], work: str, kept: str) -> Checkout {
         url,
         work,
     ];
-    await git(asked, {"FLOWLINE_CLONE_TOKEN": token} if token else {}, CLONE_SECONDS);
+    mask = OPEN if writable else SHUT;
+    await git(asked, {"FLOWLINE_CLONE_TOKEN": token} if token else {}, CLONE_SECONDS, mask);
     made = Checkout(work=work, kept=kept);
     made.base = (await git(["-C", work, "symbolic-ref", "--short", "HEAD"])).strip();
     try {
@@ -71,8 +74,24 @@ impl clone(repo: dict[str, any], work: str, kept: str) -> Checkout {
     }
     await git(["-C", work, "checkout", "--quiet", "-b", str(repo["branch"])]);
     await asyncio.to_thread(shutil.copytree, os.path.join(work, ".git"), kept);
-    os.chmod(work, os.stat(work).st_mode & 0o7755);
+    if writable {
+        os.chmod(work, os.stat(work).st_mode | 0o070);
+        await asyncio.to_thread(shut, os.path.join(work, ".git"));
+    } else {
+        os.chmod(work, os.stat(work).st_mode & 0o7755);
+    }
     return made;
+}
+
+impl shut(folder: str) {
+    for (place, folders, files) in os.walk(folder) {
+        for name in [".", *files] {
+            path = os.path.join(place, name);
+            if not os.path.islink(path) {
+                os.chmod(path, os.stat(path).st_mode & 0o7755);
+            }
+        }
+    }
 }
 
 impl Checkout.changes -> int {

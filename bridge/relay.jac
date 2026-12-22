@@ -27,7 +27,7 @@ obj Relay {
     def hide(text: str) -> str;
     def add(event: dict[str, str]);
     def notice(title: str);
-    def refused(ref: str);
+    def refused(ref: str, why: str);
     def hear(update: dict[str, any]);
     def hear_words(update: dict[str, any]);
     def hear_step(update: dict[str, any]);

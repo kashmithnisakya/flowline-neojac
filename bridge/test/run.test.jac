@@ -127,6 +127,7 @@ async def play(
     repo: dict[str, any] = {},
     minutes: float = 1.0,
     chat: dict[str, any] = {},
+    policy: dict[str, any] = {},
 ) -> Trial {
     folder = os.path.realpath(tempfile.mkdtemp());
     server = await asyncio.start_server(desk.serve, "127.0.0.1", 0);
@@ -157,6 +158,9 @@ async def play(
             "prompt": prompt,
             "limits": {"minutes": minutes},
         };
+        if policy {
+            job["policy"] = policy;
+        }
         if chat {
             job["chat"] = chat;
             job["tokens"] = {"bridge": "flr_bridge_token", "chat": "flr_chat_token"};
@@ -211,6 +215,29 @@ test "an ask to edit is refused, and nothing changes" {
     assert t.desk.words("step", "body") == ["Refused: this run may only read."];
     assert t.desk.results[0]["changed"] == False;
     assert t.desk.results[0]["summary"] == "I was not allowed to edit calc.py.";
+}
+
+test "an edit run makes the change it was allowed, and says which ones it was refused" {
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy={"edit": True, "mode": "apply"}));
+    assert t.edited == "a\nedited\n" and t.desk.words("step", "body") == [];
+    assert (t.desk.results[0]["changed"], t.desk.results[0]["files"]) == (True, 1);
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy={"edit": True}));
+    assert t.edited == "a\n";
+    assert t.desk.words("step", "body") == [
+        "Refused: only a person may allow it, and a run cannot ask one yet.",
+    ];
+    t = asyncio.run(
+        play("scenario: ask-to-edit-git", Desk(), policy={"edit": True, "mode": "apply"})
+    );
+    assert t.desk.words("step", "body") == ["Refused: nothing under .git is the agent's."];
+    assert t.desk.words("step", "status")[-1] == "failed";
+}
+
+test "a chat never edits, whatever its job says" {
+    desk = Desk(prompts=[{"n": 1, "text": "scenario: ask-to-edit"}]);
+    chat = {"took": 0, "idle_minutes": 0.02, "cloned": True};
+    t = asyncio.run(play("", desk, chat=chat, policy={"edit": True, "mode": "apply"}));
+    assert t.edited == "a\n" and desk.words("step", "body") == ["Refused: this run may only read."];
 }
 
 test "a change made without asking is reported from git" {
@@ -300,6 +327,11 @@ test "the checkout is readable to the agent's group and writable to nobody but t
     seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
     assert [int(mode, 8) & 0o022 for mode in seen["work"]] == [0, 0];
     assert int(seen["work"][1], 8) & 0o040;
+    assert [int(mode, 8) & 0o022 for mode in seen["git"]] == [0, 0];
+    t = asyncio.run(play("scenario: tell-surroundings", Desk(), policy={"edit": True}));
+    seen = json.loads(t.desk.results[0]["summary"]);
+    assert [int(mode, 8) & 0o060 for mode in seen["work"]] == [0o060, 0o060];
+    assert [int(mode, 8) & 0o022 for mode in seen["git"]] == [0, 0];
 }
 
 test "a repository that cannot be cloned is reported" {

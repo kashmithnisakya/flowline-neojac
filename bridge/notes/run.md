@@ -3,13 +3,14 @@
 The steps in order: clone, start the agent, open a session, send one prompt, and
 report. A chat's sandbox keeps the session open instead and sends each message
 the sync brings, until it has been idle for `idle_minutes`. The sync with Flowline starts before the clone, since a run's lease is 90
-seconds and a clone can take longer. In phase 1 a run may only read.
+seconds and a clone can take longer. Only a run whose `policy` says `edit` may change
+the checkout (`bridge/policy`), and a chat never does.
 
 The job, as `claim` hands it over: `attempt`, `seq` (the run's highest stored
 event), `flowline`, `tokens` (`bridge`, `agent`), `repo` (`full_name`,
 `clone_url`, `clone_token`, `base`, `branch`; an empty `base` is the default
 branch), `agent` (`command`, `env`, `open_env`, `sign_in`, `ask_mode`, `session_meta`),
-`prompt` and `limits` (`minutes`, which may be a fraction). Every value in `env` is a
+`prompt`, `policy` (`edit`, `mode`, `commands`) and `limits` (`minutes`, which may be a fraction). Every value in `env` is a
 secret, and so is the `key` of `sign_in` (`method`, `key`); `open_env` is for what is not,
 such as the model's name. A chat's job has
 `chat` (`took`, `preface`, `idle_minutes`), `turn_minutes` in `limits`, tokens
@@ -39,7 +40,16 @@ ended: what protects a run was worked out for that one.
 
 ## Run.asked
 
-Refuses every ask, and says so on the step.
+`decide` answers. Allowed is allowed once; anything else is refused, and the step says
+which rule refused it.
+
+## Run.rules
+
+The job's `policy`, or none for a chat, which only reads whatever its job says.
+
+## Run.may_edit
+
+Whether the clone is one the agent may write (`bridge/git`).
 
 ## Run.made_agent
 

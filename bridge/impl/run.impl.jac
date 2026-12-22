@@ -60,12 +60,29 @@ impl Run.asked(params: dict[str, any]) -> dict[str, any] {
     if self.stopping {
         return {"outcome": "cancelled"};
     }
+    said = decide(params, self.rules(), self.work);
+    if said.say == "allow" {
+        allowed = allowance(params.get("options"));
+        if allowed {
+            return allowed;
+        }
+        said = Verdict(say="reject", why=NO_ONCE);
+    }
     step = params.get("toolCall");
     if isinstance(step, dict) and step.get("toolCallId") {
         self.relay.hear({**step, "sessionUpdate": "tool_call_update"});
-        self.relay.refused(str(step["toolCallId"]));
+        self.relay.refused(str(step["toolCallId"]), said.why);
     }
     return refusal(params.get("options"));
+}
+
+impl Run.rules -> dict[str, any] {
+    given = self.job.get("policy");
+    return given if isinstance(given, dict) and not self.job.get("chat") else {};
+}
+
+impl Run.may_edit -> bool {
+    return self.rules().get("edit") == True;
 }
 
 impl Run.made_agent -> Agent {
@@ -131,7 +148,7 @@ impl Run.drive -> str {
     repo: dict[str, any] = self.job["repo"];
     if repo {
         try {
-            self.checkout = await clone(repo, self.work, self.kept);
+            self.checkout = await clone(repo, self.work, self.kept, self.may_edit());
         } except GitFailed as e {
             raise GitFailed("The repository could not be cloned: " + str(e));
         }

@@ -84,10 +84,17 @@ private one fails with "it is private, or there is no such repository".
 
 One prompt, in this order: the repository's name; the task's title, notes and
 checklist; the step it landed on and the role's
-[skill file](../api/ai-agents.md#the-skill-file); and last, a paragraph that says it
-may only read (with its tools, or with commands that only read such as `ls`, `cat`
-and `grep`), to read `AGENTS.md` or `CLAUDE.md` first if there is one, to keep a
-plan, and to end with what it would change and what is unclear.
+[skill file](../api/ai-agents.md#the-skill-file); and last, the rule for this run:
+
+- **On Building** (on any line, a step with an arrow into a step that needs a pull
+  request), it may change files in the checkout, nothing under `.git`, and must not
+  commit or push. A step that is refused it describes instead of doing. It ends with
+  what it changed and what is unclear.
+- **On every other step**, it may only read (with its tools, or with commands that only
+  read such as `ls`, `cat` and `grep`), and ends with what it would change and what is
+  unclear.
+
+Both tell it to read `AGENTS.md` or `CLAUDE.md` first if there is one, and to keep a plan.
 
 ## What the agent may do
 
@@ -101,21 +108,24 @@ thing: Claude asks before it acts, and Codex does not.
 | Read the workspace's tasks, board and flow line | Allowed, through Flowline's [MCP endpoint](../api/mcp.md#a-coding-runs-token) |
 | Change its **own** task's fields, notes or checklist | Allowed, through the same endpoint. As in the app, this writes no line in the activity log; the run's steps show it. |
 | Create a task, move one, or change another task | Refused by Flowline |
-| Change a file of its checkout | Not possible. The files belong to the bridge's user and the agent may only read them. Claude has to ask first, and the bridge refuses every ask. |
-| Run a command, on Claude | It has to ask, and is refused. Commands that only read, such as `ls` and `cat`, it runs without asking. |
-| Run a command, on Codex | It runs, any command, as the agent's user: it can write in its own home folder and `/tmp`, and nothing else |
+| Change a file of its checkout, on Building | Claude asks first. No one can answer an ask yet, so the bridge refuses it and the agent says what it would have changed. Codex changes it without asking. Nothing under `.git`, and nothing is pushed. |
+| Change a file of its checkout, on another step | Not possible. The files belong to the bridge's user and the agent may only read them. Claude's ask is refused. |
+| Change anything under `.git`, or outside the checkout | Refused, on every step. On Building `.git` stays the bridge's alone. |
+| Run a command, on Claude | Commands that only read, such as `ls` and `cat`, it runs without asking. On Building a command on the agent's list runs; any other it has to ask for, and is refused. On every other step every ask is refused. |
+| Run a command, on Codex | It runs, any command, as the agent's user: it can write in its own home folder, `/tmp` and, on Building, the checkout apart from `.git`, and nothing else |
 | Reach another address | Closed by the sandbox ([what it may reach](../get-started/sandbox-host.md#what-a-sandbox-may-reach)) |
 
 - **Why Codex runs commands.** Codex holds its commands in a sandbox of its own, which
   needs Linux features a container like ours does not give. So it runs with that
   sandbox off, and Flowline's is the one that holds: no way out but
   [three addresses](../get-started/sandbox-host.md#what-a-sandbox-may-reach), nothing of
-  the server's inside, and a checkout it cannot write.
-- **The checkout is a copy** that is deleted with the sandbox, and nothing in this
-  phase pushes.
+  the server's inside, a checkout it cannot write off Building, and a `.git` it never can.
+- **The checkout is a copy** that is deleted with the sandbox, and nothing pushes yet.
 - **A repository cannot widen this.** Its own agent settings (hooks, allowed
   commands, tool servers, a model) are not loaded.
-- **The agent's allowed commands** are saved with it and used by nothing yet.
+- **The agent's allowed commands** run without a person on Building, matched whole or by
+  their first words, and never when the command chains another (`;`, `&&`, `|`, `$`).
+  They do not limit Codex, which asks nothing.
 
 ## What you see
 

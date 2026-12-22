@@ -46,7 +46,24 @@ impl settle_tasks(holder: Root, moved: list[AgentRun], stamp: str) {
     }
 }
 
-impl coding_prompt(t: Task, a: Agent, run: AgentRun) -> str {
+impl edits_here(holder: Root, run: AgentRun, a: Agent) -> bool {
+    landed = resolve(run.step_id) if run.step_id else None;
+    if not isinstance(landed, WorkflowStep)
+        or not owned(holder, landed)
+        or "edit_repo" not in a.tools
+    {
+        return False;
+    }
+    for arrow in landed.transitions {
+        onto = resolve(str(arrow.get("to") or ""));
+        if isinstance(onto, WorkflowStep) and onto.needs_pr and owned(holder, onto) {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl coding_prompt(t: Task, a: Agent, run: AgentRun, edit: bool) -> str {
     parts = [
         "You are in a checkout of " + run.pr_repo + ", the current folder.",
         "# The task\n\n" + t.title,
@@ -71,7 +88,7 @@ impl coding_prompt(t: Task, a: Agent, run: AgentRun) -> str {
     }
     where = ("The task landed on the step " + step + ".\n\n") if step else "";
     parts.append("# What to do\n\n" + where + asked);
-    parts.append("# This run\n\n" + READ_ONLY);
+    parts.append("# This run\n\n" + (MAY_EDIT if edit else READ_ONLY));
     return "\n\n".join(parts);
 }
 
@@ -139,7 +156,8 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         end_run(holder, run, "failed", str(setup["error"]), now);
         return {};
     }
-    prompt = coding_prompt(t, a, run);
+    edit = edits_here(holder, run, a);
+    prompt = coding_prompt(t, a, run, edit);
     run.status = "running";
     run.attempts = run.attempts + 1;
     run.started_at = now;
@@ -168,8 +186,7 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         },
         "agent": setup,
         "prompt": prompt,
-        "mode": a.mode,
-        "commands": list(a.commands),
+        "policy": {"edit": edit, "mode": a.mode, "commands": list(a.commands)},
         "limits": {
             "minutes": RUN_SECONDS / 60,
             "ask_minutes": RUN_LIMITS["ask_minutes"],
