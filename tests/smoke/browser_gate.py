@@ -590,6 +590,7 @@ def run(page, tag: str) -> list[str]:
     mcp_token_once(page)
     dashed_edges_once(page)
     github_install_once(page)
+    sheet_server_once(page)
     filter_sets_once(page)
     filter_panel_once(page)
     ai_run_once(page)
@@ -2632,6 +2633,57 @@ def github_install_once(page) -> None:
     assert not syncs, f"the board open called {syncs}"
     shown = board_columns(page)
     assert shown.get("GitHub") == 0, f"GitHub is connected, the board's data columns are {shown}"
+
+
+def sheet_server_once(page) -> None:
+    # #39: the open sheet kept the values it opened with, and its Save sends every
+    # field, so an issue made from the sheet showed no link and the next Save
+    # cleared it, and so did a change another tab or GitHub made meanwhile.
+    step("sheet: an issue made from it shows its link, another tab's change shows, and Save keeps both")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+    repo = api(page, "AddRepo", {"full_name": "ci-org/sheet-repo", "project_id": pid})
+    line = {s["name"]: s["id"] for s in api(page, "GetFlowLine", {"with_counts": False})}
+    title = f"Sheet sync {uuid.uuid4().hex[:6]}"
+    made = api(page, "CreateTask", {"title": title, "project_id": pid, "step_id": line["Incoming"]})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    pane = page.locator("[data-task-sheet]")
+    page.get_by_role("button", name=title, exact=True).first.click()
+    expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
+    pane.get_by_role("button", name=re.compile(r"^\+?\s*Issue$")).click()
+    pick = pane.get_by_role("combobox").filter(has_text="Pick a repo")
+    if pick.count():
+        pick.click()
+        page.get_by_role("option", name="ci-org/sheet-repo", exact=True).click()
+    with page.expect_response("**/CreateIssueFromTask"):
+        pane.get_by_role("button", name="Create GitHub issue", exact=True).click()
+    link = api(page, "GetTask", {"task_id": made["id"]})["issue_link"]
+    assert re.search(r"/issues/\d+$", link), f"the issue made from the sheet is {link!r}"
+    expect(pane.get_by_label("GitHub issue link", exact=True)).to_have_value(link)
+    expect(pane.get_by_role("button", name="Save", exact=True)).to_have_count(0)
+
+    due = date.today() + timedelta(days=30)
+    other = api(page, "GetTask", {"task_id": made["id"]})
+    body = {k: other.get(k, "") for k in ("title", "category", "priority", "status", "step_id", "start_date",
+                                          "notes", "issue_link", "pr_link", "review_due", "project_id")}
+    body.update({"task_id": made["id"], "tags": other.get("tags", []), "estimate": other.get("estimate", 0.0),
+                 "due_date": due.isoformat()})
+    api(page, "UpdateTask", body)
+    with page.expect_response("**/BoardSnapshot"):
+        page.get_by_role("button", name="Sync GitHub").first.click()
+    expect(pane.get_by_text(f"{due:%b} {due.day}").first).to_be_visible()
+    expect(pane.get_by_role("button", name="Save", exact=True)).to_have_count(0)
+
+    pane.get_by_role("combobox", name="Priority", exact=True).click()
+    page.get_by_role("option").filter(has_text="High").click()
+    with page.expect_response("**/UpdateTask"):
+        pane.get_by_role("button", name="Save", exact=True).click()
+    kept = api(page, "GetTask", {"task_id": made["id"]})
+    seen = {k: kept.get(k) for k in ("priority", "due_date", "issue_link")}
+    assert seen == {"priority": "High", "due_date": due.isoformat(), "issue_link": link}, f"after a Save the task is {seen}"
+    page.keyboard.press("Escape")
+    api(page, "DeleteTask", {"task_id": made["id"]})
+    api(page, "RemoveRepo", {"repo_id": repo["id"]})
 
 
 def board_columns(page) -> dict:

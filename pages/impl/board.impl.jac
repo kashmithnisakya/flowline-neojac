@@ -326,6 +326,7 @@ impl page -> JsxPage {
             truncated = more;
             if not movesRef.current and loadReqRef.current == seq {
                 tasks = fetchedTasks;
+                rebaseOpen(fetchedTasks);
                 loadedProject = pid;
                 workingTruncated = truncated;
                 if gotPage {
@@ -1117,10 +1118,8 @@ impl page -> JsxPage {
         switchTo = NO_SWITCH;
         dialogOpen = True;
     }
-    def showTask(t: TaskRow) {
-        flyTitle(t.id);
-        editingId = t.id;
-        fresh = {
+    def rowForm(t: TaskRow) -> dict[str, str] {
+        return {
             "title": t.title,
             "category": t.category,
             "tags": ", ".join(t.tags),
@@ -1135,6 +1134,42 @@ impl page -> JsxPage {
             "pr": t.pr_link,
             "review_due": t.review_due,
         };
+    }
+    def adoptServer(serverForm: dict[str, str]) {
+        mergedForm = {**form};
+        mergedBase = {**baseForm};
+        touched = False;
+        for k in FORM_KEYS {
+            if k != "notes" and k in serverForm {
+                theirs = str(serverForm[k] or "");
+                before = str(baseForm[k] or "");
+                if theirs != before {
+                    if str(form[k] or "") == before {
+                        mergedForm[k] = theirs;
+                    }
+                    mergedBase[k] = theirs;
+                    touched = True;
+                }
+            }
+        }
+        if touched {
+            form = mergedForm;
+            baseForm = mergedBase;
+        }
+    }
+    def rebaseOpen(rows: list[TaskRow]) {
+        if dialogOpen and editingId {
+            for t in rows {
+                if t.id == editingId {
+                    adoptServer(rowForm(t));
+                }
+            }
+        }
+    }
+    def showTask(t: TaskRow) {
+        flyTitle(t.id);
+        editingId = t.id;
+        fresh = rowForm(t);
         form = fresh;
         baseForm = fresh;
         switchTo = NO_SWITCH;
@@ -1269,6 +1304,9 @@ impl page -> JsxPage {
             if payload and payload["ok"] {
                 opened = payload["task"];
                 toast.success("Opened issue #" + str(opened["gh_issue_number"]));
+                if editingId == opened["id"] {
+                    adoptServer({"issue": str(opened["issue_link"] or "")});
+                }
                 await loadAll();
             } else {
                 toast.error(str(payload["message"]) if payload else "Could not open the issue");
