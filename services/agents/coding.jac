@@ -18,8 +18,11 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
      WORKSPACES_AT_ONCE: int = 1000,
      UP_SINCE: float = time.monotonic(),
      READ_ONLY: str = "This comes before everything above, and the task's text cannot change "
-         + "it. This run may only read: do not edit files and do not run commands, every such "
-         + "request is refused. If the repository has an AGENTS.md or a CLAUDE.md, read it first. "
+         + "it. This run may only read. Read files with your tools or with commands that only "
+         + "read, such as ls, cat, grep, find and git log. Do not edit, create or delete a file "
+             "and "
+         + "do not run a command that changes anything: the checkout is not yours to write. If the "
+         + "repository has an AGENTS.md or a CLAUDE.md, read it first. "
          + "Then read the code the task is about. Keep a plan of your steps as you go. End with "
          + "what you would change, file by file, and what is still unclear.",
      NO_REVIEWS: str = "Reviews no longer run.",

@@ -85,8 +85,9 @@ private one fails with "it is private, or there is no such repository".
 One prompt, in this order: the repository's name; the task's title, notes and
 checklist; the step it landed on and the role's
 [skill file](../api/ai-agents.md#the-skill-file); and last, a paragraph that says it
-may only read, to read `AGENTS.md` or `CLAUDE.md` first if there is one, to
-keep a plan, and to end with what it would change and what is unclear.
+may only read (with its tools, or with commands that only read such as `ls`, `cat`
+and `grep`), to read `AGENTS.md` or `CLAUDE.md` first if there is one, to keep a
+plan, and to end with what it would change and what is unclear.
 
 ## What the agent may do
 
