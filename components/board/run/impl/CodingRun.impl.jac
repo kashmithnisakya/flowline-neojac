@@ -7,7 +7,7 @@ impl CodingRun(
 ) -> JsxElement {
     has open: bool = False;
 
-    live = run.status == "queued" or run.status == "running";
+    live = run.status in ["queued", "running", "waiting"];
     panelId = "run-" + run.id;
     return <li
         data-run={run.status}

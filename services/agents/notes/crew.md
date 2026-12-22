@@ -64,8 +64,8 @@ set up before #196 gets its agents on its first ListAgents.
 ## run_counts
 
 Runs per agent jid: today's, this week's (and of those done, cancelled and the
-tokens), and how many are running. One pushed query from the earlier of the two
-days, and one for the running ones.
+tokens), and how many are running or waiting on a person. One pushed query from the
+earlier of the two days, and one for each of those two states.
 
 ## listed
 

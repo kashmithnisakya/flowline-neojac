@@ -2,7 +2,7 @@ impl RunActions(
     run: AgentRunView, busy: bool, onRetry: Callable[[str], any], onCancel: Callable[[str], any]
 ) -> JsxElement {
     again = run.kind != "" and run.status in ["failed", "skipped", "cancelled"];
-    stoppable = run.status == "queued" or (run.status == "running" and not run.cancel);
+    stoppable = run.status == "queued" or (run.status in ["running", "waiting"] and not run.cancel);
     return <div
         className="flex items-center gap-2"
         hidden={not (run.review_url or again or stoppable)}

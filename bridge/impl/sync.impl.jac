@@ -55,6 +55,14 @@ impl Line.heard(said: dict[str, any]) {
         self.halt = halt;
         self.nudge.set();
     }
+    told = said.get("answer");
+    if isinstance(told, dict)
+        and self.ask
+        and told.get("ref") == self.ask.get("ref")
+        and isinstance(told.get("option"), str)
+    {
+        self.answer = told["option"];
+    }
     if said.get("cancel") == True {
         self.cancelled = True;
         self.news.set();
@@ -65,6 +73,9 @@ impl Line.heard(said: dict[str, any]) {
 impl Line.sync(relay: Relay) -> bool {
     going = relay.batch(self.most);
     body = {"events": going, "usage": relay.usage, "took": self.took, "ready": self.ready};
+    if self.ask {
+        body["ask"] = self.ask;
+    }
     answer = await asyncio.to_thread(self.call, "/agent-runs/sync", body);
     if answer.status != 200 {
         self.slow_down(answer);

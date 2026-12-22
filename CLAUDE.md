@@ -281,9 +281,10 @@ setup writes. The app asks for no personal name and tracks no people
   workspace, cancels a review run left open from before #195
   (`retire_reviews`, "Reviews no longer run."); `RetryRun` refuses an old
   review; `FLOWLINE_AGENTS_PAUSED=1` stops the coding lane claiming;
-  `Task.ai_state` (queued or coding, the row's AI chip) is kept by `settle_ai`
-  at every write point that moves a run (queue, claim, settle, `RetryRun`,
-  `CancelRun`), so a new one must call it too;
+  `Task.ai_state` (queued, coding, or waiting while a run waits on a person; the
+  row's AI chip) is kept by `settle_ai` at every write point that moves a run
+  (queue, claim, settle, the run API's sync, `RetryRun`, `CancelRun`), so a new one
+  must call it too;
   `ListAgentRuns` pages the workspace's runs for the Agents page, and
   `WorkspaceView.ai_open` is how many are open, for the sidebar;
   `metrics.jac` counts runs with plain `prometheus_client` counters on
@@ -569,8 +570,18 @@ setup writes. The app asks for no personal name and tracks no people
   **Only a run on the step a pull request leaves from may change the checkout**
   (`edits_here`: an arrow into a `needs_pr` step, Building on the seeded line, and
   `edit_repo` in the agent's tools; #120 item 15). The job's `policy` (`edit`, `mode`,
-  `commands`) is what `bridge/policy` decides Claude's asks by; an ask that needs a
-  person is refused until one can answer (item 16), and nothing pushes yet.
+  `commands`) is what `bridge/policy` decides Claude's asks by, and nothing pushes yet.
+  **An ask that needs a person makes the run wait** (#229): the bridge sends it with
+  every sync (`Line.ask`, one at a time, the agent's once options only), the sync's
+  `keep_ask` stores it and turns the run `waiting` until `ask_until`
+  (`FLOWLINE_RUN_ASK_SECONDS`, 30 minutes), `AnswerPermission` keeps a person's choice,
+  the next sync hands it over, and the first sync without the ask turns the run
+  `running` again: the status has that one writer. The wait is left out of the run's
+  time in both places (`AgentRun.waited`, `Run.worked`), each ask moves the run's
+  tokens' end on (`stretch_run_tokens`), and nobody answering fails the run
+  (`NO_ANSWER`). A waiting run counts as open everywhere a running one does
+  (`OPEN_RUN`, `active_run`, `open_run_count`, `run_counts`, `tend`, `CancelRun`); a
+  chat never asks. No MCP tool answers an ask: a run's own token opens `/mcp`.
   `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
   objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
   calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
@@ -583,11 +594,11 @@ setup writes. The app asks for no personal name and tracks no people
   second of two claims). A tick (`tend`) settles a stored result, loses a run whose
   lease lapsed (three tries, counted from `AgentRun.tries_from`), claims what there is
   room for, commits, and only then starts and stops sandboxes, on threads. A quiet tick
-  writes nothing. `CancelRun` on a running
+  writes nothing. `CancelRun` on a running or waiting
   coding run sets `cancel` and the run ends when its bridge does; `RetryRun` keeps
   `attempts`, since events are numbered by attempt. A fresh commit queues nothing.
-  The gates' knobs are `FLOWLINE_RUN_SECONDS`, `FLOWLINE_RUN_LEASE_SECONDS` and
-  `FLOWLINE_RUN_BACKOFF_SECONDS`. **The chat is a lane of its own** (#197,
+  The gates' knobs are `FLOWLINE_RUN_SECONDS`, `FLOWLINE_RUN_LEASE_SECONDS`,
+  `FLOWLINE_RUN_ASK_SECONDS` and `FLOWLINE_RUN_BACKOFF_SECONDS`. **The chat is a lane of its own** (#197,
   `services/agents/chat`, `run_chats` every 2 s): a `ChatSession` under `AgentRuns`
   keeps its asks (`list[ChatAsk]`) and its `RunEvent` rows, and a `turn` event (`ref`
   the ask's number, `status` the stop reason) moves `answered`. It runs Claude on
@@ -630,7 +641,7 @@ setup writes. The app asks for no personal name and tracks no people
   numbered events (`relay`), the sync every 2 seconds (`sync`), and every ask decided
   by `policy` (a table by tool kind and mode; paths outside the checkout or under `.git`
   refused, and allow is always allow once). Three rules hold there: no module that embeds CPython
-  (`traceback` did; CI checks the build is one file), git never runs on the checkout's
+  (`traceback`, `typing` and `difflib` do; CI checks the build is one file), git never runs on the checkout's
   own `.git` once the agent has started (it uses `Run.kept`), and every text that
   leaves goes through `Relay.hide` (every value of the job's `agent.env` is a secret; a
   setting that is not goes in `open_env`). `bridge/test/run.test.jac` plays whole runs
@@ -1529,7 +1540,9 @@ change, a project's main repository, the run API's refusals), `mcp_gate.py` (acc
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart), `acp_gate.py` (whole
 coding runs, what starts and stops the agents, a refused key, one role on Codex beside
-the others on Claude (its key over the protocol, a checkout only Building's agent can write, never its `.git`), then a chat: two messages in one session, its read-only token, Stop,
+the others on Claude (its key over the protocol, a checkout only Building's agent can write, never its `.git`), an ask
+that makes a run wait (its diff, `AnswerPermission` and its refusals, a yes that lets the
+edit through, a cancel while waiting, and nobody answering), then a chat: two messages in one session, its read-only token, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
 a workspace and the newest 20 kept; the built bridge, a clone from the stub's
 own repository and `fake_agent.py`, with no model and no container. The other gates need a

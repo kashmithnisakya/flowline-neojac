@@ -55,9 +55,21 @@ Settle the run's task after a retry or a cancel moved the run.
 
 Queue a coding run that failed, was skipped or was cancelled again. Refused
 while the agents are stopped, and for a review from before #195, which
-cannot run again.
+cannot run again. The retry starts with no ask and a clock of its own.
 
 ## CancelRun.cancel
 
-Cancel a run that is queued or running. A running coding run stops when its
-sandbox does.
+Cancel a run that is queued, running or waiting. Such a coding run stops when its
+sandbox does, which answers an open ask `cancelled`.
+
+## AnswerPermission.answer
+
+A person's choice for the ask a run waits on, kept until the bridge takes it (the
+next sync). Refused for another `ref` (a card for an earlier ask), a second answer
+(two people at once), after `ask_until` and for an option the agent did not offer.
+No MCP tool answers an ask: a run's own token opens `/mcp`, so the agent could
+answer itself.
+
+## with_answer
+
+A whole new `RunAsk`, as a stored node's object is written whole.

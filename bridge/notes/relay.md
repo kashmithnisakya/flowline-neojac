@@ -29,3 +29,14 @@ A plan's `body` is JSON: a list of `{"text", "status"}`.
 
 A message goes out when it ends, or in parts cut at a space when it is long or has
 been going on for a while. The parts share a `ref`.
+
+## Relay.ask_of
+
+What a person reads before answering, through `hide` like every text that leaves. The
+title and body are cut, and the server cuts again.
+
+## ask_body
+
+The protocol's `diff` items as old lines then new ones (`-` and `+`), paths inside the
+checkout made relative, or else the command. Not a minimal diff: `difflib` and `typing`
+would embed CPython in this program, and Claude's edits name the replaced text anyway.

@@ -58,7 +58,7 @@ def ask(step):
     send({"id": number, "method": "session/request_permission",
           "params": {"sessionId": SESSION, "toolCall": step, "options": OPTIONS}})
     with answered:
-        answered.wait_for(lambda: number in answers, 30)
+        answered.wait_for(lambda: number in answers, 600)
     outcome = (answers.get(number) or {}).get("outcome", {})
     return outcome.get("optionId") == "allow-once"
 
@@ -72,9 +72,14 @@ def read(ref, name):
 
 
 def edit(ref, name):
+    """Adds a line to a file, asking first the way the real one does: a diff of the change, and its input."""
     path = os.path.join(os.getcwd(), name)
     update("tool_call", toolCallId=ref, kind="edit", status="pending", title="Edit", locations=[])
-    step = {"toolCallId": ref, "kind": "edit", "status": "pending", "title": "Edit " + name, "locations": [{"path": path}]}
+    old = open(path).read() if os.path.isfile(path) else None
+    new = (old or "") + "edited\n"
+    step = {"toolCallId": ref, "kind": "edit", "status": "pending", "title": "Edit " + name, "locations": [{"path": path}],
+            "rawInput": {"file_path": path, "old_string": old or "", "new_string": new},
+            "content": [{"type": "diff", "path": path, "oldText": old, "newText": new}]}
     allowed = state["mode"] != "default" or ask(step)
     if allowed:
         with open(path, "a") as f:
@@ -119,6 +124,15 @@ def play(scenario, text):
         words("I was not allowed to edit calc.py.", "msg_2")
     elif scenario == "ask-to-edit-git":
         edit("call_1", ".git/config")
+    elif scenario == "ask-twice":
+        # Two edits at once, as parallel tool calls are: the client answers both.
+        both = [threading.Thread(target=edit, args=(ref, name)) for ref, name in (("call_1", "calc.py"), ("call_2", "README.md"))]
+        for t in both:
+            t.start()
+            time.sleep(0.2)
+        for t in both:
+            t.join()
+        words("Both asks were answered.", "msg_1")
     elif scenario == "never-finish":
         read("call_1", "README.md")
         cancelled.wait(600)

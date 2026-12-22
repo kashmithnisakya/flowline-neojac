@@ -33,6 +33,15 @@ log when a run fails, and never to Flowline.
 One request, and its answer. An agent that stops answers every open call with a
 failure.
 
+## Agent.answer
+
+A permission request is answered from a task of its own (`Agent.reply`), so the
+listener keeps reading while a person decides. `on_ask` is async for that.
+
+## Agent.reply
+
+An ask that raises is answered `cancelled`, so the agent never waits on it for ever.
+
 ## Agent.open
 
 `fs` and `terminal` are refused: the agent works on its own checkout with its own

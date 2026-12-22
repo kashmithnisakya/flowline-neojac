@@ -10,7 +10,8 @@ The job, as `claim` hands it over: `attempt`, `seq` (the run's highest stored
 event), `flowline`, `tokens` (`bridge`, `agent`), `repo` (`full_name`,
 `clone_url`, `clone_token`, `base`, `branch`; an empty `base` is the default
 branch), `agent` (`command`, `env`, `open_env`, `sign_in`, `ask_mode`, `session_meta`),
-`prompt`, `policy` (`edit`, `mode`, `commands`) and `limits` (`minutes`, which may be a fraction). Every value in `env` is a
+`prompt`, `policy` (`edit`, `mode`, `commands`) and `limits` (`minutes` and `ask_minutes`, which
+may be fractions, and `diff_bytes`). Every value in `env` is a
 secret, and so is the `key` of `sign_in` (`method`, `key`); `open_env` is for what is not,
 such as the model's name. A chat's job has
 `chat` (`took`, `preface`, `idle_minutes`), `turn_minutes` in `limits`, tokens
@@ -40,8 +41,21 @@ ended: what protects a run was worked out for that one.
 
 ## Run.asked
 
-`decide` answers. Allowed is allowed once; anything else is refused, and the step says
-which rule refused it.
+`decide` answers. Allowed is allowed once, an ask goes to a person (`ask_person`), and
+anything else is refused with the step saying which rule refused it. A chat never asks.
+
+## Run.ask_person
+
+One ask at a time (`one_ask`): a second waits its turn, as parallel tool calls can ask.
+It goes to Flowline in the sync (`Line.ask`) with only the agent's once options, then
+waits for an answer to its own `ref`. With none it is refused after `ask_minutes` and
+at most `ASK_SLACK_SECONDS` more: Flowline fails the run first, so that wait is for a
+Flowline that cannot be reached. A cancel answers `cancelled`, as the protocol asks.
+
+## Run.worked
+
+The run's time, a wait for a person left out: `minutes` is for the agent's work, so a
+slow answer cannot use it up. Flowline's clock leaves the wait out too (`AgentRun.waited`).
 
 ## Run.rules
 
@@ -91,7 +105,7 @@ one that was refused everything still ends with `end_turn`.
 
 ## Run.go
 
-Ends with 0 once Flowline has the result, whatever it says. It ends with 1 and no
+Stops the run once `worked` reaches `minutes` (`keep_time`). Ends with 0 once Flowline has the result, whatever it says. It ends with 1 and no
 result when Flowline closed the run or could not be reached: the lease runs out
 then, and Flowline does the rest. A chat's `minutes` is its sandbox's life, and
 reaching it is no error: the next message starts another.

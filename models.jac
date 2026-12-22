@@ -27,7 +27,8 @@ obj RunAsk {
         title: str = "",
         body: str = "",
         options: list[AskOption] = [],
-        answer: str = "";
+        answer: str = "",
+        asked_at: str = "";
 }
 
 obj ChatAsk {
@@ -258,6 +259,7 @@ node AgentRun {
         base: str = "",
         ask: RunAsk = RunAsk(),
         ask_until: str = "",
+        waited: int = 0,
         seq: int = 0,
         cancel: bool = False,
         result: RunResult = RunResult();
@@ -507,7 +509,9 @@ obj AgentRunView {
         agent: str = "",
         branch: str = "",
         seq: int = 0,
-        cancel: bool = False;
+        cancel: bool = False,
+        ask: RunAsk = RunAsk(),
+        ask_until: str = "";
 }
 
 obj RunEventView {

@@ -154,3 +154,18 @@ test "allowed means allowed once, never always" {
     assert allowance([asked[0], asked[2]]) == {};
     assert allowance(None) == {};
 }
+
+test "a person is offered the agent's once options only" {
+    offered: list[any] = [
+        {"optionId": "always", "name": "Always", "kind": "allow_always"},
+        {"optionId": "once", "name": "Yes", "kind": "allow_once"},
+        {"optionId": "no", "name": "No", "kind": "reject_once"},
+        {"optionId": "never", "name": "Never", "kind": "reject_always"},
+        {"name": "No id", "kind": "allow_once"},
+    ];
+    assert once_options(offered) == [
+        {"id": "once", "name": "Yes", "kind": "allow_once"},
+        {"id": "no", "name": "No", "kind": "reject_once"},
+    ];
+    assert once_options(None) == [];
+}

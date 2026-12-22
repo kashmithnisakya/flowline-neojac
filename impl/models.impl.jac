@@ -249,6 +249,8 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
         branch=r.branch,
         seq=r.seq,
         cancel=r.cancel,
+        ask=r.ask,
+        ask_until=r.ask_until,
     );
 }
 
@@ -407,7 +409,7 @@ impl active_run(holder: Root, tid: str, rid: str) -> list[AgentRun] {
     out: list[AgentRun] = [];
     for box in [holder --> [?:AgentRuns]] {
         for r in [box --> [?:AgentRun, task_id == tid, responsibility_id == rid]] {
-            if r.status == "queued" or r.status == "running" {
+            if r.status in ["queued", "running", "waiting"] {
                 out.append(r);
             }
         }
@@ -432,7 +434,7 @@ impl settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str) {
         seen.append("queued");
     }
     t.ai_state = "";
-    for state in ["running", "coding", "queued"] {
+    for state in ["waiting", "running", "coding", "queued"] {
         if state in seen {
             t.ai_state = state;
             break;
@@ -443,8 +445,9 @@ impl settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str) {
 impl open_run_count(holder: Root) -> int {
     total = 0;
     for box in [holder --> [?:AgentRuns]] {
-        total = total + len([box --> [?:AgentRun, status == "running"]]);
-        total = total + len([box --> [?:AgentRun, status == "queued"]]);
+        for state in ["running", "waiting", "queued"] {
+            total = total + len([box --> [?:AgentRun, status == state]]);
+        }
     }
     return total;
 }

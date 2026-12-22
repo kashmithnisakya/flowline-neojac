@@ -18,8 +18,11 @@ glob REJECTS: list[str] = ["reject_once", "reject_always"],
      OUTSIDE: str = "it is outside the checkout.",
      IN_GIT: str = "nothing under .git is the agent's.",
      NO_FILE: str = "it names no file.",
-     NEEDS_PERSON: str = "only a person may allow it, and a run cannot ask one yet.",
-     NO_ONCE: str = "the agent offered no way to allow it once.";
+     NEEDS_PERSON: str = "only a person may allow it.",
+     NO_ONCE: str = "the agent offered no way to allow it once.",
+     SAID_NO: str = "a person said no.",
+     NO_ANSWER: str = "nobody answered in time.",
+     ONCE: list[str] = ["allow_once", "reject_once"];
 
 obj Verdict {
     has say: str,
@@ -32,4 +35,5 @@ def outside(path: str, work: str) -> str;
 def command_of(step: dict[str, any]) -> str;
 def listed(command: str, commands: any) -> bool;
 def allowance(options: any) -> dict[str, any];
+def once_options(options: any) -> list[dict[str, str]];
 def refusal(options: any) -> dict[str, any];

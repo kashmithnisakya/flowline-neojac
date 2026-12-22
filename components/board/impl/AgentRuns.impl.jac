@@ -4,7 +4,7 @@ impl runName(key: str) -> str {
 
 impl anyOpen(list_: list[AgentRunView]) -> bool {
     for r in list_ {
-        if r.status == "queued" or r.status == "running" {
+        if r.status in ["queued", "running", "waiting"] {
             return True;
         }
     }

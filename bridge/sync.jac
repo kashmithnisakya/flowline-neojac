@@ -36,6 +36,8 @@ obj Line {
         took: int = 0,
         ready: bool = False,
         halt: int = 0,
+        ask: dict[str, any] = {},
+        answer: str = "",
         prompts: list[dict[str, any]] = [],
         nudge: asyncio.Event = asyncio.Event(),
         poke: asyncio.Event = asyncio.Event();

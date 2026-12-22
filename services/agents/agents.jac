@@ -60,3 +60,12 @@ walker:prot RetryRun(find_run) {
 walker:prot CancelRun(find_run) {
     can cancel with AgentRun entry;
 }
+
+def with_answer(asked: RunAsk, option: str) -> RunAsk;
+
+walker:prot AnswerPermission(find_run) {
+    has ref: str = "",
+        option: str = "";
+
+    can answer with AgentRun entry;
+}

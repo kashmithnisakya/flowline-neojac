@@ -114,11 +114,24 @@ impl Agent.take(line: bytes) {
 impl Agent.answer(asked: dict[str, any]) {
     params = asked.get("params");
     if asked["method"] == "session/request_permission" and isinstance(params, dict) {
-        self.write({"id": asked["id"], "result": {"outcome": self.on_ask(params)}});
+        self.replies = [r for r in self.replies if not r.done()];
+        self.replies.append(asyncio.create_task(self.reply(asked["id"], params)));
     } else {
         failed = {"code": NOT_FOUND, "message": "Method not found"};
         self.write({"id": asked["id"], "error": failed});
     }
+}
+
+impl Agent.reply(number: any, params: dict[str, any]) {
+    outcome: dict[str, any] = {"outcome": "cancelled"};
+    try {
+        outcome = await self.on_ask(params);
+    } except asyncio.CancelledError {
+        raise;
+    } except Exception as e {
+        self.log.append("bridge: an ask could not be answered: " + type(e).__name__);
+    }
+    self.write({"id": number, "result": {"outcome": outcome}});
 }
 
 impl Agent.open(
@@ -185,7 +198,7 @@ impl Agent.end {
         } except ProcessLookupError {}
         await self.child.wait();
     }
-    for ear in self.ears {
+    for ear in [*self.ears, *self.replies] {
         ear.cancel();
     }
 }

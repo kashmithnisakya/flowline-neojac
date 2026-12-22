@@ -35,7 +35,7 @@ object and the bridge's token as a bearer token.
 
 | Route | Sends | Answers |
 | --- | --- | --- |
-| `POST /agent-runs/sync` | `attempt`, and any of `events` and `usage`; a chat's also `took` and `ready` | `{"ok": true, "stored", "cancel", "answer"}`, and a chat's `prompt` and `halt` |
+| `POST /agent-runs/sync` | `attempt`, and any of `events`, `usage` and `ask`; a chat's also `took` and `ready` | `{"ok": true, "stored", "cancel", "answer"}`, and a chat's `prompt` and `halt` |
 | `POST /agent-runs/result` | `attempt`, `stop`, and any of `changed`, `branch`, `head_sha`, `files`, `summary`, `error` and `usage` | `{"ok": true}` |
 
 ```http
@@ -57,13 +57,37 @@ Content-Type: application/json
   it is skipped, so a sync that got no answer is sent again as it was.
 - **`cancel`** is true once someone cancelled the run, or its task was deleted.
   The bridge then stops the agent and sends its result.
-- **`answer`** is always null. It is there for a person's answer to a question,
-  which no run asks yet.
+- **`answer`** is `{"ref", "option"}` once a person has answered the run's open
+  ask, and null before that. A chat's is always null: a chat never asks.
 - **A sync keeps the run alive.** A run that says nothing for 90 seconds is
   taken for lost. A sync with nothing new writes nothing, unless less than half
   of that is left.
 - **The first result of an attempt stands.** A second one is answered
   `{"ok": true}` and changes nothing.
+
+### An ask
+
+When the agent asks to do something only a person may allow (an edit in suggest
+mode, a command off the agent's list), the bridge sends the ask with every sync
+until it is settled, one at a time:
+
+```json
+{ "ask": { "ref": "toolu_01", "tool": "edit", "title": "Edit calc.py",
+           "body": "--- calc.py\n+++ calc.py\n-old line\n+new line",
+           "options": [{ "id": "allow", "name": "Yes", "kind": "allow_once" },
+                       { "id": "reject", "name": "No", "kind": "reject_once" }] } }
+```
+
+- **The first sync that carries a new `ref`** turns the run `waiting` until
+  `ask_until`, 30 minutes on. The same ask again writes nothing.
+- **`body`** is the change as old lines then new ones, or the command; at most
+  20,000 characters, and every secret of the job hidden.
+- **The first sync without it** turns the run `running` again. A wait does not
+  count against the run's time, and each ask moves the run's tokens' end on.
+- **Nobody answering by `ask_until`** fails the run: "Nobody answered the agent in
+  time."
+- **`options`** holds 1 to 8, each with an `id` and a `kind` the protocol knows. The
+  bridge offers a person the agent's once options only.
 
 ### A chat's sync
 
@@ -94,6 +118,7 @@ or `failed`.
 | `400` | `bad_body` | Not a JSON object |
 | `409` | `stale` | `attempt` is not the run's current one, or the run is not open |
 | `400` | `bad_events` | `events` is no list, or one of them has no `kind` or no whole `seq` from 1 up. Nothing is stored. |
+| `400` | `bad_ask` | An `ask` with no `ref`, no options, more than 8, an option with no `id` or a `kind` the protocol does not know, or two options with one `id`. Nothing is stored. |
 | `400` | `bad_result` | A result without a `stop`. Nothing is stored. |
 
 A refusal is `{"ok": false, "error": <code>}` and says nothing more. The bridge

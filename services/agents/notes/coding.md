@@ -18,7 +18,7 @@ Retries wait one, four, then twenty times the base (`BACKOFF_STEPS`).
 
 ## finish
 
-End a run: its status, why, and a log line when it failed.
+End a run: its status, why, and a log line when it failed. An open ask goes with it.
 
 ## settle_tasks
 
@@ -47,10 +47,21 @@ shorten both.
 
 The bridge ends a run at its time limit. This much later the tick does it instead.
 
+## ASK_SECONDS
+
+How long a person has to answer the agent (`ask_until`). The wait is left out of
+`RUN_SECONDS` here and in the bridge (`AgentRun.waited`), so an answer that comes late
+still leaves the agent its time. The gates shorten it.
+
+## NO_ANSWER
+
+Why a run fails when its `ask_until` passes: in the run's error and its task's log.
+
 ## TOKEN_SECONDS
 
 How long a run's tokens outlive its time limit: the start of a sandbox, and the ten
-minutes the bridge tries to hand in its result.
+minutes the bridge tries to hand in its result. Each new ask pushes them on by its
+window (`keep_ask` in `services/agents/runapi`).
 
 ## UP_SINCE
 
@@ -100,7 +111,8 @@ repository works. The new tokens shut out whatever an earlier attempt left runni
 
 ## end_run
 
-The one way a run ends. What an attempt spent counts against the day's tokens, once.
+The one way a run ends. What an attempt spent counts against the day's tokens, once,
+for a waiting run as for a running one.
 
 ## settle_run
 
@@ -110,17 +122,23 @@ somebody cancelled ends cancelled, even when it finished first.
 ## lose_run
 
 A sandbox that could not start or went quiet: another try later, up to three. A run
-that reported a failure is not tried again, since that would spend the key again.
+that reported a failure is not tried again, since that would spend the key again. A
+new attempt starts with no ask: the agent asks again.
 
 ## watch_run
 
-What is due for a running run, and whether anything was written. A run whose task is
-gone is cancelled.
+What is due for a running or waiting run, and whether anything was written. A run whose
+task is gone is cancelled. A waiting run fails once its `ask_until` passes with no answer,
+even in a restarted server's first lease (the bridge has nothing to say about a deadline),
+and its own clock stands still until then. An answer given in time is never late: the
+bridge takes it at its next sync.
 
 ## tend
 
 One workspace. The sandbox of every attempt that is over is stopped, even when its
-bridge has ended: a restart of the server loses the watch that tidies up after it.
+bridge has ended: a restart of the server loses the watch that tidies up after it. A
+waiting run is watched and holds its sandbox's room like a running one, and keeps its
+workspace in the queue.
 
 ## run_coding_agents
 

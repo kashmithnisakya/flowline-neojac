@@ -11,6 +11,7 @@ def knob(name: str, fallback: int, floor: int) -> int;
 
 glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60, 1),
      LEASE: int = knob("FLOWLINE_RUN_LEASE_SECONDS", RUN_LIMITS["lease_seconds"], 4),
+     ASK_SECONDS: int = knob("FLOWLINE_RUN_ASK_SECONDS", RUN_LIMITS["ask_minutes"] * 60, 1),
      BACKOFF_SECONDS: int = knob("FLOWLINE_RUN_BACKOFF_SECONDS", 30, 1),
      BACKOFF_STEPS: list[int] = [1, 4, 20],
      LATE_SECONDS: int = 120,
@@ -34,6 +35,7 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
          + "your steps as you go. End with what you changed, file by file, and what is still "
          + "unclear.",
      NO_REVIEWS: str = "Reviews no longer run.",
+     NO_ANSWER: str = "Nobody answered the agent in time.",
      STOPPED_EARLY: dict[str, str] = {
          "max_tokens": "The model ran out of room for its answer.",
          "max_turn_requests": "The coding agent used up the steps it may take.",

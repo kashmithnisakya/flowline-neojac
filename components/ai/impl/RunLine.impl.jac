@@ -1,7 +1,7 @@
 impl RunLine(
     run: AgentRunLine, busy: bool, onRetry: Callable[[str], any], onCancel: Callable[[str], any]
 ) -> JsxElement {
-    live = run.status == "queued" or run.status == "running";
+    live = run.status in ["queued", "running", "waiting"];
     again = run.status in ["failed", "skipped", "cancelled"];
     place = RUN_NAMES[run.key] + " in " + run.pr_repo
         if run.key in RUN_NAMES

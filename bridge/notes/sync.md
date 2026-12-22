@@ -32,10 +32,15 @@ The last message the person stopped. A turn on it or before it is cancelled.
 Anything else is tried again, with longer waits. A body that is too large is sent
 again with half the events.
 
+## Line.ask
+
+The ask a person must answer, sent with every sync until it is settled, then left
+out: that is how Flowline learns it is settled. One at a time (`Run.ask_person`).
+
 ## Line.heard
 
 What a sync's reply asks: a message to answer, one to stop, or the end. A message
-it already took is not taken again.
+it already took is not taken again. An answer counts only for the open ask's `ref`.
 
 ## Line.hurry
 

@@ -8,7 +8,9 @@ server, a fresh commit that queues nothing, two workspaces kept apart, and what
 starts and stops the agents (#222): a key and a person, never a switch, a key
 taken away and a key its maker refuses. Each run is the seeded agent of
 Building's role, on Claude until one role, then all, go to Codex. Building's run
-may change its checkout but not .git, and a run on another step may only read. Then a chat: two messages in one session, Stop, the idle stop
+may change its checkout but not .git, and a run on another step may only read.
+An edit Claude asks about waits for a person: an answer lets it through, one
+nobody gives fails the run, and a cancel ends it. Then a chat: two messages in one session, Stop, the idle stop
 and a new session told the conversation, its token, a chat with the
 repository, and the 20 a workspace keeps. The
 server it is given has no sandbox host, as the other gates need, so it starts
@@ -44,6 +46,8 @@ CODER = {"prompt": "Implement {task.title}.\n\nLeave the lockfile alone.", "mode
 RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item"]
 # A chat's sandbox stops after this many quiet seconds here, not 10 minutes.
 IDLE = 15
+# A run waits this many seconds for a person's answer here, not 30 minutes.
+ASK = 15
 # The server's temp folder while this gate runs, so every sandbox is in here.
 RIG = os.path.realpath(tempfile.mkdtemp(prefix="flowline-acp-gate-"))
 
@@ -81,7 +85,7 @@ def with_host(**settings):
             f.write(f"#!/bin/sh\nexec '{sys.executable}' '{agent}' {name}\n")
         os.chmod(program, 0o755)
     return {"FLOWLINE_SANDBOX": "fake", "TMPDIR": RIG, "PATH": folder + os.pathsep + os.environ["PATH"],
-            "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), **settings}
+            "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), "FLOWLINE_RUN_ASK_SECONDS": str(ASK), **settings}
 
 
 def sandbox(run, attempt=1):
@@ -313,8 +317,8 @@ def main_suite(a, b):
 
 def agent_suite(a):
     """What the agent is handed, and what it may do with it."""
-    told, edit, tools, prompt = (land(a, "Where am I", "tell-surroundings"), land(a, "Edit it", "ask-to-edit"),
-                                 land(a, "Use Flowline", "use-flowline"), land(a, "Read me out", "tell-prompt"))
+    told, tools, prompt = (land(a, "Where am I", "tell-surroundings"), land(a, "Use Flowline", "use-flowline"),
+                           land(a, "Read me out", "tell-prompt"))
     design = ag.flow_steps()["Design"]["id"]
     elsewhere = walker("CreateTask", {"title": "Read me out too", "project_id": a.pid, "step_id": a.back,
                                       "notes": "scenario: tell-prompt"})["id"]
@@ -341,16 +345,67 @@ def agent_suite(a):
     there = "\n".join(e["body"] for e in events(run) if e["kind"] == "message")
     check("agent: on another step the run may only read", "This run may only read" in there
           and "This run may change files" not in there and "The task landed on the step Design." in there, there)
-    run = ended(edit)
-    steps = [e for e in events(run) if e["kind"] == "step"]
-    check("agent: an edit that needs a person is refused for now, and the run goes on to its end",
-          run.get("status") == "done" and [e["status"] for e in steps] == ["failed"]
-          and steps[0].get("body") == "Refused: only a person may allow it, and a run cannot ask one yet.",
-          (run, events(run)))
     run = ended(tools)
     items = [i["text"] for i in walker("GetTask", {"task_id": tools}).get("checklist", [])]
     check("agent: it writes its own task with Flowline's tools", run.get("status") == "done"
           and items == ["From the run"], (run, items))
+
+
+def waiting(task_id, seconds=60):
+    """The run once it waits for a person, or as it is when the time is up."""
+    until(lambda: coding(task_id).get("status") == "waiting", seconds)
+    return coding(task_id)
+
+
+def answer(run, option, ref=None):
+    return walker("AnswerPermission", {"run_id": run.get("id", ""), "option": option,
+                                       "ref": run.get("ask", {}).get("ref", "") if ref is None else ref})
+
+
+def ask_suite(a, b):
+    """An edit Claude asks about on Building, put to a person and settled by them, by nobody, or by a cancel."""
+    wg.TOKEN = a.session
+    tid = land(a, "Ask first", "ask-to-edit")
+    run = waiting(tid)
+    asked = run.get("ask") or {}
+    check("ask: an edit in suggest mode makes the run wait for a person", run.get("status") == "waiting"
+          and asked.get("ref") == "call_1" and asked.get("tool") == "edit" and asked.get("title") == "Edit calc.py"
+          and bool(run.get("ask_until")) and asked.get("answer") == "", run)
+    check("  with the change as a diff and the agent's once options",
+          asked.get("body") == "--- calc.py\n+++ calc.py\n-def add(a, b):\n+def add(a, b):\n+edited"
+          and [(o["id"], o["kind"]) for o in asked.get("options", [])]
+          == [("allow-once", "allow_once"), ("reject", "reject_once")], asked)
+    check("  and the task's row says so", walker("GetTask", {"task_id": tid}).get("ai_state") == "waiting")
+    wg.TOKEN = b.session
+    check("ask: another workspace cannot answer it", answer(run, "allow-once").get("error") == "not_found")
+    wg.TOKEN = a.session
+    check("ask: an answer to an earlier ask, or one the agent did not offer, is refused",
+          [answer(run, "allow-once", "call_0").get("error"), answer(run, "always").get("error")]
+          == ["other_ask", "bad_option"])
+    said = answer(run, "allow-once")
+    check("ask: a person's yes is kept", said.get("ok") is True
+          and (said.get("run") or {}).get("ask", {}).get("answer") == "allow-once", said)
+    check("  and a second answer is refused", answer(run, "reject").get("error") == "answered")
+    run = ended(tid)
+    steps = [e for e in events(run) if e["kind"] == "step"]
+    check("ask: the edit goes through and the run ends done", run.get("status") == "done"
+          and [e.get("body") for e in steps] == ["Allowed: a person said yes."] and run.get("ask", {}).get("ref") == ""
+          and logged(tid, "AI coding run · 1 files changed"), (run, steps))
+    check("  and the task's row is clear", walker("GetTask", {"task_id": tid}).get("ai_state") == "")
+
+    alone, stopped = land(a, "Nobody answers", "ask-to-edit"), land(a, "Stop while it asks", "ask-to-edit")
+    held = waiting(stopped)
+    said = walker("CancelRun", {"run_id": held.get("id", "")})
+    check("ask: a waiting run can be cancelled", said.get("ok") is True
+          and (said.get("run") or {}).get("cancel") is True, said)
+    run = ended(stopped)
+    check("  and it ends cancelled, its edit never made", run.get("status") == "cancelled", run)
+    run = ended(alone, ASK + 60)
+    check("ask: with no answer in time the run fails, and says so", run.get("status") == "failed"
+          and run.get("error") == "Nobody answered the agent in time." and run.get("ask", {}).get("ref") == ""
+          and logged(alone, "AI coding run failed · Nobody answered the agent in time."), run)
+    check("  and an answer then is refused", answer(run, "allow-once", "call_1").get("error") == "not_waiting")
+    check("  and its sandbox is gone", gone(run), sandbox(run))
 
 
 def skip_suite(b):
@@ -807,6 +862,7 @@ def main() -> int:
             a, b = setup_suite()
             main_suite(a, b)
             agent_suite(a)
+            ask_suite(a, b)
             skip_suite(b)
             commit_suite(a)
             codex_suite(a, b)

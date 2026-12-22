@@ -18,14 +18,15 @@ obj Agent {
         env: dict[str, str],
         cwd: str,
         on_update: Callable[[dict[str, any]], None],
-        on_ask: Callable[[dict[str, any]], dict[str, any]],
+        on_ask: Callable[[dict[str, any]], any],
         child: Process | None = None,
         calls: dict[int, asyncio.Future[dict[str, any]]] = {},
         last_call: int = 0,
         session: str = "",
         ended: bool = False,
         log: list[str] = [],
-        ears: list[asyncio.Task[any]] = [];
+        ears: list[asyncio.Task[any]] = [],
+        replies: list[asyncio.Task[any]] = [];
 
     async def start;
     def write(message: dict[str, any]);
@@ -34,6 +35,7 @@ obj Agent {
     async def keep_log;
     def take(line: bytes);
     def answer(asked: dict[str, any]);
+    async def reply(number: any, params: dict[str, any]);
     async def open(
         servers: Callable[[bool], list[dict[str, any]]],
         ask_mode: str,

@@ -364,8 +364,13 @@ field reads as what it was. The fields after it are a coding run's alone.
 
 ## AgentRun.ask
 
-The question the run waits on, until `ask_until`. Nothing writes it yet. A
-stored node holds typed objects only, never a dict of `any`.
+The question the run waits on, until `ask_until`: written by the run API's sync, its
+`answer` by `AnswerPermission`, and empty once the bridge has taken the answer or the
+run ended. A stored node holds typed objects only, never a dict of `any`.
+
+## AgentRun.waited
+
+Seconds the run waited on a person, left out of its time limit (`watch_run`).
 
 ## AgentRun.seq
 
@@ -384,7 +389,8 @@ empty `stop` means it has said nothing.
 ## RunAsk
 
 A permission request as the agent made it, and the id of the option a person
-picked as its `answer`.
+picked as its `answer`. `body` is the change as a diff, or the command. `asked_at` is
+when Flowline first heard it, which `waited` counts from.
 
 ## RunEvent
 
@@ -663,8 +669,8 @@ that keeps a second trigger from queuing the same run twice.
 
 ## active_run
 
-A task's queued or running run of one agent, if any: the check that keeps
-a second move from queuing the same run again.
+A task's queued, running or waiting run of one agent, if any: the check that
+keeps a second move from queuing the same run again.
 
 ## events_of
 
@@ -676,11 +682,12 @@ root, since the run API asks with no signed-in caller.
 Recompute a task's ai_state from its runs. `now` maps a run jid to the
 status this request (`stamp`) gave it, and a run queued in this request
 counts through ai_queued_at, so the answer never depends on a reader
-seeing this request's own writes.
+seeing this request's own writes. A run waiting on a person wins over every
+other state: it is the one a person has to act on.
 
 ## open_run_count
 
-How many of the workspace's runs are queued or running, for the sidebar.
+How many of the workspace's runs are queued, running or waiting, for the sidebar.
 
 ## agents_started
 
