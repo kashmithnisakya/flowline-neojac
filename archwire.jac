@@ -32,7 +32,7 @@ graph import {
 
     bridge.acp ++> bridge.run { Agent, AgentFailed }
     bridge.egress ++> bridge.main { keep_door }
-    bridge.git ++> bridge.run { Checkout, GitFailed, clone, surroundings }
+    bridge.git ++> bridge.run { Checkout, GitFailed, clone, shown_diff, surroundings }
     bridge.policy ++> bridge.run {
         NO_ONCE,
         SAID_NO,
@@ -460,7 +460,7 @@ graph import {
     components.ui.button ++> components.board.run.AskCard { Button }
     lib.failure ++> components.board.run.AskCard { failureOf, failureText }
     lib.run ++> components.board.run.AskCard { launch }
-    lib.runs ++> components.board.run.AskCard { answerAsk, answerOf, answerWord, askTitle }
+    lib.runs ++> components.board.run.AskCard { answerAsk, answerOf, askWord, askTitle }
     models ++> components.board.run.AskCard { AgentRunView }
     models ++> components.board.run.CodingRun { AgentRunView }
     components.ui.button ++> components.board.run.RunActions { Button }
@@ -1776,6 +1776,7 @@ graph import {
         catalogue_name,
         edits_on,
         contents_short,
+        open_pull_of,
     }
     services.agents.runs ++> services.tasks.tasks { queue_agents }
     services.agents.runtokens ++> services.agents.coding { make_run_tokens, OPEN_RUN }
@@ -1787,8 +1788,36 @@ graph import {
         start_sandbox,
         stop_sandbox,
     }
-    services.github.util ++> services.agents.coding { GITHUB_WEB, NO_CONTENTS, repo_token }
+    services.github.util ++> services.agents.coding {
+        GITHUB_WEB,
+        NO_CONTENTS,
+        repo_token,
+        bot_author,
+    }
     services.log.log ++> services.agents.coding { record_task_event }
+    services.agents.pulls ++> services.agents.coding {
+        files_changed,
+        pull_news,
+        forget_pull,
+        pull_due,
+        pull_ask,
+        ask_pull,
+        link_pull,
+        PULL_TRIES,
+    }
+    models ++> services.agents.pulls {
+        AgentRun,
+        GithubConnection,
+        RunResult,
+        Task,
+        WorkflowStep,
+        resolve,
+        owned,
+    }
+    services.util ++> services.agents.pulls { ensure_arrows }
+    services.github.util ++> services.agents.pulls { open_pull, repo_policy, shift_label }
+    services.log.log ++> services.agents.pulls { record_task_event }
+    services.tasks.tasks ++> services.agents.pulls { land_on_step }
     services.sharedindex ++> services.agents.coding {
         workspace_root,
         queued_workspaces,

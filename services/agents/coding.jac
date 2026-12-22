@@ -38,6 +38,7 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
          + "unclear.",
      NO_REVIEWS: str = "Reviews no longer run.",
      NO_ANSWER: str = "Nobody answered the agent in time.",
+     COMMIT_NOTE: str = "Made by a Flowline coding agent.",
      STOPPED_EARLY: dict[str, str] = {
          "max_tokens": "The model ran out of room for its answer.",
          "max_turn_requests": "The coding agent used up the steps it may take.",
@@ -68,7 +69,9 @@ def mint_fresh(name: str, ask: dict[str, any]);
 def fresh_token(holder: Root, run: AgentRun) -> dict[str, str] | None;
 
 def end_run(holder: Root, run: AgentRun, status: str, why: str, now: str);
-def settle_run(holder: Root, run: AgentRun, now: str);
+def settle_run(holder: Root, run: AgentRun, now: str) -> bool;
+def follow_push(holder: Root, run: AgentRun, now: str) -> bool;
+def what_came(holder: Root, run: AgentRun) -> str;
 def lose_run(holder: Root, run: AgentRun, why: str, now: str);
 def watch_run(holder: Root, run: AgentRun, now: str) -> bool;
 

@@ -135,13 +135,16 @@ that was settled instead. The new tokens shut out whatever an earlier attempt le
 running. Whether the attempt may edit is kept on the run (`may_edit`) as well as sent
 in the job. An edit run on a connection known to be short of Contents write is skipped
 here, before a sandbox starts; the repository token itself is minted by `start_run`,
-since the tick never calls GitHub.
+since the tick never calls GitHub. The job says `push` only for an edit run with a
+GitHub connection on a task with no open pull request in that repository, and names
+the pull request (`pr_number`) for a run on one.
 
 ## start_run
 
 Mints the repository token on its own thread, then starts the sandbox. A write token
 GitHub refuses ends the start there ("refused"); a read token that fails is no reason
-to stop, since a public repository clones without one.
+to stop, since a public repository clones without one. A job that pushes is given the
+App's bot as its commit author here, which may ask GitHub for the bot's id once.
 
 ## mint_fresh
 
@@ -161,7 +164,25 @@ for a waiting run as for a running one.
 ## settle_run
 
 Done is the agent's own normal end, whether or not it changed anything. A run that
-somebody cancelled ends cancelled, even when it finished first.
+somebody cancelled ends cancelled, even when it finished first. A pushed branch hands
+over to `follow_push`, and False means nothing was written this tick.
+
+## follow_push
+
+The run stays open while a thread opens its pull request (`services.agents.pulls`):
+asked, it waits; opened, it links and ends done even if a cancel came meanwhile, since
+the pull request exists; failed, it asks again after the wait, three times in all. The
+outcome is in this instance's memory, so a restart asks again, and GitHub's 422 for the
+head finds the one already open.
+
+## what_came
+
+The log's words for a run that ended done: what changed, and why it was not pushed
+when it could have been.
+
+## COMMIT_NOTE
+
+The commit message's second paragraph, under the task's title.
 
 ## lose_run
 

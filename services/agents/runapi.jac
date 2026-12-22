@@ -6,7 +6,9 @@ import from stdjac { Request, Response, consume_limit }
 glob RUN_CALLS_PER_MINUTE: int = 120,
      RESULT_TEXT: dict[str, int] = {
          "stop": 64,
+         "push": 16,
          "branch": 250,
+         "base": 250,
          "head_sha": 64,
          "summary": 8000,
          "error": 1000,

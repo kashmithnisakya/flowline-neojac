@@ -119,3 +119,24 @@ finds a secret as it is written, not one that was changed first.
 ## carry_out
 
 Never prints the job.
+
+## Run.wait_for
+
+The one wait for a person, the agent's asks and the push's alike: it sends the ask with
+each sync and gives the option chosen, or nothing once the run is cancelled or ended.
+
+## Run.pr_line
+
+Told only to a run on a pull request's head: the base sits beside it, so `git diff
+base...HEAD` is the pull request's change within the 50 commits cloned.
+
+## Run.hold
+
+The push's ask, with the whole diff as far as `diff_bytes` lets it go. Its options are
+the bridge's own, not the agent's, so Codex's work is held here too.
+
+## Run.ship
+
+After an `end_turn` with files changed, on a job that says `push`. A change that holds
+a secret of the run's is never pushed (`relay.hide` would change it). In `apply` mode
+nothing holds the push; every role's agent is in `suggest`, so a person always does.

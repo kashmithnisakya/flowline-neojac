@@ -11,6 +11,15 @@ glob KEY: str = "sk-model-key-1234",
          "ask_mode": "agent-full-access",
      };
 
+glob BOT: str = "flowline-app[bot]",
+     BOT_MAIL: str = "41+flowline-app[bot]@users.noreply.github.com",
+     APPLY: dict[str, any] = {"edit": True, "mode": "apply"},
+     PUSHING: dict[str, any] = {
+         "push": True,
+         "author": {"name": BOT, "email": BOT_MAIL},
+         "message": "Add a multiply function",
+     };
+
 obj Desk {
     has refuse: list[int] = [],
         cancel_after: int = 0,
@@ -26,6 +35,7 @@ obj Desk {
         answer: str = "",
         answer_ref: str = "",
         answer_after: float = 0.0,
+        answers: dict[str, str] = {},
         asks: list[dict[str, any]] = [],
         seen_at: float = 0.0,
         fresh: str = "",
@@ -40,10 +50,11 @@ obj Desk {
             self.asks.append(ask);
             self.seen_at = time.monotonic();
         }
-        if not self.answer or time.monotonic() - self.seen_at < self.answer_after {
+        option = self.answers.get(str(ask["ref"]), self.answer);
+        if not option or time.monotonic() - self.seen_at < self.answer_after {
             return None;
         }
-        return {"ref": self.answer_ref or ask["ref"], "option": self.answer};
+        return {"ref": self.answer_ref or ask["ref"], "option": option};
     }
 
     def offer(said: dict[str, any]) -> dict[str, any] {
@@ -124,7 +135,9 @@ obj Trial {
         edited: str,
         config: str,
         shown: str,
-        took: float;
+        took: float,
+        pushed: str = "",
+        leaked: bool = False;
 }
 
 def sh(folder: str, script: str) -> str {
@@ -153,6 +166,27 @@ def origin(folder: str) -> str {
     return "file://" + folder + "/origin";
 }
 
+def pushed_to(folder: str) -> str {
+    return sh(
+        folder + "/origin",
+        "git rev-parse -q --verify refs/heads/flowline/task-1 >/dev/null || exit 0;"
+            + " git log -1 --format='%H|%an|%ae|%s' refs/heads/flowline/task-1;"
+            + " git show refs/heads/flowline/task-1:calc.py",
+    );
+}
+
+def holds(folder: str, secret: str) -> bool {
+    for (place, folders, names) in os.walk(folder) {
+        for name in names {
+            path = os.path.join(place, name);
+            if not os.path.islink(path) and secret.encode() in open(path, "rb").read() {
+                return True;
+            }
+        }
+    }
+    return False;
+}
+
 async def play(
     prompt: str,
     desk: Desk,
@@ -162,12 +196,16 @@ async def play(
     chat: dict[str, any] = {},
     policy: dict[str, any] = {},
     ask_minutes: float = 0.01,
+    setup: str = "",
 ) -> Trial {
     folder = os.path.realpath(tempfile.mkdtemp());
     server = await asyncio.start_server(desk.serve, "127.0.0.1", 0);
     try {
         os.mkdir(folder + "/work");
         url = origin(folder);
+        if setup {
+            sh(folder + "/origin", setup);
+        }
         job: dict[str, any] = {
             "run": "r",
             "attempt": 2,
@@ -212,6 +250,8 @@ async def play(
             config=text_of(folder + "/kept.git/config"),
             shown=json.dumps([desk.taken, desk.results]),
             took=took,
+            pushed=pushed_to(folder),
+            leaked=holds(folder, str(repo.get("clone_token") or KEY)),
         );
     } finally {
         server.close();
@@ -325,6 +365,91 @@ test "a change made without asking is reported from git" {
     t = asyncio.run(play("scenario: ask-to-edit", Desk(), agent={"ask_mode": ""}));
     assert t.edited == "a\nedited\n";
     assert (t.desk.results[0]["changed"], t.desk.results[0]["files"]) == (True, 1);
+}
+
+test "an edit run in apply mode commits its change and pushes its own branch" {
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy=APPLY, repo=PUSHING));
+    done = t.desk.results[0];
+    assert t.code == 0 and done["stop"] == "end_turn" and done["error"] == "", t.shown;
+    assert (done["push"], done["branch"], done["base"]) == ("pushed", "flowline/task-1", "trunk");
+    assert (done["changed"], done["files"]) == (True, 1);
+    rows = t.pushed.split("\n");
+    assert rows[0] == "|".join([done["head_sha"], BOT, BOT_MAIL, "Add a multiply function"]);
+    assert rows[1:3] == ["a", "edited"], t.pushed;
+    assert t.desk.words("notice", "title")[-1]
+        == "Pushed 1 changed file to flowline/task-1, commit " + done["head_sha"][:7];
+    assert t.desk.asks == [];
+}
+
+test "in suggest mode the push waits for a person, who sees the whole change" {
+    desk = Desk(answer="allow-once", answers={"push": "push"});
+    t = asyncio.run(play("scenario: ask-to-edit", desk, policy={"edit": True}, repo=PUSHING));
+    assert [a["ref"] for a in desk.asks] == ["call_1", "push"], str(desk.asks);
+    held = desk.asks[1];
+    assert held["tool"] == "push";
+    assert held["title"] == "Push 1 changed file to flowline/task-1 and open a pull request";
+    assert held["body"] == "--- calc.py\n+++ calc.py\n@@ -1 +1,2 @@\n a\n+edited", held["body"];
+    assert [o["id"] for o in held["options"]] == ["push", "keep"];
+    assert desk.results[0]["push"] == "pushed" and t.pushed, t.shown;
+}
+
+test "a person's no to the push keeps the branch at home" {
+    desk = Desk(answer="allow-once", answers={"push": "keep"});
+    t = asyncio.run(play("scenario: ask-to-edit", desk, policy={"edit": True}, repo=PUSHING));
+    done = desk.results[0];
+    assert done["push"] == "declined" and "branch" not in done and t.pushed == "", t.shown;
+    assert (done["changed"], done["files"], done["error"]) == (True, 1, "");
+    assert desk.words("notice", "title")[-1]
+        == "A person said no to the push. Nothing left the sandbox.";
+}
+
+test "a push git refuses fails with git's reason, and nothing else is pushed" {
+    taken = "git checkout -q -b flowline/task-1 && printf 'z\\n' > calc.py"
+        + " && git -c user.name=t -c user.email=t@t.invalid commit -qam other && git checkout -q "
+            "trunk";
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy=APPLY, repo=PUSHING, setup=taken));
+    done = t.desk.results[0];
+    assert done["push"] == "failed" and done["stop"] == "end_turn", t.shown;
+    assert done["error"].startswith("The push was refused: ! [rejected]"), done["error"];
+    assert t.pushed.split("\n")[1] == "z", t.pushed;
+}
+
+test "a run that may not push, or changed nothing, pushes nothing" {
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy=APPLY));
+    assert t.edited == "a\nedited\n" and t.pushed == "" and "push" not in t.desk.results[0];
+    t = asyncio.run(play("scenario: plan-and-read", Desk(), policy=APPLY, repo=PUSHING));
+    assert t.pushed == "" and "push" not in t.desk.results[0] and t.desk.asks == [];
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), repo=PUSHING));
+    assert t.pushed == "" and t.desk.results[0]["changed"] == False;
+}
+
+test "a change that holds a secret of the run's is never pushed" {
+    t = asyncio.run(play("scenario: write-key", Desk(), policy=APPLY, repo=PUSHING));
+    done = t.desk.results[0];
+    assert done["push"] == "failed" and done["error"] == HOLDS_SECRET and t.pushed == "", t.shown;
+}
+
+test "the push's token reaches git alone, and no file or text that leaves" {
+    given = {**PUSHING, "clone_token": "ghs_push_token_1234"};
+    t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy=APPLY, repo=given));
+    assert t.desk.results[0]["push"] == "pushed" and t.pushed, t.shown;
+    assert not t.leaked and "ghs_push_token_1234" not in t.shown;
+}
+
+test "a pull request's run works on its head, and is told how to see its change" {
+    head = "git checkout -q -b feature && printf 'pr\\n' > calc.py"
+        + " && git -c user.name=t -c user.email=t@t.invalid commit -qam change"
+        + " && git update-ref refs/pull/7/head HEAD && git checkout -q trunk && git branch -qD "
+            "feature";
+    t = asyncio.run(play("scenario: tell-prompt", Desk(), repo={"pr_number": 7}, setup=head));
+    assert t.edited == "pr\n", t.shown;
+    told = t.desk.words("message", "body")[-1];
+    assert "The checkout is pull request #7's head" in told;
+    assert "`git diff trunk...HEAD` shows the pull request's change." in told;
+    t = asyncio.run(play("scenario: plan-and-read", Desk(), repo={"pr_number": 8}));
+    assert t.desk.results[0]["error"].startswith(
+        "The repository could not be cloned: pull request #8 could not be fetched"
+    ), t.shown;
 }
 
 test "a run ends before its prompt when the agent has no such mode" {

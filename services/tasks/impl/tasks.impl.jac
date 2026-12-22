@@ -15,15 +15,17 @@ impl owner_tail(holder: Root, step_id: str) -> str {
     return " · " + owner if owner and owner != "anyone" else "";
 }
 
-impl landing_tail(holder: Root, t: Task, was: str, from_step: str, moved_by: str) -> str {
+impl landing_tail(
+    holder: Root, t: Task, was: str, from_step: str, moved_by: str, quiet: bool = False
+) -> str {
     tail = owner_tail(holder, t.step_id) if t.step_id and t.step_id != from_step else "";
-    if (t.status == "Done") != (was == "Done") {
+    if (t.status == "Done") != (was == "Done") and not quiet {
         wrote = sync_issue_state(holder, t, t.status == "Done", t.updated_at);
         if wrote {
             tail = tail + " · " + wrote;
         }
     }
-    labelled = sync_step_labels(holder, t, from_step, t.step_id, moved_by);
+    labelled = "" if quiet else sync_step_labels(holder, t, from_step, t.step_id, moved_by);
     if labelled {
         tail = tail + " · " + labelled;
     }
@@ -44,6 +46,7 @@ impl land_on_step(
     stamp: str,
     peaks: dict[str, float],
     moved_by: str,
+    quiet: bool = False,
 ) {
     sid = jid(step);
     if sid not in peaks {
@@ -57,7 +60,7 @@ impl land_on_step(
     t.set_status(KIND_STATUS[step.kind] if step.kind in KIND_STATUS else "In Progress", stamp);
     t.sort_order = peaks[sid];
     t.updated_at = stamp;
-    tail = landing_tail(holder, t, was, from_step, moved_by);
+    tail = landing_tail(holder, t, was, from_step, moved_by, quiet);
     record_task_event(holder, t, "Moved to " + step.name + " · " + why + tail, stamp);
 }
 

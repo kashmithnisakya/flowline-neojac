@@ -92,33 +92,8 @@ impl Run.ask_person(params: dict[str, any], step: dict[str, any]) -> dict[str, a
         return refusal(params.get("options"));
     }
     limits: dict[str, any] = self.job["limits"];
-    window = float(limits.get("ask_minutes") or 30) * 60;
-    window = window + min(window, ASK_SLACK_SECONDS);
-    chosen = "";
-    await self.one_ask.acquire();
-    try {
-        if self.ended() {
-            return {"outcome": "cancelled"};
-        }
-        clock = asyncio.get_running_loop();
-        self.line.answer = "";
-        self.line.ask = self.relay.ask_of(
-            step, offered, int(limits.get("diff_bytes") or DIFF_CHARS)
-        );
-        self.line.hurry();
-        self.asking_since = clock.time();
-        while not chosen and not self.ended() and clock.time() - self.asking_since < window {
-            await asyncio.sleep(ASK_CHECK_SECONDS);
-            chosen = self.line.answer;
-        }
-        self.paused += clock.time() - self.asking_since;
-        self.asking_since = 0.0;
-        self.line.ask = {};
-        self.line.answer = "";
-        self.line.hurry();
-    } finally {
-        self.one_ask.release();
-    }
+    most = int(limits.get("diff_bytes") or DIFF_CHARS);
+    chosen = await self.wait_for(self.relay.ask_of(step, offered, most));
     picked = [o for o in offered if o["id"] == chosen];
     if picked {
         if picked[0]["kind"] == "allow_once" {
@@ -133,6 +108,36 @@ impl Run.ask_person(params: dict[str, any], step: dict[str, any]) -> dict[str, a
     }
     self.relay.refused(ref, NO_ANSWER);
     return refusal(params.get("options"));
+}
+
+impl Run.wait_for(asked: dict[str, any]) -> str {
+    limits: dict[str, any] = self.job["limits"];
+    window = float(limits.get("ask_minutes") or 30) * 60;
+    window = window + min(window, ASK_SLACK_SECONDS);
+    chosen = "";
+    await self.one_ask.acquire();
+    try {
+        if self.ended() {
+            return "";
+        }
+        clock = asyncio.get_running_loop();
+        self.line.answer = "";
+        self.line.ask = asked;
+        self.line.hurry();
+        self.asking_since = clock.time();
+        while not chosen and not self.ended() and clock.time() - self.asking_since < window {
+            await asyncio.sleep(ASK_CHECK_SECONDS);
+            chosen = self.line.answer;
+        }
+        self.paused += clock.time() - self.asking_since;
+        self.asking_since = 0.0;
+        self.line.ask = {};
+        self.line.answer = "";
+        self.line.hurry();
+    } finally {
+        self.one_ask.release();
+    }
+    return chosen;
 }
 
 impl Run.ended -> bool {
@@ -238,7 +243,7 @@ impl Run.drive -> str {
         return await self.chat();
     }
     await self.open_agent();
-    done = await self.agent.prompt(str(self.job["prompt"]));
+    done = await self.agent.prompt(str(self.job["prompt"]) + self.pr_line());
     self.count_tokens(done);
     return str(done.get("stopReason") or "end_turn");
 }
@@ -303,9 +308,89 @@ impl Run.stop(doing: asyncio.Task[str]) -> str {
     return "cancelled" if self.line.cancelled else "time_limit";
 }
 
+impl Run.pr_line -> str {
+    number = int(self.job["repo"].get("pr_number") or 0);
+    if number <= 0 or self.checkout is None {
+        return "";
+    }
+    base = self.checkout.base;
+    return f"\n\n# The pull request\n\nThe checkout is pull request #{number}'s head, on a branch "
+        + f"of its own. The branch it goes into, {base}, is beside it: `git diff {base}...HEAD` "
+        + "shows the pull request's change.";
+}
+
+impl Run.hold(diff: str) -> str {
+    branch = str(self.job["repo"]["branch"]);
+    most = int(self.job["limits"].get("diff_bytes") or DIFF_CHARS);
+    return await self.wait_for({
+        "ref": "push",
+        "tool": "push",
+        "title": f"Push {changed_files(self.files)} to {branch} and open a pull request",
+        "body": shown_diff(self.relay.hide(diff), most),
+        "options": PUSH_OPTIONS,
+    });
+}
+
+impl Run.ship -> str {
+    repo: dict[str, any] = self.job["repo"];
+    if self.checkout is None or not self.may_edit() {
+        return "";
+    }
+    try {
+        self.files = await self.checkout.changes();
+    } except GitFailed as e {
+        return "What changed could not be read: " + str(e);
+    }
+    if self.files == 0 or repo.get("push") != True {
+        return "";
+    }
+    diff = "";
+    try {
+        diff = await self.checkout.staged();
+    } except GitFailed as e {
+        return "The change could not be read: " + str(e);
+    }
+    if self.relay.hide(diff) != diff {
+        self.shipped = {"push": "failed"};
+        return HOLDS_SECRET;
+    }
+    if self.rules().get("mode") != "apply" {
+        said = await self.hold(diff);
+        if said == "keep" {
+            self.shipped = {"push": "declined"};
+            self.relay.notice("A person said no to the push. Nothing left the sandbox.");
+        }
+        if said != "push" {
+            return "";
+        }
+    }
+    branch = str(repo["branch"]);
+    sha = "";
+    try {
+        sha = await self.checkout.commit(repo.get("author") or {}, str(repo.get("message") or ""));
+    } except GitFailed as e {
+        self.shipped = {"push": "failed"};
+        return "The change could not be committed: " + str(e);
+    }
+    try {
+        await self.checkout.push(str(repo["clone_url"]), self.line.git_token, branch);
+    } except GitFailed as e {
+        self.shipped = {"push": "failed"};
+        return "The push was refused: " + str(e);
+    }
+    self.shipped = {
+        "push": "pushed",
+        "branch": branch,
+        "head_sha": sha,
+        "base": self.checkout.base,
+    };
+    self.relay.notice(f"Pushed {changed_files(self.files)} to {branch}, commit {sha[:7]}");
+    return "";
+}
+
 impl Run.hand_over(stop: str, error: str) -> int {
-    files = 0;
-    if self.checkout is not None {
+    files = max(self.files, 0);
+    if self.checkout is not None and self.files < 0 {
         try {
             files = await self.checkout.changes();
         } except GitFailed as e {
@@ -326,6 +411,7 @@ impl Run.hand_over(stop: str, error: str) -> int {
         "summary": self.relay.hide(self.relay.summary),
         "error": self.relay.hide(error),
         "usage": self.relay.usage,
+        **self.shipped,
     };
     if await self.line.finish(self.relay, result, REPORT_SECONDS) {
         say("reported " + stop);
@@ -366,6 +452,9 @@ impl Run.go -> int {
     if self.agent is not None {
         await self.agent.end();
     }
+    if stop == "end_turn" and not error and not self.ended() {
+        error = await self.ship();
+    }
     beat.cancel();
     told.cancel();
     if self.line.gone {
@@ -381,4 +470,8 @@ impl carry_out(job_file: str, work: str, agent_user: str) -> int {
     }
     kept = os.path.join(os.environ["HOME"], "repo.git");
     return asyncio.run(made_run(job, work, kept, agent_user).go());
+}
+
+impl changed_files(n: int) -> str {
+    return f"{n} changed file" + ("" if n == 1 else "s");
 }

@@ -582,8 +582,21 @@ setup writes. The app asks for no personal name and tracks no people
   short (`contents_short`). The bridge asks for a fresh token past `repo.fresh_seconds`
   (`fresh_token` in the sync, `repo_token` in a later reply, minted at most once a
   `FRESH_GAP`). Settings › GitHub says so while it is short (`ContentsNote`).
-  Without a connection a clone carries no token, as before (item 19 decides an edit
-  run's fate there).
+  Without a connection a clone carries no token, and an edit run pushes nothing.
+  **A Building run's change becomes a pull request** (#232, item 19): the job says
+  `push` for an edit run with a connection on a task with no open pull request in that
+  repository (`open_pull_of`). After `end_turn` with files changed the bridge holds the
+  push for a person in suggest mode (`Run.hold`, ask ref `push`, the whole diff; every
+  role agent is suggest, so Codex too), then commits once through `Run.kept` as the
+  App's bot (`bot_author`) and pushes `flowline/*` with the run's token
+  (`Run.ship`); a change holding a run secret is never pushed. The result's `push`,
+  `branch`, `base` and `head_sha` keep the run `running` while `services/agents/pulls`
+  opens the pull request on a thread with the installation token (`open_pull`, a 422
+  found by head, three tries); the next tick links it (`pr_link`, `pr_number`, an
+  empty `gh_repo`), and moves the task along the one arrow out of the run's step that
+  takes a pull request, after `refusal`, with `land_on_step(..., quiet=True)` (the
+  tick never calls GitHub), or leaves it where a person put it. A run on a task's open
+  pull request carries its `pr_number` and checks out `refs/pull/<n>/head`.
   **An ask that needs a person makes the run wait** (#229): the bridge sends it with
   every sync (`Line.ask`, one at a time, the agent's once options only), the sync's
   `keep_ask` stores it and turns the run `waiting` until `ask_until`
@@ -1564,7 +1577,10 @@ the per-token limit, two workspaces' tokens kept apart), `acp_gate.py` (whole
 coding runs, what starts and stops the agents, a refused key, one role on Codex beside
 the others on Claude (its key over the protocol, a checkout only Building's agent can write, never its `.git`), an ask
 that makes a run wait (its diff, `AnswerPermission` and its refusals, a yes that lets the
-edit through, a cancel while waiting, and nobody answering), then a chat: two messages in one session, its read-only token, Stop,
+edit through, a cancel while waiting, and nobody answering), the push (a person's no, a
+yes that pushes and opens the pull request, which is linked and moves the task to In
+review, whose run reads its head; a task a person moved first, a reply GitHub lost, and
+a push GitHub refuses), then a chat: two messages in one session, its read-only token, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
 a workspace and the newest 20 kept; then the repository token: a private repository
 cloned with a token for it alone, write or read, a fresh one past its age and none in any

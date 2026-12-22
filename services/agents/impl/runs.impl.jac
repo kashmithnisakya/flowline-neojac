@@ -17,6 +17,13 @@ impl run_repo(holder: Root, t: Task, a: Agent) -> str {
     return spare.full_name if isinstance(spare, Repo) and owned(holder, spare) else "";
 }
 
+impl open_pull_of(t: Task, full_name: str) -> int {
+    if t.pr_number > 0 and full_name and t.gh_repo == full_name and t.pr_state in OPEN_PULL {
+        return t.pr_number;
+    }
+    return 0;
+}
+
 impl edits_on(holder: Root, step_id: str, a: Agent) -> bool {
     landed = resolve(step_id) if step_id else None;
     if not isinstance(landed, WorkflowStep)
@@ -87,6 +94,7 @@ impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str 
             skipped[why] = skipped.get(why, []) + [name];
             continue;
         }
+        repo = run_repo(holder, t, a);
         run = box ++> AgentRun(
             task_id=jid(t),
             responsibility_id=jid(a),
@@ -94,8 +102,8 @@ impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str 
             step_id=jid(step),
             run_key=agent_run_key(jid(t), jid(a), "queued:" + stamp),
             status="queued",
-            pr_repo=run_repo(holder, t, a),
-            pr_number=0,
+            pr_repo=repo,
+            pr_number=open_pull_of(t, repo),
             model=a.model,
             queued_at=stamp,
             next_try_at=stamp,

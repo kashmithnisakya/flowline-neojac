@@ -10,7 +10,13 @@ taken away and a key its maker refuses. Each run is the seeded agent of
 Building's role, on Claude until one role, then all, go to Codex. Building's run
 may change its checkout but not .git, and a run on another step may only read.
 An edit Claude asks about waits for a person: an answer lets it through, one
-nobody gives fails the run, and a cancel ends it. Then a chat: two messages in one session, Stop, the idle stop
+nobody gives fails the run, and a cancel ends it. A run that changed files asks
+again before it pushes them (#232): a no keeps them in the sandbox, a yes pushes
+its own branch with the repository's token, a thread opens the pull request, and
+the next tick links it and moves the task along the arrow that takes it, where In
+review's run reads the pull request's head. A task a person moved first stays
+where they put it, a pull request GitHub made but whose reply was lost is found
+by its head, and a push GitHub refuses fails the run. Then a chat: two messages in one session, Stop, the idle stop
 and a new session told the conversation, its token, a chat with the
 repository, and the 20 a workspace keeps. Then a private repository: a token
 for it alone clones it, a workspace with no GitHub cannot, a run past the
@@ -394,11 +400,22 @@ def ask_suite(a, b):
     check("ask: a person's yes is kept", said.get("ok") is True
           and (said.get("run") or {}).get("ask", {}).get("answer") == "allow-once", said)
     check("  and a second answer is refused", answer(run, "reject").get("error") == "answered")
+    run = asking(tid, "push")
+    held = run.get("ask") or {}
+    check("push: with its edit made, the run asks again before it pushes, with the whole diff",
+          run.get("status") == "waiting" and held.get("tool") == "push"
+          and held.get("title") == f"Push 1 changed file to {run.get('branch')} and open a pull request"
+          and held.get("body") == "--- calc.py\n+++ calc.py\n@@ -1 +1,2 @@\n def add(a, b):\n+edited"
+          and [(o["id"], o["kind"]) for o in held.get("options", [])] == [("push", "allow_once"), ("keep", "reject_once")]
+          and run.get("branch", "").startswith("flowline/task-"), run)
+    answer(run, "keep")
     run = ended(tid)
     steps = [e for e in events(run) if e["kind"] == "step"]
-    check("ask: the edit goes through and the run ends done", run.get("status") == "done"
-          and [e.get("body") for e in steps] == ["Allowed: a person said yes."] and run.get("ask", {}).get("ref") == ""
-          and logged(tid, "AI coding run · 1 files changed"), (run, steps))
+    heads = subprocess.run(["git", "ls-remote", f"{wg.STUB}/{REPO}.git"], capture_output=True, text=True).stdout
+    check("push: a person's no ends the run done with nothing pushed", run.get("status") == "done"
+          and run.get("pushed") is False and run.get("pr_number") == 0 and run.get("branch") not in heads
+          and logged(tid, "AI coding run · 1 file changed, not pushed: a person said no")
+          and "Allowed: a person said yes." in [e.get("body") for e in steps], (run, steps, heads))
     check("  and the task's row is clear", walker("GetTask", {"task_id": tid}).get("ai_state") == "")
 
     alone, stopped = land(a, "Nobody answers", "ask-to-edit"), land(a, "Stop while it asks", "ask-to-edit")
@@ -414,6 +431,121 @@ def ask_suite(a, b):
           and logged(alone, "AI coding run failed · Nobody answered the agent in time."), run)
     check("  and an answer then is refused", answer(run, "allow-once", "call_1").get("error") == "not_waiting")
     check("  and its sandbox is gone", gone(run), sandbox(run))
+
+
+def asking(task_id, ref, seconds=60):
+    """The task's newest run once it waits on this ask, or as it is when the time is up."""
+    until(lambda: coding(task_id).get("status") == "waiting" and coding(task_id).get("ask", {}).get("ref") == ref, seconds)
+    return coding(task_id)
+
+
+def to_push(task_id):
+    """A Building run once Claude's edit is allowed and it asks to push."""
+    answer(asking(task_id, "call_1"), "allow-once")
+    return asking(task_id, "push")
+
+
+def run_by_id(task_id, run_id):
+    return next((r for r in ag.runs(task_id) if r.get("id") == run_id), {})
+
+
+def settled(task_id, run_id, seconds=90):
+    until(lambda: run_by_id(task_id, run_id).get("status") in ag.SETTLED, seconds)
+    return run_by_id(task_id, run_id)
+
+
+def made_pulls(head=""):
+    """The pull requests opened on the stub, on this head or all of them."""
+    rows = [p["pull"] for p in wg.stub_state().get("pulls", {}).values() if p["pull"].get("made")]
+    return [p for p in rows if not head or p["head"]["ref"] == head]
+
+
+def commit_of(branch):
+    """The pushed branch's last commit: its author, address and message."""
+    with tempfile.TemporaryDirectory() as there:
+        quiet_git = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        subprocess.run(["git", "clone", "-q", "--bare", f"{wg.STUB}/{REPO}.git", there], env=quiet_git, capture_output=True)
+        return subprocess.run(["git", "--git-dir", there, "log", "-1", "--format=%an%n%ae%n%B", "refs/heads/" + branch],
+                              env=quiet_git, capture_output=True, text=True).stdout.strip().split("\n")
+
+
+def push_suite(a):
+    """A Building run's change pushed with a person's yes, opened as a pull request, linked, and the task moved."""
+    wg.TOKEN = a.session
+    review = ag.flow_steps()["In review"]["id"]
+    tid = land(a, "Add a multiply function", "build-then-review")
+    run = to_push(tid)
+    answer(run, "push")
+    done = settled(tid, run["id"])
+    task = walker("GetTask", {"task_id": tid})
+    pulls = made_pulls(run.get("branch"))
+    pr = pulls[0] if len(pulls) == 1 else {}
+    check("push: a yes pushes the run's branch and opens one pull request on it", len(pulls) == 1
+          and pr.get("base", {}).get("ref") == "main" and pr.get("title") == "Add a multiply function"
+          and 'made this pull request for the task "Add a multiply function"' in pr.get("body", "")
+          and "I added a line to calc.py." in pr.get("body", "") and "Closes #" not in pr.get("body", "")
+          and pr.get("draft") is False, pulls)
+    pushed = wg.stub_state().get("pushes", [])
+    check("  pushed with a write token for that repository alone", len(pushed) == 1
+          and pushed[0]["token"] in [m["token"] for m in minted(installation=INST, repositories=["coding"], contents="write")],
+          (pushed, minted()))
+    said = commit_of(run.get("branch", ""))
+    check("  as one commit by the App's bot, named for the task", len(said) >= 3 and said[0].endswith("[bot]")
+          and said[1] == "41+" + said[0] + "@users.noreply.github.com" and said[2] == "Add a multiply function"
+          and "Made by a Flowline coding agent." in said, said)
+    check("push: the run ends done with its pull request", done.get("status") == "done" and done.get("pushed") is True
+          and done.get("pr_number") == pr.get("number") and done.get("error") == "", done)
+    check("push: the task links it, its repository filled in, and moves along the arrow into In review",
+          task.get("pr_number") == pr.get("number") and task.get("pr_link") == pr.get("html_url")
+          and task.get("gh_repo") == REPO and task.get("step_id") == review, task)
+    check("  in one log line", logged(tid, f"Moved to In review · AI coding run · 1 file changed · opened PR {REPO} #"
+                                           f"{pr.get('number')}"), ag.task_log(tid))
+    after = next((r for r in ag.runs(tid) if r.get("id") != run["id"]), {})
+    check("push: In review's run is queued on the pull request", after.get("pr_number") == pr.get("number")
+          and after.get("pr_repo") == REPO, after)
+    after = settled(tid, after.get("id", ""))
+    seen = json.loads(after.get("summary") or "{}")
+    check("  and reads its head, told how to see its change, and pushes nothing", after.get("status") == "done"
+          and seen == {"calc": "def add(a, b):\nedited\n", "pull": True, "diff": True} and after.get("pushed") is False
+          and len(wg.stub_state().get("pushes", [])) == 1, (after, seen))
+    _, _, raw = wg.spawn("ListRuns", {"task_id": tid})
+    shown = [raw.decode(), json.dumps(events(done)), json.dumps(ag.task_log(tid)), json.dumps(pulls)]
+    check("  and no report, event, log line or pull request carries a token",
+          not any(m["token"] in s for m in minted() for s in shown), [s[:200] for s in shown])
+
+    # One at a time: an ask nobody answers in ASK seconds fails its run.
+    moved = land(a, "Moved before the link", "build-then-review")
+    first = to_push(moved)
+    ag.move(moved, a.back)
+    answer(first, "push")
+    done = settled(moved, first["id"])
+    task = walker("GetTask", {"task_id": moved})
+    check("push: a task a person moved first is linked and left where they put it", done.get("status") == "done"
+          and task.get("step_id") == a.back and task.get("pr_number") == done.get("pr_number") > 0
+          and logged(moved, f"AI coding run · 1 file changed · opened PR {REPO} #{done.get('pr_number')}")
+          and not logged(moved, "Moved to In review"), (done, task, ag.task_log(moved)))
+    lost = land(a, "A reply lost", "build-then-review")
+    second = to_push(lost)
+    ag.stub("/_stub/fault", {"method": "POST", "path": f"/repos/{REPO}/pulls", "status": 502, "times": 1, "after": True})
+    answer(second, "push")
+    done = settled(lost, second["id"], 120)
+    pulls = made_pulls(second.get("branch"))
+    check("push: a pull request GitHub opened but whose reply was lost is found by its head, not opened twice",
+          done.get("status") == "done" and len(pulls) == 1 and done.get("pr_number") == pulls[0]["number"]
+          and walker("GetTask", {"task_id": lost}).get("step_id") == review, (done, pulls))
+
+    t = land(a, "No Contents", "build-then-review")
+    run = to_push(t)
+    ag.stub("/_stub/contents", {"installation": INST, "contents": "read"})
+    answer(run, "push")
+    done = settled(t, run["id"])
+    check("push: a push GitHub refuses fails the run, says why, and opens nothing", done.get("status") == "failed"
+          and done.get("error") == f"The push was refused: remote: Permission to {REPO}.git denied to flowline-app[bot]."
+          and made_pulls(run.get("branch")) == [] and logged(t, "AI coding run failed · The push was refused"), done)
+    ag.stub("/_stub/contents", {"installation": INST, "contents": "write"})
+    wg.push("installation", {"action": "new_permissions_accepted", "sender": {"login": "octocat", "type": "User"},
+                             "installation": {"id": INST, "permissions": {"contents": "write", "issues": "write"}}})
+    check("  and the workspace holds Contents: write again", contents() == "write", contents())
 
 
 def skip_suite(b):
@@ -955,6 +1087,7 @@ def main() -> int:
             main_suite(a, b)
             agent_suite(a)
             ask_suite(a, b)
+            push_suite(a)
             skip_suite(b)
             commit_suite(a)
             codex_suite(a, b)

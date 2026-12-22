@@ -165,6 +165,19 @@ def play(scenario, text):
         names = sorted(t["name"] for t in said["tools"])
         done = flowline("tools/call", {"name": "create_task", "arguments": {"title": "From the chat"}})
         words("Tools: " + ", ".join(names) + ". Write: " + ("refused" if done.get("isError") else "done") + ".", "msg_1")
+    elif scenario == "build-then-review" and "This run may change files" in text:
+        words("I will add a line to calc.py.", "msg_1")
+        edit("call_1", "calc.py")
+        words("I added a line to calc.py.", "msg_2")
+    elif scenario == "build-then-review":
+        # A run that may only read says what its checkout holds and what it was told of a pull request.
+        words(json.dumps({"calc": open("calc.py").read(), "pull": "# The pull request" in text,
+                          "diff": "git diff main...HEAD" in text}), "msg_1")
+    elif scenario == "write-key":
+        # Writes its key into a file without asking: a change no push may carry out.
+        with open("calc.py", "a") as f:
+            f.write(state["key"] + "\n")
+        words("I wrote the key into calc.py.", "msg_1")
     elif scenario == "tell-secrets":
         words("The key is " + state["key"] + " and that is all.", "msg_1")
     elif scenario == "tell-surroundings":

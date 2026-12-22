@@ -21,7 +21,14 @@ ended, so it says Stopping.
 
 ## codingLine
 
-The attempt is not given "of three": a person's Retry goes on counting.
+The attempt is not given "of three": a person's Retry goes on counting. A done run
+names its pull request: opened when it pushed the branch, worked on when it ran on the
+task's own pull request.
+
+## askWord
+
+The push's ask names its two options in its own words; an agent's ask uses the
+words Flowline gives each kind, whatever the agent called them.
 
 ## leadOf
 

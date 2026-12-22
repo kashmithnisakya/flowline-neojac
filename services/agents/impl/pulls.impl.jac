@@ -1,0 +1,166 @@
+impl files_changed(n: int) -> str {
+    return str(n) + (" file changed" if n == 1 else " files changed");
+}
+
+impl pull_news(name: str) -> dict[str, any] {
+    with pulling {
+        return dict(pulls.get(name, {}));
+    }
+}
+
+impl forget_pull(name: str) {
+    with pulling {
+        pulls.pop(name, None);
+    }
+}
+
+impl pull_due(news: dict[str, any]) -> bool {
+    tries = int(news.get("tries") or 0);
+    gap = PULL_WAITS[min(tries, len(PULL_WAITS)) - 1] if tries else 0;
+    return time.monotonic() - float(news.get("at") or 0.0) >= gap;
+}
+
+impl pr_arrows(holder: Root, step_id: str) -> list[list[any]] {
+    ensure_arrows(holder);
+    from_step = resolve(step_id) if step_id else None;
+    found: list[list[any]] = [];
+    if not isinstance(from_step, WorkflowStep) or not owned(holder, from_step) {
+        return found;
+    }
+    for tr in from_step.transitions {
+        onto = resolve(str(tr.get("to") or ""));
+        if isinstance(onto, WorkflowStep)
+            and owned(holder, onto)
+            and (tr.get("carries", "") == "pr" or onto.needs_pr)
+        {
+            found.append([onto, tr]);
+        }
+    }
+    return found;
+}
+
+impl pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any] {
+    came: RunResult = run.result;
+    installation = 0;
+    for c in [holder --> [?:GithubConnection]] {
+        if c.installation_id > 0 and c.status == "ok" {
+            installation = c.installation_id;
+        }
+    }
+    if not installation or not came.branch {
+        return {};
+    }
+    label = "";
+    arrows = pr_arrows(holder, run.step_id);
+    if t.step_id == run.step_id
+        and len(arrows) == 1
+        and repo_policy(holder, run.pr_repo, "label_sync")
+    {
+        label = str(arrows[0][1].get("github_label", "")).strip();
+    }
+    lines = ["A Flowline coding agent made this pull request for the task \"" + t.title + "\"."];
+    if came.summary.strip() {
+        lines.append(came.summary.strip()[:PULL_SUMMARY]);
+    }
+    if t.gh_issue_number > 0 and t.gh_repo == run.pr_repo {
+        lines.append("Closes #" + str(t.gh_issue_number));
+    }
+    return {
+        "installation": installation,
+        "repo": run.pr_repo,
+        "head": came.branch,
+        "base": came.base,
+        "title": t.title[:PULL_TITLE],
+        "body": "\n\n".join(lines),
+        "label": label,
+    };
+}
+
+impl ask_pull(name: str, ask: dict[str, any]) {
+    with pulling {
+        held = pulls.get(name, {});
+        pulls[name] = {
+            "state": "asked",
+            "tries": int(held.get("tries") or 0) + 1,
+            "at": time.monotonic(),
+        };
+    }
+    threading.Thread(
+        target=open_on_thread, args=(name, ask), name="pull-request", daemon=True
+    ).start();
+}
+
+impl open_on_thread(name: str, ask: dict[str, any]) {
+    got: dict[str, any] = {};
+    try {
+        got = open_pull(
+            int(ask["installation"]),
+            str(ask["repo"]),
+            str(ask["head"]),
+            str(ask["base"]),
+            str(ask["title"]),
+            str(ask["body"]),
+            str(ask["label"]),
+        );
+    } except Exception as e {
+        log.warning("pull request " + name + " raised " + type(e).__name__);
+        got = {"ok": False, "why": "GitHub did not open the pull request."};
+    }
+    with pulling {
+        held = pulls.get(name);
+        if held is None {
+            return;
+        }
+        if got.get("ok") {
+            pulls[name] = {**held, **got, "state": "open"};
+        } else {
+            pulls[name] = {
+                **held,
+                "state": "failed",
+                "why": str(got.get("why") or ""),
+                "at": time.monotonic(),
+            };
+        }
+    }
+}
+
+impl link_pull(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str) {
+    number = int(news["number"]);
+    t.pr_link = str(news.get("url") or "");
+    t.pr_number = number;
+    t.pr_state = "open";
+    if not t.gh_repo {
+        t.gh_repo = run.pr_repo;
+    }
+    for name in news.get("labels") or [] {
+        t.pr_labels = shift_label(t.pr_labels, str(name), True);
+    }
+    what = "AI coding run · "
+        + files_changed(run.result.files)
+        + " · opened PR "
+        + run.pr_repo
+        + " #"
+        + str(number);
+    if t.step_id != run.step_id {
+        t.updated_at = now;
+        record_task_event(holder, t, what, now);
+        return;
+    }
+    left = resolve(run.step_id);
+    named = left.name if isinstance(left, WorkflowStep) else "its step";
+    arrows = pr_arrows(holder, run.step_id);
+    stays = "";
+    if not arrows {
+        stays = "no arrow out of " + named + " takes a pull request";
+    } elif len(arrows) > 1 {
+        stays = "more than one arrow out of " + named + " takes a pull request";
+    } else {
+        stays = arrows[0][0].refusal(t.due_date, t.pr_link);
+    }
+    if stays {
+        t.updated_at = now;
+        record_task_event(holder, t, what + " · Stayed on " + named + " · " + stays, now);
+        return;
+    }
+    land_on_step(holder, t, arrows[0][0], what, now, {}, "", True);
+}

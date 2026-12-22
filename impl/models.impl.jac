@@ -252,6 +252,7 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
         ask=r.ask,
         ask_until=r.ask_until,
         may_edit=r.may_edit,
+        pushed=r.result.push == "pushed",
     );
 }
 

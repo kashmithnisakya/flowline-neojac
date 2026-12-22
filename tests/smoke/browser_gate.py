@@ -3457,6 +3457,24 @@ def coding_ask_once(page, task_id: str) -> None:
     expect(card).to_contain_text("Working in stub-org/ai-repo. It may change files there.")
     head.press("Enter")
     expect(card.locator("[data-moment='step']")).to_contain_text("Allowed: a person said yes.")
+
+    step("ai: the push waits on an ask of its own words, and the done run names its pull request")
+    ask = {"ref": "push", "tool": "push", "answer": "", "asked_at": "",
+           "title": "Push 1 changed file to flowline/task-1a2b3c4d-1 and open a pull request",
+           "body": "--- src/calc.py\n+++ src/calc.py\n@@ -1 +1 @@\n-x = 1\n+x = 2",
+           "options": [{"id": "push", "name": "Push and open a pull request", "kind": "allow_once"},
+                       {"id": "keep", "name": "Do not push", "kind": "reject_once"}]}
+    run.update({"status": "waiting", "seq": 4, "ask": dict(ask)})
+    held = card.locator("[data-ask='push']")
+    expect(held).to_contain_text(ask["title"], timeout=15_000)
+    options = held.get_by_role("group", name="Answer the agent").get_by_role("button")
+    expect(options).to_have_text(["Push and open a pull request", "Do not push"])
+    options.first.click()
+    expect(held.get_by_text("Answered: Push and open a pull request.", exact=True)).to_be_visible()
+    assert sent[-1] == (run["id"], "push", "push"), f"AnswerPermission was sent {sent}"
+    run.update({"status": "done", "seq": 5, "pushed": True, "pr_number": 12,
+                "ask": {**ask, "ref": "", "options": [], "body": "", "title": ""}})
+    expect(card).to_contain_text("Opened pull request #12 in stub-org/ai-repo.", timeout=15_000)
     page.unroute_all(behavior="wait")
 
 

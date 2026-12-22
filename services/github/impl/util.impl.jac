@@ -232,6 +232,83 @@ impl bot_login -> str {
     return slug + "[bot]" if slug else "";
 }
 
+impl bot_author(installation_id: int) -> dict[str, str] {
+    login = bot_login();
+    if not login {
+        return {};
+    }
+    if login not in BOT_IDS {
+        token = installation_token(installation_id);
+        found = gh_request(token, "GET", "/users/" + quote(login, safe=""));
+        seen: any = found.get("data") if found["ok"] else None;
+        if isinstance(seen, dict) and int(seen.get("id") or 0) > 0 {
+            BOT_IDS[login] = int(seen["id"]);
+        }
+    }
+    held = BOT_IDS.get(login, 0);
+    return {
+        "name": login,
+        "email": (str(held) + "+" if held else "") + login + "@users.noreply.github.com",
+    };
+}
+
+impl open_pull(
+    installation_id: int, full_name: str, head: str, base: str, title: str, body: str, label: str
+) -> dict[str, any] {
+    token = installation_token(installation_id);
+    if not token {
+        return {"ok": False, "why": "GitHub did not give a token for the installation."};
+    }
+    path = "/repos/" + full_name + "/pulls";
+    made = gh_request(
+        token,
+        "POST",
+        path,
+        None,
+        {"title": title, "head": head, "base": base, "body": body, "draft": False},
+    );
+    pr: any = made.get("data") if made["ok"] else None;
+    if not made["ok"] and made.get("status") == 422 {
+        owner = full_name.split("/", 1)[0];
+        found = gh_request(
+            token, "GET", path, {"head": owner + ":" + head, "state": "all", "per_page": 5}
+        );
+        rows: any = found.get("data") if found["ok"] else None;
+        if isinstance(rows, list) and rows {
+            pr = rows[0];
+        }
+    }
+    if not isinstance(pr, dict) or int(pr.get("number") or 0) <= 0 {
+        said = str(made.get("message") or made.get("error") or "no answer");
+        log.warning("pull request for " + full_name + " " + head + " not opened: " + said);
+        return {"ok": False, "why": "GitHub did not open the pull request: " + said + "."};
+    }
+    number = int(pr["number"]);
+    labels: list[str] = [];
+    if label {
+        put = gh_request(
+            token,
+            "POST",
+            "/repos/" + full_name + "/issues/" + str(number) + "/labels",
+            None,
+            {"labels": [label]},
+        );
+        if put["ok"] {
+            labels.append(label);
+        } else {
+            log.warning("label " + label + " not put on " + full_name + " #" + str(number));
+        }
+    }
+    onto: any = pr.get("base");
+    return {
+        "ok": True,
+        "number": number,
+        "url": str(pr.get("html_url") or ""),
+        "base": str(onto.get("ref") or base) if isinstance(onto, dict) else base,
+        "labels": labels,
+    };
+}
+
 impl lease_owner -> str {
     return socket.gethostname() + ":" + str(os.getpid());
 }

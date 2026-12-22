@@ -234,3 +234,20 @@ Create every GitHub label the flow line's arrows name in one repo, coloured
 like the step each arrow leads into, so a first write does not make a grey
 one. A label the repo already has is left as it is. Returns how many were
 made, or -1 when this workspace cannot write to GitHub right now.
+
+## BOT_IDS
+
+The bot's user id by login, kept for the life of the program: it never changes.
+
+## bot_author
+
+The App's bot as a commit's author, with the no-reply address GitHub ties to it
+(`<id>+<slug>[bot]@users.noreply.github.com`). Without the id the address has no
+number, and GitHub shows the commit unlinked.
+
+## open_pull
+
+Opens a coding run's pull request with the installation's own token, never the run's.
+GitHub's 422 for a head that already has one, after a restart or a lost reply, is met
+by finding it by `owner:branch`. Not a draft: some plans refuse drafts on a private
+repository. The arrow's label goes on it here, since the tick moves the task quietly.

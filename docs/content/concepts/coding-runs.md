@@ -3,16 +3,19 @@
 Each role has an [AI agent](../api/ai-agents.md), which runs a coding agent on a
 task. When a task lands on one of its role's steps, Flowline
 starts a sandbox, the coding agent reads the repository there, and its plan and
-steps show on the task as they happen.
+steps show on the task as they happen. On Building its change becomes a pull
+request, once a person has seen it and said yes.
 { .fl-lede }
 
 !!! info "What a run does today"
 
-    A coding run reads a repository and says what it would change, file by
-    file. On Building it may change its own copy: Claude asks a person first,
-    and Codex does not ask. The card a person answers from on the task sheet, a
-    pushed branch and a pull request are planned and **not built**
-    ([the plan](https://github.com/kashmithnisakya/flowline-neojac/issues/117)).
+    A coding run reads a repository. On Building it changes its own copy:
+    Claude asks a person before each edit, and Codex does not ask. When it ends
+    with files changed, the run asks a person once more, with the whole diff,
+    and on a yes the bridge pushes a branch of its own and Flowline opens a
+    [pull request](#the-pull-request), links it and moves the task to In review,
+    whose agent reads it. On every other step a run only reads and says what it
+    would change.
 
     A server runs coding agents only when its operator has set up a
     [sandbox host](../get-started/sandbox-host.md). On any other server
@@ -33,7 +36,13 @@ sequenceDiagram
         F-->>B: go on, or stop
     end
     A-->>B: its last message
+    opt files changed, on Building
+        B->>F: the whole diff, as an ask
+        F-->>B: a person's yes
+        B->>B: commit, push flowline/task-…
+    end
     B->>F: the result
+    Note over F: opens the pull request on a thread,<br/>then links it and moves the task
     Note over F: settles the run, removes the sandbox
 ```
 
@@ -69,7 +78,9 @@ page says when the next one starts in your own time.
 
 A task and an agent have one open run at a time: a second move onto the step
 queues nothing while one is open. New commits on a pull request never queue a
-coding run. A linked pull request is not needed.
+coding run. A linked pull request is not needed, but when the task has an open one
+in the run's repository the run works on its head
+([In review's run](#in-reviews-run)).
 
 **The repository** is the first of these that applies:
 
@@ -86,7 +97,7 @@ mints for that one repository, so a private one works too:
 
 | Run | Token | If GitHub will not give it |
 | --- | --- | --- |
-| May change files (Building) | **Contents: write**, that repository only | Skipped, with GitHub's reason, and not tried again. If GitHub did not answer at all, the attempt is lost and tried again like a sandbox that could not start ("GitHub did not give a token for the repository.") |
+| May change files (Building) | **Contents: write**, that repository only, which also pushes its branch | Skipped, with GitHub's reason, and not tried again. If GitHub did not answer at all, the attempt is lost and tried again like a sandbox that could not start ("GitHub did not give a token for the repository.") |
 | Any other run, and the chat | **Contents: read**, that repository only | It goes on with no token, so only a public repository clones |
 
 - The token is minted when the run starts, on the server, and goes to the
@@ -110,13 +121,16 @@ checklist; the step it landed on and the role's
 
 - **On Building** (on any line, a step with an arrow into a step that needs a pull
   request), it may change files in the checkout, nothing under `.git`, and must not
-  commit or push. A step that is refused it describes instead of doing. It ends with
-  what it changed and what is unclear.
+  commit or push: the bridge commits what it leaves in the files. A step that is
+  refused it describes instead of doing. It ends with what it changed and what is
+  unclear, which becomes the pull request's description.
 - **On every other step**, it may only read (with its tools, or with commands that only
   read such as `ls`, `cat` and `grep`), and ends with what it would change and what is
   unclear.
 
 Both tell it to read `AGENTS.md` or `CLAUDE.md` first if there is one, and to keep a plan.
+A run on a task's pull request is also told that its checkout is the pull request's
+head and how to see the change (`git diff <base>...HEAD`).
 
 ## What the agent may do
 
@@ -130,7 +144,7 @@ thing: Claude asks before it acts, and Codex does not.
 | Read the workspace's tasks, board and flow line | Allowed, through Flowline's [MCP endpoint](../api/mcp.md#a-coding-runs-token) |
 | Change its **own** task's fields, notes or checklist | Allowed, through the same endpoint. As in the app, this writes no line in the activity log; the run's steps show it. |
 | Create a task, move one, or change another task | Refused by Flowline |
-| Change a file of its checkout, on Building | Claude asks first and the run waits for a person's answer ([`AnswerPermission`](../api/agents.md#answerpermission)), 30 minutes at most. A yes lets that one edit through, a no keeps it out and the agent goes on. Codex changes it without asking. Nothing under `.git`, and nothing is pushed. |
+| Change a file of its checkout, on Building | Claude asks first and the run waits for a person's answer ([`AnswerPermission`](../api/agents.md#answerpermission)), 30 minutes at most. A yes lets that one edit through, a no keeps it out and the agent goes on. Codex changes it without asking. Nothing under `.git`. What it changed is pushed only as [the pull request](#the-pull-request) says. |
 | Change a file of its checkout, on another step | Not possible. The files belong to the bridge's user and the agent may only read them. Claude's ask is refused. |
 | Change anything under `.git`, or outside the checkout | Refused, on every step. On Building `.git` stays the bridge's alone. |
 | Run a command, on Claude | Commands that only read, such as `ls` and `cat`, it runs without asking. On Building a command on the agent's list runs; any other waits for a person's answer, as an edit does. On every other step every ask is refused. |
@@ -142,12 +156,83 @@ thing: Claude asks before it acts, and Codex does not.
   sandbox off, and Flowline's is the one that holds: no way out but
   [three addresses](../get-started/sandbox-host.md#what-a-sandbox-may-reach), nothing of
   the server's inside, a checkout it cannot write off Building, and a `.git` it never can.
-- **The checkout is a copy** that is deleted with the sandbox, and nothing pushes yet.
+- **The checkout is a copy** that is deleted with the sandbox. Only the bridge commits
+  and pushes, once, after the agent has ended, and only the run's own branch.
 - **A repository cannot widen this.** Its own agent settings (hooks, allowed
   commands, tool servers, a model) are not loaded.
 - **The agent's allowed commands** run without a person on Building, matched whole or by
   their first words, and never when the command chains another (`;`, `&&`, `|`, `$`).
   They do not limit Codex, which asks nothing.
+
+## The pull request
+
+```mermaid
+flowchart TD
+    E(["The agent ends its turn"]) --> C{"Files changed, on Building,<br/>GitHub connected, no open<br/>pull request on the task?"}
+    C -- "no" --> N["Done: nothing pushed,<br/>the task stays"]
+    C -- "yes" --> H["The run waits: push, with the whole diff"]
+    H -- "Do not push" --> X["Done: nothing left the sandbox"]
+    H -- "nobody, in 30 minutes" --> T["Failed"]
+    H -- "Push and open a pull request" --> P["The bridge commits once<br/>and pushes flowline/task-…"]
+    P -- "GitHub refuses" --> R["Failed, with GitHub's reason"]
+    P --> O["A thread of the server<br/>opens the pull request"]
+    O --> L["The next tick links it to the task<br/>and settles the run"]
+    L --> B{"Task still on<br/>the run's step?"}
+    B -- "no, a person moved it" --> K["Left where they put it"]
+    B -- "yes" --> A{"One arrow out takes<br/>a pull request, and the<br/>next step lets it in?"}
+    A -- "no" --> S["Stays, and the log says why"]
+    A -- "yes" --> M["Moved along it: In review,<br/>whose agent reads the pull request"]
+```
+
+- **A person sees every change before it leaves.** Every agent asks before it pushes,
+  Codex too, which asks nothing before an edit. The ask shows the whole diff. Above
+  20,000 characters it shows every file's header and as much of the change as fits,
+  and says what it left out.
+- **One branch, one commit.** The bridge commits the work tree once, as the GitHub
+  App's bot (`<app>[bot]`), with the task's title as the message, and pushes it to
+  `flowline/task-<id>-<attempt>` with the run's own [token](#the-clone). Commits the
+  agent made itself are not kept. Nothing is forced and no other branch is touched.
+  A change that holds the run's key or one of its tokens is never pushed: the run
+  fails and says so.
+- **The pull request** goes from that branch into the branch the run was cloned from,
+  is not a draft, and says a Flowline coding agent made it for the task, then the
+  agent's summary, then "Closes #N" when the task's issue is in the same repository.
+  Flowline opens it with the App's own token, not the run's. When the arrow it moves
+  along carries a GitHub label and the repository syncs labels, the label goes on it.
+- **The link** fills the task's pull request, its number and, when the task has none,
+  its repository, so GitHub's events move it from then on (a merge to Final check, a
+  review asking for changes back to Building).
+- **A task that has an open pull request in the repository gets no second one.** Its
+  run works on the pull request's head and pushes nothing; the log says so.
+- **Without a GitHub connection** nothing is pushed, and the log says so.
+
+| What happened | The run | The task | The log |
+| --- | --- | --- | --- |
+| Nothing changed | `done` | Stays | "AI coding run · nothing changed" |
+| A person said no to the push | `done` | Stays | "AI coding run · 2 files changed, not pushed: a person said no" |
+| Pushed and opened, the task still on the run's step | `done` | Moves along the arrow | "Moved to In review · AI coding run · 2 files changed · opened PR org/repo #12" |
+| Pushed and opened, a person moved the task first | `done` | Where they put it | "AI coding run · 2 files changed · opened PR org/repo #12" |
+| Pushed and opened, no single arrow, or the next step refuses it | `done` | Stays | The same, then "Stayed on Building" and why |
+| The push refused (no Contents permission, a protected branch) | `failed` | Stays | "The push was refused:" and git's reason |
+| Pushed, and GitHub would not open the pull request | `failed`, after three tries over about two minutes | Stays | GitHub's reason, and the branch to open it from by hand |
+| Cancelled after the push | `cancelled` | Stays | The branch, and that no pull request was opened |
+
+!!! warning "A pushed branch runs the repository's CI"
+
+    The branch is in the repository itself, so its `push` and `pull_request`
+    workflows run, with the repository's secrets, before anyone has reviewed the
+    pull request. GitHub refuses a push that changes `.github/workflows/` from an
+    App without the Workflows permission, which Flowline does not ask for, but an
+    agent can change a script a workflow runs. The person who says yes to the push
+    is the check. Protect the base branch, so that nothing reaches it without a
+    review.
+
+### In review's run
+
+Moving the task into In review queues that role's agent, on the pull request: it clones
+the repository, fetches `refs/pull/<n>/head`, which also works for a pull request from a
+fork, and reads the change against the base. It may not change files, and it pushes
+nothing.
 
 ## What you see
 
@@ -162,7 +247,8 @@ that wait.
 
 - **A run that waits for a person** shows the ask in its card, whether the card is open
   or not: the step, then the change as a diff (the old lines, then the new ones) or the
-  whole command, then the agent's own options, **Allow once** and **Refuse**. The card
+  whole command, then the agent's own options, **Allow once** and **Refuse**. The ask
+  to push has its own: **Push and open a pull request** and **Do not push**. The card
   says when the wait ends, and the run fails if nobody has answered by then. **Cancel**
   works on it too. A program can answer through
   [`AnswerPermission`](../api/agents.md#answerpermission).
@@ -201,9 +287,9 @@ stateDiagram-v2
 | Status | Meaning |
 | --- | --- |
 | `queued` | Waiting for room, or for its next try. A workspace runs two coding sandboxes at once. Cancelled here, a run ends at once. |
-| `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. |
+| `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. A run whose branch was pushed stays `running` for the few seconds Flowline takes to open its pull request. |
 | `waiting` | The agent asked a person, and waits for the answer until `ask_until`, 30 minutes on. Its time limit stands still meanwhile. **Cancel** works as on `running`. |
-| `done` | The agent came to its own end. The log says "AI coding run · nothing changed". |
+| `done` | The agent came to its own end, and any pull request it made is open and linked. The log says what came of it ([the pull request](#the-pull-request)). |
 | `skipped` | When its turn came the task or the agent was gone, the agents had been stopped, its key was gone or had been refused, the server ran no coding agents, the day's token budget was used up, or GitHub would not give a token that may change its repository ([the clone](#the-clone)). |
 | `failed` | It could not start, stopped early or ran out of time: see below. The reason is on the card and in the log. |
 | `cancelled` | Someone cancelled it, its task was deleted, or the key it ran on was removed. |
@@ -215,6 +301,8 @@ stateDiagram-v2
 | The clone, the coding agent, or its model | No. The agent has used the key by then, and a new try would use it again. |
 | The time limit | No |
 | Nobody answered an ask in time ("Nobody answered the agent in time.") | No |
+| The push ("The push was refused: …") | No |
+| Opening the pull request | Yes, the pull request alone: three tries, 20 seconds and then 90 seconds apart, then the run fails and names the branch |
 | The key is missing or cannot be opened | No |
 | Its maker refuses the key ("The coding agent could not sign in") | No. The key is marked, and no agent starts on it again until it is replaced or a test of it succeeds |
 

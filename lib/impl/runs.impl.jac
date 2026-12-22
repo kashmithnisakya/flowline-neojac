@@ -56,6 +56,14 @@ impl codingLine(run: AgentRunView) -> str {
         return "Waiting to start in " + run.pr_repo + ".";
     }
     if run.status == "done" {
+        if run.pr_number > 0 {
+            return ("Opened" if run.pushed else "Worked on")
+                + " pull request #"
+                + str(run.pr_number)
+                + " in "
+                + run.pr_repo
+                + ".";
+        }
         return "Finished in " + run.pr_repo + ".";
     }
     return run.error;
@@ -87,10 +95,17 @@ impl answerWord(option: AskOption) -> str {
     return option.name or option.id;
 }
 
+impl askWord(asked: RunAsk, option: AskOption) -> str {
+    if asked.tool == "push" and option.name {
+        return option.name;
+    }
+    return answerWord(option);
+}
+
 impl answerOf(asked: RunAsk, optionId: str) -> str {
     for o in asked.options {
         if o.id == optionId {
-            return answerWord(o);
+            return askWord(asked, o);
         }
     }
     return optionId;

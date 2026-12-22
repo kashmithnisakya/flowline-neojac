@@ -203,6 +203,12 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
             "fresh_seconds": FRESH_SECONDS,
             "base": run.base,
             "branch": run.branch,
+            "pr_number": run.pr_number,
+            "push": edit
+                and "open_pr" in a.tools
+                and open_pull_of(t, run.pr_repo) == 0
+                and bool(token_ask(holder, run.pr_repo, True)),
+            "message": t.title[:200] + "\n\n" + COMMIT_NOTE,
         },
         "agent": setup,
         "prompt": prompt,
@@ -217,6 +223,9 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
 
 impl start_run(name: str, job: dict[str, any], ask: dict[str, any]) {
     news: dict[str, str] = {};
+    if ask and job["repo"].get("push") {
+        job["repo"]["author"] = bot_author(int(ask["installation"]));
+    }
     if ask {
         got = repo_token(int(ask["installation"]), str(ask["repo"]), bool(ask["write"]));
         if got["ok"] {
@@ -304,26 +313,108 @@ impl end_run(holder: Root, run: AgentRun, status: str, why: str, now: str) {
     );
 }
 
-impl settle_run(holder: Root, run: AgentRun, now: str) {
+impl what_came(holder: Root, run: AgentRun) -> str {
     came: RunResult = run.result;
+    if not came.changed {
+        return "nothing changed";
+    }
+    what = files_changed(came.files);
+    if came.push == "declined" {
+        return what + ", not pushed: a person said no";
+    }
+    if not run.may_edit or came.push {
+        return what;
+    }
+    if run.pr_number > 0 {
+        return what + ", not pushed: the task already has PR #" + str(run.pr_number);
+    }
+    if not token_ask(holder, run.pr_repo, True) {
+        return what + ", not pushed: GitHub is not connected";
+    }
+    return what + ", not pushed";
+}
+
+impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
+    came: RunResult = run.result;
+    if came.push == "pushed" and came.stop == "end_turn" and run.pr_number == 0 {
+        return follow_push(holder, run, now);
+    }
+    forget_pull(sandbox_name(jid(run), run.attempts));
     run.summary = came.summary;
     run.head_sha = came.head_sha;
     if run.cancel or came.stop == "cancelled" {
-        end_run(holder, run, "cancelled", "Cancelled.", now);
-        return;
+        pushed = " The branch " + came.branch + " was pushed, and no pull request was opened.";
+        end_run(
+            holder, run, "cancelled", "Cancelled." + (pushed if came.push == "pushed" else ""), now
+        );
+        return True;
     }
     if came.stop != "end_turn" {
         why = STOPPED_EARLY.get(came.stop, "The coding agent stopped early.");
         note_refused(holder, run.model, came.error, run.started_at);
         end_run(holder, run, "failed", came.error or why, now);
-        return;
+        return True;
+    }
+    if came.push == "failed" {
+        end_run(holder, run, "failed", came.error or "The push was refused.", now);
+        return True;
     }
     end_run(holder, run, "done", "", now);
     t = resolve(run.task_id);
     if isinstance(t, Task) and owned(holder, t) {
-        what = str(came.files) + " files changed" if came.changed else "nothing changed";
-        record_task_event(holder, t, "AI " + catalogue_name(run.key).lower() + " · " + what, now);
+        record_task_event(
+            holder, t, "AI " + catalogue_name(run.key).lower() + " · " + what_came(holder, run), now
+        );
     }
+    return True;
+}
+
+impl follow_push(holder: Root, run: AgentRun, now: str) -> bool {
+    name = sandbox_name(jid(run), run.attempts);
+    news = pull_news(name);
+    state = str(news.get("state") or "");
+    tries = int(news.get("tries") or 0);
+    t = resolve(run.task_id);
+    alive = isinstance(t, Task) and owned(holder, t);
+    if state == "asked"
+        or (state == "failed" and not run.cancel and tries < PULL_TRIES and not pull_due(news))
+    {
+        return False;
+    }
+    pushed = "The branch " + run.result.branch + " was pushed";
+    status = "failed";
+    why = "";
+    if state == "open" {
+        status = "done";
+        run.pr_number = int(news["number"]);
+        run.base = str(news.get("base") or run.result.base);
+    } elif run.cancel {
+        status = "cancelled";
+        why = "Cancelled. " + pushed + ", and no pull request was opened.";
+    } elif not alive {
+        status = "cancelled";
+        why = "The task is gone. " + pushed + ", and no pull request was opened.";
+    } elif state == "failed" and tries >= PULL_TRIES {
+        why = str(news.get("why") or "GitHub did not open the pull request.")
+            + " "
+            + pushed
+            + ": open its pull request from GitHub.";
+    } else {
+        ask = pull_ask(holder, run, t);
+        if ask {
+            ask_pull(name, ask);
+            return False;
+        }
+        why = "GitHub is not connected, so no pull request was opened. " + pushed + ".";
+    }
+    forget_pull(name);
+    run.summary = run.result.summary;
+    run.head_sha = run.result.head_sha;
+    end_run(holder, run, status, why, now);
+    if status == "done" and alive {
+        link_pull(holder, run, t, news, now);
+    }
+    return True;
 }
 
 impl lose_run(holder: Root, run: AgentRun, why: str, now: str) {
@@ -355,8 +446,7 @@ impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
     news = token_news.get(name, {});
     learn_contents(holder, news);
     if run.result.stop {
-        settle_run(holder, run, now);
-        return True;
+        return settle_run(holder, run, now);
     }
     if said == "refused" {
         end_run(holder, run, "skipped", str(news.get("why") or NO_CONTENTS), now);

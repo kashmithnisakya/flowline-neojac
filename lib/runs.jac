@@ -28,6 +28,7 @@ def:pub codingLine(run: AgentRunView) -> str;
 def:pub codingAgent(key: str) -> str;
 def:pub leadOf(summary: str) -> str;
 def:pub answerWord(option: AskOption) -> str;
+def:pub askWord(asked: RunAsk, option: AskOption) -> str;
 def:pub answerOf(asked: RunAsk, optionId: str) -> str;
 def:pub askTitle(asked: RunAsk) -> str;
 def:pub clockAt(iso: str) -> str;

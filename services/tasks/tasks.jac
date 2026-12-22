@@ -2,7 +2,9 @@
 
 def status_for_step(holder: Root, step_id: str) -> str;
 def owner_tail(holder: Root, step_id: str) -> str;
-def landing_tail(holder: Root, t: Task, was: str, from_step: str, moved_by: str) -> str;
+def landing_tail(
+    holder: Root, t: Task, was: str, from_step: str, moved_by: str, quiet: bool = False
+) -> str;
 def land_on_step(
     holder: Root,
     t: Task,
@@ -11,6 +13,7 @@ def land_on_step(
     stamp: str,
     peaks: dict[str, float],
     moved_by: str,
+    quiet: bool = False,
 );
 def follow_trigger(
     holder: Root,
