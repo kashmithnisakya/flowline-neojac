@@ -91,7 +91,8 @@ version.
   the two as one. A file that ran over the limit this way is used whole, and has
   to be shortened only when its text is next changed.
 - **It cannot widen what an agent may do.** Flowline always adds the task, its step
-  and the rule to read only, and a sandbox refuses the rest
+  and the rule for the run (read only, or on Building change files but not `.git`), and
+  the bridge decides the rest
   ([Security](../concepts/security.md#a-skill-file-is-words-not-permission)).
 
 ## Agents
@@ -129,7 +130,7 @@ over 200 characters).
 | `runner` | The coding agent, `claude` or `codex` (`ACP_AGENTS` in `constants.jac`). Left out, it stays as it is. |
 | `model` | `provider:name`, such as `anthropic:claude-sonnet-5-5`. `openai:` with no name is Codex's own default model. |
 | `repo_id` | The repository for a task that has none of its own and whose project names none. No page sets it since a project has a [main repository](projects.md#setmainrepo); one saved before keeps working. One that is not this workspace's is dropped. |
-| `commands` | What it may run without asking, up to 20, each one line of at most 200 characters. Nothing uses them yet: a run's every ask is refused. |
+| `commands` | What it may run without a person on Building, up to 20, each one line of at most 200 characters. A command matches one whole or by its first words, never when it chains another. Codex asks nothing, so they do not limit it. |
 
 ::: walker UseAgent h3
 

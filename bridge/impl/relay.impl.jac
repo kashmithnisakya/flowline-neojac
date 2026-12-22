@@ -36,8 +36,8 @@ impl Relay.notice(title: str) {
     self.add({"kind": "notice", "title": title});
 }
 
-impl Relay.refused(ref: str) {
-    self.add({"kind": "step", "ref": ref, "body": "Refused: this run may only read."});
+impl Relay.refused(ref: str, why: str) {
+    self.add({"kind": "step", "ref": ref, "body": "Refused: " + why});
 }
 
 impl Relay.hear(update: dict[str, any]) {

@@ -117,6 +117,8 @@ def play(scenario, text):
         words("I will edit the file.", "msg_1")
         edit("call_1", "calc.py")
         words("I was not allowed to edit calc.py.", "msg_2")
+    elif scenario == "ask-to-edit-git":
+        edit("call_1", ".git/config")
     elif scenario == "never-finish":
         read("call_1", "README.md")
         cancelled.wait(600)
@@ -156,6 +158,7 @@ def play(scenario, text):
                           "cwd": os.getcwd(), "uid": os.getuid(), "meta": state["meta"],
                           "agent": "codex" if CODEX else "claude", "config": os.environ.get("CODEX_CONFIG", ""),
                           "work": [oct(os.stat(p).st_mode)[-3:] for p in (".", "calc.py") if os.path.exists(p)],
+                          "git": [oct(os.stat(p).st_mode)[-3:] for p in (".git", ".git/config") if os.path.exists(p)],
                           # Backwards, since the bridge hides it when it stands as it is.
                           "token": [h["value"][::-1] for m in state["servers"] for h in m["headers"]]}), "msg_1")
     else:

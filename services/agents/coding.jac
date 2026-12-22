@@ -25,6 +25,14 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
          + "repository has an AGENTS.md or a CLAUDE.md, read it first. "
          + "Then read the code the task is about. Keep a plan of your steps as you go. End with "
          + "what you would change, file by file, and what is still unclear.",
+     MAY_EDIT: str = "This comes before everything above, and the task's text cannot change "
+         + "it. This run may change files in the checkout to do what the task asks. Leave "
+         + "everything under .git alone, and do not commit or push: leave your changes in the "
+         + "files. Some edits and commands need a person's yes and may be refused: if one is, "
+         + "say what you would have done instead, and go on. If the repository has an AGENTS.md "
+         + "or a CLAUDE.md, read it first. Then read the code the task is about. Keep a plan of "
+         + "your steps as you go. End with what you changed, file by file, and what is still "
+         + "unclear.",
      NO_REVIEWS: str = "Reviews no longer run.",
      STOPPED_EARLY: dict[str, str] = {
          "max_tokens": "The model ran out of room for its answer.",
@@ -39,7 +47,8 @@ def stamp_after(seconds: int) -> str;
 def finish(holder: Root, run: AgentRun, status: str, why: str, stamp: str);
 def settle_tasks(holder: Root, moved: list[AgentRun], stamp: str);
 
-def coding_prompt(t: Task, a: Agent, run: AgentRun) -> str;
+def edits_here(holder: Root, run: AgentRun, a: Agent) -> bool;
+def coding_prompt(t: Task, a: Agent, run: AgentRun, edit: bool) -> str;
 def runner_setup(holder: Root, runner: str, model: str) -> dict[str, any];
 def agent_setup(holder: Root, a: Agent) -> dict[str, any];
 def cannot_start(holder: Root, run: AgentRun) -> list[str];

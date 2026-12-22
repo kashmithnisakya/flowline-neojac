@@ -560,12 +560,17 @@ setup writes. The app asks for no personal name and tracks no people
   nobody edited follows when that text changes. The old `rules` field is read onto the
   end until the next save joins the two. `AgentView.prompt` is the whole file and
   `starting` Flowline's. A run is told the task, the step it landed on, the skill file,
-  then `READ_ONLY` (`coding_prompt`), which no file can move. **The repository of a run**
+  then `READ_ONLY`, or `MAY_EDIT` on a run that may edit (`coding_prompt`), which no
+  file can move. **The repository of a run**
   is the task's own, else `repo_of_project` (the project's only one, or the main one
   `SetMainRepo` keeps in `Project.main_repo`, picked in Settings › Projects), else the
   `repo_id` saved on the agent before then, which no page sets; the chat takes the
   project's too.
-  A run only reads the repository so far (#117).
+  **Only a run on the step a pull request leaves from may change the checkout**
+  (`edits_here`: an arrow into a `needs_pr` step, Building on the seeded line, and
+  `edit_repo` in the agent's tools; #120 item 15). The job's `policy` (`edit`, `mode`,
+  `commands`) is what `bridge/policy` decides Claude's asks by; an ask that needs a
+  person is refused until one can answer (item 16), and nothing pushes yet.
   `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
   objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
   calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
@@ -601,11 +606,12 @@ setup writes. The app asks for no personal name and tracks no people
   plugins, no stored login). Without them a repository
   runs its own hooks, key helper and tool server and picks the model, and the bridge is
   never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. Claude's
-  field allows Flowline's own tools, since the bridge refuses every ask. **Codex runs in
+  field allows Flowline's own tools, since the bridge's policy would refuse them. **Codex runs in
   `agent-full-access`** (`ask_mode`): its own sandbox needs namespaces our container
   does not give, so it asks nothing and runs any command; what holds it is the container,
-  `way_out`, and **a checkout no agent can write** (`umask` 027 and a `chmod` in
-  `bridge/git`; the agent reads it through the `checkout` group). Its key goes over the
+  `way_out`, and **a checkout no agent can write off Building, and a `.git` none ever
+  can** (`umask` 027 and a `chmod` in `bridge/git`, and `shut` on an edit run's `.git`;
+  the agent reads it through the `checkout` group). Its key goes over the
   protocol (`sign_in`, ACP `authenticate`), never into its environment, and is a secret
   for `Relay.hide` like `agent.env`. Never write that Codex asks before a command. The
   bridge reports through `services/agents/runapi` (`POST /agent-runs/sync` and
@@ -621,8 +627,9 @@ setup writes. The app asks for no personal name and tracks no people
   `JAC_AUTH_ORIGIN`, else the listen address, which on Linux must be one Docker's bridge
   network reaches. `bridge/run` is one run: clone (`git`),
   one agent over the Agent Client Protocol (`acp`, written by hand), its updates as
-  numbered events (`relay`), the sync every 2 seconds (`sync`), and every ask refused
-  in phase 1 (`policy`). Three rules hold there: no module that embeds CPython
+  numbered events (`relay`), the sync every 2 seconds (`sync`), and every ask decided
+  by `policy` (a table by tool kind and mode; paths outside the checkout or under `.git`
+  refused, and allow is always allow once). Three rules hold there: no module that embeds CPython
   (`traceback` did; CI checks the build is one file), git never runs on the checkout's
   own `.git` once the agent has started (it uses `Run.kept`), and every text that
   leaves goes through `Relay.hide` (every value of the job's `agent.env` is a secret; a
@@ -1522,7 +1529,7 @@ change, a project's main repository, the run API's refusals), `mcp_gate.py` (acc
 protocol shapes of `/mcp`, every tool against its walker, a read-only token,
 the per-token limit, two workspaces' tokens kept apart), `acp_gate.py` (whole
 coding runs, what starts and stops the agents, a refused key, one role on Codex beside
-the others on Claude (its key over the protocol, a checkout no agent can write), then a chat: two messages in one session, its read-only token, Stop,
+the others on Claude (its key over the protocol, a checkout only Building's agent can write, never its `.git`), then a chat: two messages in one session, its read-only token, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
 a workspace and the newest 20 kept; the built bridge, a clone from the stub's
 own repository and `fake_agent.py`, with no model and no container. The other gates need a

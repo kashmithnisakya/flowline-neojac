@@ -27,6 +27,8 @@ obj Run {
     def servers(over_http: bool) -> list[dict[str, any]];
     def heard(update: dict[str, any]);
     def asked(params: dict[str, any]) -> dict[str, any];
+    def rules -> dict[str, any];
+    def may_edit -> bool;
     def made_agent -> Agent;
     def count_tokens(done: dict[str, any]);
     async def open_agent;

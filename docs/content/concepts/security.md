@@ -171,8 +171,9 @@ do. Anyone signed in to the workspace can write one, by hand or from a file, so
 nothing an agent may do is decided there:
 
 - Its tools and its access come from its role's duty. No save changes them.
-- The rule to read only comes after the skill file in every prompt, and the bridge
-  refuses every ask whatever the file says.
+- The rule for the run (to read only, or on Building to change files but nothing under
+  `.git`) comes after the skill file in every prompt, and the bridge decides every ask
+  by its own table whatever the file says.
 - The file goes to the model provider with each run, so it is no place for a key or
   a password.
 

@@ -27,8 +27,16 @@ Settle ai_state on each task whose runs this request moved.
 ## coding_prompt
 
 What a run is told, in one order: the task, the step it landed on, the role's
-skill file (`skill_of` in crew), then `READ_ONLY`, which no skill file can move. A
-role with two steps has a section for each, so the step is named just before it.
+skill file (`skill_of` in crew), then `READ_ONLY`, or `MAY_EDIT` on a run that may edit,
+which no skill file can move. A role with two steps has a section for each, so the step is
+named just before it.
+
+## edits_here
+
+Whether a run may change the checkout (#120, item 15): its step has an arrow into a step
+that needs a pull request, which on the seeded line is Building alone (into In review),
+and its agent's duty gives it `edit_repo`. No step name is assumed, and the arrow is the
+one the task moves along once the run's pull request is linked.
 
 ## RUN_SECONDS
 
@@ -51,7 +59,7 @@ the bridges are still trying to reach it. They get one lease to come back.
 
 ## READ_ONLY
 
-The last part of every prompt in this phase. The bridge refuses Claude's asks and the
+The last part of every prompt on a step that may not edit. The bridge refuses Claude's asks and the
 checkout refuses Codex's writes either way: this keeps an agent from spending its run on
 them. It names commands that only read, since Codex reads files with commands alone:
 told "do not run commands", its first real run read nothing (2026-12-22). The agent does
@@ -77,6 +85,12 @@ An agent's runner and model, set up by `runner_setup`.
 ## cannot_start
 
 Asked again at the claim, since a run can wait in the queue for a long time.
+
+## MAY_EDIT
+
+The last part of an edit run's prompt. It keeps the agent off `.git` and off git itself,
+since the bridge takes the change from the files. A refused step is described instead of
+done, so a run whose edits wait for a person still ends with something a person can use.
 
 ## claim_run
 

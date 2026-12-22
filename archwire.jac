@@ -33,7 +33,7 @@ graph import {
     bridge.acp ++> bridge.run { Agent, AgentFailed }
     bridge.egress ++> bridge.main { keep_door }
     bridge.git ++> bridge.run { Checkout, GitFailed, clone, surroundings }
-    bridge.policy ++> bridge.run { refusal }
+    bridge.policy ++> bridge.run { NO_ONCE, Verdict, allowance, decide, refusal }
     bridge.relay ++> bridge.run { Relay }
     bridge.relay ++> bridge.sync { Relay }
     bridge.run ++> bridge.main { carry_out }

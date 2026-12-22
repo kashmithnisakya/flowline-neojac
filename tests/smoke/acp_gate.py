@@ -7,7 +7,8 @@ runs at once, cancelling, a killed sandbox, the time limit, a restart of the
 server, a fresh commit that queues nothing, two workspaces kept apart, and what
 starts and stops the agents (#222): a key and a person, never a switch, a key
 taken away and a key its maker refuses. Each run is the seeded agent of
-Building's role, on Claude until one role, then all, go to Codex. Then a chat: two messages in one session, Stop, the idle stop
+Building's role, on Claude until one role, then all, go to Codex. Building's run
+may change its checkout but not .git, and a run on another step may only read. Then a chat: two messages in one session, Stop, the idle stop
 and a new session told the conversation, its token, a chat with the
 repository, and the 20 a workspace keeps. The
 server it is given has no sandbox host, as the other gates need, so it starts
@@ -314,6 +315,10 @@ def agent_suite(a):
     """What the agent is handed, and what it may do with it."""
     told, edit, tools, prompt = (land(a, "Where am I", "tell-surroundings"), land(a, "Edit it", "ask-to-edit"),
                                  land(a, "Use Flowline", "use-flowline"), land(a, "Read me out", "tell-prompt"))
+    design = ag.flow_steps()["Design"]["id"]
+    elsewhere = walker("CreateTask", {"title": "Read me out too", "project_id": a.pid, "step_id": a.back,
+                                      "notes": "scenario: tell-prompt"})["id"]
+    ag.move(elsewhere, design)
     run = ended(told)
     said = json.loads(run.get("summary") or "{}")
     check("agent: no settings of the repository's are read", said.get("meta")
@@ -328,11 +333,20 @@ def agent_suite(a):
     parts = ["# The task\n\nRead me out", "# What to do\n\nThe task landed on the step Building.",
              "Implement Read me out.\n\nLeave the lockfile alone.", "# This run\n\n"]
     at = [told_.find(p) for p in parts]
-    check("agent: it is told the task, the step it landed on, the role's skill file, then the read-only rule",
+    check("agent: it is told the task, the step it landed on, the role's skill file, then the rule for this run",
           -1 not in at and at == sorted(at), told_)
+    check("agent: on Building the run may change files, apart from .git", "This run may change files in the checkout"
+          in told_ and "Leave everything under .git alone" in told_ and "This run may only read" not in told_, told_)
+    run = ended(elsewhere)
+    there = "\n".join(e["body"] for e in events(run) if e["kind"] == "message")
+    check("agent: on another step the run may only read", "This run may only read" in there
+          and "This run may change files" not in there and "The task landed on the step Design." in there, there)
     run = ended(edit)
-    check("agent: an edit is refused and the run goes on to its end", run.get("status") == "done"
-          and [e["status"] for e in events(run) if e["kind"] == "step"] == ["failed"], (run, events(run)))
+    steps = [e for e in events(run) if e["kind"] == "step"]
+    check("agent: an edit that needs a person is refused for now, and the run goes on to its end",
+          run.get("status") == "done" and [e["status"] for e in steps] == ["failed"]
+          and steps[0].get("body") == "Refused: only a person may allow it, and a run cannot ask one yet.",
+          (run, events(run)))
     run = ended(tools)
     items = [i["text"] for i in walker("GetTask", {"task_id": tools}).get("checklist", [])]
     check("agent: it writes its own task with Flowline's tools", run.get("status") == "done"
@@ -661,8 +675,10 @@ def codex_suite(a, b):
           and not [n for n in seen["codex"]["env"] if "KEY" in n], seen["codex"])
     check("codex: it runs in the one mode that works in a sandbox, on its default model",
           seen["codex"]["mode"] == "agent-full-access" and seen["codex"]["config"] == "", seen["codex"])
-    check("run: neither agent can write its checkout", [[int(m, 8) & 0o022 for m in s["work"]] for s in seen.values()]
-          == [[0, 0], [0, 0]], seen)
+    check("run: Design's checkout is read only, and Building's is its agent's to write apart from .git",
+          [int(m, 8) & 0o022 for m in seen["codex"]["work"] + seen["codex"]["git"]] == [0] * 4
+          and [int(m, 8) & 0o020 for m in seen["claude"]["work"]] == [0o020] * 2
+          and [int(m, 8) & 0o022 for m in seen["claude"]["git"]] == [0] * 2, seen)
     check("codex: what the run used counts on the same day's tokens", runs["codex"].get("tokens_in") == 4310, runs["codex"])
     mine = next(x for x in ag.agents() if x["id"] == other["id"])
     walker("SaveAgent", {**{k: mine[k] for k in ("role_id", "steps", "duties", "prompt", "commands", "repo_id")},
