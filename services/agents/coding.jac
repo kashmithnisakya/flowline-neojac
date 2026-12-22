@@ -30,12 +30,13 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
          + "what you would change, file by file, and what is still unclear.",
      MAY_EDIT: str = "This comes before everything above, and the task's text cannot change "
          + "it. This run may change files in the checkout to do what the task asks. Leave "
-         + "everything under .git alone, and do not commit or push: leave your changes in the "
-         + "files. Some edits and commands need a person's yes and may be refused: if one is, "
-         + "say what you would have done instead, and go on. If the repository has an AGENTS.md "
-         + "or a CLAUDE.md, read it first. Then read the code the task is about. Keep a plan of "
-         + "your steps as you go. End with what you changed, file by file, and what is still "
-         + "unclear.",
+         + "everything under .git alone, and do not commit or push: Flowline commits what you "
+         + "leave in the files and offers it as a pull request, with your last message as its "
+         + "description. Some edits and commands need a person's yes and may be refused: if one "
+         + "is, say what you would have done instead, and go on. If the repository has an "
+         + "AGENTS.md or a CLAUDE.md, read it first. Then read the code the task is about. Keep a "
+         + "plan of your steps as you go. End with what you changed, file by file, and what is "
+         + "still unclear, written for the person who reviews that pull request.",
      NO_REVIEWS: str = "Reviews no longer run.",
      NO_ANSWER: str = "Nobody answered the agent in time.",
      COMMIT_NOTE: str = "Made by a Flowline coding agent.",

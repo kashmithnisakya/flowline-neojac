@@ -237,7 +237,9 @@ impl Run.drive -> str {
             raise GitFailed("The repository could not be cloned: " + str(e));
         }
         made = self.checkout;
-        self.relay.notice(f"Cloned {repo['full_name']} at {made.base}, commit {made.head[:7]}");
+        number = int(repo.get("pr_number") or 0);
+        at = f"pull request #{number}'s head" if number > 0 else made.base;
+        self.relay.notice(f"Cloned {repo['full_name']} at {at}, commit {made.head[:7]}");
     }
     if self.job.get("chat") {
         return await self.chat();

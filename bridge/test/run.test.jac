@@ -443,6 +443,9 @@ test "a pull request's run works on its head, and is told how to see its change"
             "feature";
     t = asyncio.run(play("scenario: tell-prompt", Desk(), repo={"pr_number": 7}, setup=head));
     assert t.edited == "pr\n", t.shown;
+    assert t.desk.words("notice", "title")[0].startswith(
+        "Cloned org/repo at pull request #7's head, commit "
+    ), t.shown;
     told = t.desk.words("message", "body")[-1];
     assert "The checkout is pull request #7's head" in told;
     assert "`git diff trunk...HEAD` shows the pull request's change." in told;
