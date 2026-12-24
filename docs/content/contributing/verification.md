@@ -115,7 +115,20 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        waits while the day's tokens run out is skipped; removing the key
        cancels what runs; and a key the agent cannot sign in with is marked,
        stops the next run and clears with a new key. Every run is the seeded agent
-       of the role that owns Building. Then a chat: two messages in one
+       of the role that owns Building. An edit Claude asks about on Building
+       makes the run wait for a person: a yes lets it through, a no is the
+       agent's own option and it goes on to its end, nobody answering fails
+       the run until a retry asks again, a cancel ends it with the agent's ask
+       answered cancelled, and a sandbox killed while its run waits is tried
+       again from a fresh clone. Off Building the edit is refused and nobody
+       is asked. A run that changed files, Claude's or Codex's, waits again
+       before it pushes them: a no keeps them in the sandbox, a cancel ends
+       it, and a yes pushes a branch with a token for that repository alone,
+       opens one pull request on the stub, links it and moves the task to In
+       review, whose run reads its head. Sent back to Building, a run works on
+       that head and opens no second pull request. A run stops at its time,
+       its steps and its cost, and the server's sandboxes go to each
+       workspace in turn. Then a chat: two messages in one
        session, Stop ending an answer and keeping the session, the chat's
        token reading and refused a write, the idle stop and a new session
        told the conversation so far, a chat with the repository, one chat
