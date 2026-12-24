@@ -7,13 +7,13 @@ chat do not run in the cluster ([below](#coding-agents)).
 | Folder | What it holds |
 | --- | --- |
 | `base/` | The server: a Deployment of one pod, its Service, and a 1 GiB claim for `/data` |
-| `postgres/` | A component: Postgres 17 as a StatefulSet with a 10 GiB claim, its Service, a NetworkPolicy that lets only the server in, and the server's `DATABASE_URL` built from its Secret |
-| `example/` | A deployment to copy: the namespace `flowline`, an Ingress, the image tag, and the two Secrets made from `flowline.env` and `postgres.env` |
+| `postgres/` | A component: Postgres 17 as a StatefulSet with a 10 GiB claim, its Service, a NetworkPolicy that lets only the server in, the server's `DATABASE_URL` built from its Secret, and an init container that holds the server until Postgres answers |
+| `example/` | A deployment to fill in, or copy inside `k8s/`: the namespace `flowline`, an Ingress, the image tag, and the two Secrets made from `flowline.env` and `postgres.env` |
 
 ## Deploy
 
 ```bash
-cp -r k8s/example my-flowline && cd my-flowline
+cp -r k8s/example k8s/mine && cd k8s/mine
 cp flowline.env.example flowline.env      # JAC_AUTH_ORIGIN, FLOWLINE_SECRETS_KEY, GitHub, sign-in
 cp postgres.env.example postgres.env      # POSTGRES_PASSWORD=$(openssl rand -hex 24)
 # ingress.yaml: your ingress class, host and TLS Secret
@@ -22,15 +22,19 @@ kubectl apply -k .
 kubectl -n flowline rollout status deployment/flowline
 ```
 
-Keep the copy outside this repository, or keep its `*.env` files out of git (this repository's
-`.gitignore` does that under `k8s/`).
+Keep the copy inside `k8s/`, where its `../base` and `../postgres` resolve. This repository's
+`.gitignore` keeps `k8s/mine/` and every `*.env` under `k8s/` out of git. A copy anywhere else needs those two
+paths changed to point at this folder.
 
+- **The server exits when it cannot reach the database at start**, and Kubernetes restarts it.
+  Its message says to move the data directory aside: do not, the accounts are in it. The
+  Postgres component's init container keeps the server from starting first.
 - **A managed Postgres** (17 or newer, password sign-in): remove `../postgres` from
   `components`, the `postgres-env` generator, and set `DATABASE_URL` in `flowline.env`. Leave
   `JAC_STORE_TLS` unset so the connection uses TLS.
 - **The in-cluster Postgres has no TLS.** The password and the graph cross the pod network in
   the clear, and the NetworkPolicy holds only where the cluster's network plugin enforces
-  policies. A managed Postgres with TLS is the better choice for real data.
+  policies (minikube's default, kindnet, does not). A managed Postgres with TLS is the better choice for real data.
 - **The address.** `JAC_AUTH_ORIGIN` is the Ingress's `https://` host. The sign-in callbacks
   (`<origin>/__jac/auth/google`, `/github`) and the GitHub App's URLs (`<origin>/github`,
   `<origin>/webhook/GithubEvent`) are built on it.
@@ -52,6 +56,7 @@ database: without it nobody can sign in.
 | --- | --- |
 | User | 10001, not root, no capabilities, no privilege escalation |
 | Root filesystem | Read only. `/tmp` is a 256 MiB `emptyDir` |
+| Init container | With the Postgres component: `wait-for-postgres` (`postgres:17`), until `pg_isready` answers |
 | Probes | `GET /` on port 8000 (startup up to 5 minutes, then readiness and liveness) |
 | Resources | Requests 250m and 256 MiB, a 1 GiB memory limit. It used about 90 MiB with a small workspace |
 | Settings | Every value from the Secret `flowline-env`. `JAC_FLOWLINE_LISTEN` and `JAC_FLOWLINE_DATA` are set by the Deployment and win over it |

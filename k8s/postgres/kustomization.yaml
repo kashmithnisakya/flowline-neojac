@@ -1,5 +1,6 @@
 # A Postgres in the cluster, and the server's DATABASE_URL built from the Secret postgres-env,
-# so the password is set once. It wins over a DATABASE_URL in flowline-env.
+# so the password is set once. It wins over a DATABASE_URL in flowline-env. The server waits
+# for Postgres in an init container: started first, it exits and is restarted.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:
@@ -18,6 +19,28 @@ patches:
       spec:
         template:
           spec:
+            initContainers:
+              - name: wait-for-postgres
+                image: docker.io/library/postgres:17
+                imagePullPolicy: IfNotPresent
+                command: ["sh", "-c", "until pg_isready -h postgres -p 5432 -q; do sleep 2; done"]
+                env:
+                  - name: PGUSER
+                    valueFrom:
+                      secretKeyRef:
+                        name: postgres-env
+                        key: POSTGRES_USER
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 16Mi
+                  limits:
+                    memory: 64Mi
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: ["ALL"]
             containers:
               - name: flowline
                 env:
