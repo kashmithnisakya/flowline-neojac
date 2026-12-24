@@ -104,8 +104,9 @@ machine. A server without one has no coding agents and no chat.
 
 ## What a sandbox is
 
-Each run gets two containers and a network of its own, all removed when it
-ends.
+Each run gets two containers and two networks of its own, all removed when it
+ends: one with no way out, which the sandbox and the proxy share, and one with a
+way out for the proxy alone. No other container can reach the proxy.
 
 ```mermaid
 flowchart LR
@@ -121,7 +122,7 @@ flowchart LR
         proxy["Proxy<br/><small>a container of its own</small>"]
     end
     box --> proxy
-    proxy --> flowline["Flowline"]
+    proxy -- "the run's second network" --> flowline["Flowline"]
     proxy --> github["GitHub"]
     proxy --> model["Model provider"]
 ```
