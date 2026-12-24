@@ -188,7 +188,9 @@ impl kept_result(said: dict[str, any]) -> RunResult {
     return RunResult(
         stop=sent_text(said, "stop", RESULT_TEXT["stop"]),
         changed=said.get("changed") == True,
+        push=sent_text(said, "push", RESULT_TEXT["push"]),
         branch=sent_text(said, "branch", RESULT_TEXT["branch"]),
+        base=sent_text(said, "base", RESULT_TEXT["base"]),
         head_sha=sent_text(said, "head_sha", RESULT_TEXT["head_sha"]),
         files=int(files) if counted(files) else 0,
         summary=sent_text(said, "summary", RESULT_TEXT["summary"]),

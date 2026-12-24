@@ -5,7 +5,9 @@ webhooks with no credentials. Point the app at it with GITHUB_API_BASE and
 GITHUB_WEB_BASE; the gate sets its state through POST /_stub/reset. POST
 /_stub/git makes a bare repository with the files it is sent, which git can
 clone from <stub>/<owner>/<name>.git; one sent with "private" asks git for a
-token minted for it. Each installation has accepted Contents: write unless the
+token minted for it. A push takes a token minted for that repository with
+Contents: write, and a pull request opened on a pushed branch gets its
+refs/pull/<n>/head. Each installation has accepted Contents: write unless the
 reset or POST /_stub/contents says otherwise, and a token asked for one
 repository and a permission is refused as GitHub refuses it.
 Usage: github_stub.py [port] [host]. The host is 127.0.0.1 unless given: in a
@@ -30,7 +32,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 STATE = {"installations": [], "repos": {}, "next_number": 1000, "calls": [], "labels": {},
          "pulls": {}, "faults": [], "reviews": [], "contents": {}, "private": [], "minted": [],
-         "repo_tokens": {}, "git_auth": []}
+         "repo_tokens": {}, "git_auth": [], "pushes": []}
 MINTS = itertools.count(1)
 NOT_GRANTED = "The permissions requested are not granted to this installation."
 NOT_IN_IT = "There is at least one repository that does not exist or is not accessible to the parent installation."
@@ -60,6 +62,38 @@ def make_repo(full_name, files):
         git("commit", "-qm", "First commit")
         git("clone", "-q", "--bare", ".", bare)
         return git("rev-parse", "HEAD").strip()
+
+
+def bare_git(full_name, *args):
+    """git in the stub's bare copy of a repository, and what it printed, or None when it failed."""
+    bare = os.path.join(GIT_ROOT, full_name + ".git")
+    if not os.path.isdir(bare):
+        return None
+    done = subprocess.run(["git", *args], cwd=bare, env=GIT_ENV, capture_output=True, text=True)
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def open_pull(repo, body):
+    """A pull request on a pushed branch, as GitHub opens one: 422 for a head that has one already."""
+    head, base = str(body.get("head") or ""), str(body.get("base") or "")
+    if bare_git(repo, "rev-parse", "--git-dir") is None:
+        return 404, {"message": "Not Found"}
+    if any(p["pull"].get("head", {}).get("ref") == head and p["pull"]["state"] == "open" and k.startswith(repo + "#")
+           for k, p in STATE["pulls"].items()):
+        return 422, {"message": "Validation Failed",
+                     "errors": [{"resource": "PullRequest", "code": "custom",
+                                 "message": f"A pull request already exists for {repo.split('/')[0]}:{head}."}]}
+    sha = bare_git(repo, "rev-parse", "--verify", "-q", "refs/heads/" + head)
+    if not sha or bare_git(repo, "rev-parse", "--verify", "-q", "refs/heads/" + base) is None:
+        return 422, {"message": "Validation Failed", "errors": [{"resource": "PullRequest", "field": "head", "code": "invalid"}]}
+    number = STATE["next_number"]
+    STATE["next_number"] += 1
+    bare_git(repo, "update-ref", f"refs/pull/{number}/head", sha)
+    pull = {"number": number, "state": "open", "title": str(body.get("title") or ""), "body": str(body.get("body") or ""),
+            "draft": bool(body.get("draft")), "head": {"ref": head, "sha": sha}, "base": {"ref": base},
+            "html_url": f"https://github.com/{repo}/pull/{number}", "made": True}
+    STATE["pulls"][f"{repo}#{number}"] = {"pull": pull, "files": []}
+    return 201, pull
 
 
 def contents_of(inst):
@@ -144,13 +178,16 @@ class Handler(BaseHTTPRequestHandler):
         return {k: v[0] for k, v in parse_qs(raw.decode(errors="replace")).items()}
 
     def _git(self, url):
-        """Hands a clone to git's own HTTP server, which refuses a push. A private
-        repository asks for Basic auth first, as GitHub does, and takes only a
-        token minted for it."""
+        """Hands a clone or a push to git's own HTTP server. A private repository, and
+        any push, asks for Basic auth first, as GitHub does, and takes only a token
+        minted for it; a push needs one with Contents: write that the installation
+        still holds, or it is refused with 403."""
         length = int(self.headers.get("Content-Length") or 0)
         m = re.match(r"/([^/]+/[^/]+?)\.git/", url.path)
         full = m.group(1) if m else ""
-        if full in STATE["private"]:
+        push = url.path.endswith("/git-receive-pack") or "service=git-receive-pack" in url.query
+        user = ""
+        if full in STATE["private"] or push:
             auth = self.headers.get("Authorization") or ""
             token = ""
             if auth.startswith("Basic "):
@@ -164,9 +201,21 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+            if push and (given.get("contents") != "write" or contents_of(given.get("installation")) != "write"):
+                self.rfile.read(length)
+                said = f"Permission to {full}.git denied to flowline-app[bot].".encode()
+                self.send_response(403)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(said)))
+                self.end_headers()
+                self.wfile.write(said)
+                return
             with LOCK:
                 STATE["git_auth"].append({"repo": full, "token": token})
-        env = {**GIT_ENV, "GIT_PROJECT_ROOT": GIT_ROOT, "GIT_HTTP_EXPORT_ALL": "1", "PATH_INFO": unquote(url.path),
+                if push and url.path.endswith("/git-receive-pack"):
+                    STATE["pushes"].append({"repo": full, "token": token})
+            user = "x-access-token" if push else ""
+        env = {**GIT_ENV, "REMOTE_USER": user, "GIT_PROJECT_ROOT": GIT_ROOT, "GIT_HTTP_EXPORT_ALL": "1", "PATH_INFO": unquote(url.path),
                "QUERY_STRING": url.query, "REQUEST_METHOD": self.command, "CONTENT_LENGTH": str(length),
                "CONTENT_TYPE": self.headers.get("Content-Type") or "",
                "HTTP_CONTENT_ENCODING": self.headers.get("Content-Encoding") or "",
@@ -197,7 +246,7 @@ class Handler(BaseHTTPRequestHandler):
         token = f"ghs_stub{next(MINTS)}_{inst}_{wanted}"
         STATE["minted"].append({"installation": inst, "repositories": names, "contents": wanted, "token": token})
         for full in found:
-            STATE["repo_tokens"][token] = {"repo": full, "contents": wanted}
+            STATE["repo_tokens"][token] = {"repo": full, "contents": wanted, "installation": inst}
         expires = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
         return self._send(201, {"token": token, "expires_at": expires, "repository_selection": "selected",
                                 "permissions": {"contents": wanted, "metadata": "read"}})
@@ -268,11 +317,19 @@ class Handler(BaseHTTPRequestHandler):
                 rows = sorted((i for i in items.values() if i["updated_at"] >= since),
                               key=lambda i: (i["updated_at"], i["number"]))
                 return self._send(200, rows if q.get("page", "1") == "1" else [])
+            # The pull requests opened through POST, by head ("owner:branch") and state.
             m = re.fullmatch(r"/repos/([^/]+/[^/]+)/pulls", url.path)
             if m:
-                if m.group(1) not in STATE["repos"]:
+                if m.group(1) not in STATE["repos"] and bare_git(m.group(1), "rev-parse", "--git-dir") is None:
                     return self._send(404, {"message": "Not Found"})
-                return self._send(200, [])
+                head = q.get("head", "").split(":", 1)[-1]
+                rows = [p["pull"] for k, p in sorted(STATE["pulls"].items()) if k.startswith(m.group(1) + "#")
+                        and p["pull"].get("made") and (not head or p["pull"]["head"].get("ref") == head)
+                        and q.get("state", "open") in ("all", p["pull"]["state"])]
+                return self._send(200, rows)
+            m = re.fullmatch(r"/users/([^/]+)", url.path)
+            if m:
+                return self._send(200, {"login": unquote(m.group(1)), "id": 41, "type": "Bot"})
             if url.path == "/search/issues":
                 # Title search over the stub's issues, enough for the GitHub page's search box.
                 words = [w for w in q.get("q", "").split() if ":" not in w]
@@ -313,6 +370,7 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["minted"] = []
                 STATE["repo_tokens"] = {}
                 STATE["git_auth"] = []
+                STATE["pushes"] = []
                 return self._send(200, {"ok": True})
             # {"installation": 4949, "contents": "read"}: what it has accepted from now on.
             if url.path == "/_stub/contents":
@@ -329,6 +387,11 @@ class Handler(BaseHTTPRequestHandler):
                         "head": {"sha": p.get("head_sha", "sha-1")},
                         "html_url": f"https://github.com/{p['repo']}/pull/{p['number']}",
                     }, "files": p.get("files") or []}
+                    # Its head in the bare copy, if there is one: the commit named, else main's.
+                    sha = bare_git(p["repo"], "rev-parse", "--verify", "-q", str(p.get("head_sha", "")) + "^{commit}")
+                    sha = sha or bare_git(p["repo"], "rev-parse", "--verify", "-q", "refs/heads/main")
+                    if sha:
+                        bare_git(p["repo"], "update-ref", f"refs/pull/{p['number']}/head", sha)
                 return self._send(200, {"ok": True})
             # {"full_name": "org/name", "files": {"README.md": "..."}}, made anew each time.
             if url.path == "/_stub/git":
@@ -339,11 +402,16 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/_stub/fault":
                 STATE["faults"].append({"method": body["method"], "path": body["path"],
                                         "status": int(body.get("status", 0)), "times": int(body.get("times", 1)),
-                                        "delay": float(body.get("delay", 0))})
+                                        "delay": float(body.get("delay", 0)), "after": bool(body.get("after"))})
                 return self._send(200, {"ok": True})
             fault = self._fault("POST", url.path)
-            if fault:
+            if fault and not fault["after"]:
                 return self._send(fault["status"], {"message": "stub fault"})
+            # A pull request opened; a fault with "after" opens it and loses the reply.
+            m = re.fullmatch(r"/repos/([^/]+/[^/]+)/pulls", url.path)
+            if m:
+                status, said = open_pull(m.group(1), body)
+                return self._send(fault["status"], {"message": "stub fault"}) if fault else self._send(status, said)
             if url.path == "/login/oauth/access_token":
                 return self._send(200, {"access_token": "stub-user-token", "token_type": "bearer"})
             m = re.fullmatch(r"/app/installations/(\d+)/access_tokens", url.path)

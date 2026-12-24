@@ -42,7 +42,9 @@ obj ChatAsk {
 obj RunResult {
     has stop: str = "",
         changed: bool = False,
+        push: str = "",
         branch: str = "",
+        base: str = "",
         head_sha: str = "",
         files: int = 0,
         summary: str = "",
@@ -514,7 +516,8 @@ obj AgentRunView {
         cancel: bool = False,
         ask: RunAsk = RunAsk(),
         ask_until: str = "",
-        may_edit: bool = False;
+        may_edit: bool = False,
+        pushed: bool = False;
 }
 
 obj RunEventView {

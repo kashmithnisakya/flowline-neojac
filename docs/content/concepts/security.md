@@ -149,6 +149,23 @@ A repository cannot widen what the agent in it may do. Its own agent settings
 sandbox it works in reaches three addresses and holds none of the server's secrets
 ([Run a sandbox host](../get-started/sandbox-host.md#what-a-sandbox-is)).
 
+### A person says yes before a change leaves the sandbox
+
+A run on Building that changed files waits for a person before anything is pushed,
+whichever coding agent made the change, and shows them the whole diff.
+
+- The bridge commits and pushes, never the agent, after the agent has ended. The
+  commit and the push run on the bridge's own copy of `.git`, with the remote address
+  and the branch on the command line and every hook and helper of the repository off.
+- Only the run's own `flowline/*` branch is pushed, and never forced.
+- A change that holds the workspace's key or one of the run's tokens is not pushed.
+- The pull request's title and body come from the task and the agent's summary, which
+  the bridge has already cleaned of the key and the tokens. The pull request is
+  public wherever the repository is.
+- A pushed branch runs the repository's workflows before anyone reviews it. A branch
+  protection rule on the base branch keeps the change out of it until a person has
+  read it.
+
 ### Agents start when a person says so
 
 Flowline sends nothing to a model provider until someone in the workspace has pressed
@@ -191,11 +208,11 @@ nothing an agent may do is decided there:
 | Concern | How it is handled |
 | --- | --- |
 | Long-lived secrets | None stored in the graph. A workspace stores an installation id; each request mints a one-hour installation token from the App's private key and caches it in the program's memory only. |
-| A coding run's repository token | Minted for one repository and one permission (Contents write for a run that may change files, read otherwise), never cached or stored, and handed to that run's sandbox only. The bridge gives it to git through its environment, so it is not in the checkout's `.git`, and hides it in everything it sends. A run past 45 minutes is handed a fresh one through its sync. |
+| A coding run's repository token | Minted for one repository and one permission (Contents write for a run that may change files, read otherwise), never cached or stored, and handed to that run's sandbox only. The bridge gives it to git through its environment, so it is not in the checkout's `.git`, and hides it in everything it sends. It is what pushes the run's branch; the pull request is opened on the server with the installation token, which never reaches a sandbox. A run past 45 minutes is handed a fresh one through its sync. |
 | Forged install callbacks | `StartGithubInstall` stores a one-shot nonce. `CompleteGithubInstall` burns it before any check, requires it to match, and expires it after 15 minutes. |
 | Claiming someone else's installation | Installation ids are small integers, so completing a connection exchanges GitHub's OAuth code for the installer's user token and requires that installation to be visible to that user. The user token is then dropped. |
 | Repo names in API paths | `valid_full_name` accepts exactly `owner/repo` with alphanumerics and `-_.`, so `..`, `?` or `#` cannot redirect a request. |
-| The App's own writes | Closing or reopening an issue as a card crosses Done comes back as a webhook; the receiver drops it by sender login so it is never applied twice. |
+| The App's own writes | Closing or reopening an issue as a card crosses Done, a step's label, and a coding run's pull request come back as webhooks; the receiver drops them by sender login so none is applied twice. |
 
 ## Errors do not leak internals
 

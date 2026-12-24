@@ -20,7 +20,9 @@ for no owner or "anyone".
 What a move onto a step does beyond the step: the log names the step's
 owner role (only when the step changed), a move across Done writes the issue
 state back, the arrow crossed writes its GitHub labels (not `moved_by`, the
-label that moved it), and the coding agents on the step are queued.
+label that moved it), and the coding agents on the step are queued. A `quiet` move
+writes nothing back to GitHub: the coding lane's tick moves a task this way, since a
+tick never calls GitHub and its pull request already carries the arrow's label.
 
 ## land_on_step
 

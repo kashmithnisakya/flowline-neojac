@@ -36,7 +36,7 @@ object and the bridge's token as a bearer token.
 | Route | Sends | Answers |
 | --- | --- | --- |
 | `POST /agent-runs/sync` | `attempt`, and any of `events`, `usage`, `ask` and `fresh_token`; a chat's also `took` and `ready` | `{"ok": true, "stored", "cancel", "answer", "repo_token"}`, and a chat's `prompt` and `halt` |
-| `POST /agent-runs/result` | `attempt`, `stop`, and any of `changed`, `branch`, `head_sha`, `files`, `summary`, `error` and `usage` | `{"ok": true}` |
+| `POST /agent-runs/result` | `attempt`, `stop`, and any of `changed`, `files`, `push`, `branch`, `head_sha`, `base`, `summary`, `error` and `usage` | `{"ok": true}` |
 
 ```http
 POST /agent-runs/sync
@@ -170,7 +170,14 @@ Each is the attempt's total so far and replaces the last one. Anything else in
 | `changed`, `files` | Whether files differ from the commit that was cloned, and how many |
 | `summary` | The agent's last message, cut at 8,000 characters |
 | `error` | What went wrong, cut at 1,000 characters |
-| `branch`, `head_sha` | For a pushed branch. The bridge sends neither today. |
+| `push` | What came of the change: `pushed`; `declined`, a person said no; `failed`, the commit or the push did not work, or the change held a secret of the run's (the reason is in `error`); empty when nothing was to be pushed |
+| `branch`, `head_sha`, `base` | With `pushed`: the branch, its commit, and the branch it was cut from, which the pull request goes into. Cut at 250 characters. |
+
+A result with `pushed` keeps the run open while the server opens the pull request
+on a thread of its own, then links it and ends the run: see
+[the pull request](../concepts/coding-runs.md#the-pull-request). The push is the
+bridge's, with the job's `repo.clone_token`; the pull request is the server's,
+with the App's installation token, which never reaches the sandbox.
 
 ## A run's two tokens
 

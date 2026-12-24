@@ -20,6 +20,8 @@ impl ToolGlyph(tool: str) -> JsxElement {
                 <g key="search"><circle cx={7} cy={7} r={4.5} /><path d="m10.5 10.5 3 3" /></g>
             } elif tool == "execute" {
                 <path key="execute" d="m3 4.5 3.5 3.5L3 11.5M8.5 12H13" />
+            } elif tool == "push" {
+                <path key="push" d="M8 11V2.5M4.5 6 8 2.5 11.5 6M3.5 13.5h9" />
             } elif tool == "fetch" {
                 <g key="fetch">
                     <circle cx={8} cy={8} r={5.75} />

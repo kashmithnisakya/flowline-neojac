@@ -9,6 +9,10 @@ glob PERMISSIONS: list[list[str]] = [
              "write",
              "Clone a repository for a coding agent's run, with a token for that repository alone",
          ],
+         [
+             "write",
+             "Push a coding agent's branch and open its pull request, once a person says yes",
+         ],
      ],
      SCOPES: list[str] = [
          "Issues: read and write · Pull requests: read and write · Metadata: read",

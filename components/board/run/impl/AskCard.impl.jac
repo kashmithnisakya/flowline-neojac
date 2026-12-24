@@ -75,11 +75,11 @@ impl AskCard(run: AgentRunView, onAnswered: Callable[[], any] = None) -> JsxElem
                                 key={o.id}
                                 tabIndex={0}
                                 variant="outline"
-                                title={o.name or answerWord(o)}
+                                title={o.name or askWord(asked, o)}
                                 aria-disabled={sending}
                                 className="max-lg:h-11 max-lg:px-4"
                                 onClick={lambda { launch(pick(o.id, asked.ref)) }}
-                            >{answerWord(o)}</Button>
+                            >{askWord(asked, o)}</Button>
                         }
                     }
                 </div>

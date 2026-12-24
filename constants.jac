@@ -219,9 +219,10 @@ glob STATUSES: list[str] = [
                  },
                  {
                      "name": "In review",
-                     "text": "- Read the task's notes and checklist, then the code the pull "
-                         "request is about. Your copy does not have the pull request's changes in "
-                         "it.\n"
+                     "text": "- Read the task's notes and checklist, then the pull request's "
+                         "change. Your copy is the pull request's head, and the end of this prompt "
+                         "says how to see what it changes. Without a pull request named there, "
+                         "your copy is the base branch.\n"
                          "- List what the change has to get right, the riskiest first.\n"
                          "- Say how a reviewer can check each point.\n"
                          "- Say what you could not check.",
@@ -230,16 +231,16 @@ glob STATUSES: list[str] = [
          },
          {
              "role": "Model Pilot Engineer",
-             "lead": "You plan the change a task asks for, small enough to review in one sitting.",
+             "lead": "You make the change a task asks for, small enough to review in one sitting.",
              "steps": [
                  {
                      "name": "Building",
                      "text": "- Read AGENTS.md or CLAUDE.md first, then the code the task "
                          "touches.\n"
-                         "- Find the smallest change that meets the notes and the checklist.\n"
-                         "- Say what you would change, file by file, and which tests would prove "
-                         "it.\n"
-                         "- Say what you left out and what is still unclear.",
+                         "- Make the smallest change that meets the notes and the checklist.\n"
+                         "- Run the checks the repository has for what you changed.\n"
+                         "- Say what you changed, file by file, what you left out and what is "
+                         "still unclear. Flowline offers your change as a pull request.",
                  },
              ],
          },

@@ -392,7 +392,14 @@ A person cancelled the run: the next sync tells the bridge.
 ## AgentRun.result
 
 What the bridge said the run came to, held until a tick settles the run. An
-empty `stop` means it has said nothing.
+empty `stop` means it has said nothing. `push` says what came of the change
+(`pushed`, `declined`, `failed`); with `pushed` the run stays open until its pull
+request is open, and `base` is the branch it goes into.
+
+## AgentRun.pr_number
+
+A pull request the run works on: the task's open one in the run's repository when it
+was queued, so the bridge checks out its head, or the one the run opened.
 
 ## RunAsk
 

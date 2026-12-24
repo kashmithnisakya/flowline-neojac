@@ -37,14 +37,24 @@ impl git(
         }
     }
     if child.returncode != 0 {
-        lines = err.decode("utf-8", "replace").strip().splitlines();
-        why = lines[-1][:300] if lines else "git ended with " + str(child.returncode);
-        if any([sign in why for sign in NO_ENTRY]) {
-            why = "it is private, or there is no such repository";
-        }
-        raise GitFailed(why);
+        raise GitFailed(reason(err.decode("utf-8", "replace"), int(child.returncode)));
     }
     return out.decode("utf-8", "replace");
+}
+
+impl reason(err: str, code: int) -> str {
+    lines = [row.strip() for row in err.strip().splitlines() if row.strip()];
+    told = [row for row in lines if any([sign in row for sign in PUSH_SAYS])];
+    why = "git ended with " + str(code);
+    if told {
+        why = told[0];
+    } elif lines {
+        why = lines[-1];
+    }
+    if any([sign in why for sign in NO_ENTRY]) {
+        why = "it is private, or there is no such repository";
+    }
+    return why[:300];
 }
 
 impl clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -> Checkout {
@@ -72,7 +82,15 @@ impl clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -
     } except GitFailed {
         raise GitFailed("the repository has no commits yet");
     }
-    await git(["-C", work, "checkout", "--quiet", "-b", str(repo["branch"])]);
+    start = "HEAD";
+    if int(repo.get("pr_number") or 0) > 0 {
+        await pull_head(repo, work, token, mask);
+        start = "FETCH_HEAD";
+    }
+    await git(
+        ["-C", work, "checkout", "--quiet", "-b", str(repo["branch"]), start], {}, GIT_SECONDS, mask
+    );
+    made.head = (await git(["-C", work, "rev-parse", "--verify", "HEAD"])).strip();
     await asyncio.to_thread(shutil.copytree, os.path.join(work, ".git"), kept);
     if writable {
         os.chmod(work, os.stat(work).st_mode | 0o070);
@@ -81,6 +99,28 @@ impl clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -
         os.chmod(work, os.stat(work).st_mode & 0o7755);
     }
     return made;
+}
+
+impl pull_head(repo: dict[str, any], work: str, token: str, mask: int) {
+    url = str(repo["clone_url"]);
+    number = str(int(repo["pr_number"]));
+    asked = [
+        *(login(url) if token else []),
+        "-C",
+        work,
+        "fetch",
+        "--quiet",
+        "--no-tags",
+        "--depth=" + str(CLONE_DEPTH),
+        "--",
+        url,
+        "refs/pull/" + number + "/head",
+    ];
+    try {
+        await git(asked, {"FLOWLINE_CLONE_TOKEN": token} if token else {}, CLONE_SECONDS, mask);
+    } except GitFailed as e {
+        raise GitFailed("pull request #" + number + " could not be fetched: " + str(e));
+    }
 }
 
 impl shut(folder: str) {
@@ -94,10 +134,20 @@ impl shut(folder: str) {
     }
 }
 
-impl Checkout.changes -> int {
-    listed = await git([
+impl Checkout.plain -> list[str] {
+    return [
         "--git-dir=" + self.kept,
         "--work-tree=" + self.work,
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "core.quotepath=off",
+    ];
+}
+
+impl Checkout.changes -> int {
+    listed = await git([
+        *self.plain(),
         "status",
         "--porcelain",
         "-z",
@@ -106,4 +156,108 @@ impl Checkout.changes -> int {
         "--no-renames",
     ]);
     return len([row for row in listed.split("\0") if row]);
+}
+
+impl Checkout.staged -> str {
+    await git([*self.plain(), "add", "--all"]);
+    return await git([
+        *self.plain(),
+        "diff",
+        "--cached",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--submodule=short",
+    ]);
+}
+
+impl Checkout.commit(author: dict[str, any], message: str) -> str {
+    await git([
+        *self.plain(),
+        "-c",
+        "user.name=" + str(author.get("name") or "Flowline"),
+        "-c",
+        "user.email=" + str(author.get("email") or "flowline@users.noreply.github.com"),
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "--quiet",
+        "--no-verify",
+        "-m",
+        message or "A Flowline coding run",
+    ]);
+    return (await git([*self.plain(), "rev-parse", "--verify", "HEAD"])).strip();
+}
+
+impl Checkout.push(url: str, token: str, branch: str) {
+    await git(
+        [
+            *(login(url) if token else []),
+            *self.plain(),
+            "push",
+            "--quiet",
+            "--no-verify",
+            "--",
+            url,
+            "HEAD:refs/heads/" + branch,
+        ],
+        {"FLOWLINE_CLONE_TOKEN": token} if token else {},
+        CLONE_SECONDS,
+    );
+}
+
+impl shown_diff(diff: str, most: int) -> str {
+    parts: list[Part] = [];
+    for row in diff.rstrip("\n").split("\n") {
+        if row.startswith("diff --git ") {
+            parts.append(Part(path=row.split(" b/", 1)[-1]));
+            continue;
+        }
+        if not parts {
+            continue;
+        }
+        p = parts[-1];
+        if p.body {
+            p.rows.append(row);
+        } elif row.startswith("--- a/") {
+            p.old = row[6:];
+        } elif row.startswith("+++ b/") {
+            p.path = row[6:];
+        } elif row.startswith("+++ /dev/null") and p.old {
+            p.path = p.old;
+        } elif row.startswith("@@") {
+            p.body = True;
+            p.rows.append(row);
+        } elif row.startswith("Binary files") {
+            p.rows.append("(a binary file)");
+        }
+    }
+    heads = ["--- " + p.path + "\n+++ " + p.path for p in parts];
+    room = most - 120;
+    out: list[str] = [];
+    used = 0;
+    cut = 0;
+    for (i, p) in enumerate(parts) {
+        after = sum([len(h) + 1 for h in heads[i + 1:]]);
+        if used + len(heads[i]) + 1 > room {
+            out.append("… and " + str(len(parts) - i) + " more files");
+            cut += sum([len(q.rows) for q in parts[i:]]);
+            break;
+        }
+        out.append(heads[i]);
+        used += len(heads[i]) + 1;
+        for row in p.rows {
+            if cut or used + len(row) + 1 + after > room {
+                cut += 1;
+                continue;
+            }
+            out.append(row);
+            used += len(row) + 1;
+        }
+    }
+    if cut {
+        out.append("… " + str(cut) + " lines of the change are not shown here.");
+    }
+    return "\n".join(out);
 }

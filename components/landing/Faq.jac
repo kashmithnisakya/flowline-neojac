@@ -16,8 +16,9 @@ glob FAQS: list[QA] = [
         a="Claude or Codex, over the Agent Client Protocol, in a sandbox on your Flowline server. "
             "Each runs on your workspace's own key: Anthropic's for Claude, OpenAI's for Codex. "
             "Pick one for every role, or one for a single role. Nothing runs until you add a key "
-            "and start your agents, and removing it stops them. Today a run reads the repository "
-            "and reports what it would change: it changes no file and opens no pull request.",
+            "and start your agents, and removing it stops them. A run on Building changes files in "
+            "its own copy of the repository and, once you say yes to its change, pushes a branch "
+            "and opens a pull request. A run on any other step only reads.",
     ),
     QA(
         q="What does the AI see?",

@@ -47,3 +47,9 @@ Queue every coding agent that wakes on `step` for `t`. Returns the move's log-li
 tail: what was queued, or why nothing was. An agent with a run already open on the task
 queues nothing more. Until a person starts the agents it says nothing: a workspace that
 never uses them would read it on every move.
+
+## open_pull_of
+
+The task's open pull request in this repository, or 0. A run on one works on its head,
+and an edit run on one pushes nothing: answering a review on the same branch is #121.
+`pr_state` empty counts as open, since a pasted link carries no state.
