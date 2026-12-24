@@ -36,8 +36,14 @@ The bound installations, the one synced longest ago first.
 
 ## QueuedWorkspace
 
-A workspace with runs to look at. `lane` is the kind of run, so that the reviews and
-the coding runs each have a queue: "" or "implement".
+A workspace with runs to look at. `lane` is the kind of run, so that the reviews,
+the coding runs and the chats each have a queue: "", "implement" or "chat".
+`served_at` is when the lane last started a sandbox there (`note_served`).
+
+## queued_workspaces
+
+The workspace served longest ago comes first, then the jid, so a server at its
+sandbox limit takes each workspace in turn rather than the same ones every tick.
 
 ## acquire_lease
 

@@ -6,7 +6,14 @@ was not sent yet is rewritten in place.
 
 ## EVENTS_MOST
 
-The most events a run sends. After it a notice says that the rest is left out.
+The most events a run sends when its job names no `limits.events` (`Relay.most`). After
+it a notice says that the rest is left out. Notices count too.
+
+## Relay.steps
+
+The tool calls the agent made, each counted the first time its id is heard, however
+often it moves after. Sent in `usage` as `steps`, which Flowline keeps and the step
+limit reads.
 
 ## Relay.add
 

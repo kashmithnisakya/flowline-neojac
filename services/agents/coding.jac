@@ -1,6 +1,7 @@
 """The coding runs: each tick starts a sandbox for a queued run and settles what a run came to."""
 
 import os;
+import copy;
 import time;
 import threading;
 import logging;
@@ -8,12 +9,18 @@ import hashlib;
 import datetime;
 import from stdjac { commit, StoreConflict }
 def knob(name: str, fallback: int, floor: int) -> int;
+def machine_sandboxes -> int;
 
 glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60, 1),
      LEASE: int = knob("FLOWLINE_RUN_LEASE_SECONDS", RUN_LIMITS["lease_seconds"], 4),
      ASK_SECONDS: int = knob("FLOWLINE_RUN_ASK_SECONDS", RUN_LIMITS["ask_minutes"] * 60, 1),
      BACKOFF_SECONDS: int = knob("FLOWLINE_RUN_BACKOFF_SECONDS", 30, 1),
      FRESH_SECONDS: int = knob("FLOWLINE_REPO_TOKEN_SECONDS", 2700, 1),
+     STEPS: int = knob("FLOWLINE_RUN_STEPS", RUN_LIMITS["steps"], 1),
+     COST_CENTS: int = knob("FLOWLINE_RUN_COST_CENTS", RUN_LIMITS["cost_cents"], 1),
+     EVENTS_CAP: int = knob("FLOWLINE_RUN_EVENTS", RUN_LIMITS["events"], 10),
+     SANDBOXES: int = knob("FLOWLINE_SANDBOXES_AT_ONCE", machine_sandboxes(), 1),
+     LIMIT_STOPS: list[str] = ["time_limit", "step_limit", "cost_limit"],
      FRESH_GAP: int = 60,
      BACKOFF_STEPS: list[int] = [1, 4, 20],
      LATE_SECONDS: int = 120,
@@ -44,6 +51,9 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
          "max_tokens": "The model ran out of room for its answer.",
          "max_turn_requests": "The coding agent used up the steps it may take.",
          "refusal": "The model refused this task.",
+         "time_limit": "Stopped at its time limit.",
+         "step_limit": "Stopped at its step limit.",
+         "cost_limit": "Stopped at its cost limit.",
      },
      starting: dict[str, str] = {},
      token_news: dict[str, dict[str, str]] = {},
@@ -61,6 +71,9 @@ def coding_prompt(t: Task, a: Agent, run: AgentRun, edit: bool) -> str;
 def runner_setup(holder: Root, runner: str, model: str) -> dict[str, any];
 def agent_setup(holder: Root, a: Agent) -> dict[str, any];
 def cannot_start(holder: Root, run: AgentRun) -> list[str];
+def with_budget(meta: dict[str, any], path: list[str], cents: int) -> dict[str, any];
+def limit_words(stop: str, limits: RunLimits) -> str;
+def passed_limit(run: AgentRun) -> str;
 
 def token_ask(holder: Root, full_name: str, write: bool) -> dict[str, any];
 def learn_contents(holder: Root, news: dict[str, str]) -> bool;
@@ -76,7 +89,9 @@ def what_came(holder: Root, run: AgentRun) -> str;
 def lose_run(holder: Root, run: AgentRun, why: str, now: str);
 def watch_run(holder: Root, run: AgentRun, now: str) -> bool;
 
-def tend(holder: Root);
+def sandboxes_up -> int;
+def server_room(free: dict[str, int]) -> int;
+def tend(holder: Root, free: dict[str, int]);
 def retire_reviews(holder: Root);
 
 @schedule(interval=5.0)

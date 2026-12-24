@@ -11,6 +11,16 @@ impl knob(name: str, fallback: int, floor: int) -> int {
     return value if value >= floor else floor;
 }
 
+impl machine_sandboxes -> int {
+    total = 0;
+    try {
+        total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES");
+    } except Exception {
+        return RUN_LIMITS["sandboxes_at_once"];
+    }
+    return max(1, int(total // (RUN_LIMITS["memory_mb"] * 1024 * 1024)));
+}
+
 impl stamp_after(seconds: int) -> str {
     when = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         + datetime.timedelta(seconds=seconds);
@@ -18,6 +28,9 @@ impl stamp_after(seconds: int) -> str {
 }
 
 impl finish(holder: Root, run: AgentRun, status: str, why: str, stamp: str) {
+    if run.ask.asked_at {
+        run.waited = run.waited + int(max(0.0, minutes_since(run.ask.asked_at) * 60));
+    }
     run.status = status;
     run.error = why;
     run.lease_until = "";
@@ -132,6 +145,46 @@ impl cannot_start(holder: Root, run: AgentRun) -> list[str] {
     return [];
 }
 
+impl with_budget(meta: dict[str, any], path: list[str], cents: int) -> dict[str, any] {
+    if not path or cents <= 0 {
+        return meta;
+    }
+    made: dict[str, any] = copy.deepcopy(meta);
+    spot: dict[str, any] = made;
+    for name in path[:-1] {
+        if not isinstance(spot.get(name), dict) {
+            spot[name] = {};
+        }
+        spot = spot[name];
+    }
+    spot[path[-1]] = cents / 100;
+    return made;
+}
+
+impl limit_words(stop: str, limits: RunLimits) -> str {
+    if stop == "time_limit" and limits.seconds > 0 {
+        return f"Stopped at its time limit of {limits.seconds / 60:g} minutes.";
+    }
+    if stop == "step_limit" and limits.steps > 0 {
+        return f"Stopped at its step limit of {limits.steps} steps.";
+    }
+    if stop == "cost_limit" and limits.cost_cents > 0 {
+        return f"Stopped at its cost limit of ${limits.cost_cents / 100:.2f}.";
+    }
+    return STOPPED_EARLY.get(stop, "The coding agent stopped early.");
+}
+
+impl passed_limit(run: AgentRun) -> str {
+    held: RunLimits = run.limits;
+    if held.steps > 0 and run.steps > held.steps {
+        return "step_limit";
+    }
+    if held.cost_cents > 0 and run.cost_usd * 100 >= held.cost_cents {
+        return "cost_limit";
+    }
+    return "";
+}
+
 impl token_ask(holder: Root, full_name: str, write: bool) -> dict[str, any] {
     for c in [holder --> [?:GithubConnection]] {
         if c.installation_id > 0 and c.status == "ok" and full_name {
@@ -173,6 +226,11 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         return {};
     }
     prompt = coding_prompt(t, a, run, edit);
+    path: list[str] = acp_agent(a.runner).get("budget_path") or [];
+    cents = COST_CENTS if path else 0;
+    setup["session_meta"] = with_budget(setup["session_meta"], path, cents);
+    run.limits = RunLimits(seconds=RUN_SECONDS, steps=STEPS, cost_cents=cents);
+    (run.steps, run.limit_passed, run.limit_passed_at) = (0, "", "");
     run.status = "running";
     run.attempts = run.attempts + 1;
     run.started_at = now;
@@ -217,6 +275,9 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
             "minutes": RUN_SECONDS / 60,
             "ask_minutes": ASK_SECONDS / 60,
             "diff_bytes": RUN_LIMITS["diff_bytes"],
+            "steps": STEPS,
+            "cost_cents": cents,
+            "events": EVENTS_CAP,
         },
     };
 }
@@ -350,9 +411,12 @@ impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
         return True;
     }
     if came.stop != "end_turn" {
-        why = STOPPED_EARLY.get(came.stop, "The coding agent stopped early.");
+        why = came.error or limit_words(came.stop, run.limits);
+        if came.stop in LIMIT_STOPS {
+            why = limit_words(came.stop, run.limits);
+        }
         note_refused(holder, run.model, came.error, run.started_at);
-        end_run(holder, run, "failed", came.error or why, now);
+        end_run(holder, run, "failed", why, now);
         return True;
     }
     if came.push == "failed" {
@@ -421,6 +485,8 @@ impl lose_run(holder: Root, run: AgentRun, why: str, now: str) {
     tries = run.attempts - run.tries_from;
     if run.cancel {
         end_run(holder, run, "cancelled", "Cancelled.", now);
+    } elif run.limit_passed {
+        end_run(holder, run, "failed", limit_words(run.limit_passed, run.limits), now);
     } elif tries >= AGENT_LIMITS["max_attempts"] {
         end_run(holder, run, "failed", why, now);
     } else {
@@ -479,6 +545,10 @@ impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
         lose_run(holder, run, "The sandbox stopped answering.", now);
         return True;
     }
+    if run.limit_passed and minutes_since(run.limit_passed_at) * 60 > LEASE {
+        end_run(holder, run, "failed", limit_words(run.limit_passed, run.limits), now);
+        return True;
+    }
     if run.status == "waiting" {
         return False;
     }
@@ -489,7 +559,41 @@ impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
     return False;
 }
 
-impl tend(holder: Root) {
+impl sandboxes_up -> int {
+    up = 0;
+    for root_jid in queued_workspaces(WORKSPACES_AT_ONCE, CODING) {
+        holder = workspace_root(root_jid);
+        if holder is not None {
+            for box in [holder --> [?:AgentRuns]] {
+                for state in OPEN_RUN {
+                    up += len([
+                        r
+                        for r in [box --> [?:AgentRun, status == state]]
+                        if r.kind == CODING
+                    ]);
+                }
+            }
+        }
+    }
+    for root_jid in queued_workspaces(WORKSPACES_AT_ONCE, CHAT) {
+        holder = workspace_root(root_jid);
+        if holder is not None {
+            for box in [holder --> [?:AgentRuns]] {
+                up += len([box --> [?:ChatSession, status == "running"]]);
+            }
+        }
+    }
+    return up;
+}
+
+impl server_room(free: dict[str, int]) -> int {
+    if "left" not in free {
+        free["left"] = SANDBOXES - sandboxes_up();
+    }
+    return max(0, free["left"]);
+}
+
+impl tend(holder: Root, free: dict[str, int]) {
     now = stamp_after(0);
     running: list[AgentRun] = [];
     due: list[AgentRun] = [];
@@ -538,6 +642,9 @@ impl tend(holder: Root) {
     if os.environ.get("FLOWLINE_AGENTS_PAUSED") == "1" {
         due = [];
     }
+    if due and room > 0 {
+        room = min(room, server_room(free));
+    }
     for run in due {
         if len(jobs) >= room {
             break;
@@ -553,6 +660,10 @@ impl tend(holder: Root) {
     }
     if not moved {
         return;
+    }
+    if jobs {
+        free["left"] = server_room(free) - len(jobs);
+        note_served(jid(holder), CODING, now);
     }
     settle_tasks(holder, moved, now);
     commit();
@@ -598,6 +709,7 @@ impl retire_reviews(holder: Root) {
 }
 
 impl run_coding_agents {
+    free: dict[str, int] = {};
     for root_jid in queued_workspaces(WORKSPACES_AT_ONCE, "") {
         try {
             holder = workspace_root(root_jid);
@@ -618,7 +730,7 @@ impl run_coding_agents {
                 drop_queued(root_jid, CODING);
                 commit();
             } else {
-                tend(holder);
+                tend(holder, free);
             }
         } except StoreConflict as e {
             log.info("coding runs: " + root_jid + " waits a tick: " + str(e));

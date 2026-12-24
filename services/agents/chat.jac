@@ -7,8 +7,7 @@ import threading;
 import logging;
 import from stdjac { commit, encode, StoreConflict }
 
-glob CHAT: str = "chat",
-     CHAT_RUNNER: str = "claude",
+glob CHAT_RUNNER: str = "claude",
      CHAT_LIFE_SECONDS: int = 7200,
      CHAT_LATE_SECONDS: int = 120,
      CHAT_MEMORY_CHARS: int = 12000,
@@ -38,7 +37,7 @@ def end_chat(holder: Root, chat: ChatSession, why: str);
 def idle_seconds -> int;
 def chat_idle(chat: ChatSession) -> bool;
 def watch_chat(holder: Root, chat: ChatSession, now: str) -> bool;
-def tend_chats(holder: Root);
+def tend_chats(holder: Root, free: dict[str, int]);
 def forget_old_chats(box: AgentRuns);
 
 @schedule(interval=2.0)

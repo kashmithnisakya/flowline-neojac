@@ -286,12 +286,12 @@ stateDiagram-v2
 
 | Status | Meaning |
 | --- | --- |
-| `queued` | Waiting for room, or for its next try. A workspace runs two coding sandboxes at once. Cancelled here, a run ends at once. |
+| `queued` | Waiting for room, or for its next try. A workspace runs two coding sandboxes at once, and the server as many as its own limit allows ([Limits](#limits)). Cancelled here, a run ends at once. |
 | `running` | Claimed. After **Cancel** it stays `running`, shown as Stopping, until its sandbox has ended. A run whose branch was pushed stays `running` for the few seconds Flowline takes to open its pull request. |
 | `waiting` | The agent asked a person, and waits for the answer until `ask_until`, 30 minutes on. Its time limit stands still meanwhile. **Cancel** works as on `running`. |
 | `done` | The agent came to its own end, and any pull request it made is open and linked. The log says what came of it ([the pull request](#the-pull-request)). |
 | `skipped` | When its turn came the task or the agent was gone, the agents had been stopped, its key was gone or had been refused, the server ran no coding agents, the day's token budget was used up, or GitHub would not give a token that may change its repository ([the clone](#the-clone)). |
-| `failed` | It could not start, stopped early or ran out of time: see below. The reason is on the card and in the log. |
+| `failed` | It could not start, stopped early, or reached one of its [limits](#limits): see below. The reason is on the card and in the log. |
 | `cancelled` | Someone cancelled it, its task was deleted, or the key it ran on was removed. |
 
 | What failed | Tried again by itself |
@@ -299,7 +299,7 @@ stateDiagram-v2
 | The sandbox could not be started, or stopped answering | Yes: three tries in all, after 30 seconds and then 2 minutes |
 | GitHub did not answer for a run's token that may change files | Yes, the same way |
 | The clone, the coding agent, or its model | No. The agent has used the key by then, and a new try would use it again. |
-| The time limit | No |
+| A limit: time, steps or cost ("Stopped at its step limit of 300 steps.") | No |
 | Nobody answered an ask in time ("Nobody answered the agent in time.") | No |
 | The push ("The push was refused: …") | No |
 | Opening the pull request | Yes, the pull request alone: three tries, 20 seconds and then 90 seconds apart, then the run fails and names the branch |
@@ -313,19 +313,52 @@ run goes on when it answers.
 
 ## Limits
 
-| Limit | Value |
-| --- | --- |
-| Runs queued per workspace per day, reviews included | 50 |
-| Sandboxes per workspace at once | 3: two for coding runs, one for the chat |
-| Time for one attempt | 30 minutes |
-| Silence before a sandbox counts as lost | 90 seconds |
-| Events kept for one attempt | 2,000 |
-| Memory of a sandbox | 4 GB |
-| Processors, and processes, of a sandbox | 2, and 512 |
+```mermaid
+flowchart LR
+    A["Agent"] -- "a tool call, a cost" --> B["Bridge<br/>counts the steps,<br/>watches the time and the cost"]
+    B -- "a limit passed: session/cancel" --> A
+    B -- "the stop and its reason" --> F["Flowline<br/>fails the run, names the limit"]
+    F -. "a bridge that goes on:<br/>fails it a lease later" .-> B
+```
 
-The tokens an attempt used count against the workspace's daily token budget.
-The budget is checked when a run is queued and when it starts, not while it runs,
-so a run can end over it.
+| Limit | Value | Holds | When it is reached |
+| --- | --- | --- | --- |
+| Time for one attempt | 30 minutes of work: a wait for a person is left out | Claude and Codex | "Stopped at its time limit of 30 minutes." |
+| Steps for one attempt | 300 tool calls | Claude and Codex | "Stopped at its step limit of 300 steps." |
+| Cost of one attempt | $5.00 | Claude only | "Stopped at its cost limit of $5.00." |
+| Events kept for one attempt | 2,000 | Claude and Codex | "Too many steps to show. The rest is left out." The run goes on. |
+| Runs queued per workspace per day | 50 | | The next landing queues nothing, and its log line says so |
+| Sandboxes per workspace at once | 3: two for coding runs, one for the chat | | The next run waits, `queued` |
+| Sandboxes on the server at once | The server's memory over 4 GB, at least one (`FLOWLINE_SANDBOXES_AT_ONCE`) | Coding runs and chats together | The next run or chat waits. The workspace that started one longest ago goes first. |
+| Silence before a sandbox counts as lost | 90 seconds | | Tried again, three tries in all |
+| Memory of a sandbox | 4 GB | | |
+| Processors, and processes, of a sandbox | 2, and 512 | | |
+
+- **Each limit is the attempt's.** A run is tried up to three times when its
+  sandbox is lost, and **Retry** gives it three more, so one run can spend
+  several times its cost limit. The card says what the attempt it shows used:
+  "4 of 30 min · 12 of 300 steps · $0.42 of $5.00".
+- **A run stopped at a limit fails** and is not tried again by itself. Its card,
+  the task's log and the run's last notice name the limit.
+- **Claude reports its cost only when it ends**, so Flowline gives Claude the
+  limit and Claude stops itself there. Its last step can take it a few cents
+  over. While it runs the card says "up to $5.00".
+- **Codex reports no cost**, and no running total of tokens either, so a run on
+  Codex is held by its time and its steps alone. Neither agent reports its
+  tokens until it ends, so there is no token limit for a run.
+- **The bridge stops a run**, as it does at the time limit. If a bridge goes on
+  past a step or cost limit, Flowline fails the run itself after another 90
+  seconds, and past the time limit after two minutes.
+- **Events:** past the limit the bridge sends only its notices, and Flowline
+  makes no new row for anything else. A chat keeps 2,000 events a sandbox.
+- **A diff is kept only while it is asked about.** The diff of an edit or a push
+  that waits for a person is the run's ask, and goes when the ask is answered,
+  cancelled or times out. No event holds a diff.
+- **The daily token budget** counts what an attempt used when it ends, and is
+  checked when a run is queued and when it starts, not while it runs. Two
+  coding runs and a chat can each go on after the budget is used up, so a day
+  can end over it by up to what they used. An attempt whose sandbox was lost
+  reported no tokens, so those count nowhere.
 
 ## What is sent, and to whom
 

@@ -624,8 +624,20 @@ setup writes. The app asks for no personal name and tracks no people
   coding run sets `cancel` and the run ends when its bridge does; `RetryRun` keeps
   `attempts`, since events are numbered by attempt. A fresh commit queues nothing.
   The gates' knobs are `FLOWLINE_RUN_SECONDS`, `FLOWLINE_RUN_LEASE_SECONDS`,
-  `FLOWLINE_RUN_ASK_SECONDS`, `FLOWLINE_RUN_BACKOFF_SECONDS` and
-  `FLOWLINE_REPO_TOKEN_SECONDS`. **The chat is a lane of its own** (#197,
+  `FLOWLINE_RUN_ASK_SECONDS`, `FLOWLINE_RUN_BACKOFF_SECONDS`,
+  `FLOWLINE_REPO_TOKEN_SECONDS`, `FLOWLINE_RUN_STEPS`, `FLOWLINE_RUN_COST_CENTS`,
+  `FLOWLINE_RUN_EVENTS` and `FLOWLINE_SANDBOXES_AT_ONCE`. **An attempt has three
+  limits** (#233), kept on the run at the claim (`AgentRun.limits`): its time, its
+  steps (tool calls, which the bridge counts) and its cost, which only Claude has:
+  its adapter reports the cost only when the prompt ends, so the limit goes to it as
+  `maxBudgetUsd` (`budget_path` in `ACP_AGENTS`). Neither agent reports tokens during
+  a turn, so never write that a run stops at a token limit. A limit's stop fails the
+  run with `limit_words`; a sync past one marks `limit_passed`, and `watch_run` fails
+  a run whose bridge goes on a lease later. An attempt keeps `EVENTS_CAP` rows, the
+  job's `limits.events` too. No diff outlives its ask, so nothing prunes them. The
+  server runs `SANDBOXES` at once (coding runs and chats, counted from the store by
+  `sandboxes_up`), and `QueuedWorkspace.served_at` takes workspaces in turn.
+  **The chat is a lane of its own** (#197,
   `services/agents/chat`, `run_chats` every 2 s): a `ChatSession` under `AgentRuns`
   keeps its asks (`list[ChatAsk]`) and its `RunEvent` rows, and a `turn` event (`ref`
   the ask's number, `status` the stop reason) moves `answered`. It runs Claude on

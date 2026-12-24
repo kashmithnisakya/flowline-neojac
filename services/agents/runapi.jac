@@ -20,6 +20,8 @@ glob RUN_CALLS_PER_MINUTE: int = 120,
 def turned_away(status: int, why: str, headers: dict[str, str] = {}) -> Response;
 def counted(raw: any) -> bool;
 def keep_usage(run: AgentRun | ChatSession, usage: any);
+def keep_steps(run: AgentRun, usage: any);
+def note_limit(run: AgentRun);
 def renew_lease(run: AgentRun | ChatSession);
 def with_run(
     asked: Request,

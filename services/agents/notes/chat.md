@@ -93,7 +93,8 @@ start that failed, a lease that ran out, or an idle or old sandbox.
 
 One tick of a workspace's chats. One chat has a sandbox at a time
 (`chat_sandboxes`): a chat that waits stops another that is not answering. A quiet
-tick writes nothing.
+tick writes nothing. A chat's sandbox counts against the server's limit too
+(`server_room` in coding), and a start marks the workspace served.
 
 ## forget_old_chats
 

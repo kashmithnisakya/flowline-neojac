@@ -4,6 +4,7 @@ import json;
 import logging;
 
 glob CODING: str = "implement",
+     CHAT: str = "chat",
      OPEN_PULL: list[str] = ["", "open", "draft"],
      log: logging.Logger = logging.getLogger("flowline.agents");
 

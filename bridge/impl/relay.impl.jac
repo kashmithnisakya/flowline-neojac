@@ -19,10 +19,10 @@ impl Relay.add(event: dict[str, str]) {
             }
         }
     }
-    if self.made > EVENTS_MOST and clean["kind"] != "notice" {
+    if self.made > self.most and clean["kind"] != "notice" {
         return;
     }
-    if self.made == EVENTS_MOST and clean["kind"] != "notice" {
+    if self.made == self.most and clean["kind"] != "notice" {
         clean = {"kind": "notice", "title": "Too many steps to show. The rest is left out."};
     }
     self.made += 1;
@@ -127,6 +127,11 @@ impl Relay.hear_step(update: dict[str, any]) {
     ref = update.get("toolCallId");
     if not isinstance(ref, str) or not ref {
         return;
+    }
+    if ref not in self.stepped {
+        self.stepped[ref] = True;
+        self.steps += 1;
+        self.usage["steps"] = self.steps;
     }
     self.end_words();
     event: dict[str, str] = {"kind": "step", "ref": ref};

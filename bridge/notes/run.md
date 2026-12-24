@@ -12,7 +12,8 @@ event), `flowline`, `tokens` (`bridge`, `agent`), `repo` (`full_name`,
 default branch, and `clone_token`, GitHub's token for that repository alone, is empty
 without a GitHub connection), `agent` (`command`, `env`, `open_env`, `sign_in`, `ask_mode`, `session_meta`),
 `prompt`, `policy` (`edit`, `mode`, `commands`) and `limits` (`minutes` and `ask_minutes`, which
-may be fractions, and `diff_bytes`). Every value in `env` is a
+may be fractions, `diff_bytes`, `events`, and `steps` and `cost_cents`, where 0 or none is no
+limit). Every value in `env` is a
 secret, and so is the `key` of `sign_in` (`method`, `key`); `open_env` is for what is not,
 such as the model's name. A chat's job has
 `chat` (`took`, `preface`, `idle_minutes`), `turn_minutes` in `limits`, tokens
@@ -95,9 +96,22 @@ sandbox.
 The rules go before the first message only: the session keeps them. Each answer
 ends with a `turn` event, so Flowline and the panel know it is over.
 
+## Run.check_limits
+
+After every update: a tool call past `steps`, or a cost heard at or past `cost_cents`,
+names the limit and wakes `go`, which stops the run as it does at the time limit. A chat's
+job has neither.
+
+## Run.cost_over
+
+Claude's adapter tells the cost only as its prompt ends, so the cost limit is mostly its
+own (`maxBudgetUsd`, which the job's `session_meta` carries): a prompt that failed or
+stopped early with the cost at the limit is reported as `cost_limit`.
+
 ## Run.stop
 
-Asks the agent to stop and gives it 10 seconds. `go` kills one that does not.
+Asks the agent to stop and gives it 10 seconds. `go` kills one that does not. The stop is
+the limit that was passed, or the time limit.
 
 ## Run.hand_over
 
@@ -106,7 +120,8 @@ one that was refused everything still ends with `end_turn`.
 
 ## Run.go
 
-Stops the run once `worked` reaches `minutes` (`keep_time`). Ends with 0 once Flowline has the result, whatever it says. It ends with 1 and no
+Stops the run once `worked` reaches `minutes` (`keep_time`), or a limit is passed
+(`check_limits`), and says which in a notice and the error (`limit_words`). Ends with 0 once Flowline has the result, whatever it says. It ends with 1 and no
 result when Flowline closed the run or could not be reached: the lease runs out
 then, and Flowline does the rest. A chat's `minutes` is its sandbox's life, and
 reaching it is no error: the next message starts another.
@@ -140,3 +155,8 @@ the bridge's own, not the agent's, so Codex's work is held here too.
 After an `end_turn` with files changed, on a job that says `push`. A change that holds
 a secret of the run's is never pushed (`relay.hide` would change it). In `apply` mode
 nothing holds the push; every role's agent is in `suggest`, so a person always does.
+
+## limit_words
+
+The words for a limit's stop, the same as Flowline's (`limit_words` in coding): a run's
+card, its log line and its last notice say one thing.

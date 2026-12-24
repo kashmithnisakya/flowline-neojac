@@ -396,6 +396,20 @@ empty `stop` means it has said nothing. `push` says what came of the change
 (`pushed`, `declined`, `failed`); with `pushed` the run stays open until its pull
 request is open, and `base` is the branch it goes into.
 
+## AgentRun.steps
+
+The tool calls of this attempt, as the bridge counts them (`usage.steps` on every sync).
+
+## AgentRun.limits
+
+The limits this attempt was claimed with, so a later knob or release does not change what the
+card says. A run claimed before them holds zeros, and the card shows no limit for it.
+
+## AgentRun.limit_passed
+
+The limit a sync saw passed, and when. The bridge stops a run there; if no result comes within
+a lease (`LEASE`) the lane fails it itself (`watch_run`), as it does past the time limit.
+
 ## AgentRun.pr_number
 
 A pull request the run works on: the task's open one in the run's repository when it
@@ -406,6 +420,11 @@ was queued, so the bridge checks out its head, or the one the run opened.
 A permission request as the agent made it, and the id of the option a person
 picked as its `answer`. `body` is the change as a diff, or the command. `asked_at` is
 when Flowline first heard it, which `waited` counts from.
+
+## RunLimits
+
+Seconds of work (waits left out), tool calls and cents. A zero is no limit: a cost limit holds
+only on an agent that takes a budget (`budget_path` in `ACP_AGENTS`).
 
 ## RunEvent
 

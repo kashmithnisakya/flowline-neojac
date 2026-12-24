@@ -27,6 +27,23 @@ impl keep_usage(run: AgentRun | ChatSession, usage: any) {
     }
 }
 
+impl keep_steps(run: AgentRun, usage: any) {
+    if isinstance(usage, dict)
+        and counted(usage.get("steps"))
+        and int(usage["steps"]) != run.steps
+    {
+        run.steps = int(usage["steps"]);
+    }
+}
+
+impl note_limit(run: AgentRun) {
+    passed = passed_limit(run);
+    if passed and not run.limit_passed {
+        run.limit_passed = passed;
+        run.limit_passed_at = stamp_after(0);
+    }
+}
+
 impl renew_lease(run: AgentRun | ChatSession) {
     left = -60.0 * minutes_since(run.lease_until);
     if left < LEASE / 2 {
@@ -152,8 +169,10 @@ impl take_sync(run: AgentRun, said: dict[str, any]) -> Response {
     if given is not None and not good_ask(given) {
         return turned_away(400, "bad_ask");
     }
-    store_events(run, sent);
+    store_events(run, sent, EVENTS_CAP);
     keep_usage(run, said.get("usage"));
+    keep_steps(run, said.get("usage"));
+    note_limit(run);
     if keep_ask(run, given) {
         settle_run_task(home_of(run), run, now_iso());
     }
@@ -179,6 +198,7 @@ impl take_result(run: AgentRun, said: dict[str, any]) -> Response {
     if not run.result.stop {
         run.result = kept_result(said);
         keep_usage(run, said.get("usage"));
+        keep_steps(run, said.get("usage"));
     }
     return reply(200, {"ok": True});
 }
@@ -227,7 +247,7 @@ impl take_chat_sync(chat: ChatSession, said: dict[str, any]) -> Response {
     if not good_events(sent) {
         return turned_away(400, "bad_events");
     }
-    store_events(chat, sent);
+    store_events(chat, sent, EVENTS_CAP);
     ended_turns(chat, sent);
     keep_usage(chat, said.get("usage"));
     took = said.get("took");

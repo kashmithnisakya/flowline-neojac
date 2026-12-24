@@ -14,6 +14,24 @@ One line of the timeline: a `step`, a `message`, a `notice` (the bridge's own
 line) or an `attempt`, which marks where a later try began. `row` is the event
 it was made from, the first one for a message in several parts.
 
+## runFacts
+
+What `RunFacts` says of a coding run. The time, the steps, the tokens and the cost are
+those of its current attempt, held to that attempt's limits (`AgentRun.limits`), so a run
+that was tried again leads with which one it is. A run claimed before the limits has
+zeros there and shows the facts it always did.
+
+## workedSeconds
+
+The time the agent worked: the waits for a person are left out, as its time limit leaves
+them out, so the clock stands still while it asks. Read off the clock, not added up, so a
+tab that was in the background shows the true time; never below zero.
+
+## costFact
+
+Claude's cost comes only when its prompt ends, so a running attempt says its limit alone.
+An agent with no cost limit (Codex reports no cost) shows none.
+
 ## codingStatus
 
 A run that was told to stop keeps the status `running` until its sandbox has

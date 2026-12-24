@@ -31,6 +31,12 @@ obj RunAsk {
         asked_at: str = "";
 }
 
+obj RunLimits {
+    has seconds: int = 0,
+        steps: int = 0,
+        cost_cents: int = 0;
+}
+
 obj ChatAsk {
     has n: int,
         text: str,
@@ -266,7 +272,11 @@ node AgentRun {
         may_edit: bool = False,
         seq: int = 0,
         cancel: bool = False,
-        result: RunResult = RunResult();
+        result: RunResult = RunResult(),
+        steps: int = 0,
+        limits: RunLimits = RunLimits(),
+        limit_passed: str = "",
+        limit_passed_at: str = "";
 }
 
 node RunEvent {
@@ -517,7 +527,10 @@ obj AgentRunView {
         ask: RunAsk = RunAsk(),
         ask_until: str = "",
         may_edit: bool = False,
-        pushed: bool = False;
+        pushed: bool = False,
+        steps: int = 0,
+        limits: RunLimits = RunLimits(),
+        waited: int = 0;
 }
 
 obj RunEventView {

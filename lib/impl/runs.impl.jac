@@ -229,3 +229,72 @@ impl timeline(rows: list[RunEventView]) -> list[RunMoment] {
     }
     return out;
 }
+
+impl costText(usd: float) -> str {
+    if usd < 0.01 {
+        return "under $0.01";
+    }
+    return f"${usd:.2f}";
+}
+
+impl shortTime(seconds: int) -> str {
+    if seconds < 60 {
+        return str(seconds) + " s";
+    }
+    return str(Math.floor(seconds / 60)) + " min";
+}
+
+impl workedSeconds(run: AgentRunView, clock: float) -> int {
+    if not run.started_at or run.status == "queued" {
+        return 0;
+    }
+    until = Date.parse(run.finished_at) if run.finished_at else clock;
+    held = run.waited * 1000;
+    if run.status == "waiting" and run.ask.asked_at {
+        held = held + Math.max(0, until - Date.parse(run.ask.asked_at));
+    }
+    return Math.max(0, Math.floor((until - Date.parse(run.started_at) - held) / 1000));
+}
+
+impl timeFact(run: AgentRunView, clock: float, running: bool) -> str {
+    spent = workedSeconds(run, clock);
+    limit = run.limits.seconds;
+    if spent <= 0 and not running {
+        return "";
+    }
+    if limit <= 0 {
+        return shortTime(spent) + (" so far" if running else "");
+    }
+    if spent >= 60 and limit % 60 == 0 {
+        return str(Math.floor(spent / 60)) + " of " + str(limit / 60) + " min";
+    }
+    return shortTime(spent) + " of " + shortTime(limit);
+}
+
+impl costFact(run: AgentRunView, running: bool) -> str {
+    cents = run.limits.cost_cents;
+    if cents <= 0 {
+        return costText(run.cost_usd) if run.cost_usd > 0 else "";
+    }
+    cap = f"${cents / 100:.2f}";
+    if run.cost_usd > 0 {
+        return costText(run.cost_usd) + " of " + cap;
+    }
+    return "up to " + cap if running else "";
+}
+
+impl runFacts(run: AgentRunView, clock: float) -> list[str] {
+    running = run.status in ["running", "waiting"];
+    steps = str(run.steps) + " of " + str(run.limits.steps) + " steps";
+    tokens = run.tokens_in + run.tokens_out;
+    facts = [
+        "Attempt " + str(run.attempts) if run.attempts > 1 else "",
+        codingAgent(run.agent) if run.agent else "",
+        run.model.split(":")[-1] if run.model else "",
+        timeFact(run, clock, running),
+        steps if run.limits.steps > 0 and (running or run.steps > 0) else "",
+        f"{tokens:,} tokens" if tokens > 0 else "",
+        costFact(run, running),
+    ];
+    return [f for f in facts if f];
+}

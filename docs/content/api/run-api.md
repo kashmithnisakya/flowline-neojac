@@ -151,6 +151,10 @@ them, going on from the run's last number.
 - **A `kind` the server does not know** is stored like any other.
 - **A long text is cut:** `kind` and `status` at 32 characters, `tool` at 64,
   `ref` at 200, `title` at 300, `path` at 500, `body` at 20,000.
+- **An attempt keeps at most `limits.events` rows** (2,000), the number its job
+  gave the bridge. Past it an event that would make a new row is not stored, but
+  `stored` moves past it so the bridge drops it; a rewrite of a row it holds still
+  lands, and ten more notices do. A chat's limit is per sandbox.
 
 ## Usage
 
@@ -158,15 +162,18 @@ them, going on from the run's last number.
 | --- | --- |
 | `cost`, as `{"amount", "currency": "USD"}` | The run's cost. Another currency is ignored. |
 | `tokens_in`, `tokens_out` | The run's tokens, cached ones counted as read |
+| `steps` | The tool calls of the attempt, each counted once. A coding run's only. |
 
 Each is the attempt's total so far and replaces the last one. Anything else in
-`usage` is accepted and not kept.
+`usage` is accepted and not kept. A sync whose `steps` or `cost` is past the
+attempt's limit marks the run and changes nothing else; if no result comes within
+a lease, Flowline fails the run with the limit's words.
 
 ## The result
 
 | Field | Meaning |
 | --- | --- |
-| `stop` | `end_turn` when the agent came to its own end; `cancelled`; `time_limit`; `failed`; or the protocol's other reasons (`max_tokens`, `max_turn_requests`, `refusal`). Only `end_turn` makes the run `done`. |
+| `stop` | `end_turn` when the agent came to its own end; `cancelled`; a limit, `time_limit`, `step_limit` or `cost_limit`; `failed`; or the protocol's other reasons (`max_tokens`, `max_turn_requests`, `refusal`). Only `end_turn` makes the run `done`. Flowline words a limit's error itself, from the limits the attempt was claimed with. |
 | `changed`, `files` | Whether files differ from the commit that was cloned, and how many |
 | `summary` | The agent's last message, cut at 8,000 characters |
 | `error` | What went wrong, cut at 1,000 characters |
