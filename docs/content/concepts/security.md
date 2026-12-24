@@ -172,7 +172,7 @@ Flowline sends nothing to a model provider until someone in the workspace has pr
 **Start agents**, or written to the chat, with a key of the workspace's own.
 
 - What it means is said beside the key field: the provider bills the workspace, and
-  sees the task and the code an agent reads. **What is sent** lists it whole.
+  sees the task, the code an agent reads and the changes it makes. **What is sent** lists it whole.
 - A key that was saved while AI was off starts nothing by itself, an update of
   Flowline included.
 - Removing the key is the way to stop. It cancels the runs that are working, and the

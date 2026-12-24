@@ -39,6 +39,12 @@ lands while nothing can run is never made up later, so no sentence says it waits
 
 What a key means, said wherever one is typed (#222): the agreement a dialog asked for.
 
+## editTerms
+
+What the picked agent does on Building, beside Start agents (#234), from `asks`. Codex's
+says the push waits for a person: true while every role agent is in suggest mode, which
+no page can change.
+
 ## chatNote
 
 The chat runs on Claude whichever agent the roles use, so the picker says so, and that it

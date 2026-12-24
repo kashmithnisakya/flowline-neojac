@@ -37,6 +37,11 @@ An agent with no cost limit (Codex reports no cost) shows none.
 A run that was told to stop keeps the status `running` until its sandbox has
 ended, so it says Stopping.
 
+## asksFirst
+
+Whether an agent asks a person before it acts, from its row in `ACP_AGENTS`. An agent the
+registry no longer holds is taken to ask, so no line says less than is true.
+
 ## codingLine
 
 The attempt is not given "of three": a person's Retry goes on counting. A done run

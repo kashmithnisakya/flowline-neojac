@@ -14,8 +14,8 @@ request, once a person has seen it and said yes.
     with files changed, the run asks a person once more, with the whole diff,
     and on a yes the bridge pushes a branch of its own and Flowline opens a
     [pull request](#the-pull-request), links it and moves the task to In review,
-    whose agent reads it. On every other step a run only reads and says what it
-    would change.
+    whose agent reads it. On every other step a run reads its copy, cannot change it,
+    and says what it would change.
 
     A server runs coding agents only when its operator has set up a
     [sandbox host](../get-started/sandbox-host.md). On any other server
@@ -365,9 +365,9 @@ flowchart LR
 The coding agent reads the repository's files as it needs them, and what it
 reads goes to the **model provider**, Anthropic for Claude and OpenAI for Codex, on the
 key the workspace saved. So do the
-task's title, notes and checklist, the agent's prompt, and anything it reads
-through Flowline's tools, which cover the whole workspace. Flowline has no
-model key of its own.
+task's title, notes and checklist, the agent's prompt, what its commands print, the
+changes it makes, and anything it reads through Flowline's tools, which cover the whole
+workspace. Flowline has no model key of its own.
 
 ## Where it runs
 

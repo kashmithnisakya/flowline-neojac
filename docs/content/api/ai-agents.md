@@ -16,8 +16,10 @@ No agent has a switch: a key starts them, and taking it away stops them. Sources
 
     On a server with a [sandbox host](../get-started/sandbox-host.md), once a
     person has [started them](#startagents), an agent queues a
-    [coding run](../concepts/coding-runs.md) when a task lands on one of its steps. For now a run cannot change the repository: it
-    plans, reads the code and says what it would change.
+    [coding run](../concepts/coding-runs.md) when a task lands on one of its steps. A run on Building
+    changes files in its copy of the repository and runs commands, and once a person has seen the
+    whole change Flowline pushes a branch and opens a pull request. A run on any other step reads
+    the code, cannot change it, and says what it would change.
 
     An agent made by hand before each role had its own (an **older agent**) is
     kept but no longer listed. It never queues, and cannot be changed. The

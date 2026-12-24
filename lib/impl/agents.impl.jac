@@ -75,14 +75,20 @@ impl agentsWords(
     if state == "no-key" {
         return AgentsWords(
             title="Add a key and your agents start working",
-            note="Pick the coding agent they run on. It uses your own key. " + keyTerms(maker),
+            note="Pick the coding agent they run on. It uses your own key. "
+                + keyTerms(maker)
+                + " "
+                + editTerms(runner),
             caption="They wait for a key. " + READ_NOW,
         );
     }
     if state == "ready" {
         return AgentsWords(
             title="Your key is saved. Start your agents",
-            note="Pick the coding agent they run on. It uses your own key. " + keyTerms(maker),
+            note="Pick the coding agent they run on. It uses your own key. "
+                + keyTerms(maker)
+                + " "
+                + editTerms(runner),
             caption="They wait for you to start them. " + READ_NOW,
         );
     }
@@ -120,7 +126,8 @@ impl agentsWords(
     return AgentsWords(
         title="Your agents run on " + codingAgent(runner),
         note=whoRuns(onIt, total)
-            + "An agent reads its task's repository and changes no file. To stop them, remove the "
+            + "On Building an agent changes files and opens a pull request once you say yes. "
+            + "On the other steps it reads the code and cannot change it. To stop them, remove the "
             + ("keys." if 0 < onIt and onIt < total else "key."),
         caption="Always on. An agent starts by itself when a task lands on its step.",
         act="Change agent",
@@ -128,7 +135,17 @@ impl agentsWords(
 }
 
 impl keyTerms(maker: str) -> str {
-    return maker + " bills you, and sees the task and the code an agent reads.";
+    return maker
+        + " bills you, and sees the task, the code an agent reads and the changes it makes.";
+}
+
+impl editTerms(runner: str) -> str {
+    if asksFirst(runner) {
+        return "On Building it changes files and runs commands, and asks you on the task before "
+            + "anything that does more than read.";
+    }
+    return "On Building it changes files and runs commands without asking. You see the whole "
+        + "change before it is pushed.";
 }
 
 impl chatNote(keys: AiKeys | None, runner: str) -> str {

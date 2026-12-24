@@ -17,8 +17,10 @@ machine. A server without one has no coding agents and no chat.
     - The coding agent holds the workspace's model key while it works, and
       reads text anyone may have written, such as an issue or a file in the
       repository. Save a key made for this, with a low spending limit.
-    - Codex runs any command inside the sandbox without asking. Claude runs only
-      ones that read.
+    - Codex runs any command inside the sandbox without asking. Claude runs
+      ones that only read without asking, and on Building asks a person before any other.
+    - A run on Building changes files in its copy of the repository, and once a
+      person says yes Flowline pushes a branch and opens a pull request.
     - The switch is for the whole server. Once it is on, every workspace on it
       can save a coding agent.
 

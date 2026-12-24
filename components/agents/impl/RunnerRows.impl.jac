@@ -27,7 +27,9 @@ impl RunnerRows(picked: str, keys: AiKeys | None, onPick: Callable[[str], any]) 
                     <span className="min-w-0 flex-1">
                         <span className="block text-reading font-semibold">{a["name"]}</span>
                         <span className="block text-meta text-text-secondary">
-                            {makerOf(str(a["key"]))["name"]}
+                            {str(makerOf(str(a["key"]))["name"])
+                                + " · "
+                                + ("Asks before it acts" if a["asks"] else "Does not ask")}
                         </span>
                     </span>
                     <span className="num shrink-0 text-meta text-text-secondary">
