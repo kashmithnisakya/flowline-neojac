@@ -44,7 +44,7 @@ graph import {
         refusal,
     }
     bridge.policy ++> bridge.relay { command_of }
-    bridge.relay ++> bridge.run { Relay }
+    bridge.relay ++> bridge.run { Relay, EVENTS_MOST }
     bridge.relay ++> bridge.sync { Relay }
     bridge.run ++> bridge.main { carry_out }
     bridge.sync ++> bridge.run { Line }
@@ -465,8 +465,7 @@ graph import {
     models ++> components.board.run.CodingRun { AgentRunView }
     components.ui.button ++> components.board.run.RunActions { Button }
     models ++> components.board.run.RunActions { AgentRunView }
-    components.chat.Waiting ++> components.board.run.RunFacts { waitedText }
-    lib.runs ++> components.board.run.RunFacts { codingAgent }
+    lib.runs ++> components.board.run.RunFacts { runFacts }
     models ++> components.board.run.RunFacts { AgentRunView }
     components.board.run.RunFacts ++> components.board.run.RunPanel { RunFacts }
     components.board.run.RunPlan ++> components.board.run.RunPanel { RunPlan }
@@ -1629,8 +1628,10 @@ graph import {
         ASK_SECONDS,
         RUN_SECONDS,
         TOKEN_SECONDS,
+        EVENTS_CAP,
         stamp_after,
         fresh_token,
+        passed_limit,
     }
     services.agents.events ++> services.agents.runapi {
         EVENT_TEXT,
@@ -1678,11 +1679,14 @@ graph import {
         TOKEN_SECONDS,
         UP_SINCE,
         WORKSPACES_AT_ONCE,
+        EVENTS_CAP,
         runner_setup,
+        server_room,
         stamp_after,
         token_ask,
     }
     services.agents.events ++> services.agents.chat { EVENTS_PAGE, EVENTS_PAGE_MAX }
+    services.agents.runs ++> services.agents.chat { CHAT }
     services.agents.keys ++> services.agents.chat {
         refusal,
         tokens_left,
@@ -1705,6 +1709,7 @@ graph import {
         queued_workspaces,
         drop_queued,
         note_queued,
+        note_served,
         void_run_tokens,
     }
     services.util ++> services.agents.chat { now_iso, minutes_since, page_bounds }
@@ -1749,10 +1754,12 @@ graph import {
     models ++> services.agents.coding {
         Agent,
         AgentRun,
+        ChatSession,
         GithubConnection,
         AgentRuns,
         RunResult,
         RunAsk,
+        RunLimits,
         Task,
         WorkflowStep,
         agent_implements,
@@ -1773,6 +1780,7 @@ graph import {
     services.agents.metrics ++> services.agents.coding { note_run }
     services.agents.runs ++> services.agents.coding {
         CODING,
+        CHAT,
         catalogue_name,
         edits_on,
         contents_short,
@@ -1822,6 +1830,7 @@ graph import {
         workspace_root,
         queued_workspaces,
         drop_queued,
+        note_served,
         void_run_tokens,
     }
     services.util ++> services.agents.coding { minutes_since }

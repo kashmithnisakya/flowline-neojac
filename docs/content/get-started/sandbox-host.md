@@ -74,6 +74,7 @@ machine. A server without one has no coding agents and no chat.
     | --- | --- | --- |
     | `FLOWLINE_SANDBOX` | `docker` starts each sandbox as a container | No coding agents: the Agents page says so and `StartAgents` refuses |
     | `FLOWLINE_SANDBOX_IMAGE` | Another name for the image | `flowline-bridge` |
+    | `FLOWLINE_SANDBOXES_AT_ONCE` | The sandboxes the whole server runs at once, coding runs and chats together | This machine's memory over 4 GB, at least one. Docker Desktop's VM has less memory than the machine, so set it there |
     | `JAC_AUTH_ORIGIN` | The address a sandbox calls back to, which is also the one people reach the app at | The address the server listens on |
 
     !!! note "With no public address"

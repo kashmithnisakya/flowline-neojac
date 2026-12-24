@@ -55,6 +55,8 @@ workspace's AI may do, and `RUN_NAMES` names a run's kind on the pages.
 
 ::: obj AgentRunView h3
 
+::: obj RunLimits h3
+
 ::: obj AgentRunLine h3
 
 ::: obj AgentRunPage h3
@@ -89,9 +91,13 @@ a server with a [sandbox host](../get-started/sandbox-host.md).
 
 `ACP_AGENTS` lists the coding agents a [coding run](../concepts/coding-runs.md)
 can use, each a program that speaks the Agent Client Protocol, and `RUN_LIMITS`
-what one run may take. `ask_minutes` is how long a person has to answer a run's
-ask (`FLOWLINE_RUN_ASK_SECONDS` sets it in seconds for the gates). `rounds` is for
-a part that is not built, and nothing uses it yet.
+what one run may take. `minutes`, `steps` and `cost_cents` are one attempt's
+limits, `events` the rows it keeps (each has a knob for the gates, in
+[configuration](../get-started/configuration.md)). A cost limit holds only on an
+agent with a `budget_path`, where it goes in the session's settings in dollars.
+`ask_minutes` is how long a person has to answer a run's ask
+(`FLOWLINE_RUN_ASK_SECONDS` sets it in seconds for the gates). `rounds` is for a
+part that is not built, and nothing uses it yet.
 
 ::: glob ACP_AGENTS
 

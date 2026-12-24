@@ -20,6 +20,16 @@ with no cost yet keeps the last one. The context in use and its size are not
 kept: nothing reads them. A field is written only when it changed, so a quiet
 sync writes nothing.
 
+## keep_steps
+
+The tool calls the bridge counted, written only when the count moved.
+
+## note_limit
+
+The first sync past a step or cost limit marks the run (`limit_passed`) and nothing else:
+the bridge stops it, and the tick fails it only if it goes on (`watch_run`). It writes
+once, so a quiet sync still writes nothing.
+
 ## renew_lease
 
 Push the run's lease out, once less than half of it is left, so a sync with

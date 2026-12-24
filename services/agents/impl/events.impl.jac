@@ -19,7 +19,7 @@ impl good_events(sent: any) -> bool {
     return True;
 }
 
-impl store_events(run: AgentRun | ChatSession, sent: list[dict[str, any]]) {
+impl store_events(run: AgentRun | ChatSession, sent: list[dict[str, any]], most: int) {
     fresh = [e for e in sent if int(e["seq"]) > run.seq];
     if not fresh {
         return;
@@ -27,7 +27,9 @@ impl store_events(run: AgentRun | ChatSession, sent: list[dict[str, any]]) {
     fresh.sort(key=lambda (e: dict[str, any]) -> int { int(e["seq"]) });
     now_on = run.attempts;
     held: dict[str, RunEvent] = {};
-    for row in [run --> [?:RunEvent, attempt == now_on]] {
+    kept = [run --> [?:RunEvent, attempt == now_on]];
+    count = len(kept);
+    for row in kept {
         if row.kind == "plan" or (row.kind == "step" and row.ref) {
             held[row.kind + ":" + row.ref] = row;
         }
@@ -42,7 +44,12 @@ impl store_events(run: AgentRun | ChatSession, sent: list[dict[str, any]]) {
         ref = sent_text(e, "ref", EVENT_TEXT["ref"]);
         spot = kind + ":" + ref;
         row = held.get(spot);
+        if row is None and count >= most + (NOTICES_PAST if kind == "notice" else 0) {
+            run.seq = seq;
+            continue;
+        }
         if row is None {
+            count += 1;
             row = RunEvent(seq=seq, first_seq=seq, attempt=now_on, kind=kind, ref=ref, at=stamp);
             run ++> row;
             if kind == "plan" or (kind == "step" and ref) {

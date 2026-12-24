@@ -135,6 +135,24 @@ test "a batch holds no more than it is asked for" {
     assert [e["seq"] for e in r.batch(2)] == [1, 2];
 }
 
+test "a tool call is one step, however often it moves" {
+    r = made();
+    r.hear({"sessionUpdate": "tool_call", "toolCallId": "c1", "kind": "read", "title": "Read"});
+    r.hear(step("c1", status="completed"));
+    r.hear(step("c2", status="completed"));
+    r.hear(chunk("Done."));
+    assert r.steps == 2 and r.usage == {"steps": 2};
+}
+
+test "a run's own cap on events is the job's" {
+    r = Relay(seq=0, folder="/work", most=3);
+    for n in range(10) {
+        r.hear(step("c" + str(n), status="completed"));
+    }
+    sent = r.batch(100);
+    assert len(sent) == 4 and sent[-1]["title"].startswith("Too many steps");
+}
+
 test "a run that never stops talking is cut off once, with a notice" {
     r = made();
     for n in range(EVENTS_MOST + 50) {

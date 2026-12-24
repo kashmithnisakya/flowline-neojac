@@ -10,7 +10,8 @@ answers for a key its maker does not know.
 
 Called "codex-acp" (its own name or its first word), it plays the Codex adapter: its key comes in
 an "authenticate" call and never in the environment, a session needs that call first, its modes are
-Codex's, and a refused key is told at the first prompt in OpenAI's words.
+Codex's, a refused key is told at the first prompt in OpenAI's words, and its usage updates carry
+the last call's tokens and no cost, as codex-acp 2.16.1's do.
 """
 import json
 import os
@@ -99,7 +100,16 @@ def flowline(method, params):
 
 
 def usage(cost):
-    update("usage_update", used=17736, size=1000000, cost={"amount": cost, "currency": "USD"})
+    if CODEX:
+        update("usage_update", used=4330, size=258400)
+    else:
+        update("usage_update", used=17736, size=1000000, cost={"amount": cost, "currency": "USD"})
+
+
+def budget():
+    """The cost limit the client put in the session's options, as the Claude adapter takes it."""
+    options = ((state["meta"] or {}).get("claudeCode") or {}).get("options") or {}
+    return options.get("maxBudgetUsd")
 
 
 def plan(*done):
@@ -133,6 +143,24 @@ def play(scenario, text):
         for t in both:
             t.join()
         words("Both asks were answered.", "msg_1")
+    elif scenario == "many-steps":
+        for n in range(1, 1000):
+            if cancelled.is_set():
+                return "cancelled"
+            read("call_" + str(n), "README.md")
+            time.sleep(0.05)
+    elif scenario == "cost-climbs":
+        # Cost told during the turn, which no adapter of December 2026 does.
+        for n in range(1, 1000):
+            if cancelled.is_set():
+                return "cancelled"
+            usage(round(0.01 * n, 2))
+            time.sleep(0.05)
+    elif scenario == "over-budget":
+        # The Claude adapter at its maxBudgetUsd: the cost comes as the prompt ends, then an error.
+        read("call_1", "README.md")
+        usage(round((budget() or 0) + 0.01, 2))
+        return "error_max_budget_usd"
     elif scenario == "never-finish":
         read("call_1", "README.md")
         cancelled.wait(600)
@@ -203,6 +231,9 @@ def prompt(message):
     state["prompts"] += 1
     found = re.findall(r"scenario: ([a-z-]+)", text)
     reason = play(found[-1] if found else "", text)
+    if reason.startswith("error_"):
+        send({"id": message["id"], "error": {"code": -32603, "message": "Internal error: " + reason}})
+        return
     spent = {"inputTokens": 10, "outputTokens": 20, "cachedReadTokens": 300, "cachedWriteTokens": 4000, "totalTokens": 4330}
     send({"id": message["id"], "result": {"stopReason": reason, "usage": spent}})
 

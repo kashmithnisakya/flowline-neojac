@@ -322,9 +322,15 @@ impl note_queued(root_jid: str, stamp: str, lane: str = "") {
 }
 
 impl queued_workspaces(limit: int, lane: str = "") -> list[str] {
-    ids = [q.root_jid for q in [ai_queue_box() --> [?:QueuedWorkspace]] if q.lane == lane];
-    ids.sort();
-    return ids[:limit];
+    rows = [q for q in [ai_queue_box() --> [?:QueuedWorkspace]] if q.lane == lane];
+    rows.sort(key=lambda (q: QueuedWorkspace) { q.served_at + " " + q.root_jid });
+    return [q.root_jid for q in rows[:limit]];
+}
+
+impl note_served(root_jid: str, lane: str, stamp: str) {
+    for held in queued_rows(root_jid, lane) {
+        held.served_at = stamp;
+    }
 }
 
 impl drop_queued(root_jid: str, lane: str = "") {

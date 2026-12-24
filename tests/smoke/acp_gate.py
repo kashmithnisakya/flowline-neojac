@@ -21,7 +21,11 @@ and a new session told the conversation, its token, a chat with the
 repository, and the 20 a workspace keeps. Then a private repository: a token
 for it alone clones it, a workspace with no GitHub cannot, a run past the
 token's age gets a fresh one, and a workspace that has not accepted Contents
-skips the run that may edit, with the reason, until it does. The
+skips the run that may edit, with the reason, until it does. Last the
+limits (#233): a run stopped at its steps and at its cost, Codex held by its
+steps, a run's events cut at the job's number on both sides, a run whose bridge
+goes on past a limit failed by Flowline, and the server's one sandbox taken by
+each workspace in turn. The
 server it is given has no sandbox host, as the other gates need, so it starts
 that server again with one (FLOWLINE_GATE_RESTART) and puts the plain one back
 at the end. FLOWLINE_BRIDGE names the built bridge. Usage: acp_gate.py
@@ -98,7 +102,7 @@ def with_host(**settings):
         os.chmod(program, 0o755)
     return {"FLOWLINE_SANDBOX": "fake", "TMPDIR": RIG, "PATH": folder + os.pathsep + os.environ["PATH"],
             "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), "FLOWLINE_RUN_ASK_SECONDS": str(ASK),
-            "FLOWLINE_REPO_TOKEN_SECONDS": str(FRESH), **settings}
+            "FLOWLINE_REPO_TOKEN_SECONDS": str(FRESH), "FLOWLINE_SANDBOXES_AT_ONCE": "20", **settings}
 
 
 def sandbox(run, attempt=1):
@@ -339,8 +343,9 @@ def agent_suite(a):
     ag.move(elsewhere, design)
     run = ended(told)
     said = json.loads(run.get("summary") or "{}")
-    check("agent: no settings of the repository's are read", said.get("meta")
-          == {"claudeCode": {"options": {"settingSources": [], "allowedTools": ["mcp__flowline"]}}}, said)
+    check("agent: no settings of the repository's are read, and Claude is told its cost limit", said.get("meta")
+          == {"claudeCode": {"options": {"settingSources": [], "allowedTools": ["mcp__flowline"],
+                                         "maxBudgetUsd": 5}}}, said)
     check("agent: it asks before it acts", said.get("mode") == "default", said)
     names = said.get("env", [])
     check("agent: it has the key and the model's name, and nothing of the server's",
@@ -417,6 +422,9 @@ def ask_suite(a, b):
           and logged(tid, "AI coding run · 1 file changed, not pushed: a person said no")
           and "Allowed: a person said yes." in [e.get("body") for e in steps], (run, steps, heads))
     check("  and the task's row is clear", walker("GetTask", {"task_id": tid}).get("ai_state") == "")
+    bodies = [e.get("body") or "" for e in events(run)]
+    check("keep: neither diff it asked with is kept once its asks are answered", (run.get("ask") or {}).get("body") == ""
+          and not [b for b in bodies if "+edited" in b], (run.get("ask"), bodies))
 
     alone, stopped = land(a, "Nobody answers", "ask-to-edit"), land(a, "Stop while it asks", "ask-to-edit")
     held = waiting(stopped)
@@ -429,6 +437,8 @@ def ask_suite(a, b):
     check("ask: with no answer in time the run fails, and says so", run.get("status") == "failed"
           and run.get("error") == "Nobody answered the agent in time." and run.get("ask", {}).get("ref") == ""
           and logged(alone, "AI coding run failed · Nobody answered the agent in time."), run)
+    check("  its diff gone with its ask, and the wait counted as a wait", run.get("ask", {}).get("body") == ""
+          and run.get("waited", 0) >= ASK, run)
     check("  and an answer then is refused", answer(run, "allow-once", "call_1").get("error") == "not_waiting")
     check("  and its sandbox is gone", gone(run), sandbox(run))
 
@@ -751,6 +761,86 @@ def restart_suite(a, live):
     check("lost: both attempts' events are kept, each in its place", {e["attempt"] for e in rows} == {1, 2}
           and [e["attempt"] for e in rows] == sorted(e["attempt"] for e in rows)
           and len({e["first_seq"] for e in rows}) == len(rows), rows)
+
+
+def limits_suite(a, b):
+    """The limits of one attempt, then the server's limit on sandboxes, on a server with small ones."""
+    check("limits: the server comes back with small limits", serve(**with_host(
+        FLOWLINE_RUN_STEPS="40", FLOWLINE_RUN_COST_CENTS="25", FLOWLINE_RUN_EVENTS="12",
+        FLOWLINE_RUN_LEASE_SECONDS="10", FLOWLINE_SANDBOXES_AT_ONCE="1")))
+    wg.TOKEN = a.session
+    t = land(a, "Busy", "many-steps")
+    run = ended(t)
+    words = "Stopped at its step limit of 40 steps."
+    notes = [e["title"] for e in events(run) if e["kind"] == "notice"]
+    check("limits: a run past its steps ends failed, and its card, its log and its last notice say so",
+          run.get("status") == "failed" and run.get("error") == words and run.get("steps", 0) > 40
+          and logged(t, "AI coding run failed · " + words) and notes[-1:] == [words], (run, notes))
+    check("  held to the limits it was claimed with", run.get("limits") == {"seconds": 1800, "steps": 40, "cost_cents": 25}
+          and run.get("attempts") == 1 and gone(run), run)
+    rows = events(run)
+    cut = [e["title"] for e in rows].index("Too many steps to show. The rest is left out.") if rows else -1
+    check("events: the run keeps the job's number of rows, then notices only", 0 < cut <= 12
+          and {e["kind"] for e in rows[cut:]} == {"notice"} and len(rows) < 12 + 10, rows)
+
+    run = ended(land(a, "Dear", "over-budget"))
+    check("limits: Claude stops itself at the cost limit it was given, and Flowline names it",
+          run.get("status") == "failed" and run.get("error") == "Stopped at its cost limit of $0.25."
+          and run.get("cost_usd") == 0.26, run)
+
+    walker("UseAgent", {"runner": "codex", "api_key": OPENAI, "agent_id": a.agent})
+    run = ended(land(a, "Busy on Codex", "many-steps"))
+    check("limits: Codex, which tells no cost, is held by its steps and has no cost limit",
+          (run.get("status"), run.get("agent"), run.get("error")) == ("failed", "codex", words)
+          and (run.get("limits") or {}).get("cost_cents") == 0 and run.get("cost_usd") == 0, run)
+    walker("UseAgent", {"runner": "claude", "api_key": KEY, "agent_id": a.agent})
+    add_agent(a)
+
+    t = land(a, "Flooded", "never-finish")
+    run = going(t)
+    held = tokens(run)
+    before = len(events(run))
+    flood = [{"seq": 50000 + n, "kind": "message", "ref": "m" + str(n), "body": "x"} for n in range(30)]
+    status, said = run_api(held["bridge"], "sync", {"attempt": 1, "events": flood})
+    check("events: a sync past the cap makes no new row but takes its numbers", status == 200
+          and said.get("stored") == 50029 and before < 12 and len(events(run)) == 12, (said, events(run)))
+    run_api(held["bridge"], "sync", {"attempt": 1, "events": [{"seq": 60000, "kind": "notice", "title": "Told"}]})
+    check("  while a notice still lands", [e["title"] for e in events(run)][-1:] == ["Told"], events(run))
+    run_api(held["bridge"], "sync", {"attempt": 1, "events": [], "usage": {"steps": 999}})
+    done = ended(t, 40)
+    check("limits: a bridge that goes on past a limit is failed by Flowline a lease later",
+          done.get("status") == "failed" and done.get("error") == words and gone(done), done)
+
+    tids = [land(a, f"One at a time {n}", "never-finish") for n in range(2)]
+    wg.TOKEN = b.session
+    theirs = land(b, "Their turn", "never-finish")
+    every = [(a, t) for t in tids] + [(b, theirs)]
+
+    def up():
+        found = []
+        for w, t in every:
+            wg.TOKEN = w.session
+            if coding(t).get("status") == "running":
+                found.append(t)
+        return found
+
+    first = until(lambda: up() if len(up()) == 1 else [], 60)
+    time.sleep(6)
+    check("server: with room for one sandbox one run starts, though its workspace has room for two",
+          len(first) == 1 and len(up()) == 1, first)
+    owner = a if first and first[0] in tids else b
+    wg.TOKEN = owner.session
+    walker("CancelRun", {"run_id": coding(first[0]).get("id", "") if first else ""})
+    after = until(lambda: [t for t in up() if t not in first], 60)
+    check("server: the next one is the other workspace's, which waited longest", len(after) == 1
+          and (after[0] == theirs) == (owner is a), (first, after))
+    for w, t in every:
+        wg.TOKEN = w.session
+        walker("CancelRun", {"run_id": coding(t).get("id", "")})
+    for w, t in every:
+        wg.TOKEN = w.session
+        ended(t)
+    wg.TOKEN = a.session
 
 
 def chat_suite(a, b):
@@ -1095,6 +1185,7 @@ def main() -> int:
             repo_suite(a, b)
             key_suite(a, b)
             restart_suite(a, slots_suite(a, b))
+            limits_suite(a, b)
     finally:
         kill_bridges(RIG)
         back = serve()

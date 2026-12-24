@@ -19,7 +19,8 @@ glob OPEN_SECONDS: float = 180.0,
          {"id": "push", "name": "Push and open a pull request", "kind": "allow_once"},
          {"id": "keep", "name": "Do not push", "kind": "reject_once"},
      ],
-     HOLDS_SECRET: str = "The change holds a secret of this run's, so nothing was pushed.";
+     HOLDS_SECRET: str = "The change holds a secret of this run's, so nothing was pushed.",
+     LIMIT_STOPS: list[str] = ["time_limit", "step_limit", "cost_limit"];
 
 obj Run {
     has job: dict[str, any],
@@ -36,11 +37,14 @@ obj Run {
         paused: float = 0.0,
         asking_since: float = 0.0,
         files: int = -1,
-        shipped: dict[str, any] = {};
+        shipped: dict[str, any] = {},
+        limit: str = "";
 
     def mcp_token -> str;
     def servers(over_http: bool) -> list[dict[str, any]];
     def heard(update: dict[str, any]);
+    def check_limits;
+    def cost_over -> bool;
     async def asked(params: dict[str, any]) -> dict[str, any];
     async def ask_person(params: dict[str, any], step: dict[str, any]) -> dict[str, any];
     async def wait_for(asked: dict[str, any]) -> str;
@@ -65,6 +69,7 @@ obj Run {
 
 def say(text: str);
 def changed_files(n: int) -> str;
+def limit_words(stop: str, limits: dict[str, any]) -> str;
 def secrets_of(job: dict[str, any]) -> list[str];
 def made_run(job: dict[str, any], work: str, kept: str, agent_user: str) -> Run;
 def carry_out(job_file: str, work: str, agent_user: str) -> int;

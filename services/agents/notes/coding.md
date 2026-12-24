@@ -40,6 +40,28 @@ Whether a run may change the checkout: `edits_on` in runs, which `why_not` asks 
 How long the agent may work, and how long a run may go without a sync. The gates
 shorten both.
 
+## STEPS
+
+The tool calls one attempt may make (#233). Both agents report them, so it holds Codex,
+which reports no cost, as well as Claude. The bridge counts each tool call once.
+
+## COST_CENTS
+
+What one attempt may spend, on an agent with a `budget_path` (Claude). Its adapter reports
+the cost only when the prompt ends, so the limit goes to it as `maxBudgetUsd` and the SDK
+stops itself; the bridge names the stop. The last model call can take it a little over.
+
+## EVENTS_CAP
+
+The rows one attempt keeps, which the job hands the bridge as `limits.events` too, so both
+sides cut at the one number.
+
+## SANDBOXES
+
+The sandboxes the whole server runs at once, coding runs and chats together. The default
+is the machine's memory over `memory_mb`, at least one: on Docker Desktop the VM has less
+than the machine, so set `FLOWLINE_SANDBOXES_AT_ONCE` there.
+
 ## LATE_SECONDS
 
 The bridge ends a run at its time limit. This much later the tick does it instead.
@@ -156,6 +178,20 @@ asks again a `FRESH_GAP` later, while the token it has still lasts a quarter hou
 What `take_sync` hands a bridge that asked: a minted token once, else None while one
 is minted. A cancelled run is given none.
 
+## with_budget
+
+A copy of the agent's session settings with the cost limit in dollars at `path`. The
+row's own dict is the glob's, so it is never written.
+
+## limit_words
+
+Flowline's words for a limit's stop, naming the limit this attempt was claimed with, the
+same words the bridge says. A run claimed before the limits gets them without a number.
+
+## passed_limit
+
+The step or cost limit a run's last sync is past, or "". The time limit has its own check.
+
 ## end_run
 
 The one way a run ends. What an attempt spent counts against the day's tokens, once,
@@ -163,7 +199,8 @@ for a waiting run as for a running one.
 
 ## settle_run
 
-Done is the agent's own normal end, whether or not it changed anything. A run that
+Done is the agent's own normal end, whether or not it changed anything, even when a
+sync saw it go past a limit as it finished. A limit's stop fails with Flowline's words. A run that
 somebody cancelled ends cancelled, even when it finished first. A pushed branch hands
 over to `follow_push`, and False means nothing was written this tick.
 
@@ -198,9 +235,21 @@ even in a restarted server's first lease (the bridge has nothing to say about a 
 and its own clock stands still until then. An answer given in time is never late: the
 bridge takes it at its next sync.
 
+## sandboxes_up
+
+The sandboxes the store says are up across the server: every open coding run and every
+running chat of the workspaces in the two queues. A run or a chat that holds a sandbox
+keeps its workspace queued, so none is missed, and the store outlives a restart.
+
+## server_room
+
+What is left of `SANDBOXES` this tick. `free` is the tick's own count: read from the store
+once, at the first claim the tick wants to make, and lowered by each sandbox it starts.
+
 ## tend
 
-One workspace. The sandbox of every attempt that is over is stopped, even when its
+One workspace. It claims no more than the server has room for, and a claim marks the
+workspace served, so the next workspace in the queue comes first next time. The sandbox of every attempt that is over is stopped, even when its
 bridge has ended: a restart of the server loses the watch that tidies up after it. A
 waiting run is watched and holds its sandbox's room like a running one, and keeps its
 workspace in the queue.

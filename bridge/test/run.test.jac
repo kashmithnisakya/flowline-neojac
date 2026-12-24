@@ -197,6 +197,7 @@ async def play(
     policy: dict[str, any] = {},
     ask_minutes: float = 0.01,
     setup: str = "",
+    limits: dict[str, any] = {},
 ) -> Trial {
     folder = os.path.realpath(tempfile.mkdtemp());
     server = await asyncio.start_server(desk.serve, "127.0.0.1", 0);
@@ -228,7 +229,7 @@ async def play(
                 **agent,
             },
             "prompt": prompt,
-            "limits": {"minutes": minutes, "ask_minutes": ask_minutes},
+            "limits": {"minutes": minutes, "ask_minutes": ask_minutes, **limits},
         };
         if policy {
             job["policy"] = policy;
@@ -474,6 +475,51 @@ test "the time limit cancels the prompt" {
     assert t.code == 0 and t.took < 8.0;
     assert t.desk.results[0]["stop"] == "time_limit";
     assert t.desk.results[0]["error"] == "Stopped at its time limit of 0.05 minutes.";
+    assert t.desk.words("notice", "title")[-1] == t.desk.results[0]["error"];
+}
+
+test "the step limit cancels the prompt, and each tool call counts once" {
+    t = asyncio.run(play("scenario: many-steps", Desk(), limits={"steps": 5}));
+    assert t.code == 0 and t.took < 8.0;
+    assert t.desk.results[0]["stop"] == "step_limit";
+    assert t.desk.results[0]["error"] == "Stopped at its step limit of 5 steps.";
+    assert t.desk.words("notice", "title")[-1] == t.desk.results[0]["error"];
+    assert t.desk.results[0]["usage"]["steps"] >= 6;
+    assert len({e["ref"] for e in t.desk.taken if e["kind"] == "step"})
+        == t.desk.results[0]["usage"]["steps"];
+}
+
+test "a cost heard during the turn is held to its limit" {
+    t = asyncio.run(play("scenario: cost-climbs", Desk(), limits={"cost_cents": 5}));
+    assert t.desk.results[0]["stop"] == "cost_limit" and t.took < 8.0;
+    assert t.desk.results[0]["error"] == "Stopped at its cost limit of $0.05.";
+    assert t.desk.results[0]["usage"]["cost"]["amount"] >= 0.05;
+}
+
+test "an agent that stops itself at its budget is told as the cost limit" {
+    meta: dict[str, any] = {"claudeCode": {"options": {"maxBudgetUsd": 0.25}}};
+    said: dict[str, any] = {"session_meta": meta};
+    t = asyncio.run(play("scenario: over-budget", Desk(), said, limits={"cost_cents": 25}));
+    assert t.desk.results[0]["stop"] == "cost_limit";
+    assert t.desk.results[0]["error"] == "Stopped at its cost limit of $0.25.";
+    t = asyncio.run(play("scenario: over-budget", Desk(), said));
+    assert t.desk.results[0]["stop"] == "failed" and "budget" in t.desk.results[0]["error"];
+}
+
+test "Codex, which tells no cost, is held by its steps" {
+    t = asyncio.run(
+        play("scenario: many-steps", Desk(), CODEX, limits={"steps": 3, "cost_cents": 1})
+    );
+    assert t.desk.results[0]["stop"] == "step_limit";
+    assert "cost" not in t.desk.results[0]["usage"];
+}
+
+test "the job's events limit is the one the run keeps to" {
+    t = asyncio.run(play("scenario: many-steps", Desk(), limits={"steps": 40, "events": 12}));
+    titles = [str(e.get("title") or "") for e in t.desk.taken];
+    cut = titles.index("Too many steps to show. The rest is left out.");
+    assert cut == 12 and t.desk.results[0]["stop"] == "step_limit";
+    assert all([e["kind"] == "notice" for e in t.desk.taken[cut:]]);
 }
 
 test "an agent that does not stop is killed" {

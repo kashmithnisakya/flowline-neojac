@@ -70,6 +70,9 @@ pass within a minute.
 | `FLOWLINE_SYNC_MAX_WORKSPACES` | `20` | Workspaces one pass takes; `0` means every bound workspace |
 | `FLOWLINE_RUN_BACKOFF_SECONDS` | `30` | The base wait before a coding run whose sandbox was lost is tried again. Coding runs are looked at every 5 seconds |
 | `FLOWLINE_RUN_SECONDS` | `1800` | How long one attempt of a coding run may take |
+| `FLOWLINE_RUN_STEPS` | `300` | The tool calls one attempt may make |
+| `FLOWLINE_RUN_COST_CENTS` | `500` | What one attempt on Claude may cost, in cents |
+| `FLOWLINE_RUN_EVENTS` | `2000` | The events one attempt keeps, never under 10 |
 | `FLOWLINE_RUN_LEASE_SECONDS` | `90` | How long a coding run may go without a word from its sandbox before it counts as lost, never under 4 |
 | `FLOWLINE_CHAT_IDLE_SECONDS` | `600` | How long a chat's sandbox waits for the next message before it stops |
 | `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the server claiming coding runs and starting chat sessions |

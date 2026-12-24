@@ -16,7 +16,12 @@ impl made_run(job: dict[str, any], work: str, kept: str, agent_user: str) -> Run
         work=folder,
         kept=kept,
         agent_user=agent_user,
-        relay=Relay(seq=int(job["seq"]), folder=folder, secrets=secrets_of(job)),
+        relay=Relay(
+            seq=int(job["seq"]),
+            folder=folder,
+            secrets=secrets_of(job),
+            most=int(job["limits"].get("events") or EVENTS_MOST),
+        ),
         line=Line(
             base=str(job["flowline"]),
             token=str(job["tokens"]["bridge"]),
@@ -57,6 +62,32 @@ impl Run.heard(update: dict[str, any]) {
         return;
     }
     self.relay.hear(update);
+    self.check_limits();
+}
+
+impl Run.check_limits {
+    steps = int(self.job["limits"].get("steps") or 0);
+    if self.limit or self.ended() {
+        return;
+    }
+    if steps > 0 and self.relay.steps > steps {
+        self.limit = "step_limit";
+    } elif self.cost_over() {
+        self.limit = "cost_limit";
+    }
+    if self.limit {
+        self.line.news.set();
+    }
+}
+
+impl Run.cost_over -> bool {
+    cents = int(self.job["limits"].get("cost_cents") or 0);
+    cost = self.relay.usage.get("cost");
+    amount = cost.get("amount") if isinstance(cost, dict) else None;
+    if cents <= 0 or isinstance(amount, bool) {
+        return False;
+    }
+    return (isinstance(amount, int) or isinstance(amount, float)) and amount * 100 >= cents;
 }
 
 impl Run.asked(params: dict[str, any]) -> dict[str, any] {
@@ -307,7 +338,7 @@ impl Run.stop(doing: asyncio.Task[str]) -> str {
         self.agent.cancel();
         await asyncio.wait([doing], timeout=CANCEL_SECONDS);
     }
-    return "cancelled" if self.line.cancelled else "time_limit";
+    return "cancelled" if self.line.cancelled else (self.limit or "time_limit");
 }
 
 impl Run.pr_line -> str {
@@ -448,8 +479,15 @@ impl Run.go -> int {
         doing.cancel();
         await asyncio.wait([doing]);
     }
-    if stop == "time_limit" and not self.job.get("chat") {
-        error = f"Stopped at its time limit of {minutes:g} minutes.";
+    if not self.job.get("chat")
+        and stop not in ["end_turn", "cancelled", *LIMIT_STOPS]
+        and self.cost_over()
+    {
+        stop = "cost_limit";
+    }
+    if stop in LIMIT_STOPS and not self.job.get("chat") {
+        error = limit_words(stop, self.job["limits"]);
+        self.relay.notice(error);
     }
     if self.agent is not None {
         await self.agent.end();
@@ -472,6 +510,19 @@ impl carry_out(job_file: str, work: str, agent_user: str) -> int {
     }
     kept = os.path.join(os.environ["HOME"], "repo.git");
     return asyncio.run(made_run(job, work, kept, agent_user).go());
+}
+
+impl limit_words(stop: str, limits: dict[str, any]) -> str {
+    steps = int(limits.get("steps") or 0);
+    dollars = int(limits.get("cost_cents") or 0) / 100;
+    minutes = float(limits.get("minutes") or 0);
+    if stop == "step_limit" {
+        return f"Stopped at its step limit of {steps} steps.";
+    }
+    if stop == "cost_limit" {
+        return f"Stopped at its cost limit of ${dollars:.2f}.";
+    }
+    return f"Stopped at its time limit of {minutes:g} minutes.";
 }
 
 impl changed_files(n: int) -> str {

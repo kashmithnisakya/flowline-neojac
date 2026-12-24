@@ -25,6 +25,13 @@ Store what the run does not hold yet. An event numbered at or under the run's
 with a `ref` rewrite their own row of this attempt: the row takes the new
 number, keeps its `first_seq` and `at`, and keeps any text the event left out.
 
+An attempt keeps at most `most` rows (`EVENTS_CAP`, the job's `limits.events`), counted
+off the rows this sync loads anyway for the rewrites, so no counter is kept. Past it a
+new row is not made, but its number is taken, so the bridge drops it; a rewrite of a
+held row still lands, and `NOTICES_PAST` more notices do, so the bridge's "Too many
+steps" and a limit's stop are told. A chat's attempt is one sandbox, so a chat keeps
+`most` rows a sandbox; its `turn` events move `answered` off the sync, stored or not.
+
 ## ListRunEvents.after
 
 The run's events numbered after this one, in order. 0 starts at the beginning,

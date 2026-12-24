@@ -159,6 +159,7 @@ impl claim_chat(holder: Root, chat: ChatSession, now: str) -> dict[str, any] {
             "turn_minutes": RUN_LIMITS["minutes"],
             "ask_minutes": RUN_LIMITS["ask_minutes"],
             "diff_bytes": RUN_LIMITS["diff_bytes"],
+            "events": EVENTS_CAP,
         },
     };
 }
@@ -257,7 +258,7 @@ impl watch_chat(holder: Root, chat: ChatSession, now: str) -> bool {
     return False;
 }
 
-impl tend_chats(holder: Root) {
+impl tend_chats(holder: Root, free: dict[str, int]) {
     now = stamp_after(0);
     live: list[ChatSession] = [];
     waiting: list[ChatSession] = [];
@@ -301,6 +302,9 @@ impl tend_chats(holder: Root) {
     if os.environ.get("FLOWLINE_AGENTS_PAUSED") == "1" {
         due = [];
     }
+    if due and room > 0 {
+        room = min(room, server_room(free));
+    }
     for chat in due {
         if len(jobs) >= room {
             break;
@@ -314,6 +318,10 @@ impl tend_chats(holder: Root) {
     }
     if not moved {
         return;
+    }
+    if jobs {
+        free["left"] = server_room(free) - len(jobs);
+        note_served(jid(holder), CHAT, now);
     }
     commit();
     with chat_starts {
@@ -347,6 +355,7 @@ impl forget_old_chats(box: AgentRuns) {
 }
 
 impl run_chats {
+    free: dict[str, int] = {};
     for root_jid in queued_workspaces(WORKSPACES_AT_ONCE, CHAT) {
         try {
             holder = workspace_root(root_jid);
@@ -354,7 +363,7 @@ impl run_chats {
                 drop_queued(root_jid, CHAT);
                 commit();
             } else {
-                tend_chats(holder);
+                tend_chats(holder, free);
             }
         } except StoreConflict as e {
             log.info("chats: " + root_jid + " waits a tick: " + str(e));
