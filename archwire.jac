@@ -32,7 +32,7 @@ graph import {
 
     bridge.acp ++> bridge.run { Agent, AgentFailed }
     bridge.egress ++> bridge.main { keep_door }
-    bridge.git ++> bridge.run { Checkout, GitFailed, clone, shown_diff, surroundings }
+    bridge.git ++> bridge.run { Checkout, GitFailed, binary_paths, clone, shown_diff, surroundings }
     bridge.policy ++> bridge.run {
         NO_ONCE,
         SAID_NO,

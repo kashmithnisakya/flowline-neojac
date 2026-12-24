@@ -352,14 +352,14 @@ impl Run.pr_line -> str {
         + "shows the pull request's change.";
 }
 
-impl Run.hold(diff: str) -> str {
+impl Run.hold(diff: str, sizes: dict[str, int] = {}) -> str {
     branch = str(self.job["repo"]["branch"]);
     most = int(self.job["limits"].get("diff_bytes") or DIFF_CHARS);
     return await self.wait_for({
         "ref": "push",
         "tool": "push",
         "title": f"Push {changed_files(self.files)} to {branch} and open a pull request",
-        "body": shown_diff(self.relay.hide(diff), most),
+        "body": shown_diff(self.relay.hide(diff), most, sizes),
         "options": PUSH_OPTIONS,
     });
 }
@@ -383,12 +383,20 @@ impl Run.ship -> str {
     } except GitFailed as e {
         return "The change could not be read: " + str(e);
     }
-    if self.relay.hide(diff) != diff {
+    held = self.relay.hide(diff) != diff;
+    sizes: dict[str, int] = {};
+    try {
+        held = held or await self.checkout.holds(self.relay.secrets);
+        sizes = await self.checkout.sizes(binary_paths(diff));
+    } except GitFailed as e {
+        return "The change could not be read: " + str(e);
+    }
+    if held {
         self.shipped = {"push": "failed"};
         return HOLDS_SECRET;
     }
     if self.rules().get("mode") != "apply" {
-        said = await self.hold(diff);
+        said = await self.hold(diff, sizes);
         if said == "keep" {
             self.shipped = {"push": "declined"};
             self.relay.notice("A person said no to the push. Nothing left the sandbox.");

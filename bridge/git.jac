@@ -11,6 +11,8 @@ glob CLONE_SECONDS: float = 900.0,
      OPEN: int = 0o007,
      GIT_SECONDS: float = 120.0,
      CLONE_DEPTH: int = 50,
+     SIZED_FILES: int = 50,
+     GREP_PATHS: int = 2000,
      PUSH_SAYS: list[str] = [
          "[remote rejected]",
          "! [rejected]",
@@ -51,6 +53,8 @@ obj Checkout {
     def plain -> list[str];
     async def changes -> int;
     async def staged -> str;
+    async def holds(secrets: list[str]) -> bool;
+    async def sizes(paths: list[str]) -> dict[str, int];
     async def commit(author: dict[str, any], message: str) -> str;
     async def push(url: str, token: str, branch: str);
 }
@@ -58,10 +62,16 @@ obj Checkout {
 def surroundings -> dict[str, str];
 def login(url: str) -> list[str];
 async def git(
-    args: list[str], more: dict[str, str] = {}, seconds: float = GIT_SECONDS, mask: int = SHUT
+    args: list[str],
+    more: dict[str, str] = {},
+    seconds: float = GIT_SECONDS,
+    mask: int = SHUT,
+    ok: list[int] = [0],
 ) -> str;
 def shut(folder: str);
 def reason(err: str, code: int) -> str;
-def shown_diff(diff: str, most: int) -> str;
+def binary_paths(diff: str) -> list[str];
+def size_words(size: int) -> str;
+def shown_diff(diff: str, most: int, sizes: dict[str, int] = {}) -> str;
 async def pull_head(repo: dict[str, any], work: str, token: str, mask: int);
 async def clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -> Checkout;

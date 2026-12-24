@@ -61,7 +61,7 @@ obj Run {
     async def chat -> str;
     async def stop(doing: asyncio.Task[str]) -> str;
     def pr_line -> str;
-    async def hold(diff: str) -> str;
+    async def hold(diff: str, sizes: dict[str, int] = {}) -> str;
     async def ship -> str;
     async def hand_over(stop: str, error: str) -> int;
     async def go -> int;

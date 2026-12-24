@@ -430,6 +430,22 @@ test "a change that holds a secret of the run's is never pushed" {
     assert done["push"] == "failed" and done["error"] == HOLDS_SECRET and t.pushed == "", t.shown;
 }
 
+test "a binary file that holds a secret of the run's is never pushed" {
+    t = asyncio.run(play("scenario: write-key-binary", Desk(), policy=APPLY, repo=PUSHING));
+    done = t.desk.results[0];
+    assert done["push"] == "failed" and done["error"] == HOLDS_SECRET and t.pushed == "", t.shown;
+}
+
+test "the push's ask says how big a binary file is" {
+    desk = Desk(answers={"push": "keep"});
+    t = asyncio.run(play("scenario: write-binary", desk, policy={"edit": True}, repo=PUSHING));
+    held = [a for a in desk.asks if a["ref"] == "push"];
+    assert held and held[0]["body"] == "--- logo.bin\n+++ logo.bin\n(a binary file, 3 KB)", str(
+        desk.asks
+    );
+    assert desk.results[0]["push"] == "declined" and t.pushed == "", t.shown;
+}
+
 test "the push's token reaches git alone, and no file or text that leaves" {
     given = {**PUSHING, "clone_token": "ghs_push_token_1234"};
     t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy=APPLY, repo=given));

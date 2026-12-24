@@ -148,12 +148,14 @@ base...HEAD` is the pull request's change within the 50 commits cloned.
 ## Run.hold
 
 The push's ask, with the whole diff as far as `diff_bytes` lets it go. Its options are
-the bridge's own, not the agent's, so Codex's work is held here too.
+the bridge's own, not the agent's, so Codex's work is held here too. A binary file says
+its size.
 
 ## Run.ship
 
 After an `end_turn` with files changed, on a job that says `push`. A change that holds
-a secret of the run's is never pushed (`relay.hide` would change it). In `apply` mode
+a secret of the run's is never pushed: the diff's text is read by `relay.hide` and every
+staged file, binary or not, by `Checkout.holds`. In `apply` mode
 nothing holds the push; every role's agent is in `suggest`, so a person always does.
 
 ## limit_words

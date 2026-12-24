@@ -10,7 +10,11 @@ impl login(url: str) -> list[str] {
 }
 
 impl git(
-    args: list[str], more: dict[str, str] = {}, seconds: float = GIT_SECONDS, mask: int = SHUT
+    args: list[str],
+    more: dict[str, str] = {},
+    seconds: float = GIT_SECONDS,
+    mask: int = SHUT,
+    ok: list[int] = [0],
 ) -> str {
     child = await asyncio.create_subprocess_exec(
         "git",
@@ -36,7 +40,7 @@ impl git(
             child.kill();
         }
     }
-    if child.returncode != 0 {
+    if child.returncode not in ok {
         raise GitFailed(reason(err.decode("utf-8", "replace"), int(child.returncode)));
     }
     return out.decode("utf-8", "replace");
@@ -172,6 +176,67 @@ impl Checkout.staged -> str {
     ]);
 }
 
+impl Checkout.holds(secrets: list[str]) -> bool {
+    told = [s for s in secrets if s and "\n" not in s];
+    names = await git([
+        *self.plain(),
+        "diff",
+        "--cached",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "--diff-filter=d",
+    ]);
+    paths = [n for n in names.split("\0") if n];
+    if not told or not paths {
+        return False;
+    }
+    only = ["--", *paths] if len(paths) <= GREP_PATHS else [];
+    listed = os.path.join(self.kept, "flowline-secrets");
+    fd = os.open(listed, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600);
+    try {
+        os.write(fd, ("\n".join(told) + "\n").encode());
+    } finally {
+        os.close(fd);
+    }
+    found = "";
+    try {
+        found = await git(
+            [
+                "--literal-pathspecs",
+                *self.plain(),
+                "grep",
+                "--cached",
+                "-a",
+                "-F",
+                "-l",
+                "-z",
+                "-f",
+                listed,
+                *only,
+            ],
+            ok=[0, 1],
+        );
+    } finally {
+        os.remove(listed);
+    }
+    return found != "";
+}
+
+impl Checkout.sizes(paths: list[str]) -> dict[str, int] {
+    found: dict[str, int] = {};
+    for path in paths[:SIZED_FILES] {
+        try {
+            found[path] = int((await git([*self.plain(), "cat-file", "-s", ":" + path])).strip());
+        } except GitFailed {
+            continue;
+        } except ValueError {
+            continue;
+        }
+    }
+    return found;
+}
+
 impl Checkout.commit(author: dict[str, any], message: str) -> str {
     await git([
         *self.plain(),
@@ -207,7 +272,30 @@ impl Checkout.push(url: str, token: str, branch: str) {
     );
 }
 
-impl shown_diff(diff: str, most: int) -> str {
+impl binary_paths(diff: str) -> list[str] {
+    found: list[str] = [];
+    path = "";
+    for row in diff.split("\n") {
+        if row.startswith("diff --git ") {
+            path = row.split(" b/", 1)[-1];
+        } elif row.startswith("Binary files") and path {
+            found.append(path);
+        }
+    }
+    return found;
+}
+
+impl size_words(size: int) -> str {
+    if size < 1024 {
+        return str(size) + (" byte" if size == 1 else " bytes");
+    }
+    if size < 1048576 {
+        return str(round(size / 1024)) + " KB";
+    }
+    return str(round(size / 1048576, 1)) + " MB";
+}
+
+impl shown_diff(diff: str, most: int, sizes: dict[str, int] = {}) -> str {
     parts: list[Part] = [];
     for row in diff.rstrip("\n").split("\n") {
         if row.startswith("diff --git ") {
@@ -230,7 +318,8 @@ impl shown_diff(diff: str, most: int) -> str {
             p.body = True;
             p.rows.append(row);
         } elif row.startswith("Binary files") {
-            p.rows.append("(a binary file)");
+            size = ", " + size_words(sizes[p.path]) if p.path in sizes else "";
+            p.rows.append("(a binary file" + size + ")");
         }
     }
     heads = ["--- " + p.path + "\n+++ " + p.path for p in parts];
