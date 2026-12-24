@@ -44,6 +44,22 @@ neojac build bridge --target linux-x86_64     # or linux-aarch64
 docker build -t flowline-bridge -f bridge/Dockerfile dist
 ```
 
+### From the images
+
+A published release pushes two images to Docker Hub, built for amd64:
+`kashmithnisakya/flowline`, the server with no settings in it, and
+`kashmithnisakya/flowline-bridge`, the sandbox. Give the server its environment
+as it starts, and keep `/data`, where the accounts are, on a volume:
+
+```bash
+docker run -p 8000:8000 -v flowline-data:/data --env-file .env kashmithnisakya/flowline:<tag>
+```
+
+In a container `127.0.0.1` is the container itself, so `DATABASE_URL` names the
+database's own host. For coding agents, pull the sandbox image on the machine
+whose Docker starts them and set `FLOWLINE_SANDBOX_IMAGE` to it; the server image
+holds the `docker` client, so `DOCKER_HOST` can name that machine.
+
 ## Environment
 
 Only `DATABASE_URL` is required. `.env.example` says how to fill in each value.

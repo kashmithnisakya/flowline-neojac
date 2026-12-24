@@ -158,7 +158,13 @@ about the runtime is replaced by this list wherever the two disagree:
   plugins from a checkout by path, the root from git, and a program holds
   one copy of a package); it is in the history before that date. The
   Kubernetes sizing in "Deploy sizing" below describes the jaclang
-  deployment and has not been carried over.
+  deployment and has not been carried over. Since 2026-12-25 a published
+  release pushes two amd64 images to Docker Hub (the `images` job of
+  `release.yml`, with the variable `DOCKERHUB_USERNAME` and the secret
+  `DOCKERHUB_TOKEN`): `kashmithnisakya/flowline` from `docker/server.Dockerfile`
+  and `kashmithnisakya/flowline-bridge` from `bridge/Dockerfile`. The server
+  image is made from the build job's Linux archive, since neojac does not
+  build a program that uses Python for another system (E5090).
 
 ### Client rules that differ from React habits (and from jaclang)
 
