@@ -9,14 +9,19 @@ starts and stops the agents (#222): a key and a person, never a switch, a key
 taken away and a key its maker refuses. Each run is the seeded agent of
 Building's role, on Claude until one role, then all, go to Codex. Building's run
 may change its checkout but not .git, and a run on another step may only read.
-An edit Claude asks about waits for a person: an answer lets it through, one
-nobody gives fails the run, and a cancel ends it. A run that changed files asks
-again before it pushes them (#232): a no keeps them in the sandbox, a yes pushes
-its own branch with the repository's token, a thread opens the pull request, and
-the next tick links it and moves the task along the arrow that takes it, where In
-review's run reads the pull request's head. A task a person moved first stays
-where they put it, a pull request GitHub made but whose reply was lost is found
-by its head, and a push GitHub refuses fails the run. Then a chat: two messages in one session, Stop, the idle stop
+An edit Claude asks about waits for a person: a yes lets it through, a no is the
+agent's own option and it goes on to its end, one nobody gives fails the run
+until a retry asks again, and a cancel ends it with the agent's ask answered
+cancelled. Off Building the policy refuses the edit and asks nobody. A run that
+changed files asks again before it pushes them (#232), Codex's too, which edits
+without asking: a no keeps them in the sandbox, a cancel ends the run, a yes
+pushes its own branch with the repository's token, a thread opens the pull
+request, and the next tick links it and moves the task along the arrow that
+takes it, where In review's run reads the pull request's head. Sent back to
+Building, the run works on that head and opens no second one. A task a person
+moved first stays where they put it, a pull request GitHub made but whose reply
+was lost is found by its head, and a push GitHub refuses fails the run. A
+sandbox killed while its run waits is tried again from a fresh clone. Then a chat: two messages in one session, Stop, the idle stop
 and a new session told the conversation, its token, a chat with the
 repository, and the 20 a workspace keeps. Then a private repository: a token
 for it alone clones it, a workspace with no GitHub cannot, a run past the
@@ -66,6 +71,8 @@ ASK = 15
 FRESH = 4
 # The server's temp folder while this gate runs, so every sandbox is in here.
 RIG = os.path.realpath(tempfile.mkdtemp(prefix="flowline-acp-gate-"))
+# Where fake_agent.py writes each answer it was given, outside every sandbox.
+HEARD = os.path.join(RIG, "heard.jsonl")
 
 
 def until(found, seconds=60):
@@ -98,7 +105,7 @@ def with_host(**settings):
     for name in ("claude-agent-acp", "codex-acp"):
         program = os.path.join(folder, name)
         with open(program, "w") as f:
-            f.write(f"#!/bin/sh\nexec '{sys.executable}' '{agent}' {name}\n")
+            f.write(f"#!/bin/sh\nFAKE_AGENT_HEARD='{HEARD}' exec '{sys.executable}' '{agent}' {name}\n")
         os.chmod(program, 0o755)
     return {"FLOWLINE_SANDBOX": "fake", "TMPDIR": RIG, "PATH": folder + os.pathsep + os.environ["PATH"],
             "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), "FLOWLINE_RUN_ASK_SECONDS": str(ASK),
@@ -113,6 +120,15 @@ def sandbox(run, attempt=1):
 
 def gone(run, attempt=1):
     return until(lambda: not os.path.exists(sandbox(run, attempt)), 30)
+
+
+def told_agent(run, attempt=1):
+    """What one attempt's agent was answered to each of its asks: (ref, outcome, option)."""
+    if not os.path.exists(HEARD):
+        return []
+    with open(HEARD) as f:
+        rows = [json.loads(line) for line in f if line.strip()]
+    return [(r["ref"], r["outcome"], r["option"]) for r in rows if r["cwd"].startswith(sandbox(run, attempt) + os.sep)]
 
 
 def tokens(run, attempt=1):
@@ -385,6 +401,9 @@ def ask_suite(a, b):
     """An edit Claude asks about on Building, put to a person and settled by them, by nobody, or by a cancel."""
     wg.TOKEN = a.session
     tid = land(a, "Ask first", "ask-to-edit")
+    off = walker("CreateTask", {"title": "Edit off Building", "project_id": a.pid, "step_id": a.back,
+                                "notes": "scenario: ask-to-edit"})["id"]
+    ag.move(off, ag.flow_steps()["Design"]["id"])
     run = waiting(tid)
     asked = run.get("ask") or {}
     check("ask: an edit in suggest mode makes the run wait for a person", run.get("status") == "waiting"
@@ -396,8 +415,11 @@ def ask_suite(a, b):
           == [("allow-once", "allow_once"), ("reject", "reject_once")], asked)
     check("  and the task's row says so", walker("GetTask", {"task_id": tid}).get("ai_state") == "waiting")
     wg.TOKEN = b.session
-    check("ask: another workspace cannot answer it", answer(run, "allow-once").get("error") == "not_found")
+    check("ask: another workspace can neither answer it nor cancel it", answer(run, "allow-once").get("error")
+          == "not_found" and walker("CancelRun", {"run_id": run["id"]}).get("error") == "not_found")
     wg.TOKEN = a.session
+    check("  and it still waits", coding(tid).get("status") == "waiting" and coding(tid).get("cancel") is False,
+          coding(tid))
     check("ask: an answer to an earlier ask, or one the agent did not offer, is refused",
           [answer(run, "allow-once", "call_0").get("error"), answer(run, "always").get("error")]
           == ["other_ask", "bad_option"])
@@ -425,6 +447,17 @@ def ask_suite(a, b):
     bodies = [e.get("body") or "" for e in events(run)]
     check("keep: neither diff it asked with is kept once its asks are answered", (run.get("ask") or {}).get("body") == ""
           and not [b for b in bodies if "+edited" in b], (run.get("ask"), bodies))
+    check("  and the agent was told the yes, and nothing of the push it never asked about",
+          told_agent(run) == [("call_1", "selected", "allow-once")], told_agent(run))
+
+    run = ended(off)
+    steps = [e for e in events(run) if e["kind"] == "step"]
+    check("ask: on another step Claude's edit is refused by the policy, and no person is asked",
+          run.get("status") == "done" and run.get("waited") == 0 and run.get("may_edit") is False
+          and [e.get("body") for e in steps if e.get("title") == "Edit calc.py"] == ["Refused: this run may only read."]
+          and told_agent(run) == [("call_1", "selected", "reject")], (run, steps))
+    check("  and its checkout is as it was", logged(off, "AI coding run · nothing changed")
+          and "I was not allowed to edit calc.py." in run.get("summary", ""), (run, ag.task_log(off)))
 
     alone, stopped = land(a, "Nobody answers", "ask-to-edit"), land(a, "Stop while it asks", "ask-to-edit")
     held = waiting(stopped)
@@ -433,6 +466,17 @@ def ask_suite(a, b):
           and (said.get("run") or {}).get("cancel") is True, said)
     run = ended(stopped)
     check("  and it ends cancelled, its edit never made", run.get("status") == "cancelled", run)
+    check("  and the agent's ask was answered cancelled, as the protocol asks",
+          until(lambda: told_agent(run)) == [("call_1", "cancelled", None)], told_agent(run))
+    late = land(a, "Stop at the push", "ask-to-edit")
+    held = to_push(late)
+    said = walker("CancelRun", {"run_id": held.get("id", "")})
+    run = ended(late)
+    heads = subprocess.run(["git", "ls-remote", f"{wg.STUB}/{REPO}.git"], capture_output=True, text=True).stdout
+    check("push: a run cancelled while it asks to push ends cancelled, and pushes and opens nothing",
+          said.get("ok") is True and run.get("status") == "cancelled" and run.get("pushed") is False
+          and held.get("branch") not in heads and made_pulls(held.get("branch")) == []
+          and run.get("ask", {}).get("body") == "", (run, heads))
     run = ended(alone, ASK + 60)
     check("ask: with no answer in time the run fails, and says so", run.get("status") == "failed"
           and run.get("error") == "Nobody answered the agent in time." and run.get("ask", {}).get("ref") == ""
@@ -441,6 +485,20 @@ def ask_suite(a, b):
           and run.get("waited", 0) >= ASK, run)
     check("  and an answer then is refused", answer(run, "allow-once", "call_1").get("error") == "not_waiting")
     check("  and its sandbox is gone", gone(run), sandbox(run))
+    said = walker("RetryRun", {"run_id": run["id"]})
+    again = until(lambda: coding(alone).get("attempts") == 2 and coding(alone).get("status") == "waiting"
+                  and coding(alone).get("ask", {}).get("ref") == "call_1" and coding(alone))
+    check("ask: a person's retry asks again, on the next attempt", said.get("ok") is True
+          and bool(again) and again.get("id") == run["id"], (said, coding(alone)))
+    answer(again or {}, "reject")
+    run = ended(alone)
+    steps = [e for e in events(run) if e["kind"] == "step" and e["attempt"] == 2]
+    check("ask: a person's no is the agent's own option, and the agent goes on to its end",
+          run.get("status") == "done" and told_agent(run, 2) == [("call_1", "selected", "reject")]
+          and "Refused: a person said no." in [e.get("body") for e in steps]
+          and run.get("summary") == "I was not allowed to edit calc.py.", (run, steps))
+    check("  with nothing changed, and nothing left to ask", logged(alone, "AI coding run · nothing changed")
+          and run.get("ask", {}).get("ref") == "" and walker("GetTask", {"task_id": alone}).get("ai_state") == "", run)
 
 
 def asking(task_id, ref, seconds=60):
@@ -522,6 +580,21 @@ def push_suite(a):
     shown = [raw.decode(), json.dumps(events(done)), json.dumps(ag.task_log(tid)), json.dumps(pulls)]
     check("  and no report, event, log line or pull request carries a token",
           not any(m["token"] in s for m in minted() for s in shown), [s[:200] for s in shown])
+
+    # A review that asks for changes sends the task back so (automation_gate drives that arrow).
+    count, sent = len(made_pulls()), len(wg.stub_state().get("pushes", []))
+    ag.move(tid, a.step)
+    back = asking(tid, "call_1")
+    check("push: back on Building with its pull request open, the run works on the pull request's head",
+          back.get("id") not in (run["id"], after.get("id")) and back.get("pr_number") == pr.get("number")
+          and "-edited\n+def add(a, b):\n+edited\n+edited" in back.get("ask", {}).get("body", ""), back)
+    answer(back, "allow-once")
+    back = settled(tid, back.get("id", ""))
+    check("  and opens no second pull request: its change stays in the sandbox, and the log says why",
+          back.get("status") == "done" and back.get("pushed") is False and len(made_pulls()) == count
+          and len(wg.stub_state().get("pushes", [])) == sent
+          and logged(tid, f"AI coding run · 1 file changed, not pushed: the task already has PR #{pr.get('number')}"),
+          (back, ag.task_log(tid)))
 
     # One at a time: an ask nobody answers in ASK seconds fails its run.
     moved = land(a, "Moved before the link", "build-then-review")
@@ -733,15 +806,30 @@ def slots_suite(a, b):
 
 
 def restart_suite(a, live):
-    """A run outlives the server it was started by. Then a killed sandbox and the time limit, on
-    the new server's shorter ones."""
+    """A run outlives the server it was started by. Then a killed sandbox, one killed while it waits,
+    and the time limit, on the new server's shorter ones. Its lease lapses before an ask runs out."""
     run = going(live)
-    check("restart: the server comes back", serve(**with_host(FLOWLINE_RUN_SECONDS="20", FLOWLINE_RUN_LEASE_SECONDS="16")))
+    check("restart: the server comes back", serve(**with_host(
+        FLOWLINE_RUN_SECONDS="20", FLOWLINE_RUN_LEASE_SECONDS="16", FLOWLINE_RUN_ASK_SECONDS="40")))
     check("restart: the run and its bridge went on", coding(live).get("status") == "running"
           and coding(live).get("attempts") == 1 and len(bridges(sandbox(run))) == 1, coding(live))
     walker("CancelRun", {"run_id": run["id"]})
     done = ended(live, 40)
     check("  and the new server settles it and clears its sandbox", done.get("status") == "cancelled" and gone(run), done)
+
+    t = land(a, "Killed while it asks", "ask-to-edit")
+    held = to_push(t)
+    kill_bridges(sandbox(held))
+    again = until(lambda: coding(t).get("attempts") == 2 and coding(t).get("ask", {}).get("ref") == "call_1"
+                  and coding(t), 90)
+    check("lost: a run whose sandbox was killed while it waits is tried again, its ask cleared",
+          bool(again) and again.get("status") == "waiting" and held.get("ask", {}).get("ref") == "push"
+          and gone(held, 1), coding(t))
+    check("  from a fresh clone, with none of the first attempt's edit", (again or {}).get("ask", {}).get("body")
+          == "--- calc.py\n+++ calc.py\n-def add(a, b):\n+def add(a, b):\n+edited", again)
+    walker("CancelRun", {"run_id": held["id"]})
+    done = ended(t)
+    check("  and a cancel then ends it", done.get("status") == "cancelled" and gone(held, 2), done)
 
     t = land(a, "Killed once", "never-finish")
     run = going(t)
@@ -1001,6 +1089,17 @@ def codex_suite(a, b):
           and {(x["runner"], x["model"]) for x in ag.agents()} == {("codex", "openai:")}, ag.agents())
     run = ended(put("All on Codex", "plan-and-read", a.step))
     check("  and Building's run is Codex's", (run.get("status"), run.get("agent")) == ("done", "codex"), run)
+    t = put("Codex at the push", "build-then-review", a.step)
+    held = asking(t, "push")
+    asked = held.get("ask") or {}
+    check("codex: it edits without asking, and the run waits at the push with the whole diff",
+          held.get("agent") == "codex" and asked.get("tool") == "push" and told_agent(held) == []
+          and asked.get("body") == "--- calc.py\n+++ calc.py\n@@ -1 +1,2 @@\n def add(a, b):\n+edited", held)
+    answer(held, "keep")
+    done = ended(t)
+    check("  and a person's no keeps its change in the sandbox", done.get("status") == "done"
+          and done.get("pushed") is False and made_pulls(held.get("branch")) == []
+          and logged(t, "AI coding run · 1 file changed, not pushed: a person said no"), done)
     asked = walker("StartChat", {"text": "Hello", "project_id": a.pid})
     check("chat: with no Anthropic key it is refused, and says it runs on Claude", asked.get("error") == "no_key"
           and "Claude" in asked.get("message", "") and "Anthropic" in asked.get("message", ""), asked)

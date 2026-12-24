@@ -61,6 +61,11 @@ def ask(step):
     with answered:
         answered.wait_for(lambda: number in answers, 600)
     outcome = (answers.get(number) or {}).get("outcome", {})
+    # What it was told, for the gate: a file outside the sandbox, which the gate's wrapper names.
+    if os.environ.get("FAKE_AGENT_HEARD"):
+        with open(os.environ["FAKE_AGENT_HEARD"], "a") as f:
+            f.write(json.dumps({"cwd": os.getcwd(), "ref": step["toolCallId"], "outcome": outcome.get("outcome"),
+                                "option": outcome.get("optionId")}) + "\n")
     return outcome.get("optionId") == "allow-once"
 
 
@@ -131,7 +136,7 @@ def play(scenario, text):
     elif scenario == "ask-to-edit":
         words("I will edit the file.", "msg_1")
         edit("call_1", "calc.py")
-        words("I was not allowed to edit calc.py.", "msg_2")
+        words("I was not allowed to edit calc.py." if "edited" not in open("calc.py").read() else "I edited calc.py.", "msg_2")
     elif scenario == "ask-to-edit-git":
         edit("call_1", ".git/config")
     elif scenario == "ask-twice":

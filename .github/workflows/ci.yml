@@ -171,7 +171,7 @@ jobs:
 
       # The other gates need a server that runs no coding agents, so this one
       # starts it again with a stand-in sandbox, then puts the plain one back.
-      - name: Coding run gate (a whole run with a scripted agent, its two tokens, cancel, a killed sandbox, a restart, a chat of two messages)
+      - name: Coding run gate (whole runs with a scripted agent, asks answered yes, no and never, cancels, a killed sandbox, a pull request, limits, a chat)
         env:
           FLOWLINE_BRIDGE: ${{ github.workspace }}/dist/bridge-linux-x86_64
         run: python3 tests/smoke/acp_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099

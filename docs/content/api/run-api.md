@@ -207,4 +207,8 @@ run's time limit (a chat's: after its 2 hours). See [Tenancy and security](../co
 
 `tests/smoke/acp_gate.py` plays whole runs against these routes with the real
 bridge and a scripted agent, and `neojac test bridge` covers the bridge's side
-([Verification](../contributing/verification.md)).
+([Verification](../contributing/verification.md)). The gate's runs ask, wait,
+are answered yes or no or not at all, are cancelled while they wait, lose their
+sandbox while they wait, and push a branch that ends in a pull request on the
+GitHub stand-in. Its sandbox host is the `fake` one, which isolates nothing: it
+shows what the bridge and Flowline say to each other, not what Docker holds.
