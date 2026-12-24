@@ -26,6 +26,7 @@ def:pub anyOpen(runs: list[AgentRunView]) -> bool;
 def:pub codingStatus(run: AgentRunView) -> str;
 def:pub codingLine(run: AgentRunView) -> str;
 def:pub codingAgent(key: str) -> str;
+def:pub asksFirst(key: str) -> bool;
 def:pub leadOf(summary: str) -> str;
 def:pub answerWord(option: AskOption) -> str;
 def:pub askWord(asked: RunAsk, option: AskOption) -> str;

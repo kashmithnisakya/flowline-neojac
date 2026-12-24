@@ -24,6 +24,7 @@ def:pub nextDay -> str;
 def:pub agentsWords(
     state: str, runner: str, onIt: int, total: int, dailyLimit: int, dailyTokens: int
 ) -> AgentsWords;
+def:pub editTerms(runner: str) -> str;
 def:pub keyTerms(maker: str) -> str;
 def:pub chatNote(keys: AiKeys | None, runner: str) -> str;
 

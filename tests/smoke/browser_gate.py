@@ -1389,6 +1389,27 @@ AGENT_STATES = {
 }
 
 
+CLAUDE_EDITS = ("On Building it changes files and runs commands, and asks you on the task before "
+                "anything that does more than read.")
+
+
+def agent_may(where) -> None:
+    """What is sent says what an agent may do (#234): only Building edits, and Codex does not ask."""
+    may = where.locator("[data-agent-may]")
+    expect(may.get_by_role("listitem")).to_have_text([
+        "On Building, change files in its copy and run commands. On every other step, read its copy and never "
+        "change it.",
+        "Claude runs commands that only read without asking, and asks on the task before anything else. "
+        "Off Building, that ask is refused.",
+        "Codex asks nothing before an edit or a command: the sandbox holds it.",
+        "Flowline shows you the whole change. Once you say yes, it pushes a branch of its own and opens a pull "
+        "request, with its GitHub App.",
+        "Everyone who signs in to this workspace sees the change on the task, even someone who cannot open the "
+        "repository.",
+    ])
+    expect(where.get_by_text("The chat only reads: it changes no file and moves no task.", exact=True)).to_be_visible()
+
+
 def ai_bar_once(page) -> None:
     # #222: agents are always on, so the page has no switch. One bar says that
     # they run, or the one reason nothing does, with what puts it right.
@@ -1438,7 +1459,12 @@ def ai_bar_once(page) -> None:
             # A landing past a limit gets no run and none is made up later, so it never says one waits.
             assert "Tasks that land now get no run." in said and "wait" not in said and "queue" not in said, said
         if name in ("ready", "no-key"):
-            assert "Anthropic bills you, and sees the task and the code an agent reads." in said, said
+            assert "Anthropic bills you, and sees the task, the code an agent reads and the changes it makes." in said, said
+            # #234: what the agent does on Building is said before anyone presses Start agents.
+            assert CLAUDE_EDITS in said, said
+        if name == "on":
+            assert "On Building an agent changes files and opens a pull request once you say yes." in said, said
+        assert "changes no file" not in page.locator("main").inner_text(), f"the page in {name} says a run changes no file"
         if name in ("on", "refused", "runs", "tokens"):
             expect(bar.locator("[data-ai-key='7788'] [data-ai-fact='Anthropic key']")).to_contain_text("ends in 7788")
             expect(bar.locator("[data-ai-fact=Model]")).to_contain_text("Sonnet 5.5")
@@ -1457,7 +1483,7 @@ def ai_bar_once(page) -> None:
     expect(row).to_contain_text("Runs four roles and the chat. Remove the key to stop them.")
     expect(window.get_by_role("switch")).to_have_count(0)
     row.get_by_role("button", name="Change", exact=True).click()
-    expect(row).to_contain_text("Anthropic bills you, and sees the task and the code an agent reads.")
+    expect(row).to_contain_text("Anthropic bills you, and sees the task, the code an agent reads and the changes it makes.")
     # The walker is the real one: this workspace holds no key, so it takes nothing away.
     world.update({"key_last": "", "refused_at": "", "started": False})
     row.get_by_role("button", name="Remove key", exact=True).click()
@@ -1483,6 +1509,7 @@ def ai_bar_once(page) -> None:
     expect(opener).to_have_attribute("aria-expanded", "false")
     opener.click()
     expect(window.get_by_text("The task's title, notes and checklist.", exact=True)).to_be_visible()
+    agent_may(window)
     page.keyboard.press("Escape")
     expect(window).to_be_hidden()
 
@@ -1506,13 +1533,16 @@ def start_agents_once(page) -> None:
     terms.click()
     expect(card.get_by_text("The task's title, notes and checklist.", exact=True)).to_be_visible()
     expect(card.get_by_text("An agent's part goes to its maker: Anthropic for Claude, OpenAI for Codex.", exact=False)).to_be_visible()
+    agent_may(card)
     terms.click()
     picks = card.get_by_role("group", name="Coding agent", exact=True)
     expect(picks.get_by_role("button")).to_have_text(["Claude", "Codex"])
     expect(picks.get_by_role("button", name="Claude", exact=True)).to_have_attribute("aria-pressed", "true")
     picks.get_by_role("button", name="Codex", exact=True).click()
     expect(card.get_by_label("OpenAI API key", exact=True)).to_have_value("")
-    expect(card).to_contain_text("OpenAI bills you, and sees the task and the code an agent reads.")
+    expect(card).to_contain_text("OpenAI bills you, and sees the task, the code an agent reads and the changes it makes.")
+    expect(card).to_contain_text("On Building it changes files and runs commands without asking. "
+                                 "You see the whole change before it is pushed.")
     expect(card).to_contain_text("The chat stays on Claude and needs an Anthropic key of its own.")
     expect(card).to_have_attribute("data-ai-state", "no-key")
     picks.get_by_role("button", name="Claude", exact=True).click()
@@ -1853,6 +1883,8 @@ def choose_agent_once(page) -> None:
     expect(box.get_by_role("radio")).to_have_count(2)
     expect(box.locator("[data-runner=claude]")).to_contain_text("Key ends in 6789")
     expect(box.locator("[data-runner=codex]")).to_contain_text("Needs a key")
+    expect(box.locator("[data-runner=claude]")).to_contain_text("Anthropic · Asks before it acts")
+    expect(box.locator("[data-runner=codex]")).to_contain_text("OpenAI · Does not ask")
     expect(box.get_by_role("radio", name=re.compile("^Claude"))).to_be_checked()
     expect(box.get_by_text("Use it for", exact=True)).to_have_count(0)
     page.keyboard.press("Escape")

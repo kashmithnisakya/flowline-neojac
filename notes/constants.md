@@ -78,7 +78,8 @@ keeps Claude on that key, never on a Claude login.
 `ask_mode` the mode it is held to. Codex's is the one without a sandbox of its own: that
 one needs namespaces our container does not give (tried on 2026-12-21), so the container
 and a checkout it can't write are what hold it. Its other settings are in the image
-(`/etc/codex/config.toml` in `bridge/Dockerfile`).
+(`/etc/codex/config.toml` in `bridge/Dockerfile`). `asks` says the same for a person: every
+sentence that differs by agent (#234) reads it, never the agent's key or its mode.
 
 `session_meta` goes out when its session opens. Claude's turns off the settings file
 a repository can carry, which could allow every command, run hooks of its own, start

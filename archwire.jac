@@ -1245,7 +1245,7 @@ graph import {
     models ++> lib.runs { AgentRunView, AskOption, RunAsk, RunEventView, RunEventPage }
     services.agents.agents ++> lib.runs { AnswerPermission, RetryRun, CancelRun }
     constants ++> lib.agents { ACP_AGENTS, AI_PROVIDERS }
-    lib.runs ++> lib.agents { codingAgent }
+    lib.runs ++> lib.agents { asksFirst, codingAgent }
     services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
     models ++> lib.agents { AgentView, AiKeys, ProviderView, StepView }
     services.agents.events ++> lib.runs { ListRunEvents }

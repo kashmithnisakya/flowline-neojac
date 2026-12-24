@@ -95,6 +95,8 @@ what one run may take. `minutes`, `steps` and `cost_cents` are one attempt's
 limits, `events` the rows it keeps (each has a knob for the gates, in
 [configuration](../get-started/configuration.md)). A cost limit holds only on an
 agent with a `budget_path`, where it goes in the session's settings in dollars.
+`asks` says whether the agent asks a person before an edit or a command: Claude does,
+Codex does not, and every page that says so reads it.
 `ask_minutes` is how long a person has to answer a run's ask
 (`FLOWLINE_RUN_ASK_SECONDS` sets it in seconds for the gates). `rounds` is for a
 part that is not built, and nothing uses it yet.

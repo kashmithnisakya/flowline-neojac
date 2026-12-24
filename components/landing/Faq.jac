@@ -18,16 +18,18 @@ glob FAQS: list[QA] = [
             "Pick one for every role, or one for a single role. Nothing runs until you add a key "
             "and start your agents, and removing it stops them. A run on Building changes files in "
             "its own copy of the repository and, once you say yes to its change, pushes a branch "
-            "and opens a pull request. A run on any other step only reads.",
+            "and opens a pull request. A run on any other step reads the code and cannot change "
+            "it.",
     ),
     QA(
         q="What does the AI see?",
         a="An agent, only for a task it runs on, sees the task's title, notes and checklist, its "
-            "own skill file, and the files it reads in its copy of the task's repository, inside a "
-            "sandbox. Its run goes to the maker of the agent you picked, Anthropic or OpenAI, on "
-            "your workspace's own key. The chat, when you use it, runs on Claude: it sees what you "
-            "type and what its agent reads through Flowline's tools (and, if you switch it on, a "
-            "copy of the repository), and goes to Anthropic on your Anthropic key.",
+            "own skill file, and the files it reads and what its commands print in its copy of the "
+            "task's repository, inside a sandbox. Its run goes to the maker of the agent you "
+            "picked, Anthropic or OpenAI, on your workspace's own key. The chat, when you use it, "
+            "runs on Claude: it sees what you type and what its agent reads through Flowline's "
+            "tools (and, if you switch it on, a copy of the repository), and goes to Anthropic on "
+            "your Anthropic key.",
     ),
     QA(
         q="Can I ask about the work?",

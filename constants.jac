@@ -287,6 +287,7 @@ glob STATUSES: list[str] = [
              "model_env": "ANTHROPIC_MODEL",
              "model_value": "{model}",
              "ask_mode": "default",
+             "asks": True,
              "session_meta": {
                  "claudeCode": {
                      "options": {"settingSources": [], "allowedTools": ["mcp__flowline"]},
@@ -305,6 +306,7 @@ glob STATUSES: list[str] = [
              "model_env": "CODEX_CONFIG",
              "model_value": "{\"model\": \"{model}\"}",
              "ask_mode": "agent-full-access",
+             "asks": False,
              "session_meta": {},
              "budget_path": [],
          },

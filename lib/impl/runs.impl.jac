@@ -41,8 +41,12 @@ impl codingLine(run: AgentRunView) -> str {
         if not run.may_edit {
             return "Reading " + run.pr_repo + ". It cannot change files.";
         }
-        if run.agent == "codex" {
-            return "Working in " + run.pr_repo + ". Codex does not ask before it changes a file.";
+        if not asksFirst(run.agent) {
+            return "Working in "
+                + run.pr_repo
+                + ". "
+                + codingAgent(run.agent)
+                + " does not ask before it changes a file.";
         }
         return "Working in " + run.pr_repo + ". It may change files there.";
     }
@@ -76,6 +80,15 @@ impl codingAgent(key: str) -> str {
         }
     }
     return key;
+}
+
+impl asksFirst(key: str) -> bool {
+    for known in ACP_AGENTS {
+        if known["key"] == key {
+            return bool(known["asks"]);
+        }
+    }
+    return True;
 }
 
 impl leadOf(summary: str) -> str {
