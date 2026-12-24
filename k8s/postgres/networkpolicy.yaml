@@ -1,0 +1,24 @@
+# Only the Flowline server may reach the database (on a network plugin that enforces policies).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  labels:
+    app.kubernetes.io/name: flowline
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: flowline
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: flowline
+      app.kubernetes.io/component: database
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: flowline
+              app.kubernetes.io/component: server
+      ports:
+        - port: 5432
+          protocol: TCP

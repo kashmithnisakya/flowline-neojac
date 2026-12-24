@@ -1,0 +1,22 @@
+# One deployment: copy this folder, fill in flowline.env and postgres.env from their
+# .example files, set the host in ingress.yaml, then `kubectl apply -k <folder>`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: flowline
+resources:
+  - namespace.yaml
+  - ../base
+  - ingress.yaml
+# A Postgres in the cluster. For a managed one, drop this and set DATABASE_URL in flowline.env.
+components:
+  - ../postgres
+images:
+  - name: docker.io/kashmithnisakya/flowline
+    newTag: v0.1.0-rc.1
+secretGenerator:
+  - name: flowline-env
+    envs:
+      - flowline.env
+  - name: postgres-env
+    envs:
+      - postgres.env

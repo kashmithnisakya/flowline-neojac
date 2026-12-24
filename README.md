@@ -60,6 +60,9 @@ database's own host. For coding agents, pull the sandbox image on the machine
 whose Docker starts them and set `FLOWLINE_SANDBOX_IMAGE` to it; the server image
 holds the `docker` client, so `DOCKER_HOST` can name that machine.
 
+For Kubernetes, `k8s/` holds kustomize manifests for the server image and an optional
+Postgres (`k8s/README.md`).
+
 ## Environment
 
 Only `DATABASE_URL` is required. `.env.example` says how to fill in each value.

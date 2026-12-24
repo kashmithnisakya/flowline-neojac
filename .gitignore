@@ -37,3 +37,6 @@ browser_gate_failure.png
 /eco/web/package.json
 /eco/web/package-lock.json
 /eco/web/node_modules/
+
+# Kubernetes settings filled in from k8s/*/*.env.example
+k8s/**/*.env
