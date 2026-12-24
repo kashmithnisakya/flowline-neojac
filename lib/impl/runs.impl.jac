@@ -266,7 +266,7 @@ impl timeFact(run: AgentRunView, clock: float, running: bool) -> str {
         return shortTime(spent) + (" so far" if running else "");
     }
     if spent >= 60 and limit % 60 == 0 {
-        return str(Math.floor(spent / 60)) + " of " + str(limit / 60) + " min";
+        return str(Math.floor(spent / 60)) + " of " + str(Math.floor(limit / 60)) + " min";
     }
     return shortTime(spent) + " of " + shortTime(limit);
 }

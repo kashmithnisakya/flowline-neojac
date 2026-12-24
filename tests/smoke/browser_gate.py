@@ -3037,7 +3037,8 @@ def stood_run(task_id: str, **more) -> dict:
             "next_try_at": "", "queued_at": "2026-12-17T07:59:00Z", "started_at": "2026-12-17T08:00:00Z",
             "finished_at": "2026-12-17T08:02:00Z", "kind": "implement", "agent": "claude", "branch": "", "seq": 0,
             "cancel": False, "ask_until": "", "ask": {"ref": "", "tool": "", "title": "", "body": "", "options": [],
-                                                    "answer": "", "asked_at": ""}, "may_edit": False, **more}
+                                                    "answer": "", "asked_at": ""}, "may_edit": False, "pushed": False,
+            "steps": 0, "limits": {"seconds": 1800, "steps": 300, "cost_cents": 500}, "waited": 0, **more}
 
 
 def answer_with(rows: list):
