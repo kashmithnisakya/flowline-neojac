@@ -165,6 +165,9 @@ about the runtime is replaced by this list wherever the two disagree:
   and `kashmithnisakya/flowline-bridge` from `bridge/Dockerfile`. The server
   image is made from the build job's Linux archive, since neojac does not
   build a program that uses Python for another system (E5090).
+  `k8s/` holds kustomize manifests for that image: one pod (`Recreate`, the
+  accounts on a claim), an optional Postgres component, and an example overlay
+  whose Secrets come from gitignored `*.env` files. No sandbox runs in a pod.
 
 ### Client rules that differ from React habits (and from jaclang)
 

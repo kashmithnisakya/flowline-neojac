@@ -1,0 +1,14 @@
+# /data: accounts.db, the sign-ins. Lose it and nobody can sign in; back it up with Postgres.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: flowline-data
+  labels:
+    app.kubernetes.io/name: flowline
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: flowline
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

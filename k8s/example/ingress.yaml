@@ -1,0 +1,27 @@
+# HTTPS at your own address. Set the class to your cluster's controller, the host, and a TLS
+# Secret (cert-manager, or your own). Let bodies of 25 MB through: GitHub's webhook can send that.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: flowline
+  labels:
+    app.kubernetes.io/name: flowline
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: flowline
+spec:
+  ingressClassName: your-ingress-class
+  tls:
+    - hosts:
+        - flowline.example.com
+      secretName: flowline-tls
+  rules:
+    - host: flowline.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: flowline
+                port:
+                  name: http

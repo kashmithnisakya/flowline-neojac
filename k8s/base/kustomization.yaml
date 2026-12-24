@@ -1,0 +1,8 @@
+# The server alone. An overlay adds the namespace, the Secret flowline-env, the image tag,
+# and a database: the postgres component, or DATABASE_URL to one of your own.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
