@@ -369,6 +369,17 @@ impl release_lease(key: str, owner: str) {
     keep_now();
 }
 
+impl lease_holder(key: str) -> str {
+    wanted = key;
+    now = time.time();
+    for held in [leases_box() --> [?:Lease, key == wanted]] {
+        if held.until > now {
+            return held.owner;
+        }
+    }
+    return "";
+}
+
 impl access_tokens_box -> AccessTokens {
     found = [root.shared --> [?:AccessTokens]];
     if found {

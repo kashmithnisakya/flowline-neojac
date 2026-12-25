@@ -139,6 +139,10 @@ archived. Every task needs a project.
 - `start_date` is stored as an ISO day (or `""`).
 - The task is appended to the end of its step.
 - Logs `Added to <step>`: the step's name, or the status with no flow line.
+- When a repo of the project has `auto_issue` on, opens a GitHub issue for the
+  task ([`SetRepoAutoIssue`](github.md#setrepoautoissue)), unless the task has
+  an `issue_link` or is made Done. If it cannot, the task is made anyway and
+  `issue_note` says why.
 
 ```bash
 curl -X POST $API/services.tasks.tasks/CreateTask -H "Authorization: Bearer $TOKEN" \

@@ -1,4 +1,4 @@
-"""A repository's four automation switches, each saying what it will do and whether it writes to GitHub."""
+"""A repository's five automation switches, each saying what it will do and whether it writes to GitHub."""
 
 def:pub RepoAutomation(
     repo: RepoView,
@@ -6,4 +6,5 @@ def:pub RepoAutomation(
     onDone: Callable[[bool], any],
     onClose: Callable[[bool], any],
     onLabels: Callable[[bool], any],
+    onIssue: Callable[[bool], any],
 ) -> JsxElement;

@@ -13,7 +13,6 @@ glob INSTALL_WINDOW_MINUTES: float = 15.0,
      LIVE_WINDOW_MINUTES: float = 60.0,
      LIST_CACHE_MINUTES: float = 20.0,
      SYNC_LEASE_SECONDS: int = 240,
-     MANUAL_OWNER: str = "manual",
      REVIEW_VERDICTS: list[str] = ["approved", "changes_requested"],
      SUB_ISSUE_CAP: int = 20,
      DRAIN_LIMIT: int = 200,
@@ -175,6 +174,13 @@ walker:prot SetRepoLabelSync {
 }
 
 walker:prot SetRepoAutoClose {
+    has repo_id: str = "",
+        enabled: bool = False;
+
+    can put with Root entry;
+}
+
+walker:prot SetRepoAutoIssue {
     has repo_id: str = "",
         enabled: bool = False;
 

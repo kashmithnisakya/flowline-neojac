@@ -118,6 +118,11 @@ and one leaving Done reopens it.
 A move across an arrow with a GitHub label adds that label to the
 issue or its PR, and leaving the step takes the ones not kept off.
 
+## Repo.auto_issue
+
+A task made in the repo's project opens an issue here (#221). One repo a
+project at most: `SetRepoAutoIssue` turns the others off.
+
 ## Task.step_id
 
 The board column this task sits in, as a WorkflowStep jid. Empty on
@@ -551,6 +556,11 @@ the GitHub-only fields. GetTask and every task write report this.
 
 Set when a write asked for a step whose entry rule the task fails:
 the step stayed, and this says why.
+
+## TaskView.issue_note
+
+Set by `CreateTask` when the project's repo opens an issue for each new
+task and this one's could not be opened. The task was made anyway.
 
 ## WeeklyHistory
 

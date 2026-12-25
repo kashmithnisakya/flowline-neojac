@@ -149,7 +149,8 @@ curl -X POST $API/services.github.github/ImportIssues -H "Authorization: Bearer 
 ::: walker CreateIssueFromTask h3
 
 Opens a GitHub issue for a task. One way: later task edits do not touch the
-issue.
+issue. A new task in a project whose repo has `auto_issue` on opens the same
+issue by itself (see [`SetRepoAutoIssue`](#setrepoautoissue)).
 
 **Reports** `{"ok": true, "task": TaskView}`, or an error dict
 (`already_linked`, `not_found`, `not_connected`, `invalid`, or a GitHub
@@ -191,6 +192,15 @@ GitHub could not be written to). Writes need the App's Issues: read and write.
 on ("Close the issue when its card moves to Done" in the GitHub section), `MoveTask` and
 `UpdateTask` close the linked issue when a card lands on Done and reopen it when
 the card leaves Done.
+
+::: walker SetRepoAutoIssue h3
+
+**Reports** `{"ok": true, "repo": RepoView, "turned_off": [<full_name>, ...]}` or
+`not_found`. With `auto_issue` on ("Create a GitHub issue for each new task in
+*project*"), `CreateTask` opens an issue in the repo for each task made in its
+project, as `CreateIssueFromTask` does. A project has one such repo: turning it
+on turns the project's others off, and `turned_off` names them. A repo moved
+into a project that already has one (`AddRepo`) comes with it off.
 
 ## Reconcile
 

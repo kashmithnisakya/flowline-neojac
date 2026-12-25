@@ -50,6 +50,10 @@ sandbox limit takes each workspace in turn rather than the same ones every tick.
 Take `key` for `ttl_seconds`, unless another owner holds it and it has not
 lapsed. The same owner taking it again extends it.
 
+## lease_holder
+
+The owner of `key` while it has not lapsed, else "".
+
 ## AccessToken
 
 One access token of a workspace's, for the MCP endpoint (services/mcp). It is

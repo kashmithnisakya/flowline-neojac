@@ -894,55 +894,17 @@ impl ImportIssues.pull with Root entry {
 
 impl CreateIssueFromTask.push with Task entry {
     holder = root;
-    if here.gh_issue_number != 0 {
-        report {
-            "ok": False,
-            "error": "already_linked",
-            "message": "This task already has a GitHub issue.",
-        };
-        disengage;
-    }
     full_name = owned_full_name(holder, self.repo_id);
-    if not full_name {
+    if not full_name and here.gh_issue_number == 0 {
         report {"ok": False, "error": "not_found", "message": "Unknown repo."};
         disengage;
     }
-    c = connection_of(holder);
-    token = token_of(c);
-    if not token {
-        report not_connected();
-        disengage;
-    }
-    body = here.notes;
-    if body {
-        body = body + "\n\n---\nTracked in Flowline.";
+    result = open_task_issue(holder, here, full_name, now_iso());
+    if result["ok"] {
+        report {"ok": True, "task": encode(here.to_view())};
     } else {
-        body = "Tracked in Flowline.";
-    }
-    result = gh_request(
-        token, "POST", "/repos/" + full_name + "/issues", {}, {"title": here.title, "body": body}
-    );
-    if not result["ok"] {
-        mark_invalid(c, result);
         report result;
-        disengage;
     }
-    item = result["data"];
-    if not isinstance(item, dict) {
-        report {"ok": False, "error": "invalid", "message": "GitHub did not return the new issue."};
-        disengage;
-    }
-    stamp = now_iso();
-    here.gh_repo = full_name;
-    here.gh_issue_number = int(item.get("number") or 0);
-    here.gh_issue_state = str(item.get("state") or "open");
-    here.gh_synced_at = stamp;
-    here.issue_link = str(item.get("html_url") or "");
-    here.updated_at = stamp;
-    record_task_event(
-        holder, here, "Opened GitHub issue " + full_name + " #" + str(here.gh_issue_number), stamp
-    );
-    report {"ok": True, "task": encode(here.to_view())};
     disengage;
 }
 
@@ -988,6 +950,28 @@ impl SetRepoAutoClose.put with Root entry {
     }
     target.auto_close = self.enabled;
     report {"ok": True, "repo": encode(repo_view(target))};
+}
+
+impl SetRepoAutoIssue.put with Root entry {
+    target = resolve(self.repo_id);
+    if not isinstance(target, Repo) or not owned(here, target) {
+        report {"ok": False, "error": "not_found", "message": "Unknown repo."};
+        disengage;
+    }
+    repo: Repo = target;
+    turned_off: list[str] = [];
+    if self.enabled {
+        for p in [repo <-:HasRepo:<-] {
+            for other in [p ->:HasRepo:->] {
+                if jid(other) != jid(repo) and other.auto_issue {
+                    other.auto_issue = False;
+                    turned_off.append(other.full_name);
+                }
+            }
+        }
+    }
+    repo.auto_issue = self.enabled;
+    report {"ok": True, "repo": encode(repo_view(repo)), "turned_off": turned_off};
 }
 
 impl sync_context(holder: Root, c: any, token: str, stamp: str) -> SyncContext {
@@ -1544,6 +1528,7 @@ impl apply_repo_access(
             r.auto_sync = False;
             r.auto_done = False;
             r.auto_close = False;
+            r.auto_issue = False;
             touched.append(full_name);
         }
     }

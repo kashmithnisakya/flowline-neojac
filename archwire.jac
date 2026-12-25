@@ -1150,6 +1150,7 @@ graph import {
         SetRepoAutoSync,
         SetRepoAutoDone,
         SetRepoAutoClose,
+        SetRepoAutoIssue,
         SetRepoLabelSync,
         SyncGithub,
     }
@@ -1962,6 +1963,7 @@ graph import {
         steps_of,
     }
     services.github.util ++> services.github.github {
+        MANUAL_OWNER,
         contents_of,
         missing_config,
         install_url,
@@ -1976,6 +1978,7 @@ graph import {
         acquire_sync_lease,
         sync_step_labels,
         ensure_repo_labels,
+        open_task_issue,
         log,
     }
     services.log.log ++> services.github.github { record_task_event, log_imports }
@@ -2018,8 +2021,17 @@ graph import {
         workspace_root,
     }
     services.util ++> services.github.schedule { minutes_since }
-    models ++> services.github.util { valid_full_name, Task, Repo, GithubConnection, steps_of }
-    services.sharedindex ++> services.github.util { acquire_lease, release_lease }
+    models ++> services.github.util {
+        valid_full_name,
+        Task,
+        Repo,
+        GithubConnection,
+        steps_of,
+        Project,
+        HasRepo,
+    }
+    services.log.log ++> services.github.util { record_task_event }
+    services.sharedindex ++> services.github.util { acquire_lease, release_lease, lease_holder }
     services.util ++> services.github.util { ensure_arrows }
     models ++> services.insights.insights {
         Project,
@@ -2213,7 +2225,11 @@ graph import {
         week_start,
         CheckItem,
     }
-    services.github.util ++> services.tasks.tasks { sync_issue_state, sync_step_labels }
+    services.github.util ++> services.tasks.tasks {
+        sync_issue_state,
+        sync_step_labels,
+        open_new_task_issue,
+    }
     services.log.log ++> services.tasks.tasks { record_task_event, sync_task_links }
     services.tasks.history ++> services.tasks.tasks {
         HistoryBase,

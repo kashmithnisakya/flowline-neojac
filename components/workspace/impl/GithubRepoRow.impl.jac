@@ -15,17 +15,18 @@ impl GithubRepoRow(
     onDone: Callable[[str, bool], any],
     onClose: Callable[[str, bool], any],
     onLabels: Callable[[str, bool], any],
+    onIssue: Callable[[str, bool], any],
 ) -> JsxElement {
     return <div className={REPO_COLS + " min-h-11 border-b py-1.5"}>
-        <button
-            type="button"
-            className="num min-w-0 text-left text-ui font-medium underline-offset-2 hover:underline"
-            title="Open its issues and pull requests"
-            onClick={lambda { onOpen(repo.id) }}
-        ><span className="block truncate">{repo.full_name}</span></button>
-        <span className="truncate text-ui text-muted-foreground">
-            {repo.project_name or "No project"}
-        </span>
+        <div className="min-w-0">
+            <button
+                type="button"
+                className="num block max-w-full text-left text-ui font-medium underline-offset-2 hover:underline"
+                title="Open its issues and pull requests"
+                onClick={lambda { onOpen(repo.id) }}
+            ><span className="block truncate">{repo.full_name}</span></button>
+            <span className="meta block truncate">{repo.project_name or "No project"}</span>
+        </div>
         <RepoSwitch
             label="Auto import"
             repo={repo.full_name}
@@ -49,6 +50,12 @@ impl GithubRepoRow(
             repo={repo.full_name}
             checked={repo.label_sync}
             onFlip={lambda (v: bool) { onLabels(repo.id, v) }}
+        />
+        <RepoSwitch
+            label="Create issues"
+            repo={repo.full_name}
+            checked={repo.auto_issue}
+            onFlip={lambda (v: bool) { onIssue(repo.id, v) }}
         />
     </div>;
 }

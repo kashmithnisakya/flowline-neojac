@@ -225,6 +225,9 @@ PR, so a step that needs one is never where work starts.
 
 The end of the column: its top card, one bounded query.
 
+The issue for a repo with `auto_issue` comes last, after the task and its
+log line: the lease it takes commits them before GitHub is called (#221).
+
 ## find_task.task_id
 
 Lookup base: resolve the jid once, verify org parentage, then visit.

@@ -544,6 +544,31 @@ impl GithubSection(
             toast.error("Could not update that repository");
         }
     }
+    async def toggleAutoIssue(rid: str, enabled: bool) {
+        try {
+            result = await (root spawn SetRepoAutoIssue(repo_id=rid, enabled=enabled));
+            payload = result.reports[0] if result.reports else None;
+            if payload and payload["ok"] {
+                forgetWorkspace();
+                rResult = await (root spawn ListRepos());
+                repos = rResult.reports[0] if rResult.reports else [];
+                wasOn: list[str] = payload["turned_off"];
+                toast.success(
+                    (
+                        "Each new task in this project will open a GitHub issue here"
+                        + (" · turned off for " + ", ".join(wasOn) if len(wasOn) > 0 else "")
+                    )
+                        if enabled
+                        else "New tasks will not open GitHub issues",
+                );
+                await tellPage();
+            } else {
+                toast.error("Could not update that repository");
+            }
+        } except Exception as e {
+            toast.error("Could not update that repository");
+        }
+    }
     async def loadIssues(reset: bool, refresh: bool) {
         if not repoId {
             return;
@@ -887,6 +912,7 @@ impl GithubSection(
                                     onDone={toggleAutoDone}
                                     onClose={toggleAutoClose}
                                     onLabels={toggleLabelSync}
+                                    onIssue={toggleAutoIssue}
                                 />
                             }
                         }
@@ -940,6 +966,7 @@ impl GithubSection(
                                                         onDone={lambda (v: bool) { toggleAutoDone(r.id, v) }}
                                                         onClose={lambda (v: bool) { toggleAutoClose(r.id, v) }}
                                                         onLabels={lambda (v: bool) { toggleLabelSync(r.id, v) }}
+                                                        onIssue={lambda (v: bool) { toggleAutoIssue(r.id, v) }}
                                                     />
                                                 }
                                             }

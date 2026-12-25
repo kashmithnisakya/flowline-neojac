@@ -50,6 +50,9 @@ impl AddRepo.add with Root entry {
         for e in [edge target <-:HasRepo:<-] {
             del e;
         }
+        if target.auto_issue and any([r.auto_issue for r in [proj ->:HasRepo:->]]) {
+            target.auto_issue = False;
+        }
         proj +>:HasRepo():+> target;
     }
     report repo_view(target);

@@ -1,4 +1,4 @@
-"""The repositories the workspace reads, one row each with its four switches."""
+"""The repositories the workspace reads, one row each with its five switches."""
 
 glob HEADS: list[list[str]] = [
     [
@@ -17,6 +17,11 @@ glob HEADS: list[list[str]] = [
         "Writes to GitHub. Add the flow line's labels as work moves. Turning this on creates the "
         "labels in the repository.",
     ],
+    [
+        "Create issues",
+        "Writes to GitHub. Open an issue here for each new task in the project. One repository a "
+        "project can have this on.",
+    ],
 ];
 
 def:pub GithubRepoTable(
@@ -27,4 +32,5 @@ def:pub GithubRepoTable(
     onDone: Callable[[str, bool], any],
     onClose: Callable[[str, bool], any],
     onLabels: Callable[[str, bool], any],
+    onIssue: Callable[[str, bool], any],
 ) -> JsxElement;

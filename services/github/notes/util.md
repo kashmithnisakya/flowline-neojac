@@ -269,3 +269,26 @@ Opens a coding run's pull request with the installation's own token, never the r
 GitHub's 422 for a head that already has one, after a restart or a lost reply, is met
 by finding it by `owner:branch`. Not a draft: some plans refuse drafts on a private
 repository. The arrow's label goes on it here, since the tick moves the task quietly.
+
+## ISSUE_LEASE_SECONDS
+
+How long a new task holds the workspace's sync lease while its issue is
+opened, so the scheduled sync cannot file the issue as a second task
+before the link is committed. GitHub's own timeout is 10 s.
+
+## MANUAL_OWNER
+
+The owner a manual `SyncGithub` takes the sync lease as. It never releases
+it: the lease lapses, keeping the schedule out for `SYNC_LEASE_SECONDS`.
+
+## open_task_issue
+
+Open an issue for `t` in `full_name` and link it, as Create issue does.
+A 401 or 404 marks the connection invalid. Answers `gh_request`'s dict.
+
+## open_new_task_issue
+
+For `CreateTask`: open the issue when a repo of the project has
+`auto_issue` on, never raising. Answers "" or the words for the person.
+A lease held by a scheduled pass skips it; one a manual sync left does not,
+since that keeps the schedule out already.

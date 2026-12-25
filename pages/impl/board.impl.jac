@@ -531,6 +531,9 @@ impl page -> JsxPage {
                     saving = False;
                     return False;
                 }
+                if made.reports[0].issue_note {
+                    toast.warning(made.reports[0].issue_note);
+                }
             }
             if keepOpen and switchTo["kind"] {
                 openSwitchTarget();
