@@ -594,6 +594,7 @@ def run(page, tag: str) -> list[str]:
     github_install_once(page)
     sheet_server_once(page)
     sheet_review_by_once(page)
+    undo_place_once(page)
     filter_sets_once(page)
     filter_panel_once(page)
     ai_run_once(page)
@@ -3036,6 +3037,34 @@ def move_motion_once(page, title: str) -> None:
     page.locator("[data-sonner-toast]").filter(has_text="Moved to Done").get_by_role("button", name="Undo").click()
     expect(page.locator(f"[data-step][aria-label='{FIRST}']").get_by_role("button", name=title, exact=True)).to_be_visible()
     expect(page.locator(f"[data-step][aria-label='{WORK}']")).to_have_attribute("data-fold", "true")
+
+
+def undo_place_once(page) -> None:
+    # #11: Undo put a task back on its step at the step's end, so the next load
+    # showed the middle one last. It goes back beside the row it was next to.
+    step("board: Undo puts a moved task back where it was in its step, and a reload keeps it there")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+    line = {s["name"]: s["id"] for s in api(page, "GetFlowLine", {"with_counts": False})}
+    tag = uuid.uuid4().hex[:6]
+    for n in (1, 2, 3):
+        api(page, "CreateTask", {"title": f"Undo place {tag} {n}", "project_id": pid, "step_id": line["Design"]})
+    rows = page.locator(".board-rows [data-step][aria-label='Design'] [data-task-open]").filter(has_text=tag)
+    moved = lambda r: called(r.url, "MoveTask")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    expect(rows).to_have_count(3)
+    was = rows.all_inner_texts()
+    with page.expect_response(moved):
+        drop_on(page, was[1], WORK)
+    expect(rows).to_have_count(2)
+    with page.expect_response(moved):
+        page.locator("[data-sonner-toast]").filter(has_text=f"Moved to {WORK}").get_by_role("button", name="Undo").click()
+    expect(rows).to_have_count(3)
+    assert rows.all_inner_texts() == was, f"after Undo the step's rows are {rows.all_inner_texts()}, they were {was}"
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    expect(rows).to_have_count(3)
+    assert rows.all_inner_texts() == was, f"after Undo and a reload the rows are {rows.all_inner_texts()}, they were {was}"
 
 
 def sheet_place(page) -> dict:

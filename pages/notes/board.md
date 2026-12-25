@@ -563,6 +563,11 @@ A board move confirms itself with an undo: the card can land out of
 sight and the handoff dialog is skippable. A sheet move does not: its
 breadcrumb shows the step, and a toast would cover the sheet's Save.
 
+The undo puts the card back beside the row it was next to (ahead of the
+one below it, else after the one above), read before the move. Without
+it the server set the card at the step's end, and the next load showed
+it there (#11). Both moves stay in the log: an undo is a move.
+
 A handoff or a stop also asks for the optional detail.
 
 ## BoardPage.moveBeside
