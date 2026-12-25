@@ -691,6 +691,17 @@ impl page -> JsxPage {
             return;
         }
         reorder = positioned and oldKey == columnKey;
+        peers = [t.id for t in working if columnKeyOf(t) == oldKey];
+        backTo = "";
+        backAhead = False;
+        for (slot, rowId) in enumerate(peers) {
+            if rowId == taskId and slot + 1 < len(peers) {
+                backTo = peers[slot + 1];
+                backAhead = True;
+            } elif rowId == taskId and slot > 0 {
+                backTo = peers[slot - 1];
+            }
+        }
         if onFlowLine {
             for t in working {
                 if t.id == taskId {
@@ -802,7 +813,10 @@ impl page -> JsxPage {
                 "Moved to " + label + (" · " + handedTo if handedTo else ""),
                 {
                     "description": title,
-                    "action": {"label": "Undo", "onClick": lambda { moveTo(taskId, oldKey) }},
+                    "action": {
+                        "label": "Undo",
+                        "onClick": lambda { moveTo(taskId, oldKey, backTo, backAhead) },
+                    },
                 },
             );
         }
