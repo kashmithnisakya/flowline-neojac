@@ -8,7 +8,8 @@ FROM scratch AS program-arm64
 COPY bridge-linux-aarch64 /bridge
 FROM program-${TARGETARCH} AS program
 
-FROM node:22-bookworm-slim
+# The base by digest, so every machine builds the same one. A new base is a new digest here.
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
@@ -48,6 +49,9 @@ RUN groupadd -g 10000 checkout \
     && chmod 700 /home/bridge /home/agent \
     && install -d -m 0700 -o bridge -g bridge /run/flowline \
     && install -d -m 2770 -o bridge -g checkout /work
+# No program keeps a set-user-ID or set-group-ID bit. NoNewPrivs already makes them do nothing,
+# so this is a second wall.
+RUN find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 # git refuses a checkout another user owns, and the agent works in the bridge's.
 RUN git config --system --add safe.directory /work
 COPY --from=program --chmod=755 /bridge /opt/flowline/bridge

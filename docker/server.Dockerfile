@@ -2,9 +2,10 @@
 # from the environment as it starts, so one image serves any deployment.
 #   neojac build flowline --target linux-x86_64 -o <out>/flowline     (linux-aarch64 on ARM)
 #   docker build --platform linux/amd64 -t flowline -f docker/server.Dockerfile <out>/flowline
-FROM docker:29-cli AS docker
+# Both bases by digest, so every machine builds the same image. A new base is a new digest here.
+FROM docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker
 
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
