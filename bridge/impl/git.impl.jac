@@ -9,6 +9,25 @@ impl login(url: str) -> list[str] {
     return ["-c", "credential.helper=", "-c", place + helper];
 }
 
+impl proxied(key: str) -> dict[str, str] {
+    parts = urlsplit(os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or "");
+    if not key or not parts.hostname {
+        return {};
+    }
+    url = parts.scheme + "://" + PROXY_USER + ":" + key + "@" + parts.netloc.rpartition("@")[2];
+    return {
+        "HTTP_PROXY": url,
+        "HTTPS_PROXY": url,
+        "http_proxy": url,
+        "https_proxy": url,
+        "GIT_HTTP_PROXY_AUTHMETHOD": "basic",
+    };
+}
+
+impl reach_env(token: str, key: str) -> dict[str, str] {
+    return {**({"FLOWLINE_CLONE_TOKEN": token} if token else {}), **proxied(key)};
+}
+
 impl git(
     args: list[str],
     more: dict[str, str] = {},
@@ -78,8 +97,9 @@ impl clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -
         work,
     ];
     mask = OPEN if writable else SHUT;
-    await git(asked, {"FLOWLINE_CLONE_TOKEN": token} if token else {}, CLONE_SECONDS, mask);
-    made = Checkout(work=work, kept=kept);
+    key = str(repo.get("proxy_key") or "");
+    await git(asked, reach_env(token, key), CLONE_SECONDS, mask);
+    made = Checkout(work=work, kept=kept, proxy_key=key);
     made.base = (await git(["-C", work, "symbolic-ref", "--short", "HEAD"])).strip();
     try {
         made.head = (await git(["-C", work, "rev-parse", "--verify", "HEAD"])).strip();
@@ -121,7 +141,7 @@ impl pull_head(repo: dict[str, any], work: str, token: str, mask: int) {
         "refs/pull/" + number + "/head",
     ];
     try {
-        await git(asked, {"FLOWLINE_CLONE_TOKEN": token} if token else {}, CLONE_SECONDS, mask);
+        await git(asked, reach_env(token, str(repo.get("proxy_key") or "")), CLONE_SECONDS, mask);
     } except GitFailed as e {
         raise GitFailed("pull request #" + number + " could not be fetched: " + str(e));
     }
@@ -267,7 +287,7 @@ impl Checkout.push(url: str, token: str, branch: str) {
             url,
             "HEAD:refs/heads/" + branch,
         ],
-        {"FLOWLINE_CLONE_TOKEN": token} if token else {},
+        reach_env(token, self.proxy_key),
         CLONE_SECONDS,
     );
 }

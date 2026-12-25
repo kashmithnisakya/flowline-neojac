@@ -164,8 +164,16 @@ impl seen_from_docker(url: str) -> str {
 impl way_out(job: dict[str, any]) -> list[str] {
     row = acp_agent(str(job["agent"]["key"]));
     model = str(provider_info(row["provider"])["base"]) if row else "";
-    reach = [address_of(str(job["flowline"])), address_of(GITHUB_WEB), address_of(model)];
-    return reach if all(reach) else [];
+    key = str((job.get("repo") or {}).get("proxy_key") or "");
+    github = address_of(GITHUB_WEB);
+    reach = [address_of(str(job["flowline"])), github, address_of(model)];
+    if not all(reach) {
+        return [];
+    }
+    if key {
+        reach[1] = github + "#" + hashlib.sha256(key.encode()).hexdigest();
+    }
+    return reach;
 }
 
 impl job_archive(job: dict[str, any]) -> bytes {
@@ -275,7 +283,11 @@ impl docker_steps(name: str, reach: list[str]) -> list[list[str]] {
 }
 
 impl docker_start(name: str, job: dict[str, any]) -> bool {
-    told = {**job, "flowline": seen_from_docker(str(job["flowline"]))};
+    told = {
+        **job,
+        "flowline": seen_from_docker(str(job["flowline"])),
+        "repo": {**(job.get("repo") or {}), "proxy_key": secrets.token_urlsafe(PROXY_KEY_BYTES)},
+    };
     reach = way_out(told);
     if not reach {
         log.warning("sandbox " + name + ": an address it needs is missing from the job");

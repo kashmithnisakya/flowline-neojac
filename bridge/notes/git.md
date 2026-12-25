@@ -19,6 +19,12 @@ What git says when GitHub hides a repository. A person gets a plainer sentence.
 The clone token reaches git through its environment and a helper given on the
 command line for that one host, so it is in no file and in no config.
 
+## proxied
+
+The proxy's address with the sandbox's key in it, for git's environment alone: the
+agent shares the network, so the key is what keeps GitHub the bridge's. In no command
+line, which every user can read. Nothing when the job has no key (the fake host).
+
 ## git
 
 `umask` (`SHUT`) leaves the checkout readable for the group the two users share, and no

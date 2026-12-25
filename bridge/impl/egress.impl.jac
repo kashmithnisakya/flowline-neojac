@@ -1,6 +1,15 @@
 impl split_address(text: str) -> Asked {
     parts = urlsplit("//" + text);
-    if not parts.hostname or parts.port is None or parts.username or parts.path {
+    if (
+        not parts.hostname
+        or parts.port is None
+        or parts.username
+        or parts.path
+        or parts.query
+        or parts.fragment
+        or "#" in text
+        or "?" in text
+    ) {
         raise ValueError(text);
     }
     return Asked(host=parts.hostname.rstrip("."), port=parts.port);
@@ -31,6 +40,37 @@ impl is_public(address: str) -> bool {
     return ipaddress.ip_address(address.split("%")[0]).is_global;
 }
 
+impl presented_key(headers: bytes) -> str {
+    for row in headers.split(b"\r\n") {
+        (name, _, value) = row.partition(b":");
+        if name.strip().lower() != b"proxy-authorization" {
+            continue;
+        }
+        (kind, _, packed) = value.strip().partition(b" ");
+        if kind.lower() != b"basic" {
+            return "";
+        }
+        try {
+            return base64.b64decode(packed.strip(), validate=True).decode("utf-8").partition(
+                ":"
+            )[2];
+        } except ValueError {
+            return "";
+        }
+    }
+    return "";
+}
+
+impl key_problem(digest: str, presented: str) -> str {
+    if not presented {
+        return NO_KEY;
+    }
+    if not hmac.compare_digest(hashlib.sha256(presented.encode()).hexdigest(), digest) {
+        return "403 Forbidden";
+    }
+    return "";
+}
+
 impl one_request(headers: bytes) -> bytes {
     kept = [h for h in headers.split(b"\r\n") if h and not h.lower().startswith(DROPPED)];
     return b"\r\n".join([*kept, b"Connection: close", b"", b""]);
@@ -59,12 +99,26 @@ impl Egress.look_up(host: str, port: int) -> list[str] {
     return [str(e[4][0]) for e in found];
 }
 
-impl Egress.connect(to: Asked) -> tuple[asyncio.StreamReader, asyncio.StreamWriter] {
+impl Egress.connect(
+    to: Asked, presented: str = ""
+) -> tuple[asyncio.StreamReader, asyncio.StreamWriter] {
     mine = split_address(self.flowline);
     is_own = (to.host, to.port) == (mine.host, mine.port);
-    allowed = [split_address(o) for o in self.others];
-    if not is_own and (to.host, to.port) not in [(a.host, a.port) for a in allowed] {
+    named = False;
+    digest = "";
+    for other in self.others {
+        (address, _, needs) = other.partition("#");
+        a = split_address(address);
+        if (a.host, a.port) == (to.host, to.port) {
+            (named, digest) = (True, needs);
+        }
+    }
+    if not is_own and not named {
         raise Refused("403 Forbidden");
+    }
+    problem = key_problem(digest, presented) if digest and not is_own else "";
+    if problem {
+        raise Refused(problem);
     }
     addresses: list[str] = [];
     try {
@@ -98,7 +152,7 @@ impl Egress.serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
         (first, _, rest) = head.partition(b"\r\n");
         to = wanted(first);
         named = f"{to.host}:{to.port}";
-        (back, out) = await self.connect(to);
+        (back, out) = await self.connect(to, presented_key(rest));
         if to.line {
             out.write(to.line + b"\r\n" + one_request(rest));
         } else {
@@ -107,7 +161,10 @@ impl Egress.serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
         await asyncio.gather(pipe(reader, out), pipe(back, writer));
     } except Refused as why {
         print(f"refused {ascii(named)[:200]}: {why}", flush=True);
-        writer.write(f"HTTP/1.1 {why}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode());
+        asks = 'Proxy-Authenticate: Basic realm="flowline"\r\n' if str(why) == NO_KEY else "";
+        writer.write(
+            f"HTTP/1.1 {why}\r\n{asks}Content-Length: 0\r\nConnection: close\r\n\r\n".encode()
+        );
     } except asyncio.LimitOverrunError {
         writer.write(b"HTTP/1.1 431 Request Header Fields Too Large\r\nConnection: close\r\n\r\n");
     } except (OSError, asyncio.IncompleteReadError) {
@@ -127,8 +184,13 @@ impl listen(flowline: str, others: list[str]) {
 }
 
 impl keep_door(flowline: str, others: list[str]) -> int {
-    for address in [flowline, *others] {
+    split_address(flowline);
+    for other in others {
+        (address, _, digest) = other.partition("#");
         split_address(address);
+        if digest and (len(digest) != 64 or digest.strip("0123456789abcdef")) {
+            raise ValueError(other);
+        }
     }
     asyncio.run(listen(flowline, others));
     return 0;

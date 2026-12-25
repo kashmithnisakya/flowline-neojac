@@ -33,12 +33,22 @@ first one's address without being read.
 has one. Any other name that answers with a private address is refused, so a name
 cannot be pointed at the machine's own network.
 
+## presented_key
+
+The password of a `Proxy-Authorization: Basic` header. The user name is not read.
+
+## key_problem
+
+`407` with no key, so a client that waits to be asked sends one; `403` for a wrong one.
+The proxy is given the key's digest, never the key, so `docker inspect` shows no secret.
+
 ## Egress.look_up
 
 Apart from `connect` so that a test can answer for a name.
 
 ## Egress.connect
 
+An address given with `#<sha256>` needs the key of that digest (`key_problem`).
 Connects to the address it checked, never to the name again: the name could
 answer differently the second time.
 

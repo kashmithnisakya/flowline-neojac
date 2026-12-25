@@ -48,7 +48,12 @@ async def say(text: str) -> tuple[str, list[bytes]] {
     port = str(site.sockets[0].getsockname()[1]);
     rig = Rig(
         flowline="flowline.test:" + port,
-        others=["public.test:443", "inside.test:443", "gone.test:443"],
+        others=[
+            "public.test:443",
+            "inside.test:443",
+            "gone.test:443",
+            "gone.test:444#" + hashlib.sha256(b"right-key").hexdigest(),
+        ],
     );
     proxy = await asyncio.start_server(rig.serve, "127.0.0.1", 0);
     (reader, writer) = await asyncio.open_connection(
@@ -67,7 +72,16 @@ test "an address is a name and a port" {
         got = split_address(text);
         assert (got.host, got.port) == ("github.com", 443), text;
     }
-    for bad in ["github.com", "a@github.com:443", "github.com:443/x", ":443", "github.com:x", ""] {
+    for bad in [
+        "github.com",
+        "a@github.com:443",
+        "github.com:443/x",
+        ":443",
+        "github.com:x",
+        "",
+        "github.com:443#x",
+        "github.com:443?x",
+    ] {
         assert not is_address(bad), bad;
     }
 }
@@ -139,5 +153,42 @@ test "everything else is refused, and nothing is reached" {
     ] {
         (got, seen) = asyncio.run(say("CONNECT " + asked + " HTTP/1.1\r\n\r\n"));
         assert got.startswith("HTTP/1.1 " + status + " ") and not seen, asked + " " + got;
+    }
+}
+
+def basic(user: str, key: str) -> str {
+    return "Proxy-Authorization: Basic " + base64.b64encode((user + ":" + key).encode()).decode();
+}
+
+test "an address given with a key's digest needs that key" {
+    for (sent, status) in [
+        ("", "407"),
+        (basic("flowline", "wrong-key") + "\r\n", "403"),
+        ("Proxy-Authorization: Bearer right-key\r\n", "407"),
+        (basic("flowline", "right-key") + "\r\n", "502"),
+    ] {
+        (got, seen) = asyncio.run(say("CONNECT gone.test:444 HTTP/1.1\r\n" + sent + "\r\n"));
+        assert got.startswith("HTTP/1.1 " + status + " ") and not seen, sent + " " + got;
+        assert ("Proxy-Authenticate: Basic" in got) == (status == "407"), got;
+    }
+}
+
+test "a key is read from the proxy's own header alone" {
+    assert presented_key(b"Host: a\r\n" + basic("u", "k:2").encode()) == "k:2";
+    for bad in [b"Host: a", b"Proxy-Authorization: Basic !!", b"Proxy-Authorization: Digest x"] {
+        assert presented_key(bad) == "", str(bad);
+    }
+    assert key_problem(hashlib.sha256(b"k").hexdigest(), "k") == "";
+}
+
+test "the door refuses a digest that is not one" {
+    for bad in ["public.test:443#abc", "public.test:443#" + "G" * 64] {
+        raised = False;
+        try {
+            keep_door("flowline.test:80", [bad]);
+        } except ValueError {
+            raised = True;
+        }
+        assert raised, bad;
     }
 }
