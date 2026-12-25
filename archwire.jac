@@ -417,7 +417,7 @@ graph import {
     }
     lib.dates ++> components.board.TaskDialog { todayIso, daysUntil }
     lib.run ++> components.board.TaskDialog { launch }
-    constants ++> components.board.TaskDialog { BAD_PR, is_pr_link }
+    constants ++> components.board.TaskDialog { BAD_PR, is_pr_link, STATUS_KIND }
     models ++> components.board.TaskDialog {
         Project,
         RepoView,
