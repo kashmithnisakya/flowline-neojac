@@ -9,10 +9,10 @@ machine. A server without one has no coding agents and no chat.
 !!! danger "For test workspaces only"
 
     The sandbox's [security review](../concepts/sandbox-review.md) is written,
-    and each finding is fixed or accepted. Two of its checks need the real Claude
-    and Codex and have not been run yet. Until they have, turn this on only on a
-    server where every workspace is a test one, with no real customer or company
-    data in it:
+    and each finding is fixed or accepted. Its checks have run with the real
+    Claude, but its Codex run on planted settings has not. Until it has, turn this
+    on only on a server where every workspace is a test one, with no real customer
+    or company data in it:
 
     - The sandbox shares a machine with the server and whatever else runs
       there, and on Linux its kernel too.
