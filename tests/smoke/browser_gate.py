@@ -557,6 +557,7 @@ def run(page, tag: str) -> list[str]:
     page.get_by_role("menuitem").filter(has_text=FIRST).first.click()
 
     delete_task_once(page, tag, title)
+    new_task_still_once(page)
     sidebar_count_once(page, title)
     sheet_move_key_once(page, title)
     keyboard_sheet_once(page, title)
@@ -2951,6 +2952,51 @@ def scroll_strips_once(page) -> None:
     expect(sheet).to_have_attribute("data-section", "")
     sheet.get_by_role("button", name="Done", exact=True).click()
     expect(sheet).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def new_task_still_once(page) -> None:
+    # #10: a pick changed a chip's width, so More slid along the row (34 px at
+    # 1440) or wrapped, and the field under the pointer moved. Every chip a pick
+    # changes keeps one width, and nothing in the dialog moves.
+    step("new task: picking a step, a date and a priority moves no chip, More or field, on a desktop and a phone")
+    places = """() => {
+        const d = document.querySelector('[data-new-task]');
+        const at = el => { const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top)]; };
+        const more = [...d.querySelectorAll('button[aria-expanded]')].find(b => /^(More|Less)$/.test(b.innerText.trim()));
+        const date = [...d.querySelectorAll('button')].find(b => /^(Due date|\\w{3}, \\w{3} \\d+)$/.test(b.innerText.trim()));
+        return {more: at(more), date: at(date), category: at(d.querySelector('#task-category')),
+                ...Object.fromEntries(['Project', 'Step', 'Priority'].map(n => [n, at(d.querySelector(`[aria-label=${n}]`))]))};
+    }"""
+    for width, height in ((1280, 900), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(f"{BASE}/board?new=1")
+        dialog = page.locator("[data-new-task]")
+        expect(dialog).to_be_visible()
+        dialog.get_by_role("button", name="More", exact=True).click()
+        expect(dialog.locator("#task-category")).to_be_visible()
+        page.wait_for_timeout(300)
+        was = page.evaluate(places)
+        moved = {}
+
+        def check(what: str) -> None:
+            page.wait_for_timeout(250)
+            now = page.evaluate(places)
+            moved.update({f"{what}: {k}": [was[k], v] for k, v in now.items() if v != was[k]})
+
+        dialog.get_by_role("combobox", name="Step").click()
+        page.get_by_role("option", name=HANDOFF).click()
+        check("step")
+        dialog.get_by_role("button", name="Due date").click()
+        page.locator("[data-radix-popper-content-wrapper] button[type=button]").get_by_text("28", exact=True).last.click()
+        check("date")
+        for pick in ("Medium", "High", "Low"):
+            dialog.get_by_role("combobox", name="Priority").click()
+            page.get_by_role("option", name=pick, exact=True).click()
+            check(pick)
+        assert not moved, f"at {width} px a pick moved what is beside it (was, now): {moved}"
+        dialog.get_by_role("button", name="Cancel", exact=True).click()
+        expect(dialog).to_be_hidden()
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
