@@ -8,9 +8,11 @@ machine. A server without one has no coding agents and no chat.
 
 !!! danger "For test workspaces only"
 
-    The sandbox has not had its security review yet. Until it has, turn this on
-    only on a server where every workspace is a test one, with no real customer
-    or company data in it:
+    The sandbox's [security review](../concepts/sandbox-review.md) is written,
+    and each finding is fixed or accepted. Two of its checks need the real Claude
+    and Codex and have not been run yet. Until they have, turn this on only on a
+    server where every workspace is a test one, with no real customer or company
+    data in it:
 
     - The sandbox shares a machine with the server and whatever else runs
       there, and on Linux its kernel too.
@@ -35,6 +37,8 @@ machine. A server without one has no coding agents and no chat.
 | `FLOWLINE_SECRETS_KEY` set | The workspace's model key is saved sealed with it |
 | The [GitHub App](github-app.md), with **Contents: read and write** | A run works in a repository the workspace has connected, and clones it with a token for that repository alone ([Contents](github-app.md#contents-read-and-write)). Without the permission, a run on Building is skipped and the others clone public repositories only. |
 | About 4 GB of memory for each run | The most a sandbox may use; three may run at once for each workspace, two runs and one chat |
+| Branch protection on each repository's base branch | A run on Building pushes a `flowline/` branch only, but its token can write any branch of the repository. Protection on the base branch keeps it there even if a sandbox were taken. |
+| A disk of Docker's own | A sandbox has no disk limit (accepted in the [review](../concepts/sandbox-review.md)), so a run can write until Docker's disk is full. Give Docker's data folder (`/var/lib/docker` on Linux) a disk or partition the server does not use, so a full one stops only the sandboxes. |
 
 ## Set it up
 
@@ -134,7 +138,8 @@ cannot report as the bridge, or read what the bridge holds.
 
 | The sandbox has | |
 | --- | --- |
-| Memory | 4 GB, with no swap |
+| Memory | 4 GB, with no swap. Past it, the process that asked is stopped and the run goes on. |
+| Disk | No limit: see [What you need](#what-you-need) |
 | Processors, and processes | 2, and 512 |
 | Capabilities | All dropped but four, which start the bridge as its own user and the agent as the other |
 | Open ports, mounted folders | None. The Docker socket is not in it. |
