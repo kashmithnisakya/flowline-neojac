@@ -41,12 +41,13 @@ impl suggestsDone(task: TaskRow) -> bool {
 }
 
 impl GitHubChip(task: TaskRow, onMarkDone: Callable[[str], any]) -> JsxElement {
-    return <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <span>PR merged</span>
+    return <div className="flex min-w-0 items-center gap-1.5 text-meta text-muted-foreground">
+        <span className="truncate">PR merged</span>
         <span aria-hidden="true">·</span>
         <button
             type="button"
-            className="rounded-sm font-medium text-primary hover:underline"
+            aria-label={"Mark done: " + task.title}
+            className="shrink-0 rounded-sm font-medium text-primary hover:underline"
             onClick={lambda (e: MouseEvent) {
                 e.stopPropagation();
                 launch(onMarkDone(task.id));

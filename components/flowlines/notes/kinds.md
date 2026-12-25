@@ -37,9 +37,6 @@ One neutral count badge; the step colour no longer tints counts.
 What a transition carries: an issue (no code yet) or a PR (code, waiting on
 a person). Shown as a quiet word before the label, never as a tinted chip.
 
-The triggers a transition can carry (constants.TRANSITION_TRIGGERS),
-as the edge editor offers them.
-
 ## triggerNote
 
 What moves a task across on its own, in words; "" for a hand-only arrow.
@@ -55,7 +52,18 @@ What a step asks of a task to enter it, in words; "" for no rules.
 ## nodeCount
 
 A card's count line. A done step counts recent Done, the seven days the line
-is read over (GetFlowLine's done_days), not open work.
+is read over (GetFlowLine's done_days), not open work. The entry rule is not
+on it: a node's text stays on two lines and the rule is in the step panel.
+
+## stationMeta
+
+A station's second line on the flow line: the owner and the count, or for a
+done step its recent Done alone, since nobody works a done step.
+
+## sentence
+
+A step's description as the panel prints it: a capital first letter and a
+full stop. Workspaces seeded before the line was rewritten keep fragments.
 
 ## moveRefusal
 

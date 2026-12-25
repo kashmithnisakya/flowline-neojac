@@ -1,3 +1,5 @@
+"""One step on the flow line diagram: a card with its status icon and name, and more rows as the zoom grows."""
+
 def:pub StepNode(
     step: StepView,
     rect: list[float],
@@ -6,10 +8,6 @@ def:pub StepNode(
     showTitles: bool = False,
     showOwner: bool = True,
     selected: bool = False,
-    portsOn: bool = False,
-    target: bool = False,
-    editing: bool = False,
-    dragging: bool = False,
     dim: bool = False,
     onSelect: Callable[[str], any] = None,
 ) -> JsxElement;

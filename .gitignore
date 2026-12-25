@@ -29,7 +29,6 @@ plan-archive/
 # neojac build output
 dist/
 eco/jac/
-deploy/postgres/eco/
 # gate runs
 .gate-data/
 serve.pid
@@ -38,3 +37,7 @@ browser_gate_failure.png
 /eco/web/package.json
 /eco/web/package-lock.json
 /eco/web/node_modules/
+
+# Kubernetes settings filled in from k8s/*/*.env.example, and a copy of k8s/example
+k8s/**/*.env
+/k8s/mine/

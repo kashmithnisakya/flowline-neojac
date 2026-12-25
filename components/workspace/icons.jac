@@ -1,3 +1,5 @@
+"""Inline stroke icons for the workspace and GitHub pages, drawn in the current colour."""
+
 def:pub IconPlus(size: int = 14, className: str = "") -> JsxElement;
 
 def:pub IconChevron(size: int = 14, className: str = "") -> JsxElement;

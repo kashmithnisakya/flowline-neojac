@@ -1,3 +1,5 @@
+"""A step's name with its colour as a 10px swatch beside it."""
+
 glob SWATCH_FILL: dict[str, str] = {
     "sky": "bg-step-sky",
     "indigo": "bg-step-indigo",

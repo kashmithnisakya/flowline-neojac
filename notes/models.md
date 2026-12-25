@@ -4,11 +4,10 @@ flowline - persisted graph model and shared helpers. EVERY node/edge/obj
 archetype lives HERE and must not move: archetype identity includes the module
 path, so relocating a declaration orphans persisted data.
 
-Layout: root ++> Projects ++> Project ++> Task, root ++> Members ++> Member,
-root ++> Roles ++> Role, root ++> WorkflowSteps ++> WorkflowStep and
+Layout: root ++> Projects ++> Project ++> Task, root ++> Roles ++> Role,
+root ++> WorkflowSteps ++> WorkflowStep and
 root ++> Logs ++> LogDay ++> LogEntry and root ++> FilterSets ++> FilterSet;
-a role's AI responsibilities hang under it (Role ++> Responsibility) and
-their runs under root ++> AgentRuns ++> AgentRun; repos and the GitHub
+AI runs hang under root ++> AgentRuns ++> AgentRun; repos and the GitHub
 connection hang off the root directly. `owned()` climbs those container edges.
 
 ---------------------------------------------------------------- archetypes
@@ -50,21 +49,36 @@ here rather than in the Python-importing helpers, shared by storage and API.
 ## is_container
 
 The nodes a row may sit under on its way to the root: the boxes, a
-task's project, a log entry's day and a responsibility's role.
+task's project, a log entry's day, a responsibility's role and an event's run.
 
 ## owned
 
 Does this node belong to the caller's root? Climbs container edges, at
-most three hops (task, project, Projects box; responsibility, role, Roles
-box); typed in-edges never lead
+most three hops (task, project, Projects box; entry, day, Logs box; event,
+run, AgentRuns box); typed in-edges never lead
 to a container, so they drop out. jobj/jid resolution is NOT authorization:
 every jid-addressed mutation calls this first. "My root" is the tenant line.
+
+## home_of
+
+The workspace root a node hangs under, by the climb owned() makes. A walker
+ability on a task, a project or a box reads its workspace with this, never
+with `root`: `root` is the caller's, and a walker an MCP tool or a scheduled
+pass spawns runs for no caller, where reading `root` raises. The Root-entry
+ability has already checked owned(here, target), so for a signed-in caller
+this is the caller's root.
 
 ## Project.created_at
 
 When it was made (SaveProject stamps it); the board and the flow
 line open on the earliest. Empty on a project from before the
 stamp, which sorts first, by name.
+
+## Project.main_repo
+
+The jid of the Repo agents and the chat read for a task that names none, picked in
+Settings when the project has two or more. Empty, or a repository the project no
+longer has, means none is named: ask `repo_of_project`, never this field.
 
 ## Project.task_total
 
@@ -83,20 +97,6 @@ An empty `history_at` means not counted yet; ensure_history fills it.
 
 When its tasks' sort keys (Task.keep_keys) were last filled; empty
 means never, and ensure_keys fills them from one full load.
-
-## Member
-
-Roles are HasRole edges to Role nodes, never names on the member.
-
-## Member.color
-
-A manager-picked avatar colour (a step colour key). Empty falls
-back to the hue hashed from the name, so existing members keep
-the colour they already show.
-
-## Member.full_name
-
-The display name; the log and every view show this.
 
 ## Repo.auto_sync
 
@@ -163,8 +163,7 @@ edges: an edge would cost a traversal per row in every list.
 ## Task.gh_assignees
 
 GitHub's own assignees on the issue, refreshed by every issue
-event. The card's assignees are the roster's and stay the
-workspace's to set; these say what GitHub thinks.
+event. The app tracks no people (#194); these say what GitHub thinks.
 
 ## Task.gh_labels
 
@@ -193,22 +192,18 @@ When work on the task starts; the roadmap draws it to the due date.
 
 ## Task.ai_state
 
-"queued" or "running" while an AI run is open on the task, else "".
-Kept by the run's write points through settle_ai, so a row shows it.
+"queued" or "coding" while an AI run is open on the task, else "".
+"running" is an old review still open. Kept by the run's write points
+through settle_ai, so a row shows it.
 
 ## Task.ai_queued_at
 
 The stamp of the request that last queued a run here (settle_ai).
 
-## Task.ai_outcome
-
-The last settled review, for the row's chip: "changes", "reviewed",
-"failed" or "" (kept by note_ai_outcome where a run settles).
-
 ## Task.project_id
 
-The container project's jid and the assignees' jids, kept in step
-with the edges at every write point so a list row needs no hop.
+The container project's jid, kept in step with the container edge at
+every write point so a list row needs no hop.
 The edges stay the truth: `owned` climbs the container edge.
 
 ## Task.row_key
@@ -255,9 +250,9 @@ rest of a 2,000-character note.
 ## LogDay
 
 One day of the log under the Logs box; its entries hang off it. Its
-tallies (entries, and entries per person named on them) are kept on write
-by note_entry / forget_entry once `tallied`; fill_day sets them for a day
-written before they existed, so no count ever loads the entries.
+entry count is kept on write by note_entry / forget_entry once `tallied`;
+fill_day sets it for a day written before it existed, so no count ever
+loads the entries.
 
 ## LogEntry.sort_key
 
@@ -275,18 +270,14 @@ The org's GitHub App installation, singleton per root. It stores an
 installation id, NOT a credential: tokens are minted on demand in ghutil.
 `pending_state` is the one-shot CSRF nonce for an install round trip;
 without it a forged callback could bind someone else's installation here.
+`contents` is what the installation holds for Contents ("write", "read", "none", or
+"" while unknown), learned from the install, `installation` deliveries and each
+repository token GitHub gives or refuses (#231). An edit run needs "write".
 
 ## Role
 
-An org-level role definition, seeded by ApplyTemplate and editable on the
-Roles tab. A member holds it through a HasRole edge, so a rename or delete
-reaches members on its own; a step's `owner` still holds the NAME.
-
-## Responsibility
-
-An AI responsibility a role carries (an AI_RESPONSIBILITIES key), run when a
-task enters one of the role's steps. `on_steps` narrows it to some of those
-steps by jid ([] means all of them); "" for `model` means the byllm default.
+An org-level role, seeded by SeedWorkspace and read only since #193. A
+step's `owner` holds its NAME.
 
 ## Agents
 
@@ -297,7 +288,23 @@ The agents' box. An agent is an AI teammate that plays one role.
 An agent plays the role `role_id` names, wakes when a task lands on one of
 `steps` (jids) or on `event`, may use `tools` within `access`, and runs on the
 workspace's own model (`model` is "provider:name"). `projects` empty means every
-project. `canvas` is the flow the user drew: {"nodes": [...], "edges": [...]}.
+project. `prompt` is the skill file its workspace wrote, empty while the role is on
+Flowline's own (`skill_of` in services/agents/crew). `rules` was a second text until
+#222 and is only read: a save joins it to `prompt`. `enabled` was the agent's switch until
+agents were always on (#222): it is read once, to say which were off (`came_on`).
+
+## Agent.for_role
+
+Flowline made this agent for its role (#196): only such an agent queues, and
+only its skill file, model, repository and commands can change. One made by
+hand before is an older agent: stored, never listed or run.
+
+## Agent.runner
+
+For an agent that writes code: the ACP_AGENTS key that does the work, the
+`commands` it may run without asking, and the Repo (`repo_id`, a jid) it works
+in when its project names none of its own (`Project.main_repo`). Empty on every other
+agent.
 
 ## AiProviders
 
@@ -307,18 +314,28 @@ the tokens agents used on the current UTC day ("2026-11-12" -> n).
 ## AiProvider
 
 One provider account. `secret` is the key sealed with the server's secrets
-key; it is never reported, only its last four characters are.
+key; it is never reported, only its last four characters are. `refused_at` is when the
+provider refused it, "" while it works or nobody knows. `base_url` and
+`custom_model` were a custom provider's, which went in #195: read by nothing.
+
+## AiProvider.for_agents
+
+The key was given for the agents (#222). One saved before #195 was given for reviews of
+pull requests, so OpenAI's of that time stays sealed and counts as none.
+
+## AiProvider.holds_key
+
+The one test of whether there is a key: the page, the lanes and the chat all ask it.
 
 ## AgentRun
 
-One run of a responsibility on a task, what the task sheet shows. It names
-the task and the responsibility by jid, like a log entry; `run_key` (see
-agent_run_key) is unique per task, responsibility and PR head commit.
+One run of an agent on a task, what the task sheet shows. It names the task
+and the agent (before #195, a responsibility) by jid, like a log entry;
+`run_key` (see agent_run_key) is unique per task, agent and head commit.
 
 ## AgentRun.step_id
 
-The step the task landed on when the run was queued: a review that
-requests changes sends the task back only if it is still there.
+The step the task landed on when the run was queued.
 
 ## AgentRun.status
 
@@ -326,7 +343,7 @@ An AGENT_RUN_STATUSES value.
 
 ## AgentRun.verdict
 
-"comment" or "request_changes", once the review is written.
+"comment" or "request_changes", what an old review came to.
 
 ## AgentRun.error
 
@@ -334,9 +351,97 @@ Why a run failed or was skipped, in words a person can act on.
 
 ## AgentRun.attempts
 
-The runner's bookkeeping: tries so far, when the claim on a running
-run lapses (a pod that died mid-review), and when a queued run is
+The coding lane's bookkeeping: tries so far, when the claim on a running
+run lapses (a sandbox that stopped calling back), and when a queued run is
 due (a retry waits out its backoff).
+
+## AgentRun.tries_from
+
+The attempts behind a person's retry of a coding run. The limit on tries counts from
+here: `attempts` itself never goes back, since an event and a sandbox are named by it.
+
+## AgentRun.kind
+
+"implement" for a coding run, empty for a review, so a run stored before the
+field reads as what it was. The fields after it are a coding run's alone.
+
+## AgentRun.ask
+
+The question the run waits on, until `ask_until`: written by the run API's sync, its
+`answer` by `AnswerPermission`, and empty once the bridge has taken the answer or the
+run ended. A stored node holds typed objects only, never a dict of `any`.
+
+## AgentRun.waited
+
+Seconds the run waited on a person, left out of its time limit (`watch_run`).
+
+## AgentRun.may_edit
+
+Whether this attempt may change its checkout (`edits_here` when it is claimed), kept so the
+task sheet can say it: "It cannot change files" is true only off Building.
+
+## AgentRun.follow_up
+
+Which follow-up on its pull request this run is (#121): 0 for a first run, else 1 to
+`RUN_LIMITS["rounds"]`, set when it is queued.
+
+## AgentRun.seq
+
+The highest event number stored. It never goes back: a new attempt numbers its
+events on from here, so a page that polls after the last one it holds sees them.
+
+## AgentRun.cancel
+
+A person cancelled the run: the next sync tells the bridge.
+
+## AgentRun.result
+
+What the bridge said the run came to, held until a tick settles the run. An
+empty `stop` means it has said nothing. `push` says what came of the change
+(`pushed`, `declined`, `failed`); with `pushed` the run stays open until its pull
+request is open, and `base` is the branch it goes into.
+
+## AgentRun.steps
+
+The tool calls of this attempt, as the bridge counts them (`usage.steps` on every sync).
+
+## AgentRun.limits
+
+The limits this attempt was claimed with, so a later knob or release does not change what the
+card says. A run claimed before them holds zeros, and the card shows no limit for it.
+
+## AgentRun.limit_passed
+
+The limit a sync saw passed, and when. The bridge stops a run there; if no result comes within
+a lease (`LEASE`) the lane fails it itself (`watch_run`), as it does past the time limit.
+
+## AgentRun.pr_number
+
+A pull request the run works on: the task's open one in the run's repository when it
+was queued, so the bridge checks out its head, or the one the run opened.
+
+## RunAsk
+
+A permission request as the agent made it, and the id of the option a person
+picked as its `answer`. `body` is the change as a diff, or the command. `asked_at` is
+when Flowline first heard it, which `waited` counts from.
+
+## RunLimits
+
+Seconds of work (waits left out), tool calls and cents. A zero is no limit: a cost limit holds
+only on an agent that takes a budget (`budget_path` in `ACP_AGENTS`).
+
+## RunEvent
+
+One thing a coding run did, under its run: a plan, a step, a message or a
+notice. A plan and a step are one row each (`ref` names which), rewritten as
+they change.
+
+## RunEvent.seq
+
+Its number in the run. A rewrite takes the newest number, or a page that polls
+by it would never fetch the change; `first_seq` keeps the one it began with,
+which is the order to show. `ref` is only unique within an `attempt`.
 
 ## WorkflowStep
 
@@ -376,7 +481,7 @@ when it may.
 ## Projects
 
 Boxes, one of each per root, made on first write by the *_box helpers.
-Every project, member, role and step hangs off its box, never off the root.
+Every project, role and step hangs off its box, never off the root.
 The projects' box also lists every category a task carries, kept exact
 on write (note_category / forget_category), so no list scans for them.
 
@@ -393,8 +498,14 @@ to the "github_label" key; "" means not yet.
 
 ## AgentRuns
 
-The runs' box is also the workspace's AI switch: off until someone turns
-it on, and nothing is queued while it is off.
+The runs' box also keeps that a person agreed to the agents (`enabled`, since
+`enabled_at`): `StartAgents` sets it and removing the last key clears it. Nothing is
+queued without it.
+
+## AgentRuns.told_always_on
+
+A person knows that agents are always on: they started them, or read the note that says
+which of theirs were off before (#222).
 
 ## AgentRuns.day_counts
 
@@ -429,8 +540,7 @@ How many checklist items are ticked, and how many there are.
 
 ## TaskRow.ai_state
 
-"queued" or "running" while an AI run is open on the task, else
-what its last settled review came to (Task.ai_outcome).
+"queued" or "coding" while an AI run is open on the task, else "".
 
 ## TaskView.notes
 
@@ -441,10 +551,6 @@ the GitHub-only fields. GetTask and every task write report this.
 
 Set when a write asked for a step whose entry rule the task fails:
 the step stayed, and this says why.
-
-## TaskTitle
-
-A task by id and title, for the assistant's citations: nothing else rides.
 
 ## WeeklyHistory
 
@@ -485,11 +591,9 @@ Tasks moved to Done on each day of that Monday's week, Monday first.
 Every category in use, so a filter built from the working set
 alone does not lose the ones only old Done tasks carry.
 
-## MemberDays
+## RunEventPage
 
-One person's entries this week, by roster name (a log row's member_name is
-every assignee comma-joined, split server-side): a count per weekday,
-Monday first, and the week's total.
+Events after the number asked for, in order. Ask next after `last_seq`.
 
 ## AgentRunLine
 
@@ -502,15 +606,29 @@ One page of the workspace's runs, and how much of today's budget is used.
 
 ## AiSettings
 
-What the Roles editor reads: the switch and every role's responsibilities.
+Whether the workspace's agents have started and when, and the names of those that had
+a switch before #222, were off then and run now, until a person has read of it.
+`runner` is the coding agent most roles have (`main_runner`).
 
 ## AgentView.runs
 
-Whether this agent's kind can run yet (a review: read_pr and comment_on_pr).
+Whether this agent runs at all: only one that writes code does.
+
+## AgentView.today
+
+Counted by ListAgents, not stored: runs queued today, running now, and this
+week's runs, done, cancelled and tokens. Zero wherever a view is made alone.
+
+## AccessTokenView
+
+An access token as the Workspace page lists it: its name, what it may do
+and its last four characters. Never the token, which is shown once, when it
+is made, and of which only a digest is kept.
 
 ## ProviderView
 
 What the page learns of a provider account: never the key.
+`roles` is how many roles run on it, which Settings says beside the key.
 
 ## AiKeys.models
 
@@ -520,13 +638,14 @@ What the page learns of a provider account: never the key.
 
 False when the server has no secrets key, so no key can be saved.
 
-## agent_reviews
+## AiKeys.sandbox_ready
 
-An agent that reviews pull requests: it reads one and comments on it.
+Can this server run a coding agent? The dialog offers one only then, beside
+the keys because the Agents tab reads both.
 
-## responsibility_view
+## agent_implements
 
-`role_id` saves the hop to the role when the caller already holds it.
+An agent that writes code: it reads a repository and changes it.
 
 ## StepView.next_labels
 
@@ -544,18 +663,23 @@ count, so a close zoom on the flow line needs no request.
 
 ## StepView.ai
 
-The AI responsibilities that run when a task lands here, by name.
+The agents that start when a task lands here, by name.
 
 ## GithubConnectionView
 
 What the client is allowed to know about the GitHub link. The connection
 node itself is never reported: `report <node>` serializes every field, so
 routing it through a view is what keeps internals off the wire.
+`sandbox_ready` says the server runs coding agents, so the page shows `contents`.
 
 ## GhRepoRow
 
 Live GitHub reads. These are request-scoped projections, never persisted,
 so they can change shape freely.
+
+## repo_of_project
+
+The repository a project's agents read: its only one, else its main one, else "".
 
 ## default_project
 
@@ -567,16 +691,11 @@ passes, the last one primary). None when no project is active.
 
 One page's saved sets.
 
-## responsibilities_on_step
-
-The enabled responsibilities that run when a task enters this step: those
-of the role the step's owner names, kept to the step when `on_steps` lists
-any. A role holds a handful, so those two tests run in Python.
-
 ## agents_on_step
 
-The enabled review agents that wake when a task of `project_id` enters this
-step. An agent's own step list decides, not the step's owner role.
+The role agents that write code and wake when a task of `project_id` enters this step,
+whether or not they have started (`agents_started`). An agent's own step list decides, which its role's steps
+filled when it was made.
 
 ## runs_of_task
 
@@ -585,33 +704,35 @@ a few runs, so the order (queued_at, then jid) is a Python sort.
 
 ## run_by_key
 
-The run for one task, responsibility and head commit, if there is one: the
-check that keeps a second trigger from queuing the same review twice.
+The run for one task, agent and head commit, if there is one: the check
+that keeps a second trigger from queuing the same run twice.
 
 ## active_run
 
-A task's queued or running run of one responsibility, if any: the check
-that keeps a second move from queuing the same review again.
+A task's queued, running or waiting run of one agent, if any: the check that
+keeps a second move from queuing the same run again.
+
+## events_of
+
+A run's events numbered after `after`, in order. It takes the run and not a
+root, since the run API asks with no signed-in caller.
 
 ## settle_ai
 
 Recompute a task's ai_state from its runs. `now` maps a run jid to the
 status this request (`stamp`) gave it, and a run queued in this request
 counts through ai_queued_at, so the answer never depends on a reader
-seeing this request's own writes.
-
-## note_ai_outcome
-
-What a settled run leaves on its task's row. A skip or a cancel has nothing
-to say about the code, so it clears the last result rather than keeping it.
+seeing this request's own writes. A run waiting on a person wins over every
+other state: it is the one a person has to act on.
 
 ## open_run_count
 
-How many of the workspace's runs are queued or running, for the sidebar.
+How many of the workspace's runs are queued, running or waiting, for the sidebar.
 
-## ai_enabled
+## agents_started
 
-Is the workspace's AI switch on? Off when no box was ever made.
+Do the workspace's agents run? A person agreed (`AgentRuns.enabled`) and a key is saved
+for a provider Flowline still offers: an OpenAI key from before #195 is not one.
 
 ## days_between
 
@@ -644,15 +765,9 @@ The stamp (else the date) as 20 digits, then the jid. Digits and lowercase
 hex sort alike under any collation, so the store and a Python sort agree,
 and a stamp with or without microseconds lands in time order.
 
-## entry_people
-
-The people an entry counts for: `member_name` is every assignee joined
-with ", ", so a name appears once per mention.
-
 ## tally_entry
 
-Move a day's tallies by one entry, in or out. The dict is rebuilt and
-assigned, so the write is tracked like any field.
+Move a day's entry count by one entry, in or out, once the day is tallied.
 
 ## note_entry
 
@@ -696,8 +811,8 @@ reference.
 
 ## tasks_on_step
 
-Rows the flow line walkers rewrite: every task on one step, on any of a
-list of steps, or on a step with a status other than the one it maps to.
+Every task on one step, across the workspace's projects (`step_column`
+reads it).
 
 ## done_in_window
 
@@ -806,16 +921,8 @@ there; a read looks the box up itself so a GET never writes.
 
 ## TaskNames
 
-The names a task row shows for its link fields: member and project names
-by jid, read once from the two roster-sized lists. No task is loaded.
-
-## TaskNames.ids_of
-
-The assignee ids the roster still knows, in the task's own order.
-
-## TaskNames.named
-
-Comma-joined assignee names for one task, "" when unassigned.
+The project names a task row shows, by jid, read once from the projects
+list. No task is loaded.
 
 ## TaskNames.project_of
 
@@ -835,7 +942,3 @@ when the caller already holds a TaskNames.
 One step's view. `steps` is the whole flow line: incoming ids are read off
 the other steps' transitions, and a transition to a step that no longer
 exists is left out.
-
-## member_roles
-
-A member's role names, in the roles' own order.

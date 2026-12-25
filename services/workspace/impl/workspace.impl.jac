@@ -1,21 +1,13 @@
 impl workspace_view(holder: Root) -> WorkspaceView {
-    members: list[MemberView] = [];
-    for m in members_of(holder) {
-        members.append(member_view(m));
-    }
-    members.sort(key=lambda (m: MemberView) { m.name });
     projects = projects_of(holder);
     projects.sort(key=lambda (pr: Project) { pr.name });
     steps: list[StepView] = [];
     line_steps = steps_of(holder);
-    ai_on = ai_enabled(holder);
+    ai_on = agents_started(holder);
     for st in line_steps {
         view = step_view(st, line_steps);
         if ai_on {
-            view.ai = [catalogue_name(r.key) for r in responsibilities_on_step(holder, st)] + [
-                a.name
-                for a in agents_on_step(holder, st, "")
-            ];
+            view.ai = [a.name for a in agents_on_step(holder, st, "")];
         }
         steps.append(view);
     }
@@ -30,6 +22,16 @@ impl workspace_view(holder: Root) -> WorkspaceView {
         roles.append(role_view(ro));
     }
     roles.sort(key=lambda (rl: RoleView) { rl.sort_order });
+    for abox in [holder --> [?:Agents]] {
+        for a in [abox --> [?:Agent, for_role == True]] {
+            for rv in roles {
+                if rv.id == a.role_id {
+                    rv.agent_id = jid(a);
+                    rv.agent_on = ai_on;
+                }
+            }
+        }
+    }
     filter_sets: list[FilterSetView] = [filter_set_view(fs) for fs in filter_sets_of(holder)];
     filter_sets.sort(key=lambda (fv: FilterSetView) { fv.id });
     filter_sets.sort(key=lambda (fv: FilterSetView) { fv.name.lower() });
@@ -43,7 +45,6 @@ impl workspace_view(holder: Root) -> WorkspaceView {
     ensure_bound(holder, c);
     github = connection_view(c);
     return WorkspaceView(
-        members=members,
         projects=projects,
         steps=steps,
         repos=repos,
@@ -56,6 +57,7 @@ impl workspace_view(holder: Root) -> WorkspaceView {
         webhook_live=github.connected
             and minutes_since(github.webhook_seen_at) < LIVE_WINDOW_MINUTES,
         ai_open=open_run_count(holder),
+        chat_needs_key=bool(sandbox_host()) and not has_key(holder, ROLE_AGENT_MODEL),
     );
 }
 

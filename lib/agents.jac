@@ -1,26 +1,45 @@
-def:pub blankAgent(model: str) -> dict[str, any];
-def:pub draftOf(a: AgentView) -> dict[str, any];
+"""Agents in the browser: the state they are in and its words, their coding agent, steps and skill file, and the one save."""
 
-def:pub toolKind(key: str) -> str;
-def:pub covers(access: dict[str, bool], kind: str) -> bool;
-def:pub agentOf(agents: list[AgentView], roleId: str) -> bool;
-def:pub dutiesFor(roleName: str) -> list[str];
+import from stdjac { decode }
 
-def:pub dutyBy(key: str) -> dict[str, any];
-def:pub stepOfKind(steps: list[StepView], kind: str) -> str;
-def:pub applyDuties(draft: dict[str, any], steps: list[StepView]) -> dict[str, any];
-def:pub withAccess(draft: dict[str, any], kind: str, on: bool) -> dict[str, any];
-def:pub seedFor(roleId: str, roleName: str, steps: list[StepView], model: str) -> dict[str, any];
+glob MD_BYTES: int = 200000,
+     READ_NOW: str = "You can read and edit their skill files now.",
+     CHAT_AGENT: str = "claude";
 
-def:pub eventWord(key: str) -> str;
+obj:pub AgentsWords {
+    has title: str,
+        note: str,
+        caption: str,
+        act: str = "";
+}
 
-def:pub stepName(steps: list[StepView], sid: str) -> str;
-def:pub whenText(event: str, stepIds: list[str], steps: list[StepView]) -> str;
+def:pub makerOf(runner: str) -> dict[str, any];
+def:pub keyOf(keys: AiKeys | None, runner: str) -> ProviderView | None;
+def:pub keyTrouble(keys: AiKeys | None, runner: str) -> str;
 
-def:pub modelReady(model: str, models: list[list[str]]) -> bool;
+def:pub agentsState(
+    started: bool, runner: str, keys: AiKeys, runsToday: int, dailyLimit: int
+) -> str;
+def:pub nextDay -> str;
+def:pub agentsWords(
+    state: str, runner: str, onIt: int, total: int, dailyLimit: int, dailyTokens: int
+) -> AgentsWords;
+def:pub editTerms(runner: str) -> str;
+def:pub keyTerms(maker: str) -> str;
+def:pub chatNote(keys: AiKeys | None, runner: str) -> str;
 
-def:pub modelLabel(model: str, models: list[list[str]]) -> str;
-def:pub statusOf(a: AgentView, models: list[list[str]]) -> list[str];
+def:pub countWord(n: int) -> str;
+def:pub whoRuns(onIt: int, total: int) -> str;
+def:pub willRun(runner: str, role: str, total: int) -> str;
 
-def:pub nodeId -> str;
-def:pub startCanvas(a: AgentView) -> dict[str, any];
+def:pub modelShort(model: str) -> str;
+def:pub modelOptions(runner: str) -> list[list[str]];
+def:pub modelOfAll(agents: list[AgentView], runner: str) -> str;
+def:pub runsOn(runner: str, model: str) -> str;
+def:pub stepsOf(agent: AgentView, steps: list[StepView]) -> list[StepView];
+def:pub countText(n: int) -> str;
+
+async def:pub readSkill(file: any) -> str;
+def:pub downloadSkill(name: str, text: str);
+
+async def:pub saveAgentEdits(id: str, changes: dict[str, any]) -> dict[str, any];

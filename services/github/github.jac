@@ -1,3 +1,5 @@
+"""The GitHub walkers: connect an installation, read issues and pull requests, import issues, and sync."""
+
 import from stdjac { encode }
 import re;
 
@@ -129,7 +131,6 @@ def file_issue_item(
     full_name: str,
     number: int,
     target_project: Project,
-    members: list[Member],
     col: str,
     step: str,
     done_step: str,
@@ -197,7 +198,6 @@ obj SyncContext {
         landing: list[str] = [],
         done_step: str = "",
         done_name: str = "Done",
-        members: list[Member] = [],
         peaks: dict[str, float] = {},
         step_peaks: dict[str, float] = {},
         done_peak: float = -1.0,
@@ -245,7 +245,6 @@ def apply_issue(
 def apply_pull(
     ctx: SyncContext, full_name: str, action: str, item: dict[str, any]
 ) -> dict[str, any];
-def rereview(ctx: SyncContext, t: Task, key: str, item: dict[str, any]);
 def apply_review(
     ctx: SyncContext, full_name: str, review: dict[str, any], item: dict[str, any]
 ) -> dict[str, any];
@@ -257,7 +256,7 @@ def apply_family(
     child: dict[str, any],
     child_repo: dict[str, any],
 ) -> dict[str, any];
-def apply_installation(ctx: SyncContext, action: str) -> dict[str, any];
+def apply_installation(ctx: SyncContext, action: str, contents: str) -> dict[str, any];
 def apply_repo_access(
     ctx: SyncContext, action: str, removed: list[dict[str, any]]
 ) -> dict[str, any];

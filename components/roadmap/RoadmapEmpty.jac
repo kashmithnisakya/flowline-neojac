@@ -1,3 +1,5 @@
+"""Why the roadmap's weeks are blank, in one sentence, with the one action that fixes it."""
+
 import from "@jac/runtime" { Link }
 
 glob LINKS: dict[str, list[str]] = {
@@ -7,5 +9,5 @@ glob LINKS: dict[str, list[str]] = {
 };
 
 def:pub RoadmapEmpty(
-    text: str, action: str, onToday: Callable[[], any], busy: bool = False
+    text: str, action: str, onFit: Callable[[], any], busy: bool = False
 ) -> JsxElement;

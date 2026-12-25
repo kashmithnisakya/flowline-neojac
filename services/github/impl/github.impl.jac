@@ -7,7 +7,12 @@ impl connection_view(c: any) -> GithubConnectionView {
     gaps = missing_config();
     configured = not gaps;
     if not isinstance(c, GithubConnection) or c.installation_id == 0 {
-        return GithubConnectionView(connected=False, configured=configured, missing_config=gaps);
+        return GithubConnectionView(
+            connected=False,
+            configured=configured,
+            missing_config=gaps,
+            sandbox_ready=bool(sandbox_host()),
+        );
     }
     return GithubConnectionView(
         connected=True,
@@ -19,6 +24,8 @@ impl connection_view(c: any) -> GithubConnectionView {
         webhook_seen_at=installation_seen_at(c.installation_id),
         configured=configured,
         missing_config=gaps,
+        contents=c.contents,
+        sandbox_ready=bool(sandbox_host()),
     );
 }
 
@@ -156,6 +163,7 @@ impl CompleteGithubInstall.finish with Root entry {
     target.account_avatar = avatar;
     target.status = "ok";
     target.connected_at = now_iso();
+    target.contents = contents_of(record.get("permissions"));
     bind_installation(self.installation_id, jid(here));
     report {"ok": True, "connection": encode(connection_view(target))};
 }
@@ -316,17 +324,11 @@ impl linked_pulls(holder: Root, full_name: str, items: list[any]) -> dict[int, s
 impl issue_row(item: dict[str, any], linked: dict[int, str], full_name: str) -> GhIssueRow {
     number = int(item.get("number") or 0);
     labels = label_names(item);
-    assignee = "";
-    who = item.get("assignee") or {};
-    if isinstance(who, dict) {
-        assignee = str(who.get("login") or "");
-    }
     return GhIssueRow(
         number=number,
         title=str(item.get("title") or ""),
         state=str(item.get("state") or ""),
         labels=labels,
-        assignee=assignee,
         html_url=str(item.get("html_url") or ""),
         already_imported=number in linked,
         imported_task_id=linked[number] if number in linked else "",
@@ -404,14 +406,11 @@ impl fetch_repo_page(
 }
 
 impl trim_issue(item: dict[str, any]) -> dict[str, any] {
-    who = item.get("assignee") or {};
-    login = str(who.get("login") or "") if isinstance(who, dict) else "";
     return {
         "number": int(item.get("number") or 0),
         "title": str(item.get("title") or ""),
         "state": str(item.get("state") or ""),
         "labels": [{"name": n} for n in label_names(item)],
-        "assignee": {"login": login},
         "html_url": str(item.get("html_url") or ""),
     };
 }
@@ -750,7 +749,6 @@ impl file_issue_item(
     full_name: str,
     number: int,
     target_project: Project,
-    members: list[Member],
     col: str,
     step: str,
     done_step: str,
@@ -796,16 +794,7 @@ impl file_issue_item(
     on_attached(holder, fresh);
     fresh.keep_keys();
     count_task(target_project, fresh, 1);
-    logins = assignee_logins(item);
-    fresh.gh_assignees = logins;
-    linked: list[str] = [];
-    for m in members {
-        if m.github_username and m.github_username.lower() in logins {
-            fresh +>:AssignedTo():+> m;
-            linked.append(jid(m));
-        }
-    }
-    fresh.assignee_ids = linked;
+    fresh.gh_assignees = assignee_logins(item);
     return fresh;
 }
 
@@ -848,7 +837,6 @@ impl ImportIssues.pull with Root entry {
         };
         disengage;
     }
-    members = members_of(here);
     wanted = self.numbers[:IMPORT_CAP];
     held: dict[int, bool] = {};
     for t in tasks_by_issue(here, full_name, wanted) {
@@ -884,7 +872,7 @@ impl ImportIssues.pull with Root entry {
             continue;
         }
         fresh = file_issue_item(
-            here, item, full_name, number, homes[0], members, col, step, done_step, peaks
+            here, item, full_name, number, homes[0], col, step, done_step, peaks
         );
         if fresh.gh_labels {
             follow_trigger(
@@ -1036,7 +1024,6 @@ impl sync_context(holder: Root, c: any, token: str, stamp: str) -> SyncContext {
             ctx.done_name = st.name;
         }
     }
-    ctx.members = members_of(holder);
     return ctx;
 }
 
@@ -1219,7 +1206,6 @@ impl apply_issue_item(
                 full_name,
                 number,
                 repo_project,
-                ctx.members,
                 ctx.landing[0],
                 ctx.landing[1],
                 ctx.done_step,
@@ -1412,27 +1398,12 @@ impl apply_pull(
         return delivery_outcome("stale", key);
     }
     apply_pr_item(ctx, full_name, key, item);
-    if action == "synchronize" {
-        rereview(ctx, hits[0], key, item);
-    }
     if action == "review_requested" {
         hits[0].pr_review_state = "requested";
     } elif action == "review_request_removed" {
         hits[0].pr_review_state = "";
     }
     return delivery_outcome("applied", key);
-}
-
-impl rereview(ctx: SyncContext, t: Task, key: str, item: dict[str, any]) {
-    step = resolve(t.step_id) if t.step_id else None;
-    if not isinstance(step, WorkflowStep) or not owned(ctx.holder, step) {
-        return;
-    }
-    stamp = event_time(item);
-    tail = queue_responsibilities(ctx.holder, t, step, stamp, True);
-    if tail {
-        record_task_event(ctx.holder, t, "New commits on PR " + key + tail, stamp);
-    }
 }
 
 impl apply_review(
@@ -1526,10 +1497,18 @@ impl apply_family(
     return delivery_outcome("applied", parent_key + " > " + child_key);
 }
 
-impl apply_installation(ctx: SyncContext, action: str) -> dict[str, any] {
+impl apply_installation(ctx: SyncContext, action: str, contents: str) -> dict[str, any] {
     c = ctx.connection;
     if not isinstance(c, GithubConnection) {
         return delivery_outcome("ignored", "installation." + action);
+    }
+    if contents and action != "deleted" {
+        c.contents = contents;
+    }
+    if action == "new_permissions_accepted" {
+        return delivery_outcome(
+            "applied", "installation permissions, contents " + (contents or "unknown")
+        );
     }
     if action == "deleted" {
         c.status = "invalid";
@@ -1578,7 +1557,7 @@ impl apply_delivery(ctx: SyncContext, payload: dict[str, any]) -> dict[str, any]
     kind = str(payload.get("event") or "");
     action = str(payload.get("action") or "");
     if kind == "installation" {
-        return apply_installation(ctx, action);
+        return apply_installation(ctx, action, str(payload.get("contents") or ""));
     }
     if kind == "installation_repositories" {
         return apply_repo_access(ctx, action, payload.get("repositories_removed") or []);
@@ -1885,7 +1864,6 @@ impl issue_row_json(r: GhIssueRow) -> dict[str, any] {
         "title": r.title,
         "state": r.state,
         "labels": r.labels,
-        "assignee": r.assignee,
         "html_url": r.html_url,
         "already_imported": r.already_imported,
         "imported_task_id": r.imported_task_id,

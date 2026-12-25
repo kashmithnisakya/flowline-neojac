@@ -1,3 +1,5 @@
+"""The Overview's worklist: what needs someone now, grouped by why."""
+
 import from "@jac/runtime" { Link }
 
 def Placeholder(rows: int) -> JsxElement;

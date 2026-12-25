@@ -1,3 +1,5 @@
+"""The theme preference: light, dark or the system's, kept in this browser and applied to the page."""
+
 glob THEME_KEY: str = "flowline-theme",
      THEME_PREFS: list[str] = ["light", "dark", "system"],
      GROUND_LIGHT: str = "#FAFAF8",

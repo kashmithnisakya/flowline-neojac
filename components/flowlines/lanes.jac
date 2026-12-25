@@ -1,3 +1,5 @@
+"""The computed swimlane layout of the flow line: a lane per owner role, a column per depth, and the wires between."""
+
 glob LANE_GUTTER: float = 176.0,
      LANE_COL_W: float = 208.0,
      LANE_PAD: float = 16.0,
@@ -11,11 +13,9 @@ glob LANE_GUTTER: float = 176.0,
      LANE_MIN_GAP: float = 24.0,
      LANE_ZOOM_CAP: float = 1.25,
      LANE_ZOOM_MIN: float = 0.45;
-def shortHolders(names: list[str]) -> str;
 def:pub laneLayout(
     steps: list[StepView],
     roles: list[RoleView],
-    members: list[MemberView],
     boxW: float = 0.0,
     boxH: float = 0.0,
     gutterPx: float = -1.0,

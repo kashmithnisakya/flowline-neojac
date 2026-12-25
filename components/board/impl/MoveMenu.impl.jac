@@ -79,6 +79,15 @@ impl MoveMenu(
         launch(onOpenChange(False));
     }
 
+    def triggerKey(e: KeyboardEvent) {
+        e.stopPropagation();
+        k = str(e.key);
+        if (k == "m" or k == "M") and not open and not (e.metaKey or e.ctrlKey or e.altKey) {
+            e.preventDefault();
+            launch(onOpenChange(True));
+        }
+    }
+
     def row(key: str) -> JsxElement {
         idx = -1;
         for (i, k) in enumerate(keys) {
@@ -91,7 +100,7 @@ impl MoveMenu(
         isHere = key == current;
         return <DropdownMenuItem
             key={key}
-            className={"gap-2 px-2 py-1.5 text-[13px]" + (" text-subtle" if isHere else "")}
+            className={"gap-2 px-2 py-1.5 text-ui" + (" text-subtle" if isHere else "")}
             onSelect={lambda { pick(key); }}
         >
             <span className={"step-swatch " + swatchFor(color)} aria-hidden="true" />
@@ -126,8 +135,9 @@ impl MoveMenu(
         <DropdownMenuTrigger
             className={triggerClass}
             aria-label={triggerLabel if not showLabel else None}
+            title={keyHint("Move to another step", "M")}
             onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
-            onKeyDown={lambda (e: KeyboardEvent) { e.stopPropagation(); }}
+            onKeyDown={triggerKey}
         >
             {
                 if showLabel {

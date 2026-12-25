@@ -20,6 +20,14 @@ impl dueWords(iso: str, status: str, today: str) -> str {
     return prettyDay(iso);
 }
 
+impl dateFact(t: TaskRow, today: str) -> str {
+    if t.status == "Done" {
+        return ("Done " + prettyDay(t.done_at)) if len(t.done_at) >= 10 else "Done";
+    }
+    due = dueWords(t.due_date, t.status, today);
+    return due or "No date";
+}
+
 impl leadNote(notes: str, anyLine: bool) -> str {
     first = (notes.strip() if notes else "").split("\n")[0].strip();
     stamped = first.startswith("**") and len(first) > 15 and first[12:15] == ":**";

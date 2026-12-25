@@ -1,3 +1,5 @@
+"""A Settings section's header: its title and count, one line of help, and the section's tools."""
+
 def:pub SectionHeader(
-    id: str, title: str, count: str = "", note: any = None, actions: any = None
+    id: str, title: str, help: str = "", count: str = "", actions: any = None
 ) -> JsxElement;

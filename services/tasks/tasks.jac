@@ -1,7 +1,9 @@
+"""The task walkers: list, count, create, update, move and delete a task, its checklist, and the moves a trigger makes."""
+
 def status_for_step(holder: Root, step_id: str) -> str;
-def handoff_target(holder: Root, task: Task, step: WorkflowStep) -> list[Member];
+def owner_tail(holder: Root, step_id: str) -> str;
 def landing_tail(
-    holder: Root, t: Task, handed: list[Member], was: str, from_step: str, moved_by: str
+    holder: Root, t: Task, was: str, from_step: str, moved_by: str, quiet: bool = False
 ) -> str;
 def land_on_step(
     holder: Root,
@@ -11,6 +13,7 @@ def land_on_step(
     stamp: str,
     peaks: dict[str, float],
     moved_by: str,
+    quiet: bool = False,
 );
 def follow_trigger(
     holder: Root,
@@ -35,7 +38,6 @@ walker:prot ListTasks {
     has scope: str = "working",
         q: str = "",
         project_id: str = "",
-        assignee_id: str = "",
         category: str = "",
         tag: str = "",
         estimated: str = "",
@@ -60,13 +62,10 @@ walker:prot ListTasks {
     def scope_size(
         holder: Root, pool: list[Task], projects: list[Project], cutoff: str, today: str
     ) -> int;
-    def assigned_to(holder: Root, found: list[Task]) -> list[Task];
 }
 
 def week_of(monday: str) -> str;
-def task_totals(
-    holder: Root, open: list[Task], week_done: list[Task], names: TaskNames, monday: str
-) -> TaskTotals;
+def task_totals(holder: Root, open: list[Task], week_done: list[Task], monday: str) -> TaskTotals;
 
 walker:prot TaskCounts {
     has monday: str = "",
@@ -100,15 +99,12 @@ walker:prot CreateTask {
         start_date: str = "",
         notes: str = "",
         issue_link: str = "",
-        assignee_ids: list[str] = [],
         project_id: str = "",
         reports: list[TaskView] = [];
     can start with Root entry;
 
     can create with Project entry;
 }
-
-def link_assignees(holder: Root, t: Task, wanted: list[str]) -> list[str];
 
 walker find_task {
     has task_id: str = "";
@@ -129,9 +125,7 @@ walker:prot UpdateTask(find_task) {
         notes: str = "",
         issue_link: str = "",
         pr_link: str = "",
-        reviewer_id: str = "",
         review_due: str = "",
-        assignee_ids: list[str] = [],
         project_id: str = "",
         reports: list[TaskView] = [];
 
@@ -142,14 +136,6 @@ walker:prot GetTask(find_task) {
     has reports: list[TaskView] = [];
 
     can deliver with Task entry;
-}
-
-walker:prot ListTaskTitles {
-    has done_days: int = 7,
-        limit: int = 500,
-        reports: list[list[TaskTitle]] = [];
-
-    can gather with Root entry;
 }
 
 glob CHECKLIST_MAX: int = 50,
@@ -180,8 +166,7 @@ walker:prot RemoveChecklistItem(find_task) {
 }
 
 walker:prot SetMoveInfo(find_task) {
-    has reviewer_id: str = "",
-        review_due: str = "",
+    has review_due: str = "",
         pr_link: str = "",
         note: str = "",
         reports: list[TaskView] = [];

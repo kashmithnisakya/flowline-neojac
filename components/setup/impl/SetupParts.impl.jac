@@ -1,23 +1,23 @@
 impl StepTitle(title: str, sub: str = "") -> JsxElement {
     return <div>
-        <h1 className="text-[32px] leading-[1.04] font-bold tracking-[-0.03em] text-balance">
-            {title}
-        </h1>
+        <h1
+            className="text-display leading-[1.04] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere]"
+        >{title}</h1>
         {
             if sub {
-                <p key="sub" className="mt-1.5 text-sm text-text-secondary">{sub}</p>
+                <p key="sub" className="mt-1.5 text-reading text-text-secondary">{sub}</p>
             }
         }
     </div>;
 }
 
 impl FieldError(id: str, message: str) -> JsxElement {
-    return <p id={id} className="flex items-center gap-1.5 text-xs text-destructive">
+    return <p id={id} className="flex items-center gap-1.5 text-meta text-destructive">
         <WarnIcon size={12} className="shrink-0" />
         {message}
     </p>;
 }
 
 impl SaveError(message: str) -> JsxElement {
-    return <p role="alert" className="text-sm text-destructive">{message}</p>;
+    return <p role="alert" className="text-ui text-destructive">{message}</p>;
 }

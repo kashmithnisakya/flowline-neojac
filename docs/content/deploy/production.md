@@ -14,24 +14,21 @@ cost a broken deploy to learn.
     reads are on [Configuration](../get-started/configuration.md).
 
     What is verified for neojac: the app is one program, built with
-    `neojac build flowline --place deploy/postgres`, configured by environment
+    `neojac build flowline`, configured by environment
     variables ([Configuration](../get-started/configuration.md)) and run
     beside Postgres 17
-    ([Run on Postgres](../get-started/run-locally.md#run-on-postgres)). neojac
+    ([The database](../get-started/run-locally.md#the-database)). neojac
     has a hosting command of its own, `neojac launch`; it has not been tried
     with flowline.
 
 ## Environment
 
-Set these on the jachammer project (`jachammer env add KEY=VALUE`) or in your
-cluster's Secret.
+Set these in your cluster's Secret.
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `HOST` | Yes | The public origin **with scheme**, for example `https://flowline.jachammer.app`. SSO redirects, `/auth/callback` and the link preview image URL are built from it. The sign-in page finds its providers through that redirect, so a `HOST` that is not the served origin hides both sign-in buttons. |
+| `HOST` | Yes | The public origin **with scheme**, for example `https://flowline.example.com`. SSO redirects, `/auth/callback` and the link preview image URL are built from it. The sign-in page finds its providers through that redirect, so a `HOST` that is not the served origin hides both sign-in buttons. |
 | `GITHUB_APP_WEBHOOK_SECRET` | Yes | The pods refuse to boot without it. Must equal the GitHub App's webhook secret. |
-| `OPENAI_API_KEY` | For the assistant | Without it the assistant reports "not available". |
-| `LLM_MODEL` | No | Defaults to `gpt-4o-mini`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For Google sign-in | Register `<HOST>/sso/google/callback`. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | For GitHub sign-in | Register `<HOST>/sso/github/callback`. |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` | For the GitHub integration | A GitHub App per environment is simplest: its callback, setup and webhook URLs all name one `HOST`. |
@@ -137,6 +134,12 @@ client bundle, run two workers, and keep the gateway inside its bounds.
 - **Archetypes never move.** A node's identity includes its module path, so
   relocating a declaration out of `models.jac` orphans every stored row. Add
   fields with defaults instead; old rows read the default.
+- **A node or edge type leaves in two releases.** The server will not start
+  while rows of a type it no longer declares are kept, and says which. The
+  first release removes the rows as it starts, the second drops the type. A
+  removed field needs no such step: a row that holds it still loads. The
+  people and review types left this way (#199): a server's data must run the
+  release that added `services/retire` before any later one.
 - **Changing a Jac release changes the store's reader.** Bump the pin on dev
   first and verify with real walker calls. See
   [Operations](operations.md#upgrading-jac-on-a-live-deployment).

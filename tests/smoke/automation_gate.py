@@ -47,9 +47,8 @@ def update(t, **changes):
     """UpdateTask overwrites every field, so a save carries the task's own."""
     body = {k: t.get(k, "") for k in ("title", "category", "priority", "status", "step_id",
                                       "due_date", "start_date", "notes", "issue_link",
-                                      "pr_link", "reviewer_id", "review_due", "project_id")}
-    body.update({"task_id": t["id"], "tags": t.get("tags", []), "estimate": t.get("estimate", 0.0),
-                 "assignee_ids": t.get("assignee_ids", [])})
+                                      "pr_link", "review_due", "project_id")}
+    body.update({"task_id": t["id"], "tags": t.get("tags", []), "estimate": t.get("estimate", 0.0)})
     body.update(changes)
     return walker("UpdateTask", body)
 
@@ -70,7 +69,7 @@ def main() -> int:
     pid = project()
 
     # ------------------------------------------------------------ template
-    walker("ApplyTemplate", {"template_key": "jaseci"})
+    walker("SeedWorkspace")
     steps = (wg.spawn("GetFlowLine", {"project_id": pid})[1] or [[]])[0]
     by = {s["name"]: s for s in steps}
     check("template seeds the seven steps in order", [s["name"] for s in steps] == STEPS, [s["name"] for s in steps])
@@ -107,11 +106,16 @@ def main() -> int:
           moved.get("refused") == "Ready needs a due date" and moved.get("step_id") == by["Incoming"]["id"], moved)
     saved = update(t10, step_id=by["Ready"]["id"], due_date="2026-10-01")
     check("  a save that brings the due date moves it", saved.get("step_id") == by["Ready"]["id"] and not saved.get("refused"), saved)
-    check("  and the log names the step", any(r.get("activity") == "Moved to Ready" for r in wg.log_rows()))
+    check("  and the log names the step and its role",
+          any(r.get("activity") == "Moved to Ready · Product Engineer" for r in wg.log_rows()))
     made = walker("CreateTask", {"title": "Straight to review", "project_id": pid, "step_id": by["In review"]["id"]})
     check("CreateTask on a step that needs a PR creates nothing", not made.get("id"), made)
     moved = walker("MoveTask", {"task_id": t10["id"], "step_id": by["In review"]["id"]})
     check("MoveTask into In review without a PR is refused", moved.get("refused") == "In review needs a linked PR", moved)
+    junk = update(saved, step_id=by["In review"]["id"], pr_link="not a url")
+    check("  text that is not a PR link does not pass, and is not stored",
+          junk.get("refused") == "In review needs a linked PR"
+          and junk.get("step_id") == by["Ready"]["id"] and junk.get("pr_link") == "", junk)
 
     # ----------------------------------------------------- GitHub triggers
     update(t11, due_date="2026-10-02")
@@ -140,9 +144,10 @@ def main() -> int:
           t.get("step_id") == by["Final check"]["id"] and t.get("status") == "Review" and t.get("pr_state") == "merged",
           (t.get("step_id"), t.get("status")))
     check("  every move is logged with its reason", all(any(r.get("activity") == a for r in wg.log_rows()) for a in (
-        "Moved to Ready · labelled validated", f"Linked PR {REPO} #20",
-        "Moved to In review · labelled Ready-To-Review", "Moved to Building · changes requested",
-        "Moved to Final check · PR merged")), [r.get("activity") for r in wg.log_rows()][:12])
+        "Moved to Ready · labelled validated · Product Engineer", f"Linked PR {REPO} #20",
+        "Moved to In review · labelled Ready-To-Review · Product Engineer",
+        "Moved to Building · changes requested · Model Pilot Engineer",
+        "Moved to Final check · PR merged · Model Oversight Engineer")), [r.get("activity") for r in wg.log_rows()][:12])
     moved = walker("MoveTask", {"task_id": t["id"], "step_id": by["Done"]["id"]})
     check("oversight marks it Done by hand", moved.get("status") == "Done", moved)
 
@@ -166,7 +171,7 @@ def main() -> int:
     walker("MoveTask", {"task_id": t12["id"], "step_id": by["Ready"]["id"]})
     check("a move into Ready adds validated to the issue", labels(12) == ["validated"], labels(12))
     check("  and the log line says so",
-          any(r.get("activity") == "Moved to Ready · labelled validated on GitHub" for r in wg.log_rows()),
+          any(r.get("activity") == "Moved to Ready · Product Engineer · labelled validated on GitHub" for r in wg.log_rows()),
           [r.get("activity") for r in wg.log_rows() if "Ready" in r.get("activity", "")])
     walker("MoveTask", {"task_id": t12["id"], "step_id": by["Building"]["id"]})
     check("  moving on keeps validated (the arrow keeps it)", labels(12) == ["validated"], labels(12))
@@ -194,16 +199,15 @@ def main() -> int:
     walker("MoveTask", {"task_id": t12["id"], "step_id": by["Building"]["id"]})
     check("turned off again, moves stop writing", len(label_calls()) == before and labels(30) == ["ready-to-review"], label_calls()[before:])
 
-    # ------------------------------------------------------ editing triggers
-    r = walker("LabelTransition", {"from_id": by["Building"]["id"], "to_id": by["In review"]["id"],
-                                   "label": "ready", "carries": "pr", "trigger": "label", "github_label": ""})
-    check("a label trigger without a label is refused", r.get("error") == "match_required", r)
-    r = walker("LabelTransition", {"from_id": by["Building"]["id"], "to_id": by["In review"]["id"],
-                                   "label": "ready", "carries": "pr", "trigger": "bogus", "github_label": "x"})
-    check("  an unknown trigger is stored as none, the arrow keeps its label",
-          r.get("ok") and r.get("trigger") == "" and r.get("github_label") == "x", r)
-    r = walker("SetStepRules", {"step_id": by["Ready"]["id"], "needs_due_date": False, "needs_pr": True})
-    check("SetStepRules writes both rules", r.get("needs_due_date") is False and r.get("needs_pr") is True, r)
+    # ------------------------------------------------- the line is given (#192)
+    gone = ["ApplyTemplate", "SaveStep", "MoveStep", "SetStepRules", "DeleteStep", "DeleteFlowLine",
+            "LinkTransition", "LabelTransition", "UnlinkTransition", "RenameFlowLine"]
+    served = [name for name in gone
+              if req(wg.BASE, "POST", f"/__jac/spawn/api/services.flowlines.flowlines/{name}", {"fields": {}})[0] == 200]
+    check("no walker writes a step or an arrow but the seed", not served, served)
+    again = (wg.spawn("SeedWorkspace")[1] or [[]])[0]
+    check("  a second seed changes nothing", sorted(s["id"] for s in again) == sorted(s["id"] for s in steps),
+          [s["name"] for s in again])
 
     print(f"\n{len(wg.FAILS)} failed" if wg.FAILS else "\nall automation checks passed")
     return 1 if wg.FAILS else 0

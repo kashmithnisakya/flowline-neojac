@@ -8,7 +8,7 @@ common change: a new walker.
 
 ```text
 flowline/
-├── archwire.jac             # the two spaces, the app, and every wire between modules
+├── archwire.jac             # the spaces, the two apps, and every wire between modules
 ├── jac.toml                 # project, neojac release, model plugin, PyPI and npm packages
 ├── main.jac                 # the site's entry: the app shell and the stylesheet
 ├── models.jac               # every node, edge and obj, plus graph helpers
@@ -17,11 +17,12 @@ flowline/
 ├── services/                # the walker API, one folder per section
 │   ├── projects/  roster/  tasks/  board/  log/
 │   ├── flowlines/  roadmap/  filters/  workspace/
-│   ├── insights/  assistant/  agents/
+│   ├── insights/  agents/
 │   ├── github/              # github.jac, events.jac (webhook), schedule.jac, util.jac
 │   ├── sharedindex.jac      # data shared across workspaces, under root.shared
 │   └── util.jac             # server-only helpers (dates, paging, tags)
 ├── review/                  # the pull request review engine
+├── bridge/                  # a second program, for inside a coding run's sandbox
 ├── pages/                   # one module per page; the file's name is its route
 │   ├── layout.jac           # path-aware app chrome; guards the signed-in pages
 │   └── impl/                # page bodies
@@ -30,9 +31,8 @@ flowline/
 ├── lib/                     # auth, session, project, workspace, run, dates, ...
 ├── styles/global.css        # Tailwind sources, brand and step colour tokens
 ├── eco/web/                 # the page's shell and bundler config
-├── deploy/postgres/         # the place that builds the program for Postgres
 ├── brand/                   # logo.jac and social.jac, the generators of assets/brand/
-├── tests/smoke/             # the gates: API, webhook, automation, agents, browser
+├── tests/smoke/             # the gates: API, webhook, automation, agents, coding runs, browser
 └── docs/                    # this site
 ```
 
@@ -59,8 +59,10 @@ declaration is for.
 ## Style
 
 - No em dashes in notes, docs or copy. Use commas, periods or parentheses.
-- A `.jac` source carries no comment and no docstring. Say the one
-  non-obvious thing in the module's notes, under the declaration's heading
+- A `.jac` source carries no comment and one docstring, the one it opens
+  with: what the module owns, in a first paragraph of 120 characters at most.
+  Say the one non-obvious thing in the module's notes, under the
+  declaration's heading
   (`## Name`, or `## Name.field`); anything longer belongs in `CLAUDE.md` or
   a plan.
 - A module holds declarations only. Bodies are in its impl annex.

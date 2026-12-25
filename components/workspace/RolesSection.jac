@@ -1,11 +1,8 @@
-import from "sonner" { toast }
+"""Settings › Flow line & roles: Flowline's roles and the steps each one owns, read only."""
+
+glob:pub ROLES_NOTE: str = "Flowline gives every workspace these roles. They cannot be added, "
+    "renamed or deleted.";
 
 def:pub RolesSection(
-    members: list[MemberView] = [],
-    roles: list[RoleView] = [],
-    steps: list[StepView] = [],
-    loading: bool = False,
-    onChanged: Callable[[], any] = None,
-    onPeople: Callable[[], any] = None,
-    responsibilities: list[ResponsibilityView] = [],
+    roles: list[RoleView] = [], steps: list[StepView] = [], loading: bool = False
 ) -> JsxElement;

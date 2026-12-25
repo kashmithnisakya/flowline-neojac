@@ -9,9 +9,9 @@ impl DayChart(days: list[dict[str, any]]) -> JsxElement {
         }
     }
     top = peak if peak > 0 else 1;
-    return <div>
+    return <div className="mt-4 flex flex-1 flex-col justify-end">
         <div
-            className="relative flex h-28 border-b border-border-strong pt-5"
+            className="relative flex min-h-20 max-h-44 flex-1 gap-2 pt-5"
             onMouseLeave={lambda { hover = -1; }}
         >
             {
@@ -19,35 +19,25 @@ impl DayChart(days: list[dict[str, any]]) -> JsxElement {
                     <div
                         key={d["name"]}
                         tabIndex={-1 if d["future"] else 0}
-                        className={"flex h-full flex-1 flex-col items-center justify-end rounded-t-sm focus-visible:-outline-offset-2 " + ("bg-bg-hover" if i == hover else "")}
+                        className="flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm focus-visible:outline-offset-2"
                         aria-label={d["name"] + (": still ahead" if d["future"] else ": " + str(d["value"]) + " moved to Done")}
                         onMouseEnter={lambda { hover = -1 if d["future"] else i; }}
                         onFocus={lambda { hover = i; }}
                         onBlur={lambda { hover = -1; }}
+                        data-day={d["label"]}
                     >
                         {
-                            if d["future"] {
-                                <div
-                                    key="ahead"
-                                    className="h-3.5 w-[18px] shrink-0 rounded-t-[4px] border border-dashed border-input"
-                                />
-                            } else {
-                                <div key="bar" className="contents">
-                                    {
-                                        if d["today"] or (peak > 0 and d["value"] == peak) {
-                                            <span
-                                                key="val"
-                                                className="num mb-1 shrink-0 text-xs text-text-secondary"
-                                            >{str(d["value"])}</span>
-                                        }
-                                    }
-                                    <div
-                                        className="w-[18px] shrink-0 rounded-t-[4px]"
-                                        style={{"height": str(d["value"] * 100.0 / top) + "%", "background": DONE_COLOR}}
-                                    />
-                                </div>
+                            if not d["future"] and d["value"] > 0 {
+                                <span
+                                    key="val"
+                                    className="num mb-1 shrink-0 text-center text-meta text-text-secondary"
+                                >{str(d["value"])}</span>
                             }
                         }
+                        <div
+                            className={"mx-auto w-full max-w-12 shrink-0 rounded-sm " + ("border border-input " if d["future"] else ("bg-bg-surface " if d["value"] == 0 else "")) + ("outline-[1.5px] outline-offset-1 outline-text-primary outline-solid" if d["today"] else "") + (" opacity-80" if i == hover else "")}
+                            style={{"height": "max(6px, " + str(d["value"] * 100.0 / top) + "%)" if d["value"] > 0 and not d["future"] else "6px", "background": DONE_COLOR if d["value"] > 0 and not d["future"] else None}}
+                        />
                     </div>
                 }
             }
@@ -64,12 +54,12 @@ impl DayChart(days: list[dict[str, any]]) -> JsxElement {
                 }
             }
         </div>
-        <div className="mt-1.5 flex text-xs text-text-tertiary" aria-hidden="true">
+        <div className="mt-2 flex gap-2 text-meta text-text-tertiary" aria-hidden="true">
             {
                 for d in days {
                     <span
                         key={d["name"]}
-                        className={"flex-1 text-center whitespace-nowrap " + ("font-medium text-text-primary" if d["today"] else "")}
+                        className={"min-w-0 flex-1 text-center whitespace-nowrap " + ("font-medium text-text-primary" if d["today"] else "")}
                     >{"Today" if d["today"] else d["label"]}</span>
                 }
             }

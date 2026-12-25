@@ -114,6 +114,112 @@ impl installation_token(installation_id: int) -> str {
     return token;
 }
 
+impl installation_contents(installation_id: int) -> str {
+    signed = app_jwt();
+    if not signed {
+        return "";
+    }
+    try {
+        resp = requests.get(
+            GITHUB_API + "/app/installations/" + str(installation_id),
+            headers={
+                "Authorization": "Bearer " + signed,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            timeout=10,
+        );
+    } except Exception {
+        return "";
+    }
+    status = resp.status_code as int;
+    if status == 404 {
+        return "gone";
+    }
+    if status != 200 {
+        return "";
+    }
+    body: any = resp.json();
+    return contents_of(body.get("permissions") if isinstance(body, dict) else None);
+}
+
+impl repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, any] {
+    wanted = "write" if write else "read";
+    signed = app_jwt();
+    if not signed {
+        return {"ok": False, "refused": True, "contents": "", "why": NO_APP};
+    }
+    try {
+        resp = requests.post(
+            GITHUB_API + "/app/installations/" + str(installation_id) + "/access_tokens",
+            headers={
+                "Authorization": "Bearer " + signed,
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            json={
+                "repositories": [full_name.split("/", 1)[-1]],
+                "permissions": {"contents": wanted},
+            },
+            timeout=10,
+        );
+    } except Exception {
+        return {"ok": False, "refused": False, "contents": "", "why": NO_ANSWER};
+    }
+    status = resp.status_code as int;
+    body: any = None;
+    try {
+        body = resp.json();
+    } except Exception {
+        body = None;
+    }
+    token = str(body.get("token") or "") if isinstance(body, dict) else "";
+    if status == 201 and token {
+        return {
+            "ok": True,
+            "token": token,
+            "expires_at": str(body.get("expires_at") or ""),
+            "contents": wanted,
+        };
+    }
+    said = str(body.get("message") or "") if isinstance(body, dict) else "";
+    if status >= 500 or status == 429 or status == 201 or "rate limit" in said.lower() {
+        log.warning("github: no token for one repository, GitHub answered " + str(status));
+        return {"ok": False, "refused": False, "contents": "", "why": NO_ANSWER};
+    }
+    held = installation_contents(installation_id);
+    log.warning(
+        "github: installation "
+            + str(installation_id)
+            + " refused a token for one repository with "
+            + str(status)
+            + ", its contents permission is "
+            + (held or "unknown"),
+    );
+    if held == "gone" {
+        return {"ok": False, "refused": True, "contents": "", "why": APP_GONE};
+    }
+    if held == "none" or (write and held == "read") {
+        return {"ok": False, "refused": True, "contents": held, "why": NO_CONTENTS};
+    }
+    return {
+        "ok": False,
+        "refused": True,
+        "contents": held,
+        "why": "GitHub would not give a token for "
+            + full_name
+            + ": the repository is not in the App's installation, or it was renamed or moved.",
+    };
+}
+
+impl contents_of(permissions: any) -> str {
+    if not isinstance(permissions, dict) {
+        return "";
+    }
+    held = str(permissions.get("contents") or "none");
+    return held if held in ["read", "write"] else "none";
+}
+
 impl forget_installation(installation_id: int) {
     key = str(installation_id);
     if key in TOKEN_CACHE {
@@ -124,6 +230,143 @@ impl forget_installation(installation_id: int) {
 impl bot_login -> str {
     slug = app_slug();
     return slug + "[bot]" if slug else "";
+}
+
+impl bot_author(installation_id: int) -> dict[str, str] {
+    login = bot_login();
+    if not login {
+        return {};
+    }
+    if login not in BOT_IDS {
+        token = installation_token(installation_id);
+        found = gh_request(token, "GET", "/users/" + quote(login, safe=""));
+        seen: any = found.get("data") if found["ok"] else None;
+        if isinstance(seen, dict) and int(seen.get("id") or 0) > 0 {
+            BOT_IDS[login] = int(seen["id"]);
+        }
+    }
+    held = BOT_IDS.get(login, 0);
+    return {
+        "name": login,
+        "email": (str(held) + "+" if held else "") + login + "@users.noreply.github.com",
+    };
+}
+
+impl review_notes(installation_id: int, full_name: str, number: int) -> dict[str, any] {
+    token = installation_token(installation_id);
+    if not token {
+        return {"ok": False, "text": ""};
+    }
+    path = "/repos/" + full_name + "/pulls/" + str(number);
+    reviews = gh_request(token, "GET", path + "/reviews", {"per_page": 100});
+    inline = gh_request(token, "GET", path + "/comments", {"per_page": 100});
+    if not reviews["ok"] or not inline["ok"] {
+        return {"ok": False, "text": ""};
+    }
+    rows: list[list[str]] = [];
+    for (found, on_code) in [(reviews.get("data"), False), (inline.get("data"), True)] {
+        for row in found if isinstance(found, list) else [] {
+            said = note_line(row, on_code) if isinstance(row, dict) else "";
+            if said {
+                rows.append([str(row.get("submitted_at") or row.get("created_at") or ""), said]);
+            }
+        }
+    }
+    kept: list[str] = [];
+    size = 0;
+    for row in sorted(rows, reverse=True) {
+        if size + len(row[1]) > REVIEW_CHARS {
+            break;
+        }
+        kept.insert(0, row[1]);
+        size = size + len(row[1]);
+    }
+    return {"ok": True, "text": "\n\n---\n\n".join(kept)};
+}
+
+impl note_line(row: dict[str, any], inline: bool) -> str {
+    who: any = row.get("user");
+    login = str(who.get("login") or "") if isinstance(who, dict) else "";
+    body = str(row.get("body") or "").strip();
+    if not body
+        or str(row.get("author_association") or "") not in WRITERS
+        or (isinstance(who, dict) and who.get("type") == "Bot")
+    {
+        return "";
+    }
+    if not inline {
+        state = str(row.get("state") or "").replace("_", " ").lower();
+        return "A review (" + state + ") by " + login + ":\n\n" + body;
+    }
+    if row.get("position") is None {
+        return "";
+    }
+    line = row.get("line") or row.get("original_line") or "";
+    return "On "
+        + str(row.get("path") or "")
+        + " line "
+        + str(line)
+        + ", "
+        + login
+        + ":\n\n"
+        + body;
+}
+
+impl open_pull(
+    installation_id: int, full_name: str, head: str, base: str, title: str, body: str, label: str
+) -> dict[str, any] {
+    token = installation_token(installation_id);
+    if not token {
+        return {"ok": False, "why": "GitHub did not give a token for the installation."};
+    }
+    path = "/repos/" + full_name + "/pulls";
+    made = gh_request(
+        token,
+        "POST",
+        path,
+        None,
+        {"title": title, "head": head, "base": base, "body": body, "draft": False},
+    );
+    pr: any = made.get("data") if made["ok"] else None;
+    if not made["ok"] and made.get("status") == 422 {
+        owner = full_name.split("/", 1)[0];
+        found = gh_request(
+            token, "GET", path, {"head": owner + ":" + head, "state": "all", "per_page": 5}
+        );
+        rows: any = found.get("data") if found["ok"] else None;
+        if isinstance(rows, list) and rows {
+            pr = rows[0];
+        }
+    }
+    if not isinstance(pr, dict) or int(pr.get("number") or 0) <= 0 {
+        said = str(made.get("message") or made.get("error") or "no answer");
+        log.warning("pull request for " + full_name + " " + head + " not opened: " + said);
+        return {"ok": False, "why": "GitHub did not open the pull request: " + said + "."};
+    }
+    number = int(pr["number"]);
+    labels: list[str] = [];
+    if label {
+        put = gh_request(
+            token,
+            "POST",
+            "/repos/" + full_name + "/issues/" + str(number) + "/labels",
+            None,
+            {"labels": [label]},
+        );
+        if put["ok"] {
+            labels.append(label);
+        } else {
+            log.warning("label " + label + " not put on " + full_name + " #" + str(number));
+        }
+    }
+    onto: any = pr.get("base");
+    return {
+        "ok": True,
+        "number": number,
+        "url": str(pr.get("html_url") or ""),
+        "base": str(onto.get("ref") or base) if isinstance(onto, dict) else base,
+        "labels": labels,
+    };
 }
 
 impl lease_owner -> str {

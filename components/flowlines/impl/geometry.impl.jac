@@ -1,10 +1,3 @@
-impl stepXY(s: StepView, live: dict[str, list[float]]) -> list[float] {
-    if s.id in live {
-        return live[s.id];
-    }
-    return [s.x, s.y];
-}
-
 impl detailOf(z: float) -> str {
     if z < DETAIL_LOW {
         return "low";
@@ -67,220 +60,6 @@ impl nodeHeight(detail: str, shown: int, more: bool) -> float {
     return h;
 }
 
-impl nodeRects(
-    steps: list[StepView],
-    positions: dict[str, list[float]],
-    z: float,
-    stepTitles: dict[str, list[str]],
-    ox: float,
-    footH: float,
-    need: dict[str, float] = {},
-) -> dict[str, list[float]] {
-    detail = detailOf(z);
-    out: dict[str, list[float]] = {};
-    base = NODE_W * z;
-    if base < MIN_NODE_W {
-        base = MIN_NODE_W;
-    }
-    centres: list[list[float]] = [];
-    for s in steps {
-        pos = stepXY(s, positions);
-        shown = len(nodeTitles(s, stepTitles)) if detail == "high" else 0;
-        more = detail == "high" and s.task_count > shown and s.id in stepTitles;
-        h = nodeHeight(detail, shown, more);
-        if detail != "low" {
-            h = h + META_LH;
-        }
-        cx = ox + (pos[0] + NODE_W / 2.0) * z;
-        cy = (pos[1] + footH / 2.0) * z;
-        centres.append([cx, cy, h]);
-    }
-    for (i, s) in enumerate(steps) {
-        c = centres[i];
-        w = base;
-        if s.id in need and need[s.id] > base {
-            w = need[s.id] if need[s.id] < MAX_NODE_W else MAX_NODE_W;
-            for (j, o) in enumerate(centres) {
-                if j == i {
-                    continue;
-                }
-                dy = o[1] - c[1];
-                ady = dy if dy >= 0.0 else 0.0 - dy;
-                if ady >= (o[2] + c[2]) / 2.0 + 6.0 {
-                    continue;
-                }
-                dx = o[0] - c[0];
-                room = (dx if dx >= 0.0 else 0.0 - dx) - 16.0;
-                if room < w {
-                    w = room;
-                }
-            }
-            if w < base {
-                w = base;
-            }
-        }
-        out[s.id] = [c[0] - w / 2.0, c[1] - c[2] / 2.0, w, c[2]];
-    }
-    return out;
-}
-
-impl hitRect(
-    steps: list[StepView], rects: dict[str, list[float]], sx: float, sy: float
-) -> dict[str, any] {
-    found = "";
-    onEdge = False;
-    for s in steps {
-        if s.id not in rects {
-            continue;
-        }
-        r = rects[s.id];
-        if sx >= r[0] and sx <= r[0] + r[2] and sy >= r[1] and sy <= r[1] + r[3] {
-            found = s.id;
-            onEdge = (
-                sx - r[0] < PORT_ZONE
-                or sy - r[1] < PORT_ZONE
-                or r[0] + r[2] - sx < PORT_ZONE
-                or r[1] + r[3] - sy < PORT_ZONE
-            );
-        }
-    }
-    if not found {
-        return {};
-    }
-    return {"id": found, "onEdge": onEdge};
-}
-
-impl link(a: list[float], b: list[float], twoWay: bool) -> dict[str, any] {
-    c1x = a[0] + a[2] / 2.0;
-    c1y = a[1] + a[3] / 2.0;
-    c2x = b[0] + b[2] / 2.0;
-    c2y = b[1] + b[3] / 2.0;
-    dx = c2x - c1x;
-    dy = c2y - c1y;
-    adx = dx if dx >= 0.0 else 0.0 - dx;
-    ady = dy if dy >= 0.0 else 0.0 - dy;
-    horizontal = adx >= ady;
-    sx = 0.0;
-    sy = 0.0;
-    ex = 0.0;
-    ey = 0.0;
-    h1x = 0.0;
-    h1y = 0.0;
-    h2x = 0.0;
-    h2y = 0.0;
-    b1x = 0.0;
-    b1y = 0.0;
-    b2x = 0.0;
-    b2y = 0.0;
-    dirn = 1.0;
-    side = 0.0;
-    if twoWay {
-        if horizontal {
-            side = -1.0 if dx >= 0.0 else 1.0;
-        } else {
-            side = -1.0 if dy >= 0.0 else 1.0;
-        }
-    }
-    shift = side * 7.0;
-    span = 0.0;
-    if horizontal {
-        dirn = 1.0 if dx >= 0.0 else -1.0;
-        sx = a[0] + a[2] if dx >= 0.0 else a[0];
-        sy = c1y + shift;
-        ex = b[0] if dx >= 0.0 else b[0] + b[2];
-        ey = c2y + shift;
-        span = ex - sx if ex >= sx else sx - ex;
-    } else {
-        dirn = 1.0 if dy >= 0.0 else -1.0;
-        sy = a[1] + a[3] if dy >= 0.0 else a[1];
-        sx = c1x + shift;
-        ey = b[1] if dy >= 0.0 else b[1] + b[3];
-        ex = c2x + shift;
-        span = ey - sy if ey >= sy else sy - ey;
-    }
-    bend = span * 0.45;
-    if bend < 28.0 {
-        bend = 28.0;
-    }
-    if bend > 140.0 {
-        bend = 140.0;
-    }
-    if horizontal {
-        h1x = sx + bend * dirn;
-        h1y = sy;
-        h2x = ex - bend * dirn;
-        h2y = ey;
-        b1x = ex - 10.0 * dirn;
-        b1y = ey - 5.0;
-        b2x = ex - 10.0 * dirn;
-        b2y = ey + 5.0;
-    } else {
-        h1x = sx;
-        h1y = sy + bend * dirn;
-        h2x = ex;
-        h2y = ey - bend * dirn;
-        b1x = ex - 5.0;
-        b1y = ey - 10.0 * dirn;
-        b2x = ex + 5.0;
-        b2y = ey - 10.0 * dirn;
-    }
-    tx = ex - 9.0 * dirn if horizontal else ex;
-    ty = ey if horizontal else ey - 9.0 * dirn;
-    d = (
-        "M "
-        + str(sx)
-        + " "
-        + str(sy)
-        + " C "
-        + str(h1x)
-        + " "
-        + str(h1y)
-        + ", "
-        + str(h2x)
-        + " "
-        + str(h2y)
-        + ", "
-        + str(tx)
-        + " "
-        + str(ty)
-    );
-    arrow = (
-        "M "
-        + str(ex)
-        + " "
-        + str(ey)
-        + " L "
-        + str(b1x)
-        + " "
-        + str(b1y)
-        + " L "
-        + str(b2x)
-        + " "
-        + str(b2y)
-        + " Z"
-    );
-    return {
-        "d": d,
-        "arrow": arrow,
-        "pts": [sx, sy, h1x, h1y, h2x, h2y, ex, ey],
-        "horizontal": horizontal,
-        "side": side,
-    };
-}
-
-impl cubicAt(p: list[float], t: float) -> list[float] {
-    u = 1.0 - t;
-    x = u * u * u * p[0] + 3.0 * u * u * t * p[2] + 3.0 * u * t * t * p[4] + t * t * t * p[6];
-    y = u * u * u * p[1] + 3.0 * u * u * t * p[3] + 3.0 * u * t * t * p[5] + t * t * t * p[7];
-    tx = 3.0 * u * u * (p[2] - p[0]) + 6.0 * u * t * (p[4] - p[2]) + 3.0 * t * t * (p[6] - p[4]);
-    ty = 3.0 * u * u * (p[3] - p[1]) + 6.0 * u * t * (p[5] - p[3]) + 3.0 * t * t * (p[7] - p[5]);
-    ln = (tx * tx + ty * ty) ** 0.5;
-    if ln < 0.001 {
-        return [x, y, 0.0, -1.0];
-    }
-    return [x, y, 0.0 - ty / ln, tx / ln];
-}
-
 impl overlapArea(a: list[float], b: list[float]) -> float {
     ox = (a[0] + a[2] if a[0] + a[2] < b[0] + b[2] else b[0] + b[2])
         - (a[0] if a[0] > b[0] else b[0]);
@@ -313,19 +92,6 @@ impl polySamples(pts: list[float]) -> list[list[float]] {
     return out;
 }
 
-impl cubicSamples(p: list[float]) -> list[list[float]] {
-    out: list[list[float]] = [];
-    ln = ((p[6] - p[0]) * (p[6] - p[0]) + (p[7] - p[1]) * (p[7] - p[1])) ** 0.5;
-    n = int(ln / 10.0) + 8;
-    k = 0;
-    while k <= n {
-        at = cubicAt(p, float(k) / float(n));
-        out.append([at[0], at[1]]);
-        k = k + 1;
-    }
-    return out;
-}
-
 impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[dict[str, any]] {
     placed: list[list[float]] = [];
     pairKeys: dict[str, bool] = {};
@@ -351,6 +117,9 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
         anchors: list[list[float]] = l["anchors"];
         band: list[float] = l["band"] if "band" in l else [];
         tries: list[list[float]] = [];
+        for (rank, an) in enumerate(anchors) {
+            tries.append([an[0], an[1], float(rank) * 2.0]);
+        }
         for level in [0.0, 1.0, 2.0, 3.0] {
             for an in anchors {
                 pref = an[4] if an[4] != 0.0 else 1.0;
@@ -366,7 +135,7 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
                     if lean > 60.0 {
                         continue;
                     }
-                    cost = level * 18.0 + lean * 0.5;
+                    cost = CHIP_BESIDE + level * 18.0 + lean * 0.5;
                     for sd in [pref, 0.0 - pref] {
                         if axis == 0.0 {
                             gap = CHIP_H / 2.0 + lean + 5.0 + level * 12.0;
@@ -378,9 +147,6 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
                     }
                 }
             }
-        }
-        for an in anchors {
-            tries.append([an[0], an[1], 50.0]);
         }
         tries.sort(key=lambda (tr: list[float]) { tr[2] });
         best: list[float] = [];
@@ -414,7 +180,7 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
                 if o["from"] == l["to"] and o["to"] == l["from"] {
                     weight = 40.0;
                 } elif o["from"] == l["from"] and o["to"] == l["to"] {
-                    weight = 3.0;
+                    continue;
                 }
                 pts: list[list[float]] = o["samples"];
                 for pt in pts {

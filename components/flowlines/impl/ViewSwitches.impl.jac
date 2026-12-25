@@ -1,22 +1,14 @@
 impl ViewSwitches(
-    editing: bool = False,
     narrow: bool = False,
     showList: bool = False,
     phoneView: str = "list",
     lineView: str = "flow",
-    onMode: Callable[[str], any] = None,
     onPhoneView: Callable[[str], any] = None,
     onView: Callable[[str], any] = None,
 ) -> JsxElement {
     return <>
-        <Segmented
-            label="Mode"
-            options={MODES}
-            value={"edit" if editing else "view"}
-            onChange={onMode}
-        />
         {
-            if narrow and not editing {
+            if narrow {
                 <Segmented
                     key="phoneview"
                     label="Show"
@@ -27,7 +19,7 @@ impl ViewSwitches(
             }
         }
         {
-            if not editing and not showList {
+            if not showList {
                 <Segmented
                     key="layout"
                     label="Layout"

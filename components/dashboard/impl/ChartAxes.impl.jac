@@ -24,7 +24,7 @@ impl niceTop(values: list[int]) -> int {
 impl YAxis(values: list[int], plotH: str) -> JsxElement {
     top = niceTop(values);
     return <div
-        className={"relative w-7 shrink-0 text-right num text-xs text-subtle " + plotH}
+        className={"relative w-7 shrink-0 text-right num text-meta text-subtle " + plotH}
         aria-hidden="true"
     >
         <span className="absolute right-0 top-0 -translate-y-1/2">{str(top)}</span>
@@ -44,7 +44,7 @@ impl Gridlines -> JsxElement {
 impl XLabels(labels: list[str], gutter: str) -> JsxElement {
     n = len(labels);
     step = 1 if n <= 8 else (2 if n <= 16 else 4);
-    return <div className={"mt-2 flex num text-xs text-subtle " + gutter} aria-hidden="true">
+    return <div className={"mt-2 flex num text-meta text-subtle " + gutter} aria-hidden="true">
         {
             for (i, lab) in enumerate(labels) {
                 <div

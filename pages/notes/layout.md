@@ -1,7 +1,7 @@
 # layout
 
 flowline - root layout. App pages get the left sidebar at md and up, and a
-header over a bottom tab bar below it; the ⌘K palette and Ask (docked at
+header over a bottom tab bar below it; the ⌘K palette and the chat (docked at
 1280px and up, a sheet below) sit over both. /setup gets the setup bar only.
 Login state and the cached workspace name are read at render, so the first
 render is the real chrome and a page mounts once.
@@ -11,7 +11,7 @@ Implementations for the root layout.
 ## Shell
 
 Not `themePref`: its generated setter would shadow the imported
-setThemePref (issue #131). `wide` docks Ask; `narrow` is below md.
+setThemePref (issue #131). `wide` docks the chat; `narrow` is below md.
 
 Capture runs ahead of the router's own listener, which renders the new page.
 
@@ -25,6 +25,11 @@ so a section's deep link still lands; Back and Forward keep what the browser
 restores. Instant, because the page's scroll-behavior is smooth.
 
 Leaving /setup rereads the name the wizard just saved.
+
+Settings is a window over the page and changes no address, except on
+/workspace and /github, which open it for old links and the GitHub App. A
+path change to any other page closes it, so a link inside it needs no close
+of its own (a close there would step history back under the link).
 
 ## Shell.loadMe
 

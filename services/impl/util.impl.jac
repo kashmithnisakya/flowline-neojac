@@ -57,6 +57,21 @@ impl clean_tags(raw: list[str]) -> list[str] {
     return kept;
 }
 
+impl role_named(roles: list[Role], said: str) -> Role | None {
+    for r in roles {
+        if r.name == said {
+            return r;
+        }
+    }
+    want = said.casefold();
+    for r in roles {
+        if r.name.casefold() == want {
+            return r;
+        }
+    }
+    return None;
+}
+
 impl page_bounds(page: int, page_size: int, fallback: int, cap: int) -> tuple[int, int, int, int] {
     size = page_size if page_size > 0 else fallback;
     if size > cap {
@@ -86,16 +101,6 @@ impl ensure_tallies(holder: Root) {
     if not pending {
         return;
     }
-    assigned: dict[str, list[str]] = {};
-    for m in members_of(holder) {
-        for t in [m <-:AssignedTo:<- [?:Task]] {
-            key = jid(t);
-            if key not in assigned {
-                assigned[key] = [];
-            }
-            assigned[key].append(jid(m));
-        }
-    }
     stamp = now_iso();
     cats: list[str] = [];
     for p in pending {
@@ -116,10 +121,6 @@ impl ensure_tallies(holder: Root) {
             }
             if t.project_id != pid {
                 t.project_id = pid;
-            }
-            ids = assigned[jid(t)] if jid(t) in assigned else [];
-            if t.assignee_ids != ids {
-                t.assignee_ids = ids;
             }
             if t.category and t.category not in cats {
                 cats.append(t.category);

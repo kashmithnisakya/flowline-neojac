@@ -43,7 +43,10 @@
     color-scheme: light;
 
     /* Surfaces, lightest to most raised. The sidebar sits below the canvas
-       so navigation reads a notch quieter than the work area. */
+       so navigation reads a notch quieter than the work area. A card, a
+       table or a panel is --bg-elevated with a hairline on the canvas, and
+       so is a floating layer, with a shadow. --bg-surface is for wells only:
+       a table's head, an inset group, a track (#89). */
     --bg-sidebar: #F5F5F3;
     --bg-canvas: #FAFAF8;
     --bg-surface: #F1F1EE;
@@ -60,13 +63,22 @@
     --text-tertiary: #6A6A63;
     --text-disabled: #A8A8A1;
 
-    /* The brand orange, and the only accent. Light takes the deep cut, so a
-       white label clears 4.5:1; dark takes the bright cut with a dark label. */
+    /* The brand orange, and the only accent: the logo, a checked control and
+       the focus halo. Light takes the deep cut, so a white label clears 4.5:1;
+       dark takes the bright cut with a dark label. */
     --accent: #BF3F0B;
     --accent-hover: #A93708;
     --accent-pressed: #8E2E05;
     --on-accent: #FFFFFF;
     --focus-ring: rgb(191 63 11 / 0.55);
+    --focus-halo: rgb(191 63 11 / 0.28);
+
+    /* The primary action is ink, so red means late, blocked or "this
+       deletes" and nothing else (the polish audit's R1). */
+    --action: #1C1C1A;
+    --action-hover: #34342F;
+    --action-pressed: #45453F;
+    --on-action: #FFFFFF;
 
     --danger: #B3261E;
 
@@ -102,19 +114,10 @@
     --step-emerald: #387A51;
     --step-slate: #6A726E;
 
-    /* Avatar fills: identity, not status. One fixed set for both themes,
-       each dark enough to carry white initials (>= 5.1:1). */
-    --avatar-1: #2E6C97;
-    --avatar-2: #5550AC;
-    --avatar-3: #8A5A00;
-    --avatar-4: #A34B83;
-    --avatar-5: #387A51;
-    --avatar-6: #4F5753;
-    --avatar-7: #B3261E;
-    --avatar-8: #245A80;
-
-    /* Only floating layers cast a shadow. */
-    --shadow-float: 0 8px 24px rgb(0 0 0 / 0.14);
+    /* Only floating layers cast a shadow: a hairline ring and three soft
+       layers, so a menu sits on the page instead of floating in fog. */
+    --shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06),
+        0 6px 14px rgb(0 0 0 / 0.08), 0 18px 40px rgb(0 0 0 / 0.10);
     --scrim: rgb(20 20 19 / 0.40);
     /* Legacy names kept as aliases: there is one float level now, not two. */
     --float-1: var(--shadow-float);
@@ -145,6 +148,12 @@
     --accent-pressed: #E06A2C;
     --on-accent: #1B1109;
     --focus-ring: rgb(240 122 58 / 0.55);
+    --focus-halo: rgb(240 122 58 / 0.28);
+
+    --action: #EDEDEA;
+    --action-hover: #D9D9D5;
+    --action-pressed: #C6C6C1;
+    --on-action: #161615;
 
     --danger: #F0595E;
 
@@ -172,17 +181,56 @@
     --step-emerald: #79C08E;
     --step-slate: #A3ABA7;
 
-    --shadow-float: 0 8px 24px rgb(0 0 0 / 0.35);
+    --shadow-float: 0 0 0 0.5px rgb(255 255 255 / 0.10), 0 1px 2px rgb(0 0 0 / 0.30),
+        0 6px 14px rgb(0 0 0 / 0.30), 0 18px 40px rgb(0 0 0 / 0.40);
     --scrim: rgb(0 0 0 / 0.55);
     --float-1: var(--shadow-float);
     --float-2: var(--shadow-float);
 }
 
-/* The board row grid: glyph, title, four data columns, move button.
-   ColumnHeads overrides it with this browser's widths. */
+/* The board row grid: glyph, title, three data columns (Due, GitHub, AI:
+   the step's header names its owner), move button; the others drop GitHub
+   (tight), AI (plain), both (bare) or all but Due (lean). ColumnHeads overrides them with this browser's widths. The title
+   stops at --row-title and the spare room trails the row. */
 :root {
-    --row-cols: 28px minmax(0, 1fr) 88px 84px 84px 132px 40px;
-    --row-cols-tight: 28px minmax(0, 1fr) 88px 84px 132px 40px;
+    --row-title: 40rem;
+    --task-pane: min(480px, 32vw);
+    --tap: 44px;
+    --phone-bar: 3rem;
+    --line-h: 1.25rem;
+    --heads-h: 1.75rem;
+    --row-cols: 28px minmax(0, var(--row-title)) 84px 84px 132px minmax(40px, 1fr);
+    --row-cols-tight: 28px minmax(0, var(--row-title)) 84px 132px minmax(40px, 1fr);
+    --row-cols-plain: 28px minmax(0, var(--row-title)) 84px 84px minmax(40px, 1fr);
+    --row-cols-bare: 28px minmax(0, var(--row-title)) 84px minmax(40px, 1fr);
+    --row-cols-lean: 28px minmax(0, var(--row-title)) 84px minmax(40px, 1fr);
+}
+
+/* Motion, one table for the app (#94): what moves, for how long, on which
+   curve. A moved row and the flash of its step read it (lib/motion); the rest
+   of the app keeps its own times until it is retimed onto these. What leaves
+   the screen accelerates, which the table had no curve for. */
+:root {
+    --motion-press: 100ms;
+    --motion-menu: 120ms;
+    --motion-sheet: 200ms;
+    --motion-move: 260ms;
+    --motion-reflow: 200ms;
+    --motion-count: 160ms;
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+    --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+    --ease-spring: cubic-bezier(0.3, 1.25, 0.45, 1);
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* What is pinned: the phone's header (--phone-bar) and, under it, the step
+   line (--line-h), a thin strip below lg and the named steps from there. From
+   lg up the board's column heads (--heads-h) pin under the line, and a step's
+   header under them. */
+@media (min-width: 1024px) {
+    :root {
+        --line-h: 2.5rem;
+    }
 }
 
 /* ---- shadcn aliases. The registry reads these names; they point at the
@@ -191,12 +239,12 @@
 .dark {
     --background: var(--bg-canvas);
     --foreground: var(--text-primary);
-    --card: var(--bg-surface);
+    --card: var(--bg-elevated);
     --card-foreground: var(--text-primary);
     --popover: var(--bg-elevated);
     --popover-foreground: var(--text-primary);
-    --primary: var(--accent);
-    --primary-foreground: var(--on-accent);
+    --primary: var(--action);
+    --primary-foreground: var(--on-action);
     --secondary: var(--bg-surface);
     --secondary-foreground: var(--text-primary);
     --muted: var(--bg-surface);
@@ -208,8 +256,8 @@
     --ring: var(--accent);
     --sidebar: var(--bg-sidebar);
     --sidebar-foreground: var(--text-primary);
-    --sidebar-primary: var(--accent);
-    --sidebar-primary-foreground: var(--on-accent);
+    --sidebar-primary: var(--action);
+    --sidebar-primary-foreground: var(--on-action);
     --sidebar-accent: var(--bg-selected);
     --sidebar-accent-foreground: var(--text-primary);
     --sidebar-border: var(--border-subtle);
@@ -223,7 +271,7 @@
     --series-open: var(--border-strong);
     --series-active: var(--status-doing);
     --series-blocked: var(--danger);
-    --series-today: var(--accent);
+    --series-today: var(--text-primary);
     --chart-1: var(--status-done);
     --chart-2: var(--status-doing);
     --chart-3: var(--status-review);
@@ -239,6 +287,33 @@
     --font-sans: 'Geist Variable', 'Helvetica Neue', Arial, system-ui, sans-serif;
     --font-display: 'Geist Variable', 'Helvetica Neue', Arial, system-ui, sans-serif;
     --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Six type sizes, by role, each with its line height (#86). Nothing in
+       between: tests/smoke/scale_check.py refuses a bracket size or a
+       Tailwind size name in our own sources. */
+    --text-meta: 12px;
+    --text-meta--line-height: 16px;
+    --text-ui: 13px;
+    --text-ui--line-height: 18px;
+    --text-reading: 15px;
+    --text-reading--line-height: 22px;
+    --text-section: 17px;
+    --text-section--line-height: 22px;
+    --text-page: 22px;
+    --text-page--line-height: 26px;
+    --text-display: 34px;
+    --text-display--line-height: 38px;
+    /* Tailwind's own names, which only components/ui/ writes, land on the
+       same scale. `text-base` is 17 and not 15: the registry's inputs wear it
+       below md, and Safari on a phone zooms into a field under 16px. */
+    --text-xs: 12px;
+    --text-xs--line-height: 16px;
+    --text-sm: 13px;
+    --text-sm--line-height: 18px;
+    --text-base: 17px;
+    --text-base--line-height: 22px;
+    --text-lg: 17px;
+    --text-lg--line-height: 22px;
 
     /* Design tokens as utilities: bg-canvas, text-tertiary, border-subtle... */
     --color-bg-sidebar: var(--bg-sidebar);
@@ -261,14 +336,6 @@
     --color-status-doing: var(--status-doing);
     --color-status-review: var(--status-review);
     --color-status-done: var(--status-done);
-    --color-avatar-1: var(--avatar-1);
-    --color-avatar-2: var(--avatar-2);
-    --color-avatar-3: var(--avatar-3);
-    --color-avatar-4: var(--avatar-4);
-    --color-avatar-5: var(--avatar-5);
-    --color-avatar-6: var(--avatar-6);
-    --color-avatar-7: var(--avatar-7);
-    --color-avatar-8: var(--avatar-8);
     --color-project-1: var(--project-1);
     --color-project-2: var(--project-2);
     --color-project-3: var(--project-3);
@@ -330,8 +397,9 @@
     --color-sidebar-ring: var(--sidebar-ring);
 
     /* Radius by role: 4 kbd/checkbox, 6 buttons/inputs/chips/rows, 8 menus
-       and popovers, 12 dialogs. Nothing is pill shaped except avatars and
-       status icons, which set rounded-full at the call site. */
+       and popovers, 12 dialogs. Nothing is pill shaped except dots,
+       progress, status icons and the roadmap's Today, which set rounded-full
+       at the call site. */
     --radius: 6px;
     --radius-xs: 4px;
     --radius-sm: 4px;
@@ -369,13 +437,31 @@
         scroll-behavior: smooth;
     }
     ::selection {
-        background: color-mix(in oklab, var(--primary) 22%, transparent);
+        background: color-mix(in oklab, var(--accent) 22%, transparent);
     }
     /* Keyboard focus: a 2px primary outline. A focus-visible utility at the
        call site still wins, being in a later layer. */
     :focus-visible {
         outline: 2px solid var(--focus-ring);
         outline-offset: 2px;
+    }
+    /* Below lg a control is made for a thumb: 44px, whatever it draws. A press
+       has its target padded by an unseen ::after, so nothing moves; a field and a
+       menu row cannot be padded, so they grow. Every rule here has no weight: a
+       utility at the call site wins. */
+    @media (max-width: 1023.98px) {
+        :where(button, summary, a[href]:not(p a, [data-prose] a)) {
+            position: relative;
+        }
+        :where(button, summary, a[href]:not(p a, [data-prose] a))::after {
+            content: "";
+            position: absolute;
+            inset: min(0px, (100% - var(--tap)) / 2);
+        }
+        :where(input:not([type="checkbox"], [type="radio"], [type="hidden"])),
+        :where([role^="menuitem"], [role="option"]) {
+            min-height: var(--tap);
+        }
     }
     /* Thin themed scrollbars everywhere native chrome shows one. */
     * {
@@ -387,23 +473,37 @@
 @layer components {
     /* In-app page title: 28px, semibold, tight tracking. */
     .page-title {
-        @apply font-display text-[20px] leading-tight font-semibold tracking-[-0.02em];
+        @apply font-display text-page font-semibold tracking-[-0.02em];
+    }
+    /* Below lg a page's own h1 is its large title, as on iOS: the phone bar's
+       title shows only once the h1 has scrolled under the bar (R6). */
+    @media (max-width: 1023px) {
+        main h1.page-title {
+            @apply text-display font-bold;
+        }
+    }
+    .phone-title {
+        pointer-events: none;
+        transition: opacity var(--motion-menu) var(--ease-out);
+    }
+    .phone-title[data-folded="false"] {
+        opacity: 0;
     }
     /* One muted line under a page title. */
     .page-subtitle {
-        @apply text-sm text-muted-foreground;
+        @apply text-ui text-muted-foreground;
     }
-    /* Section and panel title: 16px, semibold. */
+    /* Section and panel title: 17px, semibold. */
     .section-title {
-        @apply font-display text-base leading-snug font-semibold tracking-[-0.01em];
+        @apply font-display text-section font-semibold tracking-[-0.01em];
     }
     /* Metadata, column headers and chips: 12px, the size floor. */
     .meta {
-        @apply text-[12px] text-text-tertiary;
+        @apply text-meta text-text-tertiary;
     }
     /* The base: rows, nav and buttons. */
     .ui-base {
-        @apply text-[13px];
+        @apply text-ui;
     }
     /* Keyboard hint: mono 12px on a surface with a heavier bottom edge. */
     .kbd {
@@ -415,18 +515,19 @@
         padding-inline: 4px;
         border: 1px solid var(--border);
         border-radius: 4px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 500;
         line-height: 1;
         color: var(--text-tertiary);
     }
-    /* Inside a primary button the chip sits on the accent, so it darkens the
-       accent rather than drawing its own border. */
-    [data-variant="default"] .kbd,
+    /* Inside a primary button the chip sits on the ink, so it tints the
+       ink rather than drawing its own border. The slot matters: a menu item
+       is data-variant="default" too (#8). */
+    [data-slot="button"][data-variant="default"] .kbd,
     .kbd-on-accent {
         border-color: transparent;
-        background: rgb(0 0 0 / 0.14);
-        color: var(--on-accent);
+        background: color-mix(in srgb, var(--on-action) 18%, transparent);
+        color: var(--on-action);
     }
     /* Numbers, dates, times, ids and counts. Tabular figures so columns of
        digits line up, in the UI family: monospace is not a UI typeface, and
@@ -440,7 +541,7 @@
     }
     /* A single filter row between hairlines; wraps on narrow screens. */
     .toolbar {
-        @apply flex flex-wrap items-center gap-2;
+        @apply flex flex-wrap items-center gap-2 max-lg:gap-y-4;
     }
     /* Step colour swatch: a 10px square; pair with bg-step-<key>. */
     .step-swatch {
@@ -484,12 +585,16 @@
         border-radius: var(--radius-xl);
         background: var(--ai-wash);
     }
+    /* On the dark wash the faint ink is 3.9:1, so a card's is one step up. */
+    .dark .ai-card {
+        --text-tertiary: var(--text-secondary);
+    }
     .ai-chip {
         display: inline-flex;
         align-items: center;
-        gap: 0.375rem;
+        gap: 0.25rem;
         height: 22px;
-        padding-inline: 0.375rem;
+        padding-inline: 0.5rem;
         border: 1px dashed var(--ai);
         border-radius: var(--radius-md);
         background: var(--ai-wash);
@@ -502,310 +607,179 @@
         background: transparent;
         color: var(--text-secondary);
     }
-    /* The line bar: a project's steps joined by one line, under its header. */
-    .line-bar {
+    /* The step line: a project's steps under its header, pinned while the
+       page scrolls (under the phone's header below lg). The tracks side by
+       side are the line; each fills with its share of the busiest step. */
+    .line-strip {
+        @apply sticky top-(--phone-bar) z-30 -my-3 lg:top-0 lg:-mt-1 lg:-mb-3 lg:pt-1;
+        height: var(--line-h);
+        background-color: color-mix(in srgb, var(--bg-canvas) 72%, transparent);
+        -webkit-backdrop-filter: blur(16px) saturate(1.6);
+        backdrop-filter: blur(16px) saturate(1.6);
+    }
+    /* The step line below lg: a 4px track a step, the one in view taller and
+       darker. The whole strip is one button that lists the steps. */
+    .step-strip {
         display: flex;
         align-items: center;
-        overflow-x: auto;
+        gap: 3px;
+        width: 100%;
+        height: 100%;
     }
-    .line-step {
-        display: flex;
+    /* No padding of its own: the empty room under it answers for it (StepStrip). */
+    .step-strip::after {
+        inset: 0;
+    }
+    /* A step's 36px header sits right under the pinned strip, so below lg its
+       controls reach down for their 44px, over the row under it. */
+    @media (max-width: 1023.98px) {
+        .step-head > :is(button, a)::after {
+            top: calc((100% - 35px) / 2);
+            bottom: calc((100% - 35px) / 2 - 9px);
+        }
+        /* The first row gives those 9px up, so a row's arrow reaches 4px lower. */
+        .row-move::after {
+            bottom: calc((100% - var(--tap)) / 2 - 4px);
+        }
+        /* A control among a row's facts reaches down for its 44px, over the
+           padding of the row under it, so the title above keeps its own (#101). */
+        [data-row-facts] button::after {
+            top: -6px;
+            bottom: calc(100% - var(--tap) + 6px);
+            z-index: 1;
+        }
+    }
+    .step-strip > span {
         flex: 1 1 0;
-        align-items: center;
-        min-width: max-content;
-    }
-    .line-step::after {
-        content: "";
-        flex: 1;
-        height: 2px;
-        min-width: 24px;
-        margin-inline: 6px;
-        border-radius: 1px;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 2px;
         background: var(--border-strong);
     }
-    .line-step:last-child {
-        flex: 0 0 auto;
+    .step-strip > span > span {
+        display: block;
+        height: 100%;
+        background: var(--text-tertiary);
+        transition: width 200ms ease-out;
     }
-    .line-step:last-child::after {
+    .step-strip > [data-current="true"] {
+        height: 6px;
+        border-radius: 3px;
+        background: color-mix(in oklab, var(--text-primary) 50%, var(--bg-canvas));
+    }
+    .step-strip > [data-current="true"] > span {
+        background: var(--text-primary);
+    }
+    .line-steps {
+        display: flex;
+        gap: 2px;
+        height: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .line-steps::-webkit-scrollbar {
         display: none;
+    }
+    /* A strip that scrolls sideways (the step line, the Workspace tabs on a
+       phone): no scrollbar, it comes to rest on an item, and a side with more
+       to show fades out over 24px. lib/strip writes data-more (#102). */
+    .scroll-strip {
+        --strip-fade: 24px;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: var(--strip-fade);
+        scrollbar-width: none;
+    }
+    .scroll-strip::-webkit-scrollbar {
+        display: none;
+    }
+    .scroll-strip > * {
+        scroll-snap-align: start;
+    }
+    .scroll-strip[data-more="end"] {
+        mask-image: linear-gradient(to left, transparent, #000 var(--strip-fade));
+    }
+    .scroll-strip[data-more="start"] {
+        mask-image: linear-gradient(to right, transparent, #000 var(--strip-fade));
+    }
+    .scroll-strip[data-more="start end"] {
+        mask-image: linear-gradient(
+            to right,
+            transparent,
+            #000 var(--strip-fade),
+            #000 calc(100% - var(--strip-fade)),
+            transparent
+        );
+    }
+    .line-tab {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: max-content;
+    }
+    .line-load {
+        display: block;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--border);
+    }
+    .line-load > span {
+        display: block;
+        height: 100%;
+        border-radius: 1px;
+        background: var(--text-tertiary);
+        transition: width 200ms ease-out;
+    }
+    /* A move whose row lands out of view flashes its step: the tab from lg
+       up, its track in the strip below (lib/motion). */
+    .line-tab[data-flash] {
+        border-radius: 6px;
+        animation: step-flash calc(var(--motion-move) * 2) var(--ease-out);
+    }
+    .step-strip > [data-flash] {
+        animation: strip-flash calc(var(--motion-move) * 2) var(--ease-out);
     }
     /* The sign-in and callback pages' header container. */
     .landing-wrap {
         @apply mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20;
     }
-    /* ---- The public landing page: one 1200px column, Geist headlines, and
-       its spine, one line through the numbered sections. A section draws its
-       own stretch, so the line stays one line across the full-bleed AI band. */
+    /* ---- The public landing page: one 1200px column, a Geist headline at
+       display size, and the sections on hairlines. */
     .lp-wrap {
         @apply mx-auto w-full max-w-[1200px] px-4 sm:px-8;
     }
-    .lp-h1,
-    .lp-h2 {
+    .lp-hero {
+        font-size: clamp(36px, 3.6vw, 52px);
         font-weight: 700;
-        letter-spacing: -0.035em;
-        line-height: 1.04;
-        text-wrap: balance;
-    }
-    .lp-h1 {
-        font-size: clamp(40px, 5.2vw, 76px);
-    }
-    .lp-h2 {
-        font-size: clamp(30px, 3.4vw, 46px);
         letter-spacing: -0.03em;
+        line-height: 1.08;
+        text-wrap: balance;
     }
     .lp-lead {
         max-width: 60ch;
-        font-size: clamp(16px, 1.35vw, 19px);
+        font-size: 17px;
         line-height: 1.5;
         color: var(--text-secondary);
     }
-    .lp-body {
-        max-width: 52ch;
-        font-size: 16px;
-        line-height: 1.55;
-        color: var(--text-secondary);
-    }
-    .lp-eyebrow {
-        font-size: 13px;
-        color: var(--text-tertiary);
-    }
-    .lp-facts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 20px;
-        font-size: 13px;
-        color: var(--text-secondary);
-    }
-    .lp-link {
-        color: var(--text-primary);
-        text-decoration: underline;
-        text-decoration-color: var(--border-strong);
-        text-underline-offset: 3px;
-    }
-    a.lp-link:hover {
-        text-decoration-color: currentColor;
-    }
-    .lp-panel {
-        --kind-knockout: var(--bg-elevated);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        background: var(--bg-elevated);
-    }
-    .lp-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 44px;
-        padding: 8px 16px;
-        border-bottom: 1px solid var(--border-subtle);
-    }
-    .lp-row:last-child {
-        border-bottom: 0;
-    }
-    /* The spine. A node sits on the line; the first section starts the line
-       at its node and the last ends it there, on a filled node. */
-    .lp-step {
-        --node-top: 84px;
-        position: relative;
-        padding: 80px 0 80px 56px;
-    }
-    .lp-step::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 11px;
-        border-left: 2px solid var(--accent);
-    }
-    .lp-node {
-        position: absolute;
-        top: var(--node-top);
-        left: 0;
-        width: 24px;
-        height: 24px;
-        border: 2px solid var(--accent);
-        border-radius: 9999px;
-        background: var(--background);
-    }
-    .lp-step-first::before {
-        top: calc(var(--node-top) + 12px);
-    }
-    .lp-step-ai::before {
-        border-left: 2px dashed var(--ai);
-    }
-    .lp-step-ai .lp-node {
-        border: 2px dashed var(--ai);
-        background: var(--bg-sidebar);
-    }
-    .lp-step-end {
-        padding-bottom: 96px;
-    }
-    .lp-step-end::before {
-        bottom: auto;
-        height: var(--node-top);
-    }
-    .lp-step-end .lp-node {
-        background: var(--accent);
-    }
-    .lp-step-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-        gap: 40px 64px;
-        align-items: center;
-    }
-    /* Step 1's small flow line: four nodes, joined, with Review's way back to
-       Doing drawn from the middle of one to the middle of the other. */
-    .lp-draw {
-        --mini-gap: 12px;
-    }
-    .lp-mini {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--mini-gap);
-    }
-    .lp-mini-node {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        height: 44px;
-        border: 1px solid var(--border-strong);
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 550;
-    }
-    .lp-mini-node::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        left: 100%;
-        width: var(--mini-gap);
-        height: 2px;
-        margin-top: -1px;
-        background: var(--border-strong);
-    }
-    .lp-mini-node:last-child::after {
-        display: none;
-    }
-    .lp-mini-loop {
-        width: calc(25% + var(--mini-gap) / 4 + 2px);
-        height: 26px;
-        margin-left: calc(37.5% - var(--mini-gap) / 8 - 1px);
-        border: 2px solid var(--border-strong);
-        border-top: 0;
-        border-radius: 0 0 10px 10px;
-    }
-    /* Step 2's travel: a dot per move on a thin line, a dashed ring for AI. */
-    .lp-travel li {
-        position: relative;
-        display: flex;
-        gap: 10px;
-        padding: 0 0 12px 18px;
-        font-size: 13px;
-    }
-    .lp-travel li::before {
-        content: "";
-        position: absolute;
-        top: 6px;
-        left: 4px;
-        width: 7px;
-        height: 7px;
-        border-radius: 9999px;
-        background: var(--text-tertiary);
-    }
-    .lp-travel li::after {
-        content: "";
-        position: absolute;
-        top: 14px;
-        bottom: -5px;
-        left: 7px;
-        width: 1.5px;
-        background: var(--border);
-    }
-    .lp-travel li:last-child::after {
-        display: none;
-    }
-    .lp-travel li.lp-travel-ai::before {
-        top: 4px;
-        left: 2px;
-        width: 11px;
-        height: 11px;
-        border: 1.5px dashed var(--ai);
-        background: transparent;
-    }
-    /* The product picture. Its text scale steps with the viewport while its
-       layout stays fluid: `zoom` scales lengths but a percentage still fills
-       the frame, so the board never clips sideways or leaves a gap. */
+    /* The product pictures: the board in the hero (md up) and a phone's
+       board below md. A picture floats above the page, so it casts a shadow. */
+    .lp-board,
     .lp-shot {
         position: relative;
-        aspect-ratio: 1136 / 640;
         overflow: hidden;
         border: 1px solid var(--border);
         border-radius: 12px;
-        background: var(--bg-canvas);
         box-shadow: 0 24px 60px rgb(20 20 19 / 0.12);
     }
+    .lp-board {
+        background: var(--bg-elevated);
+    }
+    .lp-shot {
+        background: var(--bg-canvas);
+    }
+    .dark .lp-board,
     .dark .lp-shot {
         box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
-    }
-    .lp-shot-in {
-        --kind-knockout: var(--bg-canvas);
-        position: absolute;
-        inset: 0;
-        font-size: 13.5px;
-        line-height: 1.45;
-        pointer-events: none;
-    }
-    .lp-shot-row {
-        display: grid;
-        grid-template-columns: 20px minmax(0, 1fr) 64px 68px 88px 132px;
-        column-gap: 12px;
-        align-items: center;
-        padding-inline: 24px;
-    }
-    @media (max-width: 1199.98px) {
-        .lp-shot-in {
-            zoom: 0.85;
-        }
-    }
-    @media (max-width: 999.98px) {
-        .lp-shot-in {
-            zoom: 0.7;
-        }
-    }
-    @media (max-width: 759.98px) {
-        .lp-shot-in {
-            zoom: 0.58;
-        }
-    }
-    @media (max-width: 639.98px) {
-        .lp-step {
-            --node-top: 60px;
-            padding: 56px 0 56px 36px;
-        }
-        .lp-step-end {
-            padding-bottom: 72px;
-        }
-        .lp-draw {
-            --mini-gap: 8px;
-        }
-        .lp-mini-node {
-            flex-direction: column;
-            gap: 2px;
-            height: 56px;
-            font-size: 12px;
-        }
-        .lp-shot {
-            aspect-ratio: 1 / 1;
-        }
-        .lp-shot-in {
-            zoom: 0.62;
-        }
-        .lp-shot-row {
-            grid-template-columns: 20px minmax(0, 1fr) auto;
-            padding-inline: 16px;
-        }
     }
 }
 
@@ -813,23 +787,122 @@
    outside any layer (unlayered rules outrank @layer utilities). A call site
    still overrides one with an important utility such as `px-4!`. */
 
-/* The board's rows answer the room they have, not the window: with Ask docked or
-   in a small window the GitHub column goes first, so a title stays readable. */
+/* The board's rows answer the room they have, not the window: with the chat docked or
+   in a small window the GitHub column goes first, so a title stays readable.
+   A column with nothing to show stays away too: the page marks the rows
+   data-github="off" or data-ai="off" while no row has a value and the
+   integration is off. A hidden cell takes its track with it, or the cells
+   after it would land one column early. */
 .board-rows {
     container-type: inline-size;
 }
+/* A row in flight after a move (lib/motion) is lifted off the list: over the
+   rows and the step headers it passes (z 20), under the column heads and the
+   step line (z 30). */
+[data-travel] {
+    z-index: 25;
+    box-shadow: var(--float-1);
+}
+[data-travel]:not(.bg-bg-selected) {
+    background-color: var(--bg-canvas);
+}
+/* Below lg a row is swiped for Move and Done and held for the step menu
+   (R21), so the arrow takes no room: it stays in the page, one clipped pixel, as
+   the menu's anchor and as the screen reader's Move button. The row's content slides by
+   --swipe-x over its actions (RowSwipe); a finger on it moves it at once. */
+@media (max-width: 1023.98px) {
+    [data-task-row] {
+        touch-action: pan-y;
+        -webkit-touch-callout: none;
+    }
+    [data-task-row] > :not([data-swipe-acts]) {
+        translate: var(--swipe-x, 0px) 0;
+        transition: translate var(--motion-sheet) var(--ease-sheet);
+    }
+    [data-task-row][data-swiping] > * {
+        transition: none;
+    }
+    [data-row-move-slot] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+/* From lg up a row's move arrow shows while its row is hovered or focused and
+   while its menu is open. A pointer that cannot hover always sees it. */
+@media (hover: hover) and (pointer: fine) {
+    .row-move {
+        opacity: 0;
+    }
+    [data-task-row]:hover .row-move,
+    [data-task-row]:has(:focus-visible) .row-move,
+    .row-move[aria-expanded="true"] {
+        opacity: 1;
+    }
+}
 @media (min-width: 1024px) {
+    .board-rows[data-github="off"] > * {
+        --row-cols: var(--row-cols-tight);
+    }
+    .board-rows[data-ai="off"] > * {
+        --row-cols: var(--row-cols-plain);
+    }
+    .board-rows[data-github="off"][data-ai="off"] > * {
+        --row-cols: var(--row-cols-bare);
+    }
+    .board-rows[data-github="off"] [data-task-row] [data-col="1"],
+    .board-rows[data-github="off"] [data-proposal] [data-col="1"],
+    .board-rows[data-github="off"] [data-head="2"],
+    .board-rows[data-ai="off"] [data-task-row] [data-col="2"],
+    .board-rows[data-ai="off"] [data-proposal] [data-col="2"],
+    .board-rows[data-ai="off"] [data-head="3"] {
+        display: none;
+    }
     @container (max-width: 859px) {
         .board-rows > * {
             --row-cols: var(--row-cols-tight);
         }
-        .board-rows [data-task-row] [data-col="2"],
-        .board-rows [data-proposal] [data-col="2"],
-        .board-rows [data-head="3"],
-        .board-rows [data-proposal-note] {
+        .board-rows[data-ai="off"] > * {
+            --row-cols: var(--row-cols-bare);
+        }
+        .board-rows [data-task-row] [data-col="1"],
+        .board-rows [data-proposal] [data-col="1"],
+        .board-rows [data-head="2"] {
             display: none;
         }
     }
+    @container (min-width: 620px) and (max-width: 859px) {
+        .board-rows:not([data-ai="off"]) [data-proposal-note] {
+            display: none;
+        }
+    }
+    /* Beside the docked task pane in a small window: the title and Due only. */
+    @container (max-width: 619px) {
+        .board-rows > *,
+        .board-rows[data-github="off"] > *,
+        .board-rows[data-ai="off"] > *,
+        .board-rows[data-github="off"][data-ai="off"] > * {
+            --row-cols: var(--row-cols-lean);
+        }
+        .board-rows [data-task-row] [data-col="1"],
+        .board-rows [data-proposal] [data-col="1"],
+        .board-rows [data-head="2"],
+        .board-rows [data-task-row] [data-col="2"],
+        .board-rows [data-proposal] [data-col="2"],
+        .board-rows [data-head="3"] {
+            display: none;
+        }
+    }
+}
+
+/* The registry's small button writes its own size, 0.8rem, which is on no
+   scale. Where a call site named no size it is interface text (#86); one that
+   did had the class merged away by `cn`, so this never beats it. */
+.text-\[0\.8rem\] {
+    font-size: 13px;
+    line-height: 18px;
 }
 
 /* Ghost filter trigger (a SelectTrigger or button); data-active="true"
@@ -859,19 +932,19 @@
     font-weight: 600;
 }
 
-/* Data table (the Table primitive or a raw table): sentence-case 12.5px
-   muted headers, 13.5px cells, 1px row rules, accent hover row. */
+/* Data table (the Table primitive or a raw table): sentence-case 12px
+   muted headers, 13px cells, 1px row rules, accent hover row. */
 .data-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 13px;
 }
 .data-table th {
     height: auto;
     padding: 8px 12px;
     border-bottom: 1px solid var(--border);
     color: var(--muted-foreground);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     text-align: left;
     text-transform: none;
@@ -879,8 +952,8 @@
     white-space: nowrap;
 }
 .data-table td {
-    padding: 9px 12px;
-    font-size: 13.5px;
+    padding: 8px 12px;
+    font-size: 13px;
     vertical-align: middle;
 }
 .data-table tbody tr {
@@ -894,6 +967,15 @@
 }
 .data-table thead tr:hover {
     background-color: transparent;
+}
+/* Below lg a row that holds a control is tall enough for its 44px. */
+@media (max-width: 1023.98px) {
+    .data-table tbody tr:has(a, button) td {
+        height: 45px;
+    }
+    .data-table td:has([data-slot="checkbox"]) {
+        padding-left: 14px;
+    }
 }
 
 /* ---- Registry restyle (components/ui/ is import-only, so these data-slot
@@ -917,22 +999,27 @@
 [data-slot="popover-content"] {
     border-radius: var(--radius-xl);
     --tw-shadow: var(--float-1);
-    animation-duration: 120ms;
 }
 [data-slot="dialog-content"],
 [data-slot="sheet-content"] {
     --tw-shadow: var(--float-2);
-    animation-duration: 180ms;
 }
 [data-slot="sheet-content"] {
     background-color: var(--card);
+}
+[data-slot="dialog-content"] {
+    background-color: var(--popover);
+}
+/* The task sheet docked beside the board is part of the page, not a layer
+   over it: its edge is a border, and the board keeps --task-pane free. */
+[data-slot="sheet-content"][data-beside="true"] {
+    --tw-shadow: 0 0 #0000;
 }
 [data-slot="dialog-overlay"],
 [data-slot="sheet-overlay"] {
     background: var(--scrim);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    animation-duration: 120ms;
 }
 /* Controls keep a surface fill in both themes; the registry's bg-input tints
    would turn the 3:1 control-edge grey into a fill. */
@@ -974,7 +1061,7 @@
     border-color: transparent;
 }
 [data-slot="button"][data-variant="default"]:not(:disabled):active {
-    background-color: var(--accent-pressed);
+    background-color: var(--action-pressed);
 }
 /* disabled is neutral everywhere: a faded accent reads as a live control */
 [data-slot="button"]:disabled {
@@ -1004,22 +1091,63 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
 }
-/* Fields draw it over their own border: an offset outline gets clipped by
-   the scrolling body of a dialog or sheet. */
+/* A focused field keeps its border and wears a halo outside it, 3px of the
+   accent at 28%, so focus never reads as an error (R2). */
 [data-slot="input"]:focus-visible,
 [data-slot="textarea"]:focus-visible,
-[data-slot="select-trigger"]:focus-visible {
+[data-slot="select-trigger"]:focus-visible,
+.field-halo:focus-visible,
+.field-halo:focus-within {
     border-color: var(--input);
-    outline-offset: -1px;
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-halo);
+}
+/* A checked control keeps the brand's orange; the primary button is ink. */
+[data-slot="checkbox"][data-state="checked"] {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+[data-slot="switch"][data-state="checked"] {
+    background-color: var(--accent);
+}
+.dark [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] {
+    background-color: var(--on-accent);
+}
+/* A press answers at once: the background eases in --motion-press and the
+   button gives a little under the finger (R16). */
+[data-slot="button"] {
+    transition: background-color var(--motion-press) var(--ease-out),
+        border-color var(--motion-press) var(--ease-out),
+        color var(--motion-press) var(--ease-out),
+        transform var(--motion-press) var(--ease-out);
+}
+[data-slot="button"]:not(:disabled):active {
+    transform: scale(0.98);
 }
 [data-slot="button"]:not(:disabled),
 [data-slot="tabs-trigger"] {
     cursor: pointer;
 }
-/* The primary variant ships no <button> hover (only [a]:hover). Mixing in
-   the foreground darkens rust in light and lightens it in dark. */
+/* The primary variant ships no <button> hover (only [a]:hover). */
 [data-slot="button"][data-variant="default"]:not(:disabled):hover {
-    background-color: var(--accent-hover);
+    background-color: var(--action-hover);
+}
+
+/* Below lg the registry's own padding gives way to the thumb's 44px, and a
+   dialog's stacked buttons grow, having no room between them to pad. A native
+   select takes a height: Safari ignores its min-height. */
+@media (max-width: 1023.98px) {
+    [data-slot="checkbox"]::after,
+    [data-slot="switch"]::after {
+        inset: min(0px, (100% - var(--tap)) / 2);
+    }
+    [data-slot="dialog-footer"] [data-slot="button"] {
+        min-height: var(--tap);
+    }
+    select {
+        height: var(--tap);
+    }
 }
 
 /* Skeletons: a shimmer on a ground mixed from foreground so it stays visible
@@ -1051,6 +1179,95 @@
 @keyframes ai-turn {
     to { transform: rotate(360deg); }
 }
+@keyframes step-flash {
+    20% { background-color: color-mix(in oklab, var(--text-primary) 16%, transparent); }
+}
+@keyframes strip-flash {
+    20% { background-color: var(--text-primary); transform: scaleY(2.5); }
+}
+
+
+/* Entrances (R16): a dialog scales up from 0.97 and a sheet slides in from its
+   edge, on --motion-sheet and the sheet curve; a menu grows from its trigger in
+   --motion-menu. What leaves goes quicker and accelerates. The registry's own
+   keyframes run: these set only their time, curve and distance. */
+:is([data-slot="dialog-content"], [data-slot="dialog-overlay"], [data-slot="sheet-content"],
+    [data-slot="sheet-overlay"])[data-state="open"] {
+    --tw-duration: var(--motion-sheet);
+    --tw-ease: var(--ease-sheet);
+}
+[data-slot="dialog-content"][data-state="open"] {
+    --tw-enter-scale: 0.97;
+}
+[data-slot="sheet-content"][data-side="right"] {
+    --tw-enter-translate-x: 100%;
+    --tw-exit-translate-x: 100%;
+}
+[data-slot="sheet-content"][data-side="bottom"] {
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"])[data-state="open"] {
+    --tw-duration: var(--motion-menu);
+    --tw-ease: var(--ease-out);
+    --tw-enter-scale: 0.96;
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"])[data-side="bottom"] {
+    --tw-enter-translate-y: -4px;
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"])[data-side="top"] {
+    --tw-enter-translate-y: 4px;
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="dialog-content"],
+    [data-slot="dialog-overlay"], [data-slot="sheet-content"], [data-slot="sheet-overlay"])[data-state="closed"] {
+    --tw-duration: var(--motion-menu);
+    --tw-ease: var(--ease-accelerate);
+}
+/* A project page's header is one row while it has the room, as a Mac app's
+   unified toolbar is (R12); in less (the chat or the task pane docked, a small
+   window) the page's tools take a row under it. Outside the layers, so it
+   beats the tools' own flex-1. */
+.project-head {
+    container: project-head / inline-size;
+}
+@container project-head (max-width: 1119px) {
+    .project-head > [data-head-tools] {
+        order: 1;
+        flex: 1 1 100%;
+    }
+}
+
+/* A count that changes cross-fades in (keyed on its value). */
+@keyframes count-in {
+    from { opacity: 0; }
+}
+.count-in {
+    animation: count-in var(--motion-count) var(--ease-out);
+}
+
+/* Materials (R19): what is pinned or floats is the colour under it at 72%
+   with a blur, so what passes underneath shows through. Still the page's own
+   colour over a hairline (#76). */
+.material {
+    background-color: color-mix(in srgb, var(--bg-canvas) 72%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+}
+.material-sidebar {
+    background-color: color-mix(in srgb, var(--bg-sidebar) 72%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+}
+:is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"]) {
+    background-color: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+}
 
 /* Motion is for state changes only, and none of it survives reduced motion
    (a spinner and the AI ring still turn: each is the only sign of work in flight). */
@@ -1070,4 +1287,45 @@
     [data-slot="skeleton"]::after {
         animation: none !important;
     }
+}
+
+/* polish: overview */
+/* A roadmap title that does not fit its bar sits beside it, as text on the
+   row rather than on the bar (`data-fit`, written by components/roadmap/barFit).
+   Outside @layer, so it beats the span's own padding and colour utilities. */
+[data-roadmap-bar][data-fit] > [data-bar-text] {
+    position: absolute;
+    padding-inline: 0;
+    color: var(--text-secondary);
+}
+[data-roadmap-bar="done"][data-fit] > [data-bar-text] {
+    color: var(--text-tertiary);
+}
+[data-roadmap-bar][data-fit="after"] > [data-bar-text] {
+    left: calc(100% + 8px);
+}
+[data-roadmap-bar][data-fit="before"] > [data-bar-text] {
+    right: calc(100% + 8px);
+}
+
+/* polish: flow */
+/* The flow line's line view fades a side that holds more, as a scrolling strip
+   does (#102): a line wider than its frame pans sideways and never shrinks. */
+.line-fade {
+    --line-fade: 48px;
+}
+.line-fade[data-more="end"] {
+    mask-image: linear-gradient(to left, transparent, #000 var(--line-fade));
+}
+.line-fade[data-more="start"] {
+    mask-image: linear-gradient(to right, transparent, #000 var(--line-fade));
+}
+.line-fade[data-more="start end"] {
+    mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--line-fade),
+        #000 calc(100% - var(--line-fade)),
+        transparent
+    );
 }

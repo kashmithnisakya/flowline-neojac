@@ -6,12 +6,15 @@ impl SheetFooter(
     onStay: Callable[[], any],
     onDiscard: Callable[[], any],
     onSave: Callable[[], any],
+    closing: bool = False,
 ) -> JsxElement {
-    if switchLabel {
+    if switchLabel or closing {
         return <div role="group" aria-label="Unsaved changes" className={"grid gap-2 " + FOOT}>
-            <p id="task-switch-note" className="text-[13px]">
+            <p id="task-switch-note" className="text-ui">
                 <span className="font-semibold">Unsaved changes.</span>
-                {" Save or discard them to open " + switchLabel + "."}
+                {" Save or discard them "
+                    + ("to open " + switchLabel if switchLabel else "before closing")
+                    + "."}
             </p>
             <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -53,14 +56,16 @@ impl SheetFooter(
                                 <Spinner key="sp" />
                             }
                         }
-                        {"Saving…" if saving else "Save and open"}
+                        {"Saving…"
+                            if saving
+                            else ("Save and open" if switchLabel else "Save and close")}
                     </Button>
                 </div>
             </div>
         </div>;
     }
     return <div className={"flex items-center gap-2 " + FOOT}>
-        <span className="text-[12.5px] text-text-tertiary">Unsaved changes</span>
+        <span className="text-meta text-text-tertiary">Unsaved changes</span>
         <div className="ml-auto flex gap-2">
             <Button variant="ghost" onClick={lambda { onDiscard() }}>
                     Discard

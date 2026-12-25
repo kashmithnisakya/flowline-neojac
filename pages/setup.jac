@@ -1,6 +1,6 @@
-import from "@jac/runtime" { navigate }
-def rememberPeopleStep(project: str);
+"""Setup: name the workspace and its first project; Flowline gives it the one flow line and its roles."""
 
-def peopleStepDone(project: str) -> bool;
+import from "@jac/runtime" { navigate }
+def boardOrder(steps: list[dict[str, any]]) -> list[dict[str, any]];
 
 def:pub page -> JsxPage;

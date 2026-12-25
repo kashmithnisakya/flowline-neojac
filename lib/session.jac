@@ -1,3 +1,5 @@
+"""Who is signed in and what their organization is called, read once per page load, and this browser's caches of both."""
+
 glob ORG_KEY: str = "flowline-org",
      ACCOUNT_KEY: str = "flowline-account";
 
@@ -5,6 +7,7 @@ glob:pub STEPS_KEY: str = "flowline-steps",
          OVERVIEW_SHAPE_KEY: str = "flowline-overview-shape",
          ROADMAP_SHAPE_KEY: str = "flowline-roadmap-shape",
          GITHUB_KEY: str = "flowline-github",
+         AI_SHAPE_KEY: str = "flowline-ai-shape",
          BOARD_FILTERS_KEY: str = "flowline-board-filters";
 
 glob SESSION_KEYS: list[str] = [
@@ -14,8 +17,10 @@ glob SESSION_KEYS: list[str] = [
          OVERVIEW_SHAPE_KEY,
          ROADMAP_SHAPE_KEY,
          GITHUB_KEY,
+         AI_SHAPE_KEY,
          BOARD_FILTERS_KEY,
          PROJECT_KEY,
+         CHAT_KEY,
      ],
      ME: dict[str, any] = {"promise": None, "data": None};
 def readKey(key: str) -> str;

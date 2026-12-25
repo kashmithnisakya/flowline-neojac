@@ -1,8 +1,8 @@
 # Configuration
 
 flowline is configured in two places: environment variables for
-anything secret or per-deployment, and the project's files (`jac.toml`,
-`archwire.jac` and the place in `deploy/postgres`) for everything else.
+anything secret or per-deployment, and the project's files (`jac.toml` and
+`archwire.jac`) for everything else.
 { .fl-lede }
 
 ## How the environment is read
@@ -31,33 +31,32 @@ neojac run flowline
 | Variable | Sets | If missing |
 | --- | --- | --- |
 | `JAC_FLOWLINE_LISTEN` | The address the app listens on, `host:port` | `127.0.0.1:8000` |
-| `JAC_FLOWLINE_DATA` | The directory the app keeps its data in (`graph.db`, `accounts.db`) | `.jac/data/flowline` in the project, as an absolute path fixed at build time |
-| `JAC_AUTH_ORIGIN` | Where callers reach the app, with the scheme (`https://flowline.example.com`): what a sign-in provider sends people back to | Google sign-in is not offered; GitHub sign-in uses the callback its OAuth app registers |
+| `JAC_FLOWLINE_DATA` | The directory the app keeps its accounts in (`accounts.db`); the graph is in Postgres | `.jac/data/flowline` in the project, as an absolute path fixed at build time |
+| `JAC_AUTH_ORIGIN` | Where callers reach the app, with the scheme (`https://flowline.example.com`): what a sign-in provider sends people back to, and what a coding run's sandbox calls | Google sign-in is not offered; GitHub sign-in uses the callback its OAuth app registers; a sandbox calls the address the app listens on |
 | `JAC_TRANSPORT_CLIENT_HEADER` | The one header a gateway in front of the app writes each request's client address into | A request's client is the address its connection came from. Behind a gateway that is the gateway's for everyone, and the sign-in limits then count every caller together |
 
 ### Features
 
 | Variable | Needed for | If empty or missing |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | The [assistant](../api/assistant.md), and the reviews [AI responsibilities](../concepts/ai-responsibilities.md) ask for (an AI agent's review uses its workspace's own key) | The app runs; the assistant answers "not available right now" and the server log says why. |
-| `JAC_LLM_MODEL` | Another model than the one `jac.toml` names, for the assistant and those reviews | `gpt-4o-mini` |
-| `JAC_LLM_ADDRESS` | An OpenAI-compatible server other than OpenAI's | `https://api.openai.com/v1` |
-| `LLM_MODEL` | The model name a review reports when its responsibility names none. It does not choose the model that answers; `JAC_LLM_MODEL` does | `gpt-4o-mini` |
 | `SSO_GOOGLE_CLIENT_ID`, `SSO_GOOGLE_CLIENT_SECRET` | [Google sign-in](sso.md), together with `JAC_AUTH_ORIGIN` | The sign-in page shows no Google button. |
 | `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | [GitHub sign-in](sso.md) (an OAuth app, not the GitHub App) | The sign-in page shows no GitHub button. |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` | The [GitHub integration](github-app.md) | The GitHub page says GitHub is not set up on this server instead of failing; `GithubStatus` names the missing ones. |
 | `GITHUB_APP_WEBHOOK_SECRET` | Verifying signed webhook deliveries | Every delivery is answered `401`. |
-| `FLOWLINE_SECRETS_KEY` | Sealing each workspace's own model key before it is stored. Any long random string, never changed afterwards | The Models and keys page cannot save a key. |
+| `FLOWLINE_SECRETS_KEY` | Sealing each workspace's own model key before it is stored. Any long random string, never changed afterwards | Settings › AI cannot save a key. |
+| `FLOWLINE_SANDBOX` | Starting [coding runs](../concepts/coding-runs.md): `docker` runs each in a container. **For test workspaces only**: read [Run a sandbox host](sandbox-host.md) first | No coding agents: the Agents page says so and `StartAgents` refuses. |
+| `FLOWLINE_SANDBOX_IMAGE` | Another name for the sandbox's image | `flowline-bridge` |
 | `GRAFANA_ADMIN_PASSWORD` | `/metrics`: the password of its basic auth (user `admin`) | `/metrics` answers `404`. |
+| `FLOWLINE_MCP_ORIGINS` | Accepting calls to the [MCP endpoint](mcp.md) that carry another `Origin` than the app's own: the origins, comma-separated | A call with a foreign `Origin` is answered `403`. A call with none, which is most AI clients, is unaffected. |
 
 ### Postgres
 
-Read by a program built for the place in `deploy/postgres`
-([Run on Postgres](run-locally.md#run-on-postgres)).
+Read by the Postgres store plugin `jac.toml` names
+([The database](run-locally.md#the-database)).
 
 | Variable | Sets | If missing |
 | --- | --- | --- |
-| `DATABASE_URL` | The database's address, `postgresql://user:password@host:port/database` | The program cannot open its store |
+| `DATABASE_URL` | The database's address, `postgresql://user:password@host:port/database` | The program says the schema has no address and does not start |
 | `JAC_STORE_TLS` | `off` uses no TLS, for a database on your own machine | `verify`: the server's certificate and host name are checked |
 
 ### Knobs the gates use
@@ -69,11 +68,15 @@ pass within a minute.
 | --- | --- | --- |
 | `FLOWLINE_SYNC_INTERVAL_SECONDS` | `300` | Seconds between passes of the scheduled GitHub sync, never under 10 |
 | `FLOWLINE_SYNC_MAX_WORKSPACES` | `20` | Workspaces one pass takes; `0` means every bound workspace |
-| `FLOWLINE_AI_INTERVAL_SECONDS` | `30` | Seconds between passes of the AI runner, never under 5 |
-| `FLOWLINE_AI_BACKOFF_SECONDS` | `30` | The base wait before a failed review is tried again |
-| `FLOWLINE_AI_LEASE_SECONDS` | `360` | How long a claimed run is held before another pass may take it back |
-| `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the AI runner claiming runs |
-| `FLOWLINE_FAKE_LLM` | unset | `1` swaps the review's model for a fixed reviewer |
+| `FLOWLINE_RUN_BACKOFF_SECONDS` | `30` | The base wait before a coding run whose sandbox was lost is tried again. Coding runs are looked at every 5 seconds |
+| `FLOWLINE_RUN_SECONDS` | `1800` | How long one attempt of a coding run may take |
+| `FLOWLINE_RUN_STEPS` | `300` | The tool calls one attempt may make |
+| `FLOWLINE_RUN_COST_CENTS` | `500` | What one attempt on Claude may cost, in cents |
+| `FLOWLINE_RUN_EVENTS` | `2000` | The events one attempt keeps, never under 10 |
+| `FLOWLINE_RUN_LEASE_SECONDS` | `90` | How long a coding run may go without a word from its sandbox before it counts as lost, never under 4 |
+| `FLOWLINE_CHAT_IDLE_SECONDS` | `600` | How long a chat's sandbox waits for the next message before it stops |
+| `FLOWLINE_AGENTS_PAUSED` | unset | `1` stops the server claiming coding runs and starting chat sessions |
+| `FLOWLINE_SANDBOX=fake`, `FLOWLINE_BRIDGE` | unset | Runs a coding run or a chat session as a plain process, with the bridge at that path. **It isolates nothing** |
 | `GITHUB_API_BASE`, `GITHUB_WEB_BASE` | `https://api.github.com`, `https://github.com` | Pointing the integration at a stand-in (the CI stub) |
 
 ??? example "The full `.env.example` template"
@@ -98,12 +101,18 @@ pass within a minute.
 `[test]`
 :   Where `neojac test` looks for tests.
 
-`[llm]`, `[llm.openai]`
-:   The assistant's model: the `openai` plugin and `model = "gpt-4o-mini"`.
-    The key is never written here: it is `OPENAI_API_KEY` where the program
-    runs. The assistant's own rules (answer only from the snapshot, never
-    invent people or dates) are `ASSISTANT_RULES` in
-    `services/assistant/assistant.jac`.
+`[packages]`
+:   The plugins that are not neojac's own: `pgstore`, the Postgres store, a
+    git repository pinned by `rev`. `neojac install` fetches it into
+    `eco/jac/` and `jac.lock` records the commit.
+
+`[store]`, `[store.pgstore]`
+:   `plugin = "pgstore"` makes Postgres the project's store, so every build
+    keeps the graph there, whatever place it is built for. `schema` is the
+    Postgres schema the plugin makes and uses, `flowline`. The database's
+    address is never written here: it is `DATABASE_URL` where the program
+    runs. The other abstractions (accounts, limits, files, jobs, the
+    schedule, mail) keep neojac's standard plugins.
 
 `[dependencies.pypi]`
 :   The Python packages the server imports: `requests`, `pyjwt`,
@@ -121,11 +130,13 @@ pass within a minute.
 The project's architecture is one file at its root.
 
 `graph spaces`
-:   Two spaces and one app. `space api: native` holds `models`, every
-    `services.*` module and the review engine (`review.*`): the server.
+:   Three spaces and two apps. `space api: native` holds `models`, every
+    `services.*` module: the server.
     `space site: browser` holds `pages.*`, `components.*` and `lib.*`, with
     `main` as its entry: the client. `app flowline { run api; serve site; }`
     is the one program that runs the first and serves the second.
+    `space sandbox: native` holds `bridge.*`, which `app bridge` builds into a
+    program of its own for a [coding run's sandbox](sandbox-host.md).
 
 `graph import`
 :   Every import between the project's own modules, as a wire:
@@ -133,12 +144,3 @@ The project's architecture is one file at its root.
     the standard library; a name it uses from another module of the project
     reaches it through its wire here.
 
-## The Postgres place
-
-`deploy/postgres/jac.toml` is a *place*: a directory that says which plugin
-provides each abstraction where the program runs. It names the `pgstore`
-package (a git repository, pinned by `rev`) as the `store`, names neojac's
-standard plugins for the rest, and sets the store's `schema` to `flowline`.
-The model plugin is the project's own choice (`[llm]` in `jac.toml`), whatever
-the place. A build with `--place deploy/postgres` is the same sources with the
-graph kept in Postgres; a build without it keeps the graph in SQLite.

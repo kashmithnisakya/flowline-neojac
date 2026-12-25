@@ -1,17 +1,15 @@
-import from "@jac/runtime" { Link }
+"""The left sidebar at lg and up: the workspace menu, search, Overview, Agents, the projects, and Settings."""
 
-glob WORKSPACE: dict[str, str] = {"key": "workspace", "label": "Workspace", "to": "/workspace"},
-     OVERVIEW: dict[str, str] = {"key": "overview", "label": "Overview", "to": "/overview"};
+glob OVERVIEW: dict[str, str] = {"key": "overview", "label": "Overview", "to": "/overview"};
 
 def:pub Sidebar(
     path: str,
     orgName: str,
     account: str,
     themeChoice: str,
-    askOpen: bool,
     mod: str,
+    settingsOpen: bool,
     onSearch: Callable[[], any],
-    onAsk: Callable[[], any],
     onTheme: Callable[[str], any],
     onSignOut: Callable[[], any],
 ) -> JsxElement;

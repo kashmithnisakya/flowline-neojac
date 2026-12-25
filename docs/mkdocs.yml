@@ -168,6 +168,8 @@ nav:
       - Configuration: get-started/configuration.md
       - Single sign-on: get-started/sso.md
       - Connect GitHub: get-started/github-app.md
+      - Connect an AI client: get-started/mcp.md
+      - Run a sandbox host: get-started/sandbox-host.md
   - Concepts:
       - concepts/index.md
       - Data graph: concepts/data-graph.md
@@ -175,12 +177,13 @@ nav:
       - The activity log: concepts/activity-log.md
       - Tenancy and security: concepts/security.md
       - GitHub sync: concepts/github-sync.md
-      - AI responsibilities: concepts/ai-responsibilities.md
+      - Coding runs: concepts/coding-runs.md
+      - The sandbox's security review: concepts/sandbox-review.md
   - API reference:
       - api/index.md
       - Authentication: api/authentication.md
       - Projects: api/projects.md
-      - Roster and roles: api/roster.md
+      - Roles and repos: api/roster.md
       - Tasks: api/tasks.md
       - Board: api/board.md
       - Saved filters: api/filters.md
@@ -188,15 +191,16 @@ nav:
       - Activity log: api/log.md
       - Flow lines: api/flow-lines.md
       - Insights: api/insights.md
-      - Assistant: api/assistant.md
-      - AI responsibilities: api/agents.md
+      - Chat: api/chat.md
+      - AI switch and runs: api/agents.md
       - AI agents: api/ai-agents.md
+      - Run API: api/run-api.md
       - GitHub: api/github.md
       - Webhooks: api/webhooks.md
+      - MCP server: api/mcp.md
       - Types: api/types.md
   - Deploy:
       - deploy/index.md
-      - Deploy with jachammer: deploy/jachammer.md
       - Production configuration: deploy/production.md
       - Operations: deploy/operations.md
   - Contributing:

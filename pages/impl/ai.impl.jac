@@ -2,6 +2,9 @@ impl tabFromAddress -> str {
     w: any = window;
     params: any = new(w.URLSearchParams, w.location.search);
     wanted = str(params.get("tab") or "");
+    if wanted == "runs" {
+        wanted = "activity";
+    }
     for t in AI_TABS {
         if t[0] == wanted {
             return wanted;
@@ -10,9 +13,35 @@ impl tabFromAddress -> str {
     return "agents";
 }
 
+impl keptShape -> dict[str, any] {
+    shape: dict[str, any] = {"state": "", "quiet": True, "runner": ACP_AGENTS[0]["key"]};
+    try {
+        kept = (localStorage.getItem(AI_SHAPE_KEY) or "").split(":");
+        if kept[0] in KEPT_STATES {
+            shape["state"] = kept[0];
+            shape["quiet"] = len(kept) > 1 and kept[1] == "quiet";
+            if len(kept) > 2 and kept[2] {
+                shape["runner"] = kept[2];
+            }
+        }
+    } except Exception as e {
+        return shape;
+    }
+    return shape;
+}
+
+impl keepShape(state: str, quiet: bool, runner: str) {
+    word = "on" if state in ["runs", "tokens"] else state;
+    try {
+        localStorage.setItem(AI_SHAPE_KEY, word + (":quiet:" if quiet else "::") + runner);
+    } except Exception as e {
+        return;
+    }
+}
+
 impl anyLive(rows: list[AgentRunLine]) -> bool {
     for r in rows {
-        if r.status == "queued" or r.status == "running" {
+        if r.status in ["queued", "running", "waiting"] {
             return True;
         }
     }
@@ -20,26 +49,56 @@ impl anyLive(rows: list[AgentRunLine]) -> bool {
 }
 
 impl page -> JsxPage {
-    has enabled: bool = False,
-        enabledAt: str = "",
-        items: list[ResponsibilityView] = [],
-        roles: list[RoleView] = [],
-        steps: list[StepView] = [],
+    has started: bool = False,
+        cameOn: list[str] = [],
+        runner: str = str(keptShape()["runner"]),
+        agents: list[AgentView] = [],
+        agentsIn: bool = False,
+        agentsFail: str = "",
+        keys: AiKeys | None = None,
         rows: list[AgentRunLine] = [],
         hasMore: bool = False,
+        hasRuns: bool = False,
         page: int = 1,
         attention: bool = False,
         runsToday: int = 0,
         dailyLimit: int = 0,
         loading: bool = True,
+        ready: bool = False,
+        shape: dict[str, any] = keptShape(),
         failed: bool = False,
+        failKind: str = "server",
         acting: bool = False,
         tab: str = tabFromAddress(),
+        visited: bool = tabFromAddress() == "agents",
+        starting: bool = False,
+        refusal: str = "",
+        choosing: bool = False,
+        opens: int = 0,
+        chooseFor: str = "",
+        moving: bool = False,
+        moveRefusal: str = "",
         tick: int = 0;
 
     async can with entry {
         await loadAll();
     }
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            params: any = new(w.URLSearchParams, str(w.location.search));
+            asked = str(params.get("tab") or "");
+            if asked == "key" or asked == "models" {
+                blank: dict[str, any] = {};
+                w.history.replaceState(blank, "", "/ai?tab=agents");
+                openSettings("ai", "");
+            }
+            onChanged = lambda (e: any) { launch(loadAi()); };
+            w.addEventListener(AI_CHANGED, onChanged);
+            return lambda { w.removeEventListener(AI_CHANGED, onChanged); };
+        },
+        [],
+    );
     useEffect(
         lambda -> any {
             timer: any = 0;
@@ -54,23 +113,60 @@ impl page -> JsxPage {
         },
         [rows, tick],
     );
+    useEffect(
+        lambda -> any {
+            timer: any = 0;
+            if ready and not failed and keys is not None {
+                keepShape(
+                    agentsState(started, runner, keys, runsToday, dailyLimit),
+                    not started and not hasRuns,
+                    runner,
+                );
+            }
+            return lambda {
+                if timer {
+                    window.clearTimeout(timer);
+                }
+            };
+        },
+        [ready, failed, started, hasRuns, runner, keys, runsToday, dailyLimit],
+    );
 
     async def loadAll {
         loading = True;
         failed = False;
-        w: any = window;
-        await together([loadShared(), loadSettings(), fetchRuns(attention, 1)]);
+        await together([loadSettings(), loadKeys(), fetchRuns(attention, 1), loadAgents()]);
         loading = False;
+        ready = True;
     }
-    async def reloadSettings {
-        forgetWorkspace();
-        loaded = await loadSettings();
-        if not loaded {
-            toast.error("Could not reload the AI settings");
+    async def loadAi {
+        await together([loadSettings(), loadKeys()]);
+    }
+    async def loadAgents {
+        try {
+            read = await (root spawn ListAgents(today=todayIso()));
+            agents = read.reports[0] if read.reports else [];
+            agentsFail = "";
+        } except Exception as e {
+            if len(agents) == 0 {
+                agentsFail = failureOf(e);
+            } else {
+                toast.error("Could not load the agents");
+            }
+        }
+        agentsIn = True;
+    }
+    async def loadKeys {
+        try {
+            result = await (root spawn ListAiKeys());
+            keys = result.reports[0] if result.reports else None;
+        } except Exception as e {
+            failed = True;
+            failKind = failureOf(e);
         }
     }
     async def refreshRuns {
-        await fetchRuns(attention, page);
+        await together([fetchRuns(attention, page), loadKeys()]);
         tick = tick + 1;
     }
     async def showMore {
@@ -85,12 +181,16 @@ impl page -> JsxPage {
             if answer and wanted == attention {
                 rows = answer.rows;
                 hasMore = answer.has_more;
+                if not wanted {
+                    hasRuns = len(answer.rows) > 0;
+                }
                 runsToday = answer.runs_today;
                 dailyLimit = answer.daily_limit;
                 page = upTo;
             }
         } except Exception as e {
             failed = True;
+            failKind = failureOf(e);
         }
     }
     async def act(runId: str, retry: bool) {
@@ -120,98 +220,245 @@ impl page -> JsxPage {
         await fetchRuns(wanted, 1);
         loading = False;
     }
-    async def loadShared {
-        shared = await loadWorkspace();
-        roles = shared["roles"];
-        steps = shared["steps"];
-        if not shared["ok"] {
-            failed = True;
-        }
-    }
-    async def loadSettings -> bool {
+    async def loadSettings {
         try {
-            result = await (root spawn ListResponsibilities());
+            result = await (root spawn GetAiSettings());
             settings: AiSettings | None = result.reports[0] if result.reports else None;
             if settings {
-                enabled = settings.enabled;
-                enabledAt = settings.enabled_at;
-                items = settings.responsibilities;
+                started = settings.enabled;
+                cameOn = settings.came_on;
+                runner = settings.runner or runner;
             }
         } except Exception as e {
             failed = True;
-            return False;
+            failKind = failureOf(e);
         }
-        return True;
+    }
+    async def start(wanted: str, key: str) {
+        if starting {
+            return;
+        }
+        starting = True;
+        refusal = "";
+        try {
+            result = await (root spawn StartAgents(runner=wanted, api_key=key));
+            answer: any = result.reports[0] if result.reports else None;
+            if answer and answer["ok"] {
+                forgetWorkspace();
+                await together([loadAi(), loadAgents(), loadWorkspace()]);
+                toast.success("Your agents have started");
+                launch(checkKey(wanted));
+            } else {
+                refusal = answer["message"] if answer else "Could not start the agents";
+            }
+        } except Exception as e {
+            refusal = "Could not start the agents. Try again.";
+        }
+        starting = False;
+    }
+    def choose(roleId: str) {
+        chooseFor = roleId;
+        moveRefusal = "";
+        opens = opens + 1;
+        choosing = True;
+    }
+    async def moveTo(asks: dict[str, any], role: str) {
+        moving = True;
+        moveRefusal = "";
+        try {
+            result = await (
+                root spawn UseAgent(
+                    runner=asks["runner"],
+                    model=asks["model"],
+                    api_key=asks["api_key"],
+                    agent_id=chooseFor if asks["only"] else "",
+                )
+            );
+            answer: any = result.reports[0] if result.reports else None;
+            if answer and answer["ok"] {
+                forgetWorkspace();
+                await together([loadAi(), loadAgents(), loadWorkspace()]);
+                choosing = False;
+                toast.success(
+                    ("The " + role + " runs" if asks["only"] else "Your agents run")
+                        + " on "
+                        + codingAgent(asks["runner"]),
+                );
+                if asks["api_key"] {
+                    launch(checkKey(asks["runner"]));
+                }
+            } else {
+                moveRefusal = answer["message"] if answer else "Could not change the agent";
+            }
+        } except Exception as e {
+            moveRefusal = "Could not change the agent. Try again.";
+        }
+        moving = False;
+    }
+    async def checkKey(wanted: str) {
+        try {
+            result = await (root spawn TestProvider(provider=makerOf(wanted)["key"]));
+            answer: any = result.reports[0] if result.reports else None;
+            if answer and not answer["ok"] and answer["error"] == "refused" {
+                await loadKeys();
+            }
+        } except Exception as e {
+            return;
+        }
+    }
+    async def seenNote {
+        cameOn = [];
+        try {
+            await (root spawn SeenAlwaysOn());
+        } except Exception as e {
+            return;
+        }
     }
     def pickTab(wanted: str) {
         tab = wanted;
+        visited = visited or wanted == "agents";
         w: any = window;
         blank: dict[str, any] = {};
         w.history.replaceState(blank, "", "/ai?tab=" + wanted);
     }
 
-    if failed and len(rows) == 0 and len(items) == 0 {
-        return <LoadFailed title="Could not load AI" onRetry={loadAll} retrying={loading} />;
+    if failed and len(rows) == 0 {
+        return <LoadFailed
+            title="Could not load the agents"
+            kind={failKind}
+            onRetry={loadAll}
+            retrying={loading}
+        />;
     }
-    return <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="page-title">AI</h1>
+    state = str(shape["state"]);
+    if ready {
+        state = agentsState(started, runner, keys, runsToday, dailyLimit)
+            if keys is not None
+            else "";
+    }
+    quiet = (not started and not hasRuns) if ready else shape["quiet"];
+    onIt = len([a for a in agents if a.runner == runner]);
+    words = agentsWords(
+        state, runner, onIt, len(agents), dailyLimit, keys.daily_tokens if keys is not None else 0
+    );
+    held = keyOf(keys, runner);
+    asking = [a for a in agents if a.id == chooseFor];
+    role = asking[0].name if len(asking) > 0 else "";
+    onMain = [a.model for a in agents if a.runner == runner];
+    runs = <RunList
+        key="activity"
+        rows={rows}
+        attention={attention}
+        hasMore={hasMore}
+        loading={loading}
+        calm={quiet}
+        busy={acting}
+        started={started}
+        onFilter={pickFilter}
+        onMore={showMore}
+        onRetry={lambda (id: str) { act(id, True) }}
+        onCancel={lambda (id: str) { act(id, False) }}
+    />;
+    frame = "flex min-w-0 flex-col gap-4";
+    if tab == "agents" {
+        frame = frame + " lg:@min-[44rem]:h-[calc(100dvh-4rem)] lg:@min-[44rem]:min-h-[34rem]";
+    }
+    return <div className="@container">
+        <div className={frame}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <h1 className="page-title">Agents</h1>
+                <AiTabs tab={tab} onTab={pickTab} />
+                {
+                    if dailyLimit > 0 {
+                        <span key="used" className="num text-meta text-text-tertiary">
+                            {str(runsToday) + " of " + str(dailyLimit) + " runs used today"}
+                        </span>
+                    }
+                }
+                <ChatButton className="ml-auto" />
+            </div>
             {
-                if dailyLimit > 0 {
-                    <span key="used" className="num text-[12.5px] text-text-tertiary">
-                        {str(runsToday) + " of " + str(dailyLimit) + " runs used today"}
-                    </span>
+                if (state == "no-key" or state == "ready") and keys is not None {
+                    <StartCard
+                        key={"start-" + runner}
+                        runner={runner}
+                        keys={keys}
+                        busy={starting}
+                        refused={refusal}
+                        onStart={start}
+                        onKey={lambda { openSettings("ai", ""); }}
+                    />
+                } else {
+                    <AiState
+                        key="state"
+                        state={state}
+                        words={words}
+                        maker={str(makerOf(runner)["name"])}
+                        model={modelOfAll(agents, runner)}
+                        keyLast={held.key_last if held is not None else ""}
+                        loading={not ready}
+                        onAct={lambda {
+                            if words.act == "Change agent" {
+                                choose("");
+                            } else {
+                                openSettings("ai", "");
+                            }
+                        }}
+                    />
                 }
             }
-            <div className="ml-auto">
-                <AiSwitch
-                    enabled={enabled}
-                    enabledAt={enabledAt}
-                    loading={loading}
-                    onChanged={reloadSettings}
-                />
-            </div>
-        </div>
-        <AiTabs tab={tab} onTab={pickTab} />
-        {
-            if tab == "agents" {
-                <AgentsPanel key="agents" onGoKeys={lambda { pickTab("models"); }} />
-            } elif tab == "models" {
-                <KeysPanel key="models" />
-            } else {
-                <div key="runs" className="flex flex-wrap items-start gap-4">
-                    <div className="min-w-0 flex-[3_1_560px]">
-                        <RunList
-                            rows={rows}
-                            attention={attention}
-                            hasMore={hasMore}
-                            loading={loading}
-                            busy={acting}
-                            aiEnabled={enabled}
-                            onFilter={pickFilter}
-                            onMore={showMore}
-                            onRetry={lambda (id: str) { act(id, True) }}
-                            onCancel={lambda (id: str) { act(id, False) }}
-                        />
-                    </div>
-                    <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-4">
-                        <RolePanel
-                            roles={roles}
-                            steps={steps}
-                            items={items}
-                            aiEnabled={enabled}
-                            onChanged={reloadSettings}
-                        />
-                        <section className="surface bg-bg-elevated" aria-label="What is sent">
-                            <div className="flex min-h-11 items-center border-b px-4">
-                                <h2 className="text-sm font-semibold">What is sent</h2>
-                            </div>
-                            <div className="px-4 py-3"><WhatIsSent /></div>
-                        </section>
-                        <AiStatus />
-                    </div>
-                </div>
+            {
+                if started and len(cameOn) > 0 {
+                    <CameOnNote key="news" names={cameOn} onSeen={lambda { launch(seenNote()); }} />
+                }
             }
-        }
+            {
+                if visited {
+                    <div
+                        key="agents"
+                        hidden={tab != "agents"}
+                        className={"min-h-0 flex-1 flex-col" + (" flex" if tab == "agents" else "")}
+                    >
+                        <AgentsPanel
+                            agents={agents}
+                            loading={not agentsIn}
+                            failKind={agentsFail}
+                            caption={words.caption if state else ""}
+                            main={runner}
+                            keys={keys}
+                            onReload={loadAgents}
+                            onChoose={choose}
+                        />
+                    </div>
+                }
+            }
+            {
+                if tab != "agents" {
+                    <div key="activity" data-ai-layout={"quiet" if quiet else "busy"}>{runs}</div>
+                }
+            }
+        </div>
+        <ChooseAgent
+            key={"choose-" + str(opens)}
+            open={choosing}
+            opener={"skill-agent" if chooseFor else "ai-act"}
+            onOpenChange={lambda (wanted: bool) { choosing = wanted; }}
+        >
+            <ChooseForm
+                runner={asking[0].runner if role else runner}
+                model={asking[0].model if role else (onMain[0] if len(onMain) > 0 else "")}
+                role={role}
+                total={len(agents)}
+                keys={keys}
+                busy={moving}
+                refused={moveRefusal}
+                onUse={lambda (asks: dict[str, any]) { launch(moveTo(asks, role)); }}
+                onKey={lambda {
+                    choosing = False;
+                    openSettings("ai", "");
+                }}
+                onCancel={lambda { choosing = False; }}
+            />
+        </ChooseAgent>
     </div>;
 }

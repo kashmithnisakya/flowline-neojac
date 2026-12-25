@@ -1,0 +1,65 @@
+# A Postgres in the cluster, and the server's DATABASE_URL built from the Secret postgres-env,
+# so the password is set once. It wins over a DATABASE_URL in flowline-env. The server waits
+# for Postgres in an init container: started first, it exits and is restarted.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - statefulset.yaml
+  - service.yaml
+  - networkpolicy.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: flowline
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: flowline
+      spec:
+        template:
+          spec:
+            initContainers:
+              - name: wait-for-postgres
+                image: docker.io/library/postgres:17
+                imagePullPolicy: IfNotPresent
+                command: ["sh", "-c", "until pg_isready -h postgres -p 5432 -q; do sleep 2; done"]
+                env:
+                  - name: PGUSER
+                    valueFrom:
+                      secretKeyRef:
+                        name: postgres-env
+                        key: POSTGRES_USER
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 16Mi
+                  limits:
+                    memory: 64Mi
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: ["ALL"]
+            containers:
+              - name: flowline
+                env:
+                  - name: POSTGRES_USER
+                    valueFrom:
+                      secretKeyRef:
+                        name: postgres-env
+                        key: POSTGRES_USER
+                  - name: POSTGRES_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: postgres-env
+                        key: POSTGRES_PASSWORD
+                  - name: POSTGRES_DB
+                    valueFrom:
+                      secretKeyRef:
+                        name: postgres-env
+                        key: POSTGRES_DB
+                  - name: DATABASE_URL
+                    value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+                  - name: JAC_STORE_TLS
+                    value: "off"

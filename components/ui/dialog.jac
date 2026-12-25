@@ -1,3 +1,5 @@
+"""The registry's Dialog primitive and its parts."""
+
 import from "radix-ui" { Dialog as DialogPrimitive }
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" { Cancel01Icon }

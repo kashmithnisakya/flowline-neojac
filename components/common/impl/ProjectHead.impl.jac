@@ -1,29 +1,48 @@
 impl ProjectHead(
-    projects: list[Project], project: str, view: str, actions: any = None, children: any = None
+    projects: list[Project],
+    project: str,
+    view: str,
+    actions: any = None,
+    lined: bool = False,
+    children: any = None,
+    tools: any = None,
 ) -> JsxElement {
-    return <header className="flex flex-col gap-2.5 border-b pb-2.5">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <ProjectLine projects={projects} project={project} />
-            <nav aria-label="Project views" className="flex gap-0.5">
+    return <>
+        <header
+            className={"project-head flex flex-wrap items-center gap-x-4 gap-y-2 max-lg:-mt-3 max-lg:gap-x-1" + ("" if lined else " border-b pb-2.5")}
+        >
+            <div className="min-w-0 max-lg:hidden">
+                <ProjectLine projects={projects} project={project} />
+            </div>
+            <nav aria-label="Project views" className={TRACK}>
                 {
                     for v in VIEWS {
                         <Link
                             key={v["key"]}
                             to={v["to"]}
                             aria-current={"page" if v["key"] == view else None}
-                            className={"inline-flex h-[30px] items-center rounded-md px-2.5 text-[13px] transition-colors " + ("bg-bg-selected font-medium text-text-primary" if v["key"] == view else "text-text-secondary hover:bg-bg-hover hover:text-text-primary")}
+                            className={TAB + (TAB_ON if v["key"] == view else TAB_OFF)}
                         >{v["label"]}</Link>
                     }
                 }
             </nav>
             {
-                if actions {
-                    <div key="acts" className="ml-auto flex flex-wrap items-center gap-2">
-                        {actions}
-                    </div>
+                if tools {
+                    <div
+                        key="tools"
+                        data-head-tools="true"
+                        className="flex min-w-0 flex-1 items-center gap-2 max-md:hidden"
+                    >{tools}</div>
                 }
             }
-        </div>
-        {children}
-    </header>;
+            <div
+                className={"ml-auto flex flex-wrap items-center gap-2" + ("" if actions else " max-lg:hidden")}
+            >{actions}<ChatButton /></div>
+        </header>
+        {
+            if lined {
+                <div key="line" className="line-strip">{children}</div>
+            }
+        }
+    </>;
 }

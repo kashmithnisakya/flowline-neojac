@@ -23,8 +23,8 @@ impl trimFilters(picked: dict[str, str]) -> dict[str, str] {
 
 impl defaultProject(projects: list[Project]) -> str {
     live = [p for p in projects if p.active];
-    live.sort(key=lambda (p: Project) { jid(p); });
-    live.sort(key=lambda (p: Project) { p.name.lower(); });
+    live.sort(key=lambda (p: Project) { jid(p) });
+    live.sort(key=lambda (p: Project) { p.name.lower() });
     live.sort(key=lambda (p: Project) { p.created_at });
     return jid(live[0]) if len(live) > 0 else "";
 }
@@ -40,7 +40,7 @@ impl filterKey(filters: dict[str, str]) -> str {
     return "\n".join(parts);
 }
 
-impl filterSummary(filters: dict[str, str], members: list[MemberView]) -> str {
+impl filterSummary(filters: dict[str, str]) -> str {
     parts: list[str] = [];
     for pair in BOARD_FILTERS {
         key = pair[0];
@@ -48,14 +48,8 @@ impl filterSummary(filters: dict[str, str], members: list[MemberView]) -> str {
         if value == pair[1] {
             continue;
         }
-        if key == "assignee" {
-            label = "Removed person";
-            for m in members {
-                if m.id == value {
-                    label = m.name;
-                }
-            }
-            parts.append(label);
+        if key == "role" {
+            parts.append(value);
         } elif key == "priority" {
             parts.append(value + " priority");
         } elif key == "category" {
@@ -64,6 +58,8 @@ impl filterSummary(filters: dict[str, str], members: list[MemberView]) -> str {
             parts.append("Tag " + value);
         } elif key == "estimate" {
             parts.append("Estimated" if value == "yes" else "Unestimated");
+        } elif key == "due" {
+            parts.append(DUE_SAID[value] if value in DUE_SAID else "Due " + value);
         } elif key == "done" {
             parts.append("Done hidden");
         }

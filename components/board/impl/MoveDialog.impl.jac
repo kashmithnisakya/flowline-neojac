@@ -3,7 +3,6 @@ impl MoveDialog(
     status: str,
     kind: str = "handoff",
     taskTitle: str,
-    members: list[MemberView],
     form: dict[str, str],
     saving: bool,
     onField: Callable[[str, str], any],
@@ -20,12 +19,13 @@ impl MoveDialog(
     }
 
     isReview = kind == "handoff";
+    prOk = not isReview or not form["pr"].strip() or is_pr_link(form["pr"]);
 
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
             className="sm:max-w-md"
             onCloseAutoFocus={lambda (e: Event) {
-                card: any = document.querySelector('[data-task-row="' + focusId + '"], [data-task-card="' + focusId + '"]');
+                card: any = document.querySelector('[data-task-open="' + focusId + '"], [data-task-card="' + focusId + '"]');
                 if focusId and card {
                     e.preventDefault();
                     card.focus({"preventScroll": True});
@@ -52,29 +52,6 @@ impl MoveDialog(
                     if isReview {
                         <div key="review" className="grid gap-4">
                             <div className="grid gap-1.5">
-                                <Label>Reviewer</Label>
-                                <Select
-                                    value={form["reviewer"]}
-                                    onValueChange={lambda (v: str) { onField("reviewer", v) }}
-                                >
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue placeholder="Who reviews it?" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">
-                                            No reviewer
-                                        </SelectItem>
-                                        {
-                                            for m in members {
-                                                <SelectItem key={m.id} value={m.id}>
-                                                    {m.name}
-                                                </SelectItem>
-                                            }
-                                        }
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="grid gap-1.5">
                                 <Label>Review by</Label>
                                 <div>
                                     <DatePicker
@@ -87,9 +64,19 @@ impl MoveDialog(
                                 <Label>PR link</Label>
                                 <Input
                                     placeholder="https://github.com/..."
+                                    aria-invalid={"false" if prOk else "true"}
                                     value={form["pr"]}
                                     onChange={lambda (e: any) { onField("pr", e.target.value) }}
                                 />
+                                {
+                                    if not prOk {
+                                        <p
+                                            key="error"
+                                            role="alert"
+                                            className="text-meta text-destructive"
+                                        >{BAD_PR}</p>
+                                    }
+                                }
                             </div>
                         </div>
                     } else {
@@ -111,7 +98,7 @@ impl MoveDialog(
                 <Button variant="outline" onClick={lambda { onOpenChange(False) }}>
                         Skip
                     </Button>
-                <Button onClick={onSave} disabled={saving}>
+                <Button onClick={onSave} disabled={saving or not prOk}>
                     {
                         if saving {
                             <Spinner key="sp" />

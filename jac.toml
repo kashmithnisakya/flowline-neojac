@@ -1,7 +1,7 @@
 [project]
 name = "flowline"
 version = "0.1.0"
-neojac = "0.5"
+neojac = "0.6.13"
 exclude = ["docs/*", "tests/*", "brand/*", "assets/*", "styles/*"]
 
 [fmt]
@@ -10,13 +10,16 @@ exclude = ["docs/*", "tests/*", "brand/*"]
 
 [test]
 directories = ["."]
-exclude = ["eco/*", "deploy/*", "docs/*", "tests/*", "brand/*", "dist/*"]
+exclude = ["eco/*", "docs/*", "tests/*", "brand/*", "dist/*"]
 
-[llm]
-plugin = "openai"
+[packages]
+pgstore = { git = "https://github.com/MusabMahmoodh/neojac-postgres", rev = "v0.3.0" }
 
-[llm.openai]
-model = "gpt-4o-mini"
+[store]
+plugin = "pgstore"
+
+[store.pgstore]
+schema = "flowline"
 
 [dependencies.pypi]
 requests = "~=2.34"

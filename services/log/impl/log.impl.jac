@@ -1,17 +1,12 @@
 impl fill_day(day: LogDay) -> list[LogEntry] {
     rows = fold_imports(day, [day --> [?:LogEntry]]);
-    counts: dict[str, int] = {};
     for r in rows {
         if not r.sort_key {
             r.sort_key = entry_key(r.at, r.date, jid(r));
         }
-        for name in entry_people(r.member_name) {
-            counts[name] = (counts[name] if name in counts else 0) + 1;
-        }
     }
     rows.sort(key=lambda (r: LogEntry) { r.sort_key }, reverse=True);
     day.entry_total = len(rows);
-    day.member_counts = counts;
     day.tallied = True;
     return rows;
 }
@@ -172,7 +167,6 @@ impl log_totals(holder: Root, monday: str) -> LogTotals {
     ends = [shift_day(starts[i], 7) for i in range(4)];
     by_week = [0, 0, 0, 0];
     by_day = [0, 0, 0, 0, 0, 0, 0];
-    per_person: dict[str, list[int]] = {};
     for day in days_between(holder, since, until) {
         if not day.tallied {
             fill_day(day);
@@ -196,19 +190,8 @@ impl log_totals(holder: Root, monday: str) -> LogTotals {
             continue;
         }
         by_day[slot] = by_day[slot] + n;
-        for name in day.member_counts {
-            if name not in per_person {
-                per_person[name] = [0, 0, 0, 0, 0, 0, 0];
-            }
-            per_person[name][slot] = per_person[name][slot] + day.member_counts[name];
-        }
     }
-    people: list[MemberDays] = [];
-    for name in per_person {
-        counts = per_person[name];
-        people.append(MemberDays(name=name, by_day=counts, total=sum(counts)));
-    }
-    return LogTotals(by_week=by_week, by_day=by_day, members=people);
+    return LogTotals(by_week=by_week, by_day=by_day);
 }
 
 impl log_day(holder: Root, date: str) -> LogDay {
@@ -227,16 +210,6 @@ impl record_task_event(holder: Root, task: Task, activity: str, stamp: str) {
         return;
     }
     day = log_day(holder, today);
-    names: list[str] = [];
-    tag_pool: list[str] = [];
-    for a in [task ->:AssignedTo:->] {
-        names.append(a.full_name());
-        for t in a.tags {
-            if t not in tag_pool {
-                tag_pool.append(t);
-            }
-        }
-    }
     projects = [task <-- [?:Project]];
     row = day ++> LogEntry(
         date=today,
@@ -250,8 +223,6 @@ impl record_task_event(holder: Root, task: Task, activity: str, stamp: str) {
         pr_link=task.pr_link,
         status=task.status,
         notes="",
-        member_name=", ".join(names),
-        tags=", ".join(tag_pool),
         project_name=projects[0].name if projects else "",
     );
     note_entry(day, row);

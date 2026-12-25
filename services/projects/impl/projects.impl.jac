@@ -62,52 +62,17 @@ impl ArchiveProject.archive with Project entry {
     disengage;
 }
 
-impl AssignToProject.start with Root entry {
-    m = resolve(self.member_id);
-    p = resolve(self.project_id);
-    if not isinstance(m, Member) or not isinstance(p, Project) {
+impl SetMainRepo.choose with Project entry {
+    held = [jid(r) for r in [here ->:HasRepo:-> [?:Repo]]];
+    if self.repo_id not in held {
+        report {
+            "ok": False,
+            "error": "not_found",
+            "message": "That repository is not one of the project's.",
+        };
         disengage;
     }
-    if owned(here, m) and owned(here, p) {
-        chosen: Member = m;
-        visit [chosen];
-    }
-}
-
-impl AssignToProject.assign with Member entry {
-    found = resolve(self.project_id);
-    if not isinstance(found, Project) {
-        disengage;
-    }
-    p: Project = found;
-    if not [edge here ->:OnProject:-> p] {
-        here +>:OnProject():+> p;
-    }
-    report {"assigned": True};
-    disengage;
-}
-
-impl UnassignFromProject.start with Root entry {
-    m = resolve(self.member_id);
-    p = resolve(self.project_id);
-    if not isinstance(m, Member) or not isinstance(p, Project) {
-        disengage;
-    }
-    if owned(here, m) and owned(here, p) {
-        chosen: Member = m;
-        visit [chosen];
-    }
-}
-
-impl UnassignFromProject.unassign with Member entry {
-    found = resolve(self.project_id);
-    if not isinstance(found, Project) {
-        disengage;
-    }
-    p: Project = found;
-    for e in [edge here ->:OnProject:-> p] {
-        del e;
-    }
-    report {"unassigned": True};
+    here.main_repo = self.repo_id;
+    report {"ok": True};
     disengage;
 }

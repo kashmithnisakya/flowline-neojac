@@ -1,3 +1,5 @@
+"""Every node, edge and obj the app persists or reports, and the readers of the data graph."""
+
 import from stdjac { jobj }
 
 def resolve(anchor_id: str) -> any;
@@ -5,6 +7,7 @@ def on_attached(holder: any, fresh: any);
 def valid_full_name(full_name: str) -> bool;
 def is_container(owner: Node) -> bool;
 def owned(holder: Node, target: Node) -> bool;
+def home_of(target: Node) -> Root;
 
 obj CheckItem {
     has id: str,
@@ -12,23 +15,46 @@ obj CheckItem {
         done: bool = False;
 }
 
-obj CanvasNode {
+obj AskOption {
     has id: str,
-        kind: str,
-        cfg: dict[str, str],
-        x: int = 0,
-        y: int = 0;
+        name: str = "",
+        kind: str = "";
 }
 
-obj CanvasEdge {
-    has id: str,
-        src: str,
-        dst: str;
+obj RunAsk {
+    has ref: str = "",
+        tool: str = "",
+        title: str = "",
+        body: str = "",
+        options: list[AskOption] = [],
+        answer: str = "",
+        asked_at: str = "";
 }
 
-obj Canvas {
-    has nodes: list[CanvasNode],
-        edges: list[CanvasEdge];
+obj RunLimits {
+    has seconds: int = 0,
+        steps: int = 0,
+        cost_cents: int = 0;
+}
+
+obj ChatAsk {
+    has n: int,
+        text: str,
+        at: str = "",
+        after: int = 0,
+        end: str = "";
+}
+
+obj RunResult {
+    has stop: str = "",
+        changed: bool = False,
+        push: str = "",
+        branch: str = "",
+        base: str = "",
+        head_sha: str = "",
+        files: int = 0,
+        summary: str = "",
+        error: str = "";
 }
 
 node Organization {
@@ -44,6 +70,7 @@ node Project {
         description: str = "",
         active: bool = True,
         created_at: str = "",
+        main_repo: str = "",
         task_total: int = 0,
         done_total: int = 0,
         seeded_done_total: int = 0,
@@ -52,17 +79,6 @@ node Project {
         week_finished: dict[str, int] = {},
         history_at: str = "",
         keys_at: str = "";
-}
-
-node Member {
-    has first_name: str = "",
-        last_name: str = "",
-        email: str = "",
-        github_username: str = "",
-        tags: list[str] = [],
-        color: str = "",
-        active: bool = True;
-    def full_name -> str;
 }
 
 node Repo {
@@ -84,8 +100,6 @@ node Task {
         notes: str = "",
         issue_link: str = "",
         pr_link: str = "",
-        reviewer_id: str = "",
-        reviewer_name: str = "",
         review_due: str = "",
         created_at: str = "",
         updated_at: str = "",
@@ -114,11 +128,7 @@ node Task {
         start_date: str = "",
         ai_state: str = "",
         ai_queued_at: str = "",
-        ai_outcome: str = "",
-        ai_comments: int = 0,
-        ai_blocking: int = 0,
         project_id: str = "",
-        assignee_ids: list[str] = [],
         row_key: str = "",
         title_key: str = "",
         category_key: str = "",
@@ -127,12 +137,8 @@ node Task {
     def keep_keys;
     def set_status(status: str, stamp: str);
     def to_view -> TaskView;
-    def row_with(
-        assignee_ids: list[str], assignee_names: list[str], project_id: str, project_name: str
-    ) -> TaskRow;
-    def view_with(
-        assignee_ids: list[str], assignee_names: list[str], project_id: str, project_name: str
-    ) -> TaskView;
+    def row_with(project_id: str, project_name: str) -> TaskRow;
+    def view_with(project_id: str, project_name: str) -> TaskView;
 }
 
 glob NOTE_LEAD_MAX: int = 200;
@@ -143,7 +149,6 @@ def checklist_counts(items: list[CheckItem]) -> list[int];
 node LogDay {
     has date: str,
         entry_total: int = -1,
-        member_counts: dict[str, int] = {},
         tallied: bool = False;
 }
 
@@ -159,7 +164,6 @@ node LogEntry {
         pr_link: str = "",
         status: str = "",
         notes: str = "",
-        member_name: str = "",
         tags: str = "",
         project_name: str = "",
         sort_key: str = "",
@@ -174,7 +178,8 @@ node GithubConnection {
         connected_at: str = "",
         last_sync_at: str = "",
         pending_state: str = "",
-        pending_at: str = "";
+        pending_at: str = "",
+        contents: str = "";
 }
 
 node Role {
@@ -182,17 +187,6 @@ node Role {
         blurb: str = "",
         color: str = "",
         sort_order: float = 0.0;
-}
-
-node Responsibility {
-    has key: str,
-        enabled: bool = True,
-        on_steps: list[str] = [],
-        instructions: str = "",
-        mode: str = "comment",
-        model: str = "",
-        created_at: str = "",
-        updated_at: str = "";
 }
 
 node Agents {}
@@ -211,7 +205,10 @@ node Agent {
         rules: str = "",
         model: str = "",
         enabled: bool = False,
-        canvas: Canvas = Canvas(nodes=[], edges=[]),
+        runner: str = "",
+        commands: list[str] = [],
+        repo_id: str = "",
+        for_role: bool = False,
         created_at: str = "",
         updated_at: str = "";
 }
@@ -229,7 +226,11 @@ node AiProvider {
         base_url: str = "",
         custom_model: str = "",
         tested_at: str = "",
+        refused_at: str = "",
+        for_agents: bool = False,
         updated_at: str = "";
+
+    def holds_key -> bool;
 }
 
 node AgentRun {
@@ -253,12 +254,69 @@ node AgentRun {
         tokens_out: int = 0,
         cost_usd: float = 0.0,
         attempts: int = 0,
+        tries_from: int = 0,
         lease_until: str = "",
         next_try_at: str = "",
         job_id: str = "",
         queued_at: str = "",
         started_at: str = "",
-        finished_at: str = "";
+        finished_at: str = "",
+        kind: str = "",
+        agent: str = "",
+        session_id: str = "",
+        branch: str = "",
+        base: str = "",
+        ask: RunAsk = RunAsk(),
+        ask_until: str = "",
+        waited: int = 0,
+        may_edit: bool = False,
+        follow_up: int = 0,
+        seq: int = 0,
+        cancel: bool = False,
+        result: RunResult = RunResult(),
+        steps: int = 0,
+        limits: RunLimits = RunLimits(),
+        limit_passed: str = "",
+        limit_passed_at: str = "";
+}
+
+node RunEvent {
+    has seq: int,
+        first_seq: int,
+        attempt: int = 1,
+        kind: str = "",
+        ref: str = "",
+        tool: str = "",
+        status: str = "",
+        title: str = "",
+        path: str = "",
+        body: str = "",
+        at: str = "";
+}
+
+node ChatSession {
+    has title: str = "",
+        project_id: str = "",
+        repo: str = "",
+        status: str = "idle",
+        ready: bool = False,
+        asks: list[ChatAsk] = [],
+        taken: int = 0,
+        answered: int = 0,
+        halt: int = 0,
+        seq: int = 0,
+        attempts: int = 0,
+        lease_until: str = "",
+        created_at: str = "",
+        last_at: str = "",
+        started_at: str = "",
+        agent: str = "",
+        model: str = "",
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+        cost_usd: float = 0.0,
+        cancel: bool = False,
+        result: RunResult = RunResult();
 }
 
 node WorkflowStep {
@@ -282,8 +340,6 @@ node Projects {
     has categories: list[str] = [];
 }
 
-node Members {}
-
 node Roles {}
 
 node WorkflowSteps {
@@ -297,6 +353,7 @@ node Logs {}
 node AgentRuns {
     has enabled: bool = False,
         enabled_at: str = "",
+        told_always_on: bool = False,
         day_counts: dict[str, int] = {};
 }
 
@@ -316,14 +373,6 @@ node FilterSet {
 
 edge HasRepo: Project --> Repo {}
 
-edge AssignedTo: Task --> Member {}
-
-edge By: LogEntry --> Member {}
-
-edge OnProject: Member --> Project {}
-
-edge HasRole: Member --> Role {}
-
 obj TaskRow {
     has id: str,
         title: str,
@@ -334,12 +383,8 @@ obj TaskRow {
         created_at: str,
         updated_at: str,
         sort_order: float,
-        assignee_ids: list[str],
-        assignee_names: list[str],
         issue_link: str,
         pr_link: str,
-        reviewer_id: str,
-        reviewer_name: str,
         review_due: str,
         project_id: str,
         project_name: str,
@@ -360,10 +405,7 @@ obj TaskRow {
         note_lead: str = "",
         checklist_done: int = 0,
         checklist_total: int = 0,
-        ai_state: str = "",
-        ai_outcome: str = "",
-        ai_comments: int = 0,
-        ai_blocking: int = 0;
+        ai_state: str = "";
 }
 
 obj TaskView(TaskRow) {
@@ -373,11 +415,6 @@ obj TaskView(TaskRow) {
         pr_review_state: str = "",
         checklist: list[CheckItem] = [],
         refused: str = "";
-}
-
-obj TaskTitle {
-    has id: str,
-        title: str;
 }
 
 obj WeeklyHistory {
@@ -414,12 +451,6 @@ obj ProjectTally {
         active: int = 0;
 }
 
-obj MemberTally {
-    has member_id: str,
-        open: int = 0,
-        done_in_week: int = 0;
-}
-
 obj TaskTotals {
     has open: int = 0,
         overdue: int = 0,
@@ -427,35 +458,12 @@ obj TaskTotals {
         done_by_week: list[int] = [],
         done_by_day: list[int] = [],
         projects: list[ProjectTally] = [],
-        members: list[MemberTally] = [],
         categories: list[str] = [];
-}
-
-obj MemberDays {
-    has name: str,
-        by_day: list[int] = [],
-        total: int = 0;
 }
 
 obj LogTotals {
     has by_week: list[int] = [],
-        by_day: list[int] = [],
-        members: list[MemberDays] = [];
-}
-
-obj MemberView {
-    has id: str,
-        name: str,
-        first_name: str,
-        last_name: str,
-        roles: list[str],
-        email: str,
-        github_username: str,
-        tags: list[str],
-        color: str,
-        active: bool,
-        project_ids: list[str],
-        project_names: list[str];
+        by_day: list[int] = [];
 }
 
 obj RepoView {
@@ -474,7 +482,9 @@ obj RoleView {
         name: str,
         blurb: str,
         color: str,
-        sort_order: float;
+        sort_order: float,
+        agent_id: str = "",
+        agent_on: bool = False;
 }
 
 obj FilterSetView {
@@ -485,18 +495,6 @@ obj FilterSetView {
 }
 
 def filter_set_view(s: FilterSet) -> FilterSetView;
-
-obj ResponsibilityView {
-    has id: str,
-        role_id: str,
-        key: str,
-        enabled: bool,
-        on_steps: list[str],
-        instructions: str,
-        mode: str,
-        model: str,
-        updated_at: str;
-}
 
 obj AgentRunView {
     has id: str,
@@ -521,7 +519,66 @@ obj AgentRunView {
         next_try_at: str,
         queued_at: str,
         started_at: str,
-        finished_at: str;
+        finished_at: str,
+        kind: str = "",
+        agent: str = "",
+        branch: str = "",
+        seq: int = 0,
+        cancel: bool = False,
+        ask: RunAsk = RunAsk(),
+        ask_until: str = "",
+        may_edit: bool = False,
+        follow_up: int = 0,
+        pushed: bool = False,
+        steps: int = 0,
+        limits: RunLimits = RunLimits(),
+        waited: int = 0;
+}
+
+obj RunEventView {
+    has seq: int,
+        first_seq: int,
+        attempt: int,
+        kind: str,
+        ref: str,
+        tool: str,
+        status: str,
+        title: str,
+        path: str,
+        body: str,
+        at: str;
+}
+
+obj RunEventPage {
+    has rows: list[RunEventView],
+        last_seq: int = 0,
+        has_more: bool = False;
+}
+
+obj ChatLine {
+    has id: str,
+        title: str,
+        project_id: str,
+        repo: str,
+        status: str,
+        created_at: str,
+        last_at: str;
+}
+
+obj ChatView(ChatLine) {
+    has asks: list[ChatAsk] = [],
+        answered: int = 0,
+        ready: bool = False,
+        seq: int = 0,
+        agent: str = "",
+        model: str = "";
+}
+
+obj ChatPage {
+    has chat: ChatView,
+        rows: list[RunEventView],
+        last_seq: int = 0,
+        has_more: bool = False;
 }
 
 obj AgentRunLine(AgentRunView) {
@@ -539,7 +596,8 @@ obj AgentRunPage {
 obj AiSettings {
     has enabled: bool,
         enabled_at: str,
-        responsibilities: list[ResponsibilityView];
+        came_on: list[str] = [],
+        runner: str = "";
 }
 
 obj AgentView {
@@ -554,12 +612,29 @@ obj AgentView {
         mode: str,
         duties: list[str],
         prompt: str,
-        rules: str,
+        starting: str,
         model: str,
-        enabled: bool,
         runs: bool,
-        canvas: Canvas,
-        updated_at: str;
+        updated_at: str,
+        runner: str = "",
+        commands: list[str] = [],
+        repo_id: str = "",
+        for_role: bool = False,
+        today: int = 0,
+        working: int = 0,
+        week_runs: int = 0,
+        week_done: int = 0,
+        week_cancelled: int = 0,
+        week_tokens: int = 0;
+}
+
+obj AccessTokenView {
+    has id: str,
+        name: str,
+        scope: str,
+        last_four: str,
+        created_at: str,
+        last_used_at: str = "";
 }
 
 obj ProviderView {
@@ -567,9 +642,9 @@ obj ProviderView {
         name: str,
         connected: bool,
         key_last: str,
-        base_url: str,
-        custom_model: str,
-        tested_at: str;
+        tested_at: str,
+        refused_at: str = "",
+        roles: int = 0;
 }
 
 obj AiKeys {
@@ -578,15 +653,16 @@ obj AiKeys {
         default_model: str,
         daily_tokens: int,
         tokens_today: int,
-        secrets_ready: bool;
+        secrets_ready: bool,
+        sandbox_ready: bool = False;
 }
 
-def agent_reviews(a: Agent) -> bool;
-
-def agent_view(a: Agent) -> AgentView;
-def responsibility_view(r: Responsibility, role_id: str = "") -> ResponsibilityView;
+def agent_implements(a: Agent) -> bool;
 
 def agent_run_view(r: AgentRun) -> AgentRunView;
+def run_event_view(e: RunEvent) -> RunEventView;
+def chat_line(c: ChatSession) -> ChatLine;
+def chat_view(c: ChatSession) -> ChatView;
 
 def role_view(r: Role) -> RoleView;
 
@@ -623,7 +699,9 @@ obj GithubConnectionView {
         last_sync_at: str = "",
         webhook_seen_at: str = "",
         configured: bool = False,
-        missing_config: list[str] = [];
+        missing_config: list[str] = [],
+        contents: str = "",
+        sandbox_ready: bool = False;
 }
 
 obj GhRepoRow {
@@ -638,7 +716,6 @@ obj GhIssueRow {
         title: str,
         state: str,
         labels: list[str] = [],
-        assignee: str = "",
         html_url: str = "",
         already_imported: bool = False,
         imported_task_id: str = "";
@@ -657,9 +734,8 @@ obj GhPrRow {
 def repo_view(r: Repo) -> RepoView;
 
 def projects_of(holder: Root) -> list[Project];
+def repo_of_project(p: Project) -> str;
 def default_project(holder: Root) -> Project | None;
-
-def members_of(holder: Root) -> list[Member];
 
 def roles_of(holder: Root) -> list[Role];
 
@@ -667,15 +743,15 @@ def filter_sets_of(holder: Root) -> list[FilterSet];
 def page_filter_sets(holder: Root, which: str) -> list[FilterSet];
 
 def steps_of(holder: Root) -> list[WorkflowStep];
-def responsibilities_on_step(holder: Root, step: WorkflowStep) -> list[Responsibility];
 def agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[Agent];
 def runs_of_task(holder: Root, tid: str) -> list[AgentRun];
 def run_by_key(holder: Root, said: str) -> list[AgentRun];
 def active_run(holder: Root, tid: str, rid: str) -> list[AgentRun];
+def events_of(run: AgentRun | ChatSession, after: int) -> list[RunEvent];
+def chats_of(box: AgentRuns) -> list[ChatSession];
 def settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str);
-def note_ai_outcome(t: Task, run: AgentRun);
 def open_run_count(holder: Root) -> int;
-def ai_enabled(holder: Root) -> bool;
+def agents_started(holder: Root) -> bool;
 
 def agent_run_key(task_id: str, responsibility_id: str, head_sha: str) -> str;
 def days_between(holder: Root, since: str, until: str) -> list[LogDay];
@@ -685,7 +761,6 @@ def day_import_lines(day: LogDay, full_name: str) -> list[LogEntry];
 def task_entries_between(holder: Root, tid: str, since: str, until: str) -> list[LogEntry];
 def blocked_lines(holder: Root, tid: str, since: str, until: str) -> list[LogEntry];
 def entry_key(at: str, date: str, id: str) -> str;
-def entry_people(member_name: str) -> list[str];
 def tally_entry(day: LogDay, row: LogEntry, delta: int);
 def note_entry(day: LogDay, row: LogEntry);
 def forget_entry(row: LogEntry);
@@ -721,10 +796,6 @@ def project_done_before_in(p: Project, cutoff: str, said: str) -> list[Task];
 
 def project_working(p: Project, cutoff: str) -> list[Task];
 def tasks_on_step(holder: Root, step: str) -> list[Task];
-
-def tasks_on_steps(holder: Root, step_ids: list[str]) -> list[Task];
-
-def mismatched_on_step(holder: Root, step: str, landing: str) -> list[Task];
 def done_in_window(holder: Root, lo: str, hi: str) -> list[Task];
 
 glob LOOKUP_ONE_BY_ONE: int = 8;
@@ -771,8 +842,6 @@ def forget_category(holder: Root, said: str, except_id: str);
 def rehome_task(task: Task, target: Project);
 def projects_box(holder: Root) -> Projects;
 
-def members_box(holder: Root) -> Members;
-
 def roles_box(holder: Root) -> Roles;
 
 def filter_sets_box(holder: Root) -> FilterSets;
@@ -788,12 +857,7 @@ def agents_box(holder: Root) -> Agents;
 def ai_providers_box(holder: Root) -> AiProviders;
 
 obj TaskNames {
-    has members: dict[str, str] = {},
-        projects: dict[str, str] = {};
-    def ids_of(t: Task) -> list[str];
-
-    def names_of(t: Task) -> list[str];
-    def named(t: Task) -> str;
+    has projects: dict[str, str] = {};
     def project_of(t: Task) -> str;
 }
 
@@ -801,6 +865,3 @@ def task_names(holder: Root) -> TaskNames;
 def rows_from(names: TaskNames, tasks: list[Task]) -> list[TaskRow];
 def hydrate_rows(holder: Root, tasks: list[Task]) -> list[TaskRow];
 def step_view(s: WorkflowStep, steps: list[WorkflowStep]) -> StepView;
-def member_roles(m: Member) -> list[str];
-
-def member_view(m: Member) -> MemberView;

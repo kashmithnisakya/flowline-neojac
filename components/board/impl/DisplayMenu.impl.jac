@@ -1,3 +1,23 @@
+impl loadHideEmpty -> bool {
+    try {
+        return localStorage.getItem(HIDE_EMPTY_KEY) == "1";
+    } except Exception as e {
+        return False;
+    }
+}
+
+impl keepHideEmpty(on: bool) {
+    try {
+        if on {
+            localStorage.setItem(HIDE_EMPTY_KEY, "1");
+        } else {
+            localStorage.removeItem(HIDE_EMPTY_KEY);
+        }
+    } except Exception as e {
+        return;
+    }
+}
+
 impl DisplayMenu(
     hideDone: bool,
     hideEmpty: bool,

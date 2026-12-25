@@ -1,7 +1,6 @@
 impl ProjectTable(
     projects: list[Project],
     repos: list[RepoView],
-    members: list[MemberView],
     openCounts: dict[str, int],
     countsReady: bool,
     onEdit: Callable[[Project], any],
@@ -11,8 +10,8 @@ impl ProjectTable(
 ) -> JsxElement {
     if len(projects) == 0 and placeholder == 0 {
         return <div className="surface flex flex-col items-center gap-2 px-6 py-12 text-center">
-            <p className="text-sm font-semibold">No projects yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
+            <p className="text-reading font-semibold">No projects yet</p>
+            <p className="max-w-sm text-reading text-muted-foreground">
                     Tasks, log entries and repositories all belong to a project.
                 </p>
         </div>;
@@ -20,11 +19,10 @@ impl ProjectTable(
 
     return <div className="surface" aria-busy={placeholder > 0}>
         <div
-            className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] items-center gap-x-4 border-b px-3 py-2 text-[12.5px] text-muted-foreground md:grid"
+            className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] items-center gap-x-4 border-b px-3 py-2 text-meta text-muted-foreground md:grid"
         >
             <span>Project</span>
             <span>Repository</span>
-            <span>People</span>
             <span className="text-right">Open</span>
             <span />
         </div>
@@ -33,7 +31,7 @@ impl ProjectTable(
                 for i in range(placeholder) {
                     <li
                         key={"ph" + str(i)}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] md:py-2"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] md:py-2"
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
                             <div className="flex h-5 items-center">
@@ -49,19 +47,12 @@ impl ProjectTable(
                             <div className="min-w-0 md:col-start-2">
                                 <Skeleton className="h-3 w-28" />
                             </div>
-                            <div className="md:col-start-3">
-                                <span className="inline-flex items-center -space-x-px">
-                                    <Skeleton className="size-6 rounded-full ring-2 ring-card" />
-                                    <Skeleton className="size-6 rounded-full ring-2 ring-card" />
-                                    <Skeleton className="size-6 rounded-full ring-2 ring-card" />
-                                </span>
-                            </div>
-                            <div className="md:col-start-4 md:justify-self-end">
+                            <div className="md:col-start-3 md:justify-self-end">
                                 <Skeleton className="h-3 w-12" />
                             </div>
                         </div>
                         <div
-                            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-5 md:row-span-1"
+                            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-4 md:row-span-1"
                         />
                     </li>
                 }
@@ -70,17 +61,15 @@ impl ProjectTable(
                 for p in projects {
                     <li
                         key={jid(p)}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 transition-colors duration-150 hover:bg-accent md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_96px_72px_40px] md:py-2"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 transition-colors duration-150 hover:bg-accent md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] md:py-2"
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
-                            <div className="truncate text-sm font-medium md:text-[13.5px]">
-                                {p.name}
-                            </div>
+                            <div className="truncate text-ui font-medium">{p.name}</div>
                             {
                                 if p.description {
                                     <div
                                         key="desc"
-                                        className="truncate text-xs text-muted-foreground"
+                                        className="truncate text-meta text-muted-foreground"
                                     >{p.description}</div>
                                 }
                             }
@@ -96,31 +85,23 @@ impl ProjectTable(
                                             href={"https://github.com/" + r.full_name}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="num block truncate text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                        >{r.full_name}</a>
+                                            className="num block max-lg:leading-11 text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                        ><span className="block truncate">{r.full_name}</span></a>
                                     }
                                 }
                                 {
                                     if len([x for x in repos if x.project_id == jid(p)]) == 0 {
-                                        <button
+                                        <Button
                                             key="link"
-                                            type="button"
-                                            className="text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                            variant="outline"
+                                            size="sm"
                                             onClick={lambda { onEdit(p) }}
-                                        >
-                                        Link a repository
-                                    </button>
+                                        >Link a repository</Button>
                                     }
                                 }
                             </div>
-                            <div className="md:col-start-3">
-                                <AvatarStack
-                                    names={[m.name for m in members if jid(p) in m.project_ids]}
-                                    max={3}
-                                />
-                            </div>
                             <div
-                                className="text-[12.5px] text-muted-foreground md:col-start-4 md:text-right md:text-[13px]"
+                                className="text-meta text-muted-foreground md:col-start-3 md:text-right md:text-ui"
                             >
                                 {
                                     if countsReady {
@@ -139,7 +120,7 @@ impl ProjectTable(
                             </div>
                         </div>
                         <div
-                            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-5 md:row-span-1"
+                            className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-4 md:row-span-1"
                         >
                             <RowActions
                                 label={"Actions for " + p.name}

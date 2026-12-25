@@ -1,3 +1,5 @@
+"""The command palette: jump to a page, run an action, reopen a recent task or find one by title."""
+
 import from "@jac/runtime" { navigate, useLocation }
 import from "react" { useEffect }
 
@@ -11,10 +13,10 @@ glob:pub NAV_PAGES: list[dict[str, str]] = [
     },
     {
         "key": "ai",
-        "label": "AI",
+        "label": "Agents",
         "to": "/ai",
         "group": "home",
-        "keywords": "code review responsibilities runs agents model",
+        "keywords": "agents runs coding model keys",
     },
     {
         "key": "board",
@@ -38,51 +40,35 @@ glob:pub NAV_PAGES: list[dict[str, str]] = [
         "keywords": "timeline schedule plan dates",
     },
     {
-        "key": "workspace",
-        "label": "Workspace",
-        "to": "/workspace",
-        "group": "setup",
-        "keywords": "organization people members roster roles projects team",
+        "key": "settings",
+        "label": "Settings",
+        "to": "settings:",
+        "group": "settings",
+        "keywords": "preferences workspace organization configure",
     },
 ];
 
-glob WORKSPACE_TABS: list[dict[str, str]] = [
-         {
-             "key": "github",
-             "label": "GitHub",
-             "to": "/workspace?tab=github",
-             "group": "setup",
-             "keywords": "issues pull requests repositories sync",
-         },
-         {
-             "key": "preferences",
-             "label": "Preferences",
-             "to": "/workspace?tab=preferences",
-             "group": "setup",
-             "keywords": "settings theme dark light appearance",
-         },
-     ],
-     ACTIONS: list[dict[str, str]] = [
+glob ACTIONS: list[dict[str, str]] = [
          {"key": "new-task", "label": "New task", "keywords": "create add card"},
          {
-             "key": "ask",
-             "label": "Ask about this workspace",
-             "keywords": "assistant question standup note help",
+             "key": "chat",
+             "label": "Open chat",
+             "keywords": "ask agent assistant question standup help",
          },
+         {"key": "keys", "label": "Keyboard shortcuts", "keywords": "keys hotkeys help"},
          {"key": "theme", "label": "Switch theme", "keywords": "dark light mode appearance"},
          {"key": "signout", "label": "Sign out", "keywords": "log out logout"},
      ],
      RECENT_KEY: str = "flowline-recent-tasks",
-     ASK_PICKED: int = -2,
+     CHAT_PICKED: int = -2,
      MAX_TASKS: int = 8,
      MAX_RECENT: int = 5;
 def matches(label: str, keywords: str, q: str) -> bool;
-def:pub modKey -> str;
 def readRecent -> list[dict[str, str]];
 
 def rememberTask(id: str, title: str, project: str);
 def:pub PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement;
 
 def:pub CommandPalette(
-    open: bool, onOpenChange: Callable[[bool], any], canAsk: bool = True
+    open: bool, onOpenChange: Callable[[bool], any], canChat: bool = True
 ) -> JsxElement;

@@ -26,9 +26,13 @@ impl SidebarProjects(path: str) -> JsxElement {
         rows.append({
             "id": jid(p),
             "name": p.name,
-            "open": str(p.task_total - p.done_total),
+            "open": str(p.task_total - p.done_total) + " open",
             "tile": projectDot(len(rows)),
         });
+    }
+
+    def newProject {
+        openSettings("projects", "new");
     }
 
     def choose(id: str) {
@@ -39,13 +43,15 @@ impl SidebarProjects(path: str) -> JsxElement {
     }
 
     return <div className="flex flex-col gap-0.5">
-        <div className="flex h-6 items-center justify-between pr-1 pl-2 text-xs text-text-tertiary">
+        <div
+            className="flex h-6 items-center justify-between pr-1 pl-2 text-meta text-text-tertiary"
+        >
                 Projects
                 <button
                 type="button"
                 aria-label="New project"
                 title="New project"
-                onClick={lambda { navigate("/workspace?tab=projects"); }}
+                onClick={newProject}
                 className="inline-flex size-6 items-center justify-center rounded-md hover:bg-bg-hover hover:text-text-primary"
             ><PageIcon name="new-task" size={14} /></button></div>
         {
@@ -62,7 +68,9 @@ impl SidebarProjects(path: str) -> JsxElement {
                         className={"size-2.5 shrink-0 rounded-[3px] " + r["tile"]}
                     />
                     <span className="min-w-0 flex-1 truncate">{r["name"]}</span>
-                    <span className="num text-[12px] text-text-tertiary">{r["open"]}</span>
+                    <span data-open-count="true" className="num text-meta text-text-tertiary">
+                        {r["open"]}
+                    </span>
                 </button>
             }
         }

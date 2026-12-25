@@ -11,20 +11,25 @@ was written for until December 2026).
 ## Commands
 
 ```bash
-neojac install                      # the PyPI and npm packages jac.toml lists
+neojac install                      # the PyPI and npm packages and the Postgres store plugin jac.toml lists
 neojac check flowline               # check the whole app: the server space and the site
+neojac check bridge && neojac test bridge       # the second program, which runs inside a sandbox
 neojac fmt --fix .                  # format and apply the fixes; CI runs `neojac fmt --check .`
-neojac run flowline                 # build and serve at 127.0.0.1:8000 (data in .jac/data/flowline)
+neojac run flowline                 # build and serve at 127.0.0.1:8000 (needs DATABASE_URL; accounts in .jac/data/flowline)
 neojac dev flowline                 # the same, rebuilding and restarting as you edit
-neojac build flowline               # dist/flowline-<os>-<arch>/{flowline,lib,pages}
+neojac build flowline               # dist/flowline-<os>-<arch>/: flowline (the pages are inside it), lib, libneojac-python.*
 JAC_FLOWLINE_LISTEN=127.0.0.1:8000 JAC_FLOWLINE_DATA=$PWD/.gate-data \
     dist/flowline-*/flowline        # serve the built program: the pages and the API on one origin
-neojac build flowline --place deploy/postgres   # the same program on Postgres (see deploy/postgres)
 neojac docs <page> | neojac docs search <text>  # the manual, and what defines a word or a diagnostic
 ```
 
-Verification is a **hand-written gate suite** (`tests/smoke/`: four API gates
+Verification is a **hand-written gate suite** (`tests/smoke/`: seven API gates
 and a Playwright browser gate) plus **browser QA** (see Verification below).
+Only the `bridge` app has `test` blocks (`bridge/test/`). Flowline has none on
+purpose: on neojac 0.6.13 to 0.6.15 testing a module that reads `models` leaves
+records in the machine's cache that crash every later `neojac build flowline`
+("is read where it is not held", jaseci-labs/neojac#310). `bridge` shares no
+module with Flowline, so its tests are safe.
 
 ### Running with credentials
 
@@ -39,7 +44,8 @@ neojac build flowline && JAC_FLOWLINE_LISTEN=127.0.0.1:8000 dist/flowline-*/flow
 `.env` (gitignored) holds the GitHub App's settings, `FLOWLINE_SECRETS_KEY`
 and the rest of what `.env.example` lists. The address is
 `JAC_FLOWLINE_LISTEN` (default `127.0.0.1:8000`) and the data directory
-`JAC_FLOWLINE_DATA`; a Postgres build reads `DATABASE_URL`.
+`JAC_FLOWLINE_DATA`. Every build keeps its graph in Postgres and does not
+start without `DATABASE_URL` (see "The store" below).
 
 ### Server hygiene: do this before every restart
 
@@ -59,11 +65,21 @@ tenant isolation, GitHub sync, the design system) still holds. What they say
 about the runtime is replaced by this list wherever the two disagree:
 
 - **Layout.** `archwire.jac` holds every import between the project's own
-  modules as a wire (`provider ++> consumer { names }`) and the two spaces:
-  `api` (native: `models`, `services.*`, `review.*`) and `site` (browser:
-  `main`, `pages.*`, `components.*`, `lib.*`), joined by `app flowline`. A
-  source has no `import` of a project module, no comment and no docstring:
-  every body sits in `impl/<module>.impl.jac` and every explanation in
+  modules as a wire (`provider ++> consumer { names }`) and the spaces:
+  `api` (native: `models`, `services.*`) and `site` (browser:
+  `main`, `pages.*`, `components.*`, `lib.*`), joined by `app flowline`, and
+  `sandbox` (native: `bridge.*`), which is `app bridge`, a program of its own. Its
+  `graph layers` puts every module in one of four layers, each with a
+  docstring: `shared` (`models`, `constants`), `api` (`services.*`),
+  `site` (`pages.*`, `components.*`, `lib.*`) and `sandbox`
+  (`bridge.*`, wired to no other layer), with `main` beside them; the edge
+  rules `Shared` and `Api` say `shared` feeds `api` and `site`, and `api`
+  feeds `site`, so a wire the other way is E2099. A
+  source has no `import` of a project module and no comment, and one
+  docstring: the one its file opens with, which says what the module owns in
+  a first paragraph of 120 characters at most (E2377, E2373). A new module
+  needs one, `components/ui` included.
+  Every body sits in `impl/<module>.impl.jac` and every explanation in
   `notes/<module>.md` beside it (`[fmt] notes = true`). There are no
   placement pins and no `main.jac` import list; `main.jac` is the site's
   entry only. Never set `human_mode` or `kind = "fixtures"` in `jac.toml`.
@@ -73,7 +89,12 @@ about the runtime is replaced by this list wherever the two disagree:
   the reports are at `data.fields.reports` when the walker declares a
   `reports` field, else at `data.reports`. A walker whose reports are
   undeclared reports JSON values only, so views inside its replies are
-  encoded. Accounts are `/__jac/auth/register`, `/__jac/auth/login` and
+  encoded. In the browser such a view is a dict: make the object with
+  `decode[T]` of `stdjac` before reading a field of it or handing it to a
+  parameter typed for the view, or it is refused (`expected FilterSetView,
+  found dict`; a saved filter set until 2026-12-15 and a created agent until
+  2026-12-17 said they could not save for this). Accounts
+  are `/__jac/auth/register`, `/__jac/auth/login` and
   `/__jac/auth/me`; there is no `/walker/` and no `/user/me`.
 - **Accounts and the organization.** Sign-up registers a generated user name
   (`usernameFor` in `lib/auth`: a user name is never an email address) with
@@ -102,28 +123,56 @@ about the runtime is replaced by this list wherever the two disagree:
   (`services/sharedindex`).
 - **The webhook** is a `@restspec` route that checks GitHub's signature
   itself (`services/github/events`).
-- **Background work** (the GitHub sync, the AI runner) is `@schedule`
-  functions. A scheduled function runs on the thread that accepts requests,
+- **Background work** (the GitHub sync, the coding lane, the chat lane) is
+  `@schedule` functions. A scheduled function runs on the thread that accepts requests,
   so a tick only claims or writes and hands waiting work (GitHub, a model)
   to a thread of its own. One process: there are no worker counts.
-- **The review engine** asks a workspace's own model through `review/model`,
-  since `by llm()` speaks to one model per deployment (the place names it:
-  `llm = "anthropic"` in `deploy/postgres/jac.toml`).
+- **Flowline reviews no pull request itself** (#195): AI responsibilities,
+  review agents, the review runner and `review/` are gone, and only coding
+  runs run. Ask is gone too (#197): nothing calls `by llm()`, `jac.toml` has no
+  `[llm]`, and every model call is in a sandbox, a coding run's or the chat's.
 - **`/metrics`** is served by the server behind basic auth with
   `GRAFANA_ADMIN_PASSWORD`, and is not found while that is unset.
 - **Pages** are flat under `pages/` (no route groups); `pages/layout.jac`
   guards the signed-in ones.
-- **Deploys.** `deploy/postgres` is a neojac place that provides `pgstore`
-  for the graph's store in the schema `flowline`. `deploy/kubernetes` is a
-  place for several pods (Postgres for the store, accounts, limits and
-  files; Leases for scheduled functions), with an image build, manifests and
-  a kind cluster for tests: its README has the commands and what the tests
-  showed. The Kubernetes sizing in "Deploy sizing" below describes the
-  jaclang deployment and has not been carried over.
+- **The release.** The sources are written for neojac 0.6.13
+  (`[project] neojac`, `NEOJAC_VERSION` in both workflows). 0.6.12 made a
+  layer's and a module's docstring required, which 0.6.5 and older refuse, so
+  no source builds on both sides of that line.
+- **The store.** The root `jac.toml` names the Postgres store plugin
+  (`[packages] pgstore` at `rev = "v0.3.0"`, `[store] plugin = "pgstore"`,
+  schema `flowline`), so the choice holds for every build: there is no SQLite
+  build and no `deploy/postgres` place (removed 2026-12-14). The plugin needs
+  Postgres 17 or newer, a user that signs in with a password (SCRAM-SHA-256)
+  and `DATABASE_URL`; `JAC_STORE_TLS=off` is for a local server without TLS.
+  Only the graph is there: accounts stay in `accounts.db` in the data
+  directory. The plugin's v0.3.0 needs neojac 0.6.9 or newer. v0.2.2 did not
+  build on 0.6.12 or newer, so the store was switched off for a day in
+  December 2026 (PR #104) and the graph was `graph.db` in the data directory:
+  nothing reads a `graph.db` left from then.
+- **Deploys.** There is no place in the repo: a deployment is the one
+  program beside a Postgres. The Kubernetes place for several pods
+  (`deploy/kubernetes`, with `pgauth`, `pglimits`, `pgfiles`, `kubejobs` and
+  `kubeschedule`) was removed on 2026-12-14 with its cluster gate, since it
+  could not build once the root named `pgstore` (E2220: the place took the
+  plugins from a checkout by path, the root from git, and a program holds
+  one copy of a package); it is in the history before that date. The
+  Kubernetes sizing in "Deploy sizing" below describes the jaclang
+  deployment and has not been carried over. Since 2026-12-25 a published
+  release pushes two amd64 images to Docker Hub (the `images` job of
+  `release.yml`, with the variable `DOCKERHUB_USERNAME` and the secret
+  `DOCKERHUB_TOKEN`): `kashmithnisakya/flowline` from `docker/server.Dockerfile`
+  and `kashmithnisakya/flowline-bridge` from `bridge/Dockerfile`. The server
+  image is made from the build job's Linux archive, since neojac does not
+  build a program that uses Python for another system (E5090).
+  `k8s/` holds kustomize manifests for that image: one pod (`Recreate`, the
+  accounts on a claim), an optional Postgres component, and an example overlay
+  whose Secrets come from gitignored `*.env` files. No sandbox runs in a pod.
 
 ### Client rules that differ from React habits (and from jaclang)
 
 - **State read after a write in the same handler is the value last shown.**
+  (The Agents page said "No Anthropic key yet" beside a saved key while #222 was built.)
   This includes a callee and anything after an `await` in the same handler.
   Pass what was just chosen as an argument or keep it in a local; use a `Ref`
   for a value another handler needs in the same tick (`pickedRef` on the
@@ -140,7 +189,37 @@ about the runtime is replaced by this list wherever the two disagree:
 - **A coroutine can be awaited once**, and a dict that settles through a
   JavaScript promise comes back a plain object: hence `shared` and `Kept`.
 - **A missing dict key raises in the browser** (`d["k"]` on a dict without
-  `k`); test with `"k" in d`.
+  `k`), so `d["k"] or x` is no fallback: test with `"k" in d`, or read it with
+  `d.get("k", x)`. No agent's canvas drew from the port until 2026-12-17 for
+  this.
+- **What JavaScript hands over is JavaScript's object, not a dict.** Held as
+  `any`, reading a property it lacks raises (`e.detail.question` on a detail
+  without one) and `in` raises too. Take it as `dict[str, any]`, which copies
+  it, then test with `in` (the chat's `flowline:chat` listener; the Overview's
+  standup button did nothing from the port until 2026-12-15 for this). Read a
+  property of `window` or `navigator` that some browser lacks with
+  `getattr(w, "name", None)`: `w.SpeechRecognition or w.webkitSpeechRecognition`
+  raised in Safari, which has only the second, and no page with Ask (gone since
+  #197) on it drew there until 2026-12-16. A class read off `window` is a plain function
+  with no static methods: `w.URL.createObjectURL` raised, the bare `URL` works (#222).
+- **`is None` is JavaScript's `=== undefined`, and the DOM answers `null`.**
+  `document.querySelector(...) is not None` is true when nothing matched, so
+  test a DOM lookup with `bool(...)`. The header's Chat button read as pressed
+  with the chat closed until #216 for this.
+- **A node held in the browser has no `id` field.** `cachedProjects()` and a
+  walker's `Project` rows are node objects: read the id with `jid(p)`. `p.id`
+  raised in the chat's sheet below 1280 px and the layout took the board's rows
+  with it (#197). A view (`TaskRow`, `ChatView`) has an `id` of its own.
+- **A React event is not the DOM's.** `isComposing` is on `e.nativeEvent`, not on
+  the event a handler prop gets, and reading it off the event raised: Enter did
+  nothing in the new task dialog's and the sheet's titles until #197. Read it as
+  `getattr(e.nativeEvent, "isComposing", False)`.
+- **A lambda that gives a value has no `;` after its one expression.**
+  `lambda (p: Project) { p.name.lower() }` gives the name. With the `;` the
+  body is a statement and the lambda gives `None`, and `neojac check` passes a
+  call written that way. As a sort key it raises on the second row (`'<' not
+  supported between instances of 'NoneType'`), so a list of one hides it:
+  `defaultProject` failed every workspace with two projects until 2026-12-15.
 - **Tailwind scans the sources named by the `@source` lines** at the top of
   `styles/global.css`; a new top-level folder of pages or components needs
   a line there or its classes are dropped from the bundle.
@@ -151,9 +230,9 @@ about the runtime is replaced by this list wherever the two disagree:
 
 Multi-tenant flow line and task tracker. **The account is the organization**:
 its name is the `Organization` node under the account's root
-(`GetOrganization`, `SaveOrganization` in `services/workspace`), which the
-setup wizard writes. The app asks for no personal name; the people it tracks
-are roster members.
+(`GetOrganization`, `SaveOrganization` in `services/workspace`), which
+setup writes. The app asks for no personal name and tracks no people
+(#194): a task's role is the owner of the step it is on.
 
 ### Server
 
@@ -161,73 +240,64 @@ are roster members.
   Archetype identity includes the module path, so **moving a declaration
   orphans persisted data**. It must also stay free of Python imports (see
   gotchas). The graph is boxed: `root ++> Projects ++> Project ++> Task`,
-  `root ++> Members ++> Member`, `root ++> Roles ++> Role` and
+  `root ++> Roles ++> Role` and
   `root ++> WorkflowSteps ++> WorkflowStep` (that box also carries the flow
   line's name and template key) and `root ++> Logs ++> LogDay ++> LogEntry`
   (an entry hangs under its day; `days_between(root, since, until)` reads
   the days in a date range, filtered in the store's query) and
   `root ++> FilterSets ++> FilterSet` (named filter sets;
   the box also holds the board's own filters) and
-  `root ++> Roles ++> Role ++> Responsibility` (a role's AI responsibilities,
-  an `AI_RESPONSIBILITIES` key each) and `root ++> AgentRuns ++> AgentRun`
-  (one run of a responsibility on a task, naming both by jid; readers
-  `responsibilities_on_step`, `runs_of_task`, `run_by_key`); `Repo` and
+  `root ++> AgentRuns ++> AgentRun`
+  (one run of an agent on a task, naming both by jid; readers
+  `runs_of_task`, `run_by_key`), and under a run its
+  `RunEvent` rows (`events_of`, read by `ListRunEvents`; a rewritten row takes
+  the run's newest `seq` and keeps its `first_seq`; `store_events` is the only writer); `Repo` and
   `GithubConnection` hang off the root directly.
-  Typed edges: `AssignedTo`, `OnProject`, `HasRole` (a member's roles are
-  edges to `Role` nodes; `MemberView.roles` and the `SaveMember` /
-  `SetMemberRoles` inputs are still names), `HasRepo`, `By` (a log entry to
-  its member).
+  The one typed edge in use is `HasRepo`. A name finds its role through
+  `role_named` in `services/util.jac`, in any case; only `SeedWorkspace`
+  makes a role (#193). **A node or edge type leaves in two releases** (#199):
+  the server does not start while rows of a type it no longer declares are
+  kept, so one release removes the rows as it starts and the next drops the
+  type. A field goes in one: a row that still holds it loads, and loses it
+  when next written. The people (`Members`, `Member`, `AssignedTo`, `By`,
+  `OnProject`, `HasRole`) and `Responsibility` left this way
+  (`services/retire`, in the history).
   There is no edge between steps: a step keeps its outgoing transitions in
   its own `transitions` field (`{to, label, carries, trigger, github_label,
   keep_label}`; arrows saved before Sep 27 2026 said `trigger_label`, and
   `ensure_arrows` in `services/util.jac` renames it once per workspace,
   stamped `WorkflowSteps.arrows_at`, so a new reader of an arrow's label
-  calls it first), so `DeleteStep`
-  strips the removed step's id from every other step's list, and
-  `step_view(s, steps)` reads incoming ids off the whole flow line and
-  drops a transition to a step that is gone. **A task's project is its
+  calls it first), and `step_view(s, steps)` reads incoming ids off the
+  whole flow line and drops a transition to a step that is gone. **A task's project is its
   container** (no project edge), so every task has exactly one project and `CreateTask` refuses to create
   without an owned, active one; `AddRepo` needs a project for the same
   reason (the sync files issues under the repo's project). A box is made
   on first write by its get-or-create helper (`projects_box(root)` and
-  friends); the cross-kind readers `projects_of`, `members_of`, `roles_of`
-  and `steps_of` serve the walkers that aggregate from the root, and the
-  task readers below serve every task walker. A `Member` stores
-  `first_name` and `last_name`; `full_name()` is the display name.
+  friends); the cross-kind readers `projects_of`, `roles_of` and `steps_of`
+  serve the walkers that aggregate from the root, and the task readers
+  below serve every task walker.
 - **`services/`**: the API, one folder per section (`projects`, `roster`,
-  `tasks`, `board`, `log`, `flowlines`, `insights`, `assistant`,
-  `roadmap` (`RoadmapSnapshot`, one project's dated tasks; `assistant`'s
-  `AskOrPropose` is Ask's one input: `wants_change` decides question or change,
-  then it answers or proposes, and it writes nothing), `agents` (a
-  role's AI responsibilities, the workspace's AI switch on the `AgentRuns`
-  box, off by default, and a task's runs; `ListResponsibilities` is a
-  declared reader, `ListRuns` never cached; `runs.jac` queues a role's
-  responsibilities from `landing_tail`, so every kind of move queues, and
-  notes the workspace in the `ai_queue` docs-store index; `runner.jac` is a
-  `@schedule` function like the GitHub sync that, per workspace under the
-  `ai:<root>` lease, claims due runs in the workspace's pushed context and
-  commits, awaits `review_pr` on the review service outside any context, then
-  applies each answer in a fresh context only if the run is still on the
-  attempt that asked (a run whose `lease_until` lapsed is reclaimed, which
-  since 0.38 only follows a dead pod, so the agents gate's `worker_death_suite`
-  kills the workers mid-review to see it: the scheduler holds a scheduled
-  function across the service, so one tick runs at a time and a slow review
-  also holds up every other workspace's); the
-  installation token rides in the call because the review service may not
-  read the graph; `FLOWLINE_FAKE_LLM`, `FLOWLINE_AI_INTERVAL_SECONDS`,
-  `_BACKOFF_SECONDS` and `_LEASE_SECONDS` are the gates' knobs;
-  `FLOWLINE_AGENTS_PAUSED=1` stops it claiming; `Task.ai_state`
-  (queued or running, the row's AI chip) is kept by `settle_ai` at every
-  write point that moves a run (queue, claim, apply, `RetryRun`,
-  `CancelRun`), so a new one must call it too; `note_ai_outcome` keeps what the
-  last settled review came to on the task (`ai_outcome`, `ai_comments`,
-  `ai_blocking`, the row's chip after a run) wherever a run settles;
-  `ListAgentRuns` pages the workspace's runs for the AI page, and
+  `tasks`, `board`, `log`, `flowlines`, `insights` (the Overview's
+  `OverviewSnapshot`, nothing else),
+  `roadmap` (`RoadmapSnapshot`, one project's dated tasks; asked for no window it
+  fits one to the open work, `fit_window`, which is how the page opens, and
+  `outside` counts the open dated tasks a window leaves out), `agents` (whether the
+  workspace's agents were started, `AgentRuns.enabled`, read by
+  `GetAiSettings`, and a task's runs, `ListRuns` never cached; `runs.jac`
+  queues the agent of each role on the step from `landing_tail` (`queue_agents`), so
+  every kind of move queues (a task made or imported on the step does not), and notes the workspace in the `ai_queue`
+  docs-store index; `coding.jac` runs them (see AI agents below) and, once per
+  workspace, cancels a review run left open from before #195
+  (`retire_reviews`, "Reviews no longer run."); `RetryRun` refuses an old
+  review; `FLOWLINE_AGENTS_PAUSED=1` stops the coding lane claiming;
+  `Task.ai_state` (queued, coding, or waiting while a run waits on a person; the
+  row's AI chip) is kept by `settle_ai` at every write point that moves a run
+  (queue, claim, settle, the run API's sync, `RetryRun`, `CancelRun`), so a new one
+  must call it too;
+  `ListAgentRuns` pages the workspace's runs for the Agents page, and
   `WorkspaceView.ai_open` is how many are open, for the sidebar;
-  `metrics.jac` counts runs
-  with plain `prometheus_client` counters, which `/metrics` serves only when
-  `[scale.monitoring]` is on (CI turns it on; it is off for jachammer) and
-  it merges several workers' files),
+  `metrics.jac` counts runs with plain `prometheus_client` counters on
+  `/metrics`),
   `filters` (the
   saved-filter writers),
   `workspace` (`GetWorkspace`: the roster, projects, flow line, repos,
@@ -243,11 +313,11 @@ are roster members.
   bases and the scheduled functions stay plain on purpose. Ability bodies sit
   in the module's impl annex, like every other body.
   **A box-scoped walker visits, it does not read from the root.** Its
-  `Root entry` ability only decides where to go: `visit [here-->[?:Members]]
+  `Root entry` ability only decides where to go: `visit [here-->[?:Roles]]
   else { report []; }` for a read (a GET never makes a box), `visit
-  members_box(here)` for a write, `visit [target]` after `resolve` +
+  projects_box(here)` for a write, `visit [target]` after `resolve` +
   `owned` for a jid-addressed row (the `find_task` / `find_step` /
-  `find_project` / `find_member` lookup bases). The work happens in a
+  `find_project` lookup bases). The work happens in a
   `with <Box> entry` or `with <Row> entry` ability, where the traversal from
   the caller's root is the isolation and `root` is the caller's root when a
   sibling box is needed. Only the aggregators that page or sort across
@@ -308,10 +378,9 @@ are roster members.
   `count_task`, `rehome_task` and `Task.set_status` move them; `CreateTask`,
   `DeleteTask`, `UpdateTask` (category, re-parent), `file_issue_item` and
   the sync's date corrections (`reseed`) are the write points. A task
-  carries `project_id` and `assignee_ids` (written wherever an `AssignedTo`
-  edge or the container changes: `link_assignees`, `rehome_task`,
-  `file_issue_item`, `ArchiveMember`), so `hydrate_rows` / `rows_from`
-  build a page from fields plus `task_names` (two roster lists), never a
+  carries `project_id` (written wherever the container changes:
+  `rehome_task`, `file_issue_item`), so `hydrate_rows` / `rows_from`
+  build a page from fields plus `task_names` (the project names), never a
   hop; `to_view()` still hops and is for a single task. **A list reports
   `TaskRow`**, what the board row, the roadmap bar, the step
   panel and the Overview's queues render: the note's first line as
@@ -320,8 +389,7 @@ are roster members.
   `gh_synced_at` or `pr_review_state`. `TaskView` is a `TaskRow` plus
   those (`obj TaskView(TaskRow)`, built as `TaskView(**vars(row), ...)`),
   reported by `GetTask` and every task write, so a page splices a reported
-  view straight into its rows. The assistant's citations read
-  `ListTaskTitles` (ids and titles of the working set), never a task page.
+  view straight into its rows.
   `ensure_tallies(holder)` in `services/util.jac` fills tallies, link
   fields and a missing `done_at` for a project whose `tallies_at` is empty
   (one full load, once; `SaveProject` stamps a new project) and every
@@ -361,8 +429,8 @@ are roster members.
   honoured because it compiles from source at a path ending in
   `jaclang/lib/effects.jac`, so do not move it; delete it and restore the
   import once a release carries jaseci-labs/jac#10447. Declared: `GetWorkspace`,
-  `ListMembers`, `ListProjects`, `ListRoles`, `GetFlowLine`, `GetFlowLineMeta`,
-  `ListRepos`, `GithubStatus`, `ListResponsibilities`. Never
+  `ListProjects`, `ListRoles`, `GetFlowLine`, `GetFlowLineMeta`,
+  `ListRepos`, `GithubStatus`. Never
   declare a task list (`BoardSnapshot`, `ListTasks`, `OverviewSnapshot`,
   `ListLogEntries`, `TaskCounts`, `TaskHistory`, `RoadmapSnapshot`,
   `ListStepTasks`): a colleague's move, a webhook drain applied on the
@@ -377,16 +445,20 @@ are roster members.
   (`BoardData` carries the whole `WorkspaceView`), `forgetWorkspace()`
   drops it and `forgetSession` drops it too. **Every client call site that
   writes roster data calls `forgetWorkspace()` right after the write, before
-  its refetch** (members, projects, roles, steps and
-  transitions, the template and flow line name, repos and their switches,
-  the GitHub connection, a sync, an assignment to a project, a saved
-  filter set, the org rename through `patchProfile`); a new writer must do
-  the same or the next page shows the old roster for a minute. Recognition can vary between
+  its refetch** (projects, the seeded flow line, repos and their switches,
+  the GitHub connection, a sync, a saved filter set, the org rename through `patchProfile`); a new writer must do
+  the same or the next page shows the old roster for a minute. **A task
+  write that can change a project's open count calls `recountProjects()`**
+  (a board move into or out of Done, a save or delete from the sheet on the
+  flow line page and the roadmap): it reads
+  `ListProjects` into the cached view and fires `flowline:workspace`, so the
+  sidebar's count and the Settings window's Projects table follow at once. The board's
+  own save and delete need no call: they reload with the workspace. Recognition can vary between
   builds, so `tests/smoke/api_gate.py` asserts the served table per build
   (the readers cacheable, the task lists not, the mutators writing) and
   `browser_gate.py` counts the requests (board, flow line, roadmap, board
-  make one `/user/me` and no `GetWorkspace`; a People-tab save then the
-  roadmap makes exactly one). Since 0.38 a clean build ignores `@effects`
+  make one `/user/me` and no `GetWorkspace`; a project saved on the Projects
+  section then the Overview makes exactly one). Since 0.38 a clean build ignores `@effects`
   (jaseci-labs/jac#10410); the stand-in above keeps the readers declared,
   and `EFFECTS_REGRESSION` in the API gate, empty now, names any reader
   that may only warn while a regression is open. The sidebar's projects
@@ -408,13 +480,13 @@ are roster members.
   reports one page object (`TaskPage`, `LogPage`, or the GitHub dict) with
   `rows`, `has_more` and `total`. The scope and a category filter are
   pushed into the query (`pool_of`), the other filters and the sort run on
-  those rows, and the page alone is hydrated. Roster-sized lists (members,
-  projects, roles, repos, steps) stay whole. `ListTasks` has a `scope`:
+  those rows, and the page alone is hydrated. Roster-sized lists (projects,
+  roles, repos, steps) stay whole. `ListTasks` has a `scope`:
   `working` (open plus Done reached in the last `done_days`, what the board
   renders, `older` counting what the cutoff left out from the tallies, on
   an unfiltered page only), `older`, `done`, `all`; `q` is a server-side
-  title search ranked exact, prefix, contains (the palette and the
-  assistant search through it). `scope_total` on every page is the
+  title search ranked exact, prefix, contains (the palette and the MCP
+  `list_tasks` tool search through it). `scope_total` on every page is the
   scope's count with no filter on (the pool when the page loaded the whole
   scope, else a tally or one more pushed read). `ListLogEntries` orders a day
   by stamp, newest first, the order every view shows, so a page fetched
@@ -431,8 +503,7 @@ are roster members.
   repo and status (`item_count`, no task). Task events are the log's only
   writers (`record_task_event`, `log_imports`); nothing writes an entry by
   hand. The log's counts (`log_totals`, the Overview's `logs`) read each
-  day's `entry_total` and `member_counts`, kept by the
-  same helpers; `fill_day` tallies a day written before them, once, and
+  day's `entry_total`, kept by the same helpers; `fill_day` tallies a day written before them, once, and
   folds a backfill of more than `IMPORT_FOLD_MIN` single import lines for
   one repo and status into the day's batch line. The Overview's blocked
   reasons are one pushed query per blocked task (`blocked_lines`), no log
@@ -440,7 +511,7 @@ are roster members.
   `ListStepTasks` lists the same working set (`done_days`), so a done step
   shows recent Done the way the board's column does; the count's pass over
   that set also keeps each step's first two titles (`StepView.task_titles`,
-  the panel's order), so the flow line page's close zoom reads them off
+  the panel's order), so the Lanes view's close zoom reads them off
   the line and makes no request.
   The Overview adds up history through `TaskCounts` and its snapshot's
   tallies rather than loading it; `TaskTotals.done_by_day` (this week's
@@ -450,49 +521,234 @@ are roster members.
   the real key second gives a deterministic tiebreak).
 - **AI agents** (`services/agents/crew.jac`, `keys.jac`; `root ++> Agents ++> Agent`
   and `root ++> AiProviders ++> AiProvider`): an agent plays one `Role` (`role_id`),
-  wakes on `steps` (jids) in its `projects` (empty means all) and runs on the
-  workspace's own model (`model` is `provider:name`). `AGENT_TOOLS`, `AGENT_DUTIES`
-  and `AI_PROVIDERS` in `constants.jac` are the registries. **Only a review agent
-  runs** (`agent_reviews`: `read_pr` plus `comment_on_pr`): `queue_responsibilities`
-  adds `agents_on_step` to the role's responsibilities, the runner's `claim` resolves
-  an `AgentRun.responsibility_id` to a `Responsibility` or an `Agent`, and the run is
-  recorded under `code_review`. Other agents are saved, drawn and switched on but
-  never queue. **The canvas is a design:** `Agent.canvas` is cleaned by
-  `clean_canvas` and the runner follows the agent's setup, never the graph.
+  wakes on `steps` (jids) in its `projects` (empty means all) and runs on a coding agent
+  (`runner`, a key of `ACP_AGENTS`: `claude` or, since part 3 of #222, `codex`) on the
+  workspace's own key for that agent's maker (`model` is `provider:name`; `AI_PROVIDERS`
+  holds `anthropic` and `openai`, and `openai:` with no name is Codex's own default). `AGENT_TOOLS`, `AGENT_DUTIES` (`implement` only)
+  and `AI_PROVIDERS` in `constants.jac` are the registries. **Each role that owns a
+  step has one agent, and nothing else runs** (#196): `role_agents` makes it
+  (`Agent.for_role`, named for the role, the role's steps by `sort_order`, the
+  `implement` duty and its tools, `ROLE_AGENT_MODEL`, the first of `ACP_AGENTS`),
+  called by `SeedWorkspace` and, for a workspace seeded before, by the first
+  `ListAgents` (`ensure_role_agents`; two first reads at once could make two, which is
+  accepted). `queue_agents` queues `agents_on_step`, which takes role agents
+  only, and `AgentRun.responsibility_id` names the `Agent`. A coding run is recorded
+  under `implement`, with `kind` set, its repository in `pr_repo` and a `pr_number` of 0;
+  a review run from before #195 has an empty `kind` and is history. **There is no create
+  and no delete:** `SaveAgent` edits the skill file, coding agent, model, repository and
+  commands of a role's agent only (an empty or unknown id is `not_found`), refuses a change of
+  `role_id`, `steps` or `duties` (`fixed_by_role`) and ignores every other field.
+  **`UseAgent`** sets coding agent, model and key for every role or one (`agent_id`) in
+  one write and starts nothing; `main_runner` is the agent most roles have, which the bar
+  speaks for (`AiSettings.runner`), and `StartAgents(runner)` with another one moves every
+  role to it. **The picker lists the rows of `ACP_AGENTS`
+  only**, so a row is added once its agent has run in the sandbox. **The chat stays on
+  Claude** whatever the roles run on (`WorkspaceView.chat_needs_key`, `ChatKeyNote`).
+  An agent made by hand before #196 is an "older" agent: stored, never listed, queued,
+  edited or deleted. **Agents are always on: there is no switch, one or many** (#222).
+  `agents_started(holder)` is the one test: `AgentRuns.enabled`, the record that a person
+  pressed Start agents, and a role agent with a key to run on. **A key counts only through
+  `AiProvider.holds_key()`** (`has_key`, `key_trouble`): an OpenAI key saved before #195
+  was for reviews, so it counts only once given again (`for_agents`, set by `keep_key`;
+  `old_keys` in `AI_PROVIDERS`).
+  `StartAgents` sets it with the first key or on the one saved (all or nothing; `no_sandbox`
+  while `FLOWLINE_SANDBOX` is unset), and `RemoveProviderKey` clears it once no role agent
+  has a key left, which cancels what runs; a key removed while others remain cancels the
+  runs on it alone. `SaveProviderKey` alone starts nothing, so a workspace that had a key with
+  AI off waits for a person. `Agent.enabled` is read by `came_on` alone, for the one note
+  that says which agents came on, until `SeenAlwaysOn`. A key its maker turned away is
+  `AiProvider.refused_at` (`note_refused`, on the bridge's `SIGN_IN_FAILED` words, from a
+  run or a chat; `TestProvider`, which signs with the provider's `headers`), cleared by a new key or a test that answers, and
+  nothing starts on it. What a landing cannot queue (`why_not`) is in the move's log line
+  and is never queued later, so no text may say that it waits. `ListAgents(today, monday)` reports each agent's
+  runs today, open runs and the week's runs, done, cancelled and tokens
+  (`run_counts`, pushed `queued_at >= since`), read by the page and the Overview.
+  **An agent's skill file** (#222) is `Agent.prompt`, 8,000 characters at most
+  (`too_long`), and always read through `skill_of(a)`: empty, or the one text every agent
+  had before, means Flowline's version, `starting_skill` (`ROLE_SKILLS` in
+  `constants.jac`: a line for the role and a section for each step it owns), so a role
+  nobody edited follows when that text changes. The old `rules` field is read onto the
+  end until the next save joins the two. `AgentView.prompt` is the whole file and
+  `starting` Flowline's. A run is told the task, the step it landed on, the skill file,
+  then `READ_ONLY`, or `MAY_EDIT` on a run that may edit (`coding_prompt`), which no
+  file can move. **The repository of a run**
+  is the task's own, else `repo_of_project` (the project's only one, or the main one
+  `SetMainRepo` keeps in `Project.main_repo`, picked in Settings › Projects), else the
+  `repo_id` saved on the agent before then, which no page sets; the chat takes the
+  project's too.
+  **Only a run on the step a pull request leaves from may change the checkout**
+  (`edits_here`: an arrow into a `needs_pr` step, Building on the seeded line, and
+  `edit_repo` in the agent's tools; #120 item 15). The job's `policy` (`edit`, `mode`,
+  `commands`) is what `bridge/policy` decides Claude's asks by, and nothing pushes yet.
+  **A run clones with a token for its one repository** (#231, item 18): `repo_token` in
+  `services/github/util` mints Contents write for a run that may edit and read for the
+  rest and the chat, on the start's thread (`start_run`, `start_chat`: the tick never
+  calls GitHub), into the job's `repo.clone_token` alone, never cached or stored. A
+  write token GitHub refuses skips the run with its reason, one it does not answer
+  loses the attempt, and a read token that fails clones without one. What the
+  installation holds is `GithubConnection.contents` (`learn_contents`, the install and
+  `installation` deliveries); `why_not` and `claim_run` skip an edit run while it is
+  short (`contents_short`). The bridge asks for a fresh token past `repo.fresh_seconds`
+  (`fresh_token` in the sync, `repo_token` in a later reply, minted at most once a
+  `FRESH_GAP`). Settings › GitHub says so while it is short (`ContentsNote`).
+  Without a connection a clone carries no token, and an edit run pushes nothing.
+  **A Building run's change becomes a pull request** (#232, item 19): the job says
+  `push` for an edit run with a connection on a task with no open pull request in that
+  repository (`open_pull_of`). After `end_turn` with files changed the bridge holds the
+  push for a person in suggest mode (`Run.hold`, ask ref `push`, the whole diff; every
+  role agent is suggest, so Codex too), then commits once through `Run.kept` as the
+  App's bot (`bot_author`) and pushes `flowline/*` with the run's token
+  (`Run.ship`); a change holding a run secret is never pushed. The result's `push`,
+  `branch`, `base` and `head_sha` keep the run `running` while `services/agents/pulls`
+  opens the pull request on a thread with the installation token (`open_pull`, a 422
+  found by head, three tries); the next tick links it (`pr_link`, `pr_number`, an
+  empty `gh_repo`), and moves the task along the one arrow out of the run's step that
+  takes a pull request, after `refusal`, with `land_on_step(..., quiet=True)` (the
+  tick never calls GitHub), or leaves it where a person put it. A run on a task's open
+  pull request carries its `pr_number` and checks out `refs/pull/<n>/head`.
+  **A run on Building on a pull request Flowline opened is a follow-up** (#121, items
+  24 and 25): `follow_up_of` numbers it when it is queued, `claim_run` gives it the pull
+  request's own branch (`pull_branch`) and `push`, `start_run` adds the review to its
+  prompt (`review_notes` in `services/github/util`: writers only, no bots, 8,000
+  characters), and its push links at once (`link_pull`, "pushed to"), so the task goes
+  back to In review with one more commit and no second pull request. A person's move
+  back counts as a review's. Past `RUN_LIMITS["rounds"]` (3) no run is queued
+  (`rounds_used`). A pull request someone else opened still gets nothing pushed.
+  **An ask that needs a person makes the run wait** (#229): the bridge sends it with
+  every sync (`Line.ask`, one at a time, the agent's once options only), the sync's
+  `keep_ask` stores it and turns the run `waiting` until `ask_until`
+  (`FLOWLINE_RUN_ASK_SECONDS`, 30 minutes), `AnswerPermission` keeps a person's choice,
+  the next sync hands it over, and the first sync without the ask turns the run
+  `running` again: the status has that one writer. The wait is left out of the run's
+  time in both places (`AgentRun.waited`, `Run.worked`), each ask moves the run's
+  tokens' end on (`stretch_run_tokens`), and nobody answering fails the run
+  (`NO_ANSWER`). A waiting run counts as open everywhere a running one does
+  (`OPEN_RUN`, `active_run`, `open_run_count`, `run_counts`, `tend`, `CancelRun`); a
+  chat never asks. No MCP tool answers an ask: a run's own token opens `/mcp`.
+  `ACP_AGENTS` and `RUN_LIMITS` are its registries. A stored node holds typed
+  objects, never `any` (E1229), hence `RunAsk` and `RunResult`. A run's sandbox
+  calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
+  `root.shared`): `read_run_token(token, scope)` takes the scope the route needs.
+  `make_run_tokens` deletes the run's old pair first. The agent's one opens `/mcp`
+  (`caller_of` in `services/mcp/server`): the reading tools on its task's project only
+  (`run_reads`, `only_own`: `get_workspace` lists that project alone, another project
+  is refused), and the writing tools on the run's own task only, without `NOT_IN_A_RUN`.
+  The chat's token reads the whole workspace. **Coding runs have a lane of
+  their own**, `services/agents/coding`: a `@schedule` function, with
+  its own rows in the queue (`QueuedWorkspace.lane`) and no lease (the store refuses the
+  second of two claims). A tick (`tend`) settles a stored result, loses a run whose
+  lease lapsed (three tries, counted from `AgentRun.tries_from`), claims what there is
+  room for, commits, and only then starts and stops sandboxes, on threads. A quiet tick
+  writes nothing. `CancelRun` on a running or waiting
+  coding run sets `cancel` and the run ends when its bridge does; `RetryRun` keeps
+  `attempts`, since events are numbered by attempt. A fresh commit queues nothing.
+  The gates' knobs are `FLOWLINE_RUN_SECONDS`, `FLOWLINE_RUN_LEASE_SECONDS`,
+  `FLOWLINE_RUN_ASK_SECONDS`, `FLOWLINE_RUN_BACKOFF_SECONDS`,
+  `FLOWLINE_REPO_TOKEN_SECONDS`, `FLOWLINE_RUN_STEPS`, `FLOWLINE_RUN_COST_CENTS`,
+  `FLOWLINE_RUN_EVENTS` and `FLOWLINE_SANDBOXES_AT_ONCE`. **An attempt has three
+  limits** (#233), kept on the run at the claim (`AgentRun.limits`): its time, its
+  steps (tool calls, which the bridge counts) and its cost, which only Claude has:
+  its adapter reports the cost only when the prompt ends, so the limit goes to it as
+  `maxBudgetUsd` (`budget_path` in `ACP_AGENTS`). Neither agent reports tokens during
+  a turn, so never write that a run stops at a token limit. A limit's stop fails the
+  run with `limit_words`; a sync past one marks `limit_passed`, and `watch_run` fails
+  a run whose bridge goes on a lease later. An attempt keeps `EVENTS_CAP` rows, the
+  job's `limits.events` too. No diff outlives its ask, so nothing prunes them. The
+  server runs `SANDBOXES` at once (coding runs and chats, counted from the store by
+  `sandboxes_up`), and `QueuedWorkspace.served_at` takes workspaces in turn.
+  **The chat is a lane of its own** (#197,
+  `services/agents/chat`, `run_chats` every 2 s): a `ChatSession` under `AgentRuns`
+  keeps its asks (`list[ChatAsk]`) and its `RunEvent` rows, and a `turn` event (`ref`
+  the ask's number, `status` the stop reason) moves `answered`. It runs Claude on
+  `ROLE_AGENT_MODEL` with the workspace's key whether or not the agents were started. A
+  workspace has one chat sandbox (`RUN_LIMITS` `chat_sandboxes`, out of
+  `sandboxes_at_once` 3), handed to a waiting chat by `tend_chats` once the running one
+  has answered everything; it keeps 20 chats (`forget_old_chats`). Its tokens are
+  `bridge` and `chat`: the chat's `/mcp` caller reads only (`may_write=False`). The
+  bridge takes each ask from the sync reply's `prompt`, sends `session/cancel` on
+  `halt` (`StopChat`), and stops itself after `chat_idle_minutes` (10;
+  `FLOWLINE_CHAT_IDLE_SECONDS` for the gates); `chat_idle` ends one that did not, and a
+  sandbox lives two hours at most. The next message then starts a new sandbox told the
+  conversation so far (`chat_preface`, `chat_memory`). **A repository's own agent
+  settings must stay off**: for Claude `session_meta` in `ACP_AGENTS`, for Codex
+  `/etc/codex/config.toml` in `bridge/Dockerfile` (`/work` untrusted, no hooks, apps or
+  plugins, no stored login). Without them a repository
+  runs its own hooks, key helper and tool server and picks the model, and the bridge is
+  never asked. So the prompt tells the agent to read AGENTS.md or CLAUDE.md. Claude's
+  field allows Flowline's own tools, since the bridge's policy would refuse them. **Codex runs in
+  `agent-full-access`** (`ask_mode`): its own sandbox needs namespaces our container
+  does not give, so it asks nothing and runs any command; what holds it is the container,
+  `way_out`, and **a checkout no agent can write off Building, and a `.git` none ever
+  can** (`umask` 027 and a `chmod` in `bridge/git`, and `shut` on an edit run's `.git`;
+  the agent reads it through the `checkout` group). Its key goes over the
+  protocol (`sign_in`, ACP `authenticate`), never into its environment, and is a secret
+  for `Relay.hide` like `agent.env`. Never write that Codex asks before a command. The
+  bridge reports through `services/agents/runapi` (`POST /agent-runs/sync` and
+  `/result`, shaped like `/mcp`: no `root`, and an exception is let out). A quiet
+  sync must write nothing: it comes every 2 seconds. `services/agents/sandbox` starts
+  and stops the place a run works in, on the host `FLOWLINE_SANDBOX` names: `docker`, a container from `bridge/Dockerfile` (Docker 28 or newer,
+  the bridge and the agent as two users), or `fake`, a plain subprocess for the gates
+  that isolates nothing. What runs there is the app `bridge`, one file with no runtime
+  beside it: `neojac build bridge --target linux-x86_64` (or `linux-aarch64`), then
+  `docker build -t flowline-bridge -f bridge/Dockerfile dist`; the fake host runs the
+  one `FLOWLINE_BRIDGE` names. A container reaches only what `way_out` names, through
+  `bridge/egress`; a new address goes there. GitHub is the bridge's git alone: the job's
+  `repo.proxy_key` (made per sandbox by `docker_start`) goes to git through `proxied`,
+  and the proxy, given only its digest, answers the agent `407`. It calls back to `own_address()`:
+  `JAC_AUTH_ORIGIN`, else the listen address, which on Linux must be one Docker's bridge
+  network reaches. `bridge/run` is one run: clone (`git`),
+  one agent over the Agent Client Protocol (`acp`, written by hand), its updates as
+  numbered events (`relay`), the sync every 2 seconds (`sync`), and every ask decided
+  by `policy` (a table by tool kind and mode; paths outside the checkout or under `.git`
+  refused, and allow is always allow once). Three rules hold there: no module that embeds CPython
+  (`traceback`, `typing` and `difflib` do; CI checks the build is one file), git never runs on the checkout's
+  own `.git` once the agent has started (it uses `Run.kept`), and every text that
+  leaves goes through `Relay.hide` (every value of the job's `agent.env` is a secret; a
+  setting that is not goes in `open_env`). `bridge/test/run.test.jac` plays whole runs
+  against `tests/smoke/fake_agent.py`. The docs say all of this for a reader
+  (`concepts/coding-runs`, `api/run-api`, `get-started/sandbox-host`, whose
+  test-workspaces-only warning stays until the security review's Codex run,
+  `concepts/sandbox-review` section 5, is done), so a change here
+  changes them. Never write that a run "runs no command": Claude runs read-only ones
+  (`ls`, `cat`) without asking, and Codex any.
   **Agents never use the platform's key.** A key is sealed with
   `FLOWLINE_SECRETS_KEY` (`seal` / `unseal`, Fernet), never reported (only
-  `key_last`), opened in the runner's tenant context by `provider_credentials`, passed
-  in `review_pr(api_key, api_base)` and held by the review thread for that call: the
-  engine's `reviewer()` builds an uncached `Model` for it, because the per-thread
-  model cache is keyed by name and would hand one workspace's key to the next. A
-  custom OpenAI-compatible address must be public https (`base_problem`), since
-  the web app calls it. Tokens count against `AiProviders.day_tokens`
-  (`tokens_left`, `note_tokens`). Setup is checked server-side (`setup_problem`):
-  a tool needing suggest or write access the agent lacks is refused, so a prompt can
-  never widen access.
+  `key_last`), opened in the coding lane's tenant context by `provider_credentials`
+  and handed to that run's sandbox only. A key saved before #195 for a custom address
+  stays sealed and unused, and so does an OpenAI one until it is given again;
+  `RemoveProviderKey` still forgets it.
+  Tokens count against `AiProviders.day_tokens`
+  (`tokens_left`, `note_tokens`). An agent's tools and access come from its role's
+  duty, never from a save, so a prompt can never widen access.
 - **`constants.jac`**: `STATUSES`, `PRIORITIES`, `STEP_KINDS`, `KIND_COLORS`,
   `KIND_STATUS`, `STATUS_KIND` and `FLOW_LINE_TEMPLATES` as `glob`s shared by
   client dropdowns and server validation.
 - **`main.jac`**: the site's entry (`app`, and the stylesheet import). It
-  lists no walkers: `archwire.jac` puts `models`, `services.*` and `review.*`
+  lists no walkers: `archwire.jac` puts `models` and `services.*`
   in the `api` space, and a module names another only through a wire there.
 
 ### The flow line drives the board
 
-An org designs its own steps on `/flowlines` (`WorkflowStep` nodes under the
-`WorkflowSteps` box, transitions stored on each step, cycles allowed on
-purpose). **The
-board's step groups ARE those steps**, in `sort_order`, stacked top to
-bottom, so the two views cannot disagree. The feature was called "workflow"
-until Aug 2026; the archetypes keep that name.
+**Flowline sets the flow line; nobody edits it** (#192). `SeedWorkspace`
+(`services/flowlines`) seeds the Software team line (`SETUP_TEMPLATE`, seven
+steps, four roles) into an empty `WorkflowSteps` box, from setup or the flow
+line page's empty state, and reports the steps it finds otherwise; no other
+walker writes a step or an arrow, and `/flowlines` only shows the line ("Set by
+Flowline" where Edit was). A workspace set up earlier keeps its own steps,
+read-only, so **nothing may assume the seven names**. **The
+board's step groups ARE those steps**, in the order the canvas reads left to
+right (`x`, a tie falls to `sort_order`), stacked top to bottom, so the two
+views cannot disagree. A page counts or lists steps from its `columnKeys`,
+never from `steps`, which the server sends by `sort_order` (#41).
+The feature was called "workflow" until Aug 2026; the archetypes keep that name.
 
 Each step carries a semantic `kind` (`start` / `active` / `handoff` /
-`blocked` / `done`) behind the user's chosen name. **Roughly thirty places key
+`blocked` / `done`) behind its name. **Roughly thirty places key
 behavior on what a status MEANS** (`Done` is terminal, `Blocked` needs
 attention, `Review` is a handoff), so every task write sets `step_id` *and*
-the mapped legacy `status` via `KIND_STATUS`. Insights, GitHub sync, the
-assistant and the log therefore never learn what a step is; keep it that way
-rather than teaching them.
+the mapped legacy `status` via `KIND_STATUS`. Insights, GitHub sync and the
+log therefore never learn what a step is; keep it that way rather than
+teaching them.
 
 **Write `status` through `Task.set_status(status, stamp)`, never by
 assignment** (a constructor passes `done_at` itself). It stamps `done_at`
@@ -566,24 +822,23 @@ identity), **but resolution is still not authorization.** Every jid-addressed
 mutation must call `owned(holder, target)` (or go through the `find_task`
 lookup base) before touching anything. `owned` climbs
 container edges (at most three hops: task, project, box; log entry, day,
-box; or responsibility, role, box) and compares each
-parent's jid with the caller's root. `Root` is not a runtime name in
-`models.jac`, so nothing there may `isinstance(x, Root)`. That gate is also why
+box; or event, run, box) and compares each
+parent's jid with the caller's root. `home_of(target)` in `models.jac` makes
+the same climb and answers the root it reaches. That gate is also why
 the webhook receiver cannot apply a delivery itself: it queues, the tenant
 drains (see `services/github/events.jac`).
 
 **An uncaught walker exception returns its message to the browser** as a 500
 `EXECUTION_ERROR` (since jac 0.37.18 the traceback goes to the server log
-only), and a message can still carry a URL or a config hint. Anything that can fail outside our control (the LLM, GitHub) is
+only), and a message can still carry a URL or a config hint. Anything that can fail outside our control (GitHub, a sandbox host) is
 caught inside the walker, logged server-side with the operator hint, and
 reported as an empty or `{"ok": False, ...}` result; the client shows a plain
-"not available right now". See `_llm_failed` in `services/assistant/assistant.jac`
-and `gh_request` in `services/github/util.jac`.
+"not available right now". See `gh_request` in `services/github/util.jac`.
 
 Watch the container variable inside abilities: in a `Task`/`LogDay` entry
 ability `here` is the *task or day*, not the root; the caller's root is
-`root`. Getting this wrong silently drops assignee and project links rather
-than erroring.
+`root`. Getting this wrong silently drops project links rather than
+erroring.
 
 **Webhook deliveries never touch a tenant graph from the receiver.**
 `GithubEvent` (system identity) checks the `installation.id` against the
@@ -659,6 +914,49 @@ because every workspace it drives is inside the grace window or holds the
 manual lease, so add a manual `SyncGithub` after a new workspace's connect
 if a section grows past one interval.
 
+### The MCP server: walkers that run for no caller
+
+`POST /mcp` (`services/mcp/server.jac`, a `def:pub` at its own path like the
+webhook receiver) lets an outside AI client work a workspace through ten
+tools (`services/mcp/tools.jac`): five that read and five that write tasks,
+none that deletes. Each tool spawns an existing walker on the workspace's
+root and shapes its report, so a tool obeys the entry rules, the log and the
+tallies with no code of its own. `update_task` reads the task and sends every
+field back, because `UpdateTask` overwrites every field.
+
+- **The caller is an access token, not an account.** `CreateAccessToken`
+  (`services/mcp/tokens.jac`, `:prot`) reports the token once; only its
+  SHA-256 digest is kept, as an `AccessToken` row under `root.shared`
+  (`services/sharedindex`) naming the workspace's root and a scope, `read` or
+  `write`. The route has no `root`: it finds the row by digest, then the root
+  by `workspace_root`. The runtime refuses an access token on a `:prot`
+  endpoint, and the route refuses a session's token.
+- **A walker an MCP tool spawns must not read `root`.** In a call with no
+  signed-in caller `root` raises. `here` is right in a `Root` ability; an
+  ability on a task, a project or a box reads its workspace with
+  `home_of(here)` (`models.jac`). `ListTasks`, `CreateTask`, `UpdateTask`,
+  `MoveTask`, `SetChecklistItem` and `GetFlowLine` were moved to it; the other
+  walkers still read `root`, so move one over before giving it a tool. The
+  MCP gate runs every tool with no session, which is what catches a miss.
+- **A writing tool lets an exception out; a reading tool catches it.** The
+  runtime keeps nothing of a call that raises, so a write that failed halfway
+  is undone and the client gets a `500`. Catching it in the route would keep
+  the half.
+- **Two protocol shapes on one route**, picked by `MCP-Protocol-Version`:
+  the stateless 2026-07-28 revision (`server/discover`, required `Mcp-Method`
+  and `Mcp-Name` headers and `_meta`, `resultType` on results) and the older
+  `initialize` handshake, with no session id issued. `tools/list` is the
+  token's own: a `read` token is listed the reading tools only.
+- **A new writing tool needs a `task_id`, or a place in `NOT_IN_A_RUN`**: that id is
+  what holds a coding run to its own task.
+- **Limits**: 120 calls a minute a token (`consume_limit`, counted in each
+  instance's memory), 20 tokens a workspace, a 1 MiB body. An `Origin` that
+  is neither the app's own nor in `FLOWLINE_MCP_ORIGINS` is refused.
+- A new tool is an entry in `tool_list` (its schema is also what validates
+  the arguments), a `tool_<name>` function, a line in `run_tool`, a row in
+  `docs/content/api/mcp.md` and checks in `tests/smoke/mcp_gate.py`,
+  the isolation ones included.
+
 ### Client
 
 File-based routing, one file a route, flat under `pages/`:
@@ -667,61 +965,131 @@ File-based routing, one file a route, flat under `pages/`:
 | --- | --- | --- |
 | `/` | `pages/index.jac` | public landing page |
 | `/login` | `pages/login.jac` | public; `?mode=signup` opens the signup tab |
-| `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/agent`, `/workspace`, `/setup` | `pages/<name>.jac` | signed in: the layout sends anyone else to `/login` |
-| `/github` | `pages/github.jac` | the GitHub App's callback and setup URL: renders the Workspace page on its GitHub section |
+| `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/workspace`, `/setup` | `pages/<name>.jac` | signed in: the layout sends anyone else to `/login` |
+| `/agent` | `pages/agent.jac` | an old link to an agent's canvas: sends to `/ai` |
+| `/github` | `pages/github.jac` | the GitHub App's callback and setup URL: the Overview with the Settings window open on GitHub |
 
+- **`/` sells only what ships** (#199): `components/landing/` draws the hero beside a
+  picture of the board (`BoardShot` from md up, `PhoneShot` below, both from
+  `shotData`: step headers with their owner and no Role column, an AI chip in the AI
+  cell), three promises (`FeatureCards`, `#product`), How it works (`#how`) and
+  the questions (`Faq`, `#faq`); the header's `SECTIONS` name those three. A new
+  capability changes the copy when it lands, never before.
 - **`pages/layout.jac` is path-aware**: app chrome renders only for
   authenticated, non-public paths (`PUBLIC_PATHS`), otherwise the landing page
   would show two navs. The chrome lives in `components/chrome/`:
-  a left sidebar at lg (1024px) and up (the workspace name, search, Overview,
-  AI, the Projects list, then Ask, Workspace and the account card with the theme
-  and Sign out), and below lg a header over a four-tab bar (Overview, Board, Ask,
-  More). **A project's views are tabs, not sidebar pages:** Board, Flow line and
+  a left sidebar at lg (1024px) and up, a material (`.material-sidebar`): at its top the
+  workspace menu (`WorkspaceMenu`, the workspace's name as its trigger: the email inside,
+  Settings ⌘,, an Appearance submenu and Sign out; there is no account card, R11), then
+  search, Overview, Agents, the Projects list, and at its foot the Settings gear. Below lg
+  a 48px header (`--phone-bar`) over a four-tab bar (Overview, Project, Chat, More, which
+  opens Settings); the header opens the same workspace menu, and outside a project its
+  title shows only once the page's h1 has scrolled under it (R6). On a project page that header holds the project's
+  name and picker (`PhoneProject`) and, on the board, New task. **A project's views are tabs, not sidebar pages:** Board, Flow line and
   Roadmap share `components/common/ProjectHead` (the project's name, which is the
-  picker, and the tabs, each a route), with `LineBar`, the steps joined by one
-  line, as its children on the board and the roadmap. `NAV_PAGES` in
+  picker, and the tabs, each a route). On the board and the roadmap it is
+  `lined`: its children are `LineBar`, the step line, in a strip under the header
+  that stays pinned (`.line-strip`, `--line-h` tall). Below lg `LineBar` draws
+  `StepStrip` there instead, 20px under the phone's header: a thin load track a step,
+  which a tap opens as a menu of the steps; a press in the 24px under it that lands on
+  no control opens it too, so it answers for 44. From lg up a step is a `LineStep`: its count, a track filled with its
+  share of the busiest step, and a click that scrolls to its group
+  (`[data-step]`). The line marks the step in view (`stepInView`), read off each
+  group's `scroll-margin-top`, which is the height of what is pinned above the
+  list: a new pinned bar on either page must be added to that margin, or a jump
+  lands under it and the mark runs early. `NAV_PAGES` in
   `CommandPalette.jac` still lists every page, for the palette and the phone's
-  title. `components/assistant/AssistantDock`
-  (Ask) is mounted once: a docked column at 1280px and up, a sheet below.
+  title. **The chat** (#197, `components/chat/ChatDock`, `lib/chat`) is mounted
+  once: a 360px docked column at 1280px and up, a sheet below. From lg up
+  `ChatButton` is the last item of every page's header, at its top right (#216:
+  no button floats over the page): it, the phone's Chat tab and ⌘/ toggle it, and
+  the button is pressed while it is open (`flipChat`, and the layout's
+  `tellChatShown`). The palette's "Ask the chat" (`openChat(text)`, the
+  `flowline:chat` event) opens it with the composer filled in and sends nothing.
+  The Overview has no standup button (#216): a fresh chat offers three questions
+  (`SUGGESTIONS` in `ChatLog`, "Write today's standup" the last), each filling the
+  composer and sending nothing, and its head names no model, which the history's
+  foot does (R22); the repository is a chip in the composer's row
+  (`data-chat-repo`). It polls `ListChatEvents` every 1.5s while a chat is open,
+  shows `Waiting` ("Starting the agent", then what it is doing, and Stop, which is
+  `StopChat`), and keeps the open chat's id in this browser (`CHAT_KEY`, one of the
+  session keys). Ask, its proposals, voice input and `services/assistant` went with
+  it.
   `/setup` gets only the setup bar (mark and Sign out).
-- **`/workspace` is every setting, one section at a time**: Organization, People,
-  Projects, Roles, GitHub and Preferences (the theme) as panels from
-  `components/workspace/`; a rail picks the section drawn and `?tab=<section>`
-  names it. Only the chosen section is mounted, so GitHub starts only when opened.
-  **`/ai` is everything AI** (`pages/(auth)/ai.jac`, `components/ai/`): the switch
-  (`AiSwitch`, `SetAiEnabled`; turning it on asks first through `ConsentDialog`,
-  and `WhatIsSent` says what leaves the server, including that Ask does not
-  depend on this switch), the workspace's runs (`ListAgentRuns`, polled while
-  one is open), each role's responsibilities (`components/workspace/roles/`: a
-  line each with its own switch, add buttons from `AI_RESPONSIBILITIES`, and the
-  editor dialog) and the review service's status. The Roles section only shows a
-  chip per responsibility, linking there, which is why the workspace page still
-  reads `ListResponsibilities`; a free-text role has no `Role` node, so it gets
-  none until it is added as a role.
-  The page loads one `GetWorkspace` and hands the Projects and Roles
+- **Settings is a window, every setting one section at a time** (R13,
+  `components/settings/`, `lib/settings`): the layout mounts `SettingsWindow` once, a
+  centred window from md up (the section list on the sidebar's colour, the section on
+  the page's) and below md a full-screen sheet in the iOS Settings pattern. ⌘,, the
+  sidebar's gear, the workspace menu, the phone's More tab and ⌘K's "Settings ›" rows
+  open it, all through `openSettings(section, ask)` (`SETTINGS_EVENT`), which changes no
+  address; a path change closes it. Its sections (`SETTINGS_SECTIONS`) are General (the
+  organization's name), Projects, Flow line & roles (read only, #193: each role and the
+  steps it owns beside a "Set by Flowline" lock, R9; there is no People section), AI (a
+  key row for each maker, saying who runs on it, the daily token limit and What is sent:
+  `AiSection`), GitHub,
+  MCP (the access tokens an AI client connects with: `McpSection`, which shows a new
+  token once, in `McpTokenDialog`), Appearance and Account. Only the chosen section is
+  mounted, so GitHub starts only when opened. The window has no Chat button: ⌘/ opens the
+  chat over it as a sheet. `/workspace?tab=<section>` and `/github` draw the Overview with
+  the window open on the section the address names (`askedSettings`; `OLD_TABS` maps
+  organization and people to General, preferences to Appearance, key and models to AI),
+  and closing it there goes back, or to `/overview`. A plain click on a link to either
+  address opens the window instead (`settingsLink`, the layout's capture-phase
+  listener), so the page under it stays.
+  A section is a `SectionPanel`: its title and one line of help above one white
+  group of rows, and what adds a row is the group's last row, `AddRow` (#81).
+  `SettingsPane` loads one `GetWorkspace` and hands the Projects and Roles
   sections their lists as props (open counts are the projects' own
-  tallies), so a jump between sections is a scroll, not a request; a section's write
-  calls `forgetWorkspace()` and awaits the page's `loadAll` (`onChanged`)
-  rather than refetching a list of its own. `/github` opens this page on the
-  GitHub section (`initialTab` reads the path), where `GithubSection`
-  finishes an install round trip and moves the address to
-  `/workspace?tab=github`; the section's own list view rides in `?view=`.
-- **`/ai` has three tabs** (`?tab=agents|models|runs`; `AiTabs`): Agents
-  (`components/agents/AgentsPanel`: the list, a five-step create dialog and its
-  steps, `lib/agents` for drafts and statuses), Models and keys (`KeysPanel`,
-  `ProviderCard`, `LimitsCard`) and the runs and responsibilities the page was before.
-  **`/agent?id=`** (`pages/(auth)/agent.jac`, `components/agents/canvas/`) is one
-  agent's canvas: nodes dragged by their header with pointer capture, connected by
-  clicking a right port then a left port, edited in `NodeInspector`, saved with
-  `SaveAgentCanvas`. The When node is the agent's own setup, so it saves through
-  `SaveAgent`. Its "Check flow" is client-side (`lib/canvas.flowProblems`); there is no
-  run on the canvas. `node` and `test` are Jac keywords: neither can name a parameter or an
-  ability.
+  tallies), so a jump between sections is not a request; a section's write
+  calls `forgetWorkspace()` and awaits the pane's `loadAll` (`onChanged`)
+  rather than refetching a list of its own. `GithubSection` finishes an install
+  round trip from `/github` and writes `/workspace?tab=github` only on one of those
+  addresses (`onSettingsAddress`); its own list view rides in `?view=`.
+  **`/ai` is everything about the agents** (`pages/ai.jac`, `components/ai/`): one
+  bar at the top (`AiState`, #222: the coding agent they run on, or the one reason nothing
+  does, with the model, the key by its last four characters and the button that puts it
+  right, Change agent while they run;
+  `agentsState` in `lib/agents` picks the state and `agentsWords` holds every word of it,
+  the line over the roles included), or, until they are started, `StartCard` in its
+  place (Claude or Codex, the key field or the saved key, what it means and Start agents),
+  then once
+  `CameOnNote`, then its views (below). The roles' AI responsibilities, their table and the
+  review service's status went with #195.
+- **`/ai` is titled Agents and has two views** (`?tab=agents|activity`, the old `runs`
+  opens Activity, and `key` or `models` open Settings › AI over the page; a segmented
+  control in the header): Agents (`components/agents/AgentsPanel`, #222: `RoleList`, a
+  row a role with the steps it wakes on, beside `SkillPane`, the picked
+  role's skill file) and Activity (`RunList`, the workspace's
+  runs from `ListAgentRuns`, polled while one is open). The panel answers its own width
+  (`@min-[44rem]`): in less, on a phone or beside the docked chat, it shows one of the
+  two and Agents goes back. **Choosing a coding agent** is `ChooseAgent` with `ChooseForm`
+  (a dialog, a bottom sheet on a phone): from the bar for every role, from `SkillHead`'s
+  "Use another agent for this role" for one, sent as one `UseAgent`; a role off the main
+  agent says so in its row (`RoleAgent`, with its key's trouble). `SkillHead` holds the
+  coding agent and model (`modelShort`: "Sonnet 5.5", "GPT-6.2 Sol"),
+  Edit, then Done, or Discard and Save once a word differs; `SkillMenu` replaces the file
+  with a `.md`, downloads it and goes back to Flowline's version, and only Save sends
+  anything. An edit in hand (`DRAFTS`) is the module's, so it is kept while another page
+  is open. **`SaveAgent` writes every field it is sent**, so the page saves through
+  `saveAgentEdits` (`lib/agents`): it reads the agent again and sends only its own
+  change over it, so a page that saves second keeps the other's edit. The canvas, the
+  table and the edit sheet went in #222, and `/agent` only sends an old link to `/ai`.
+  The key, the limit and What is
+  sent are in Settings › AI; a key saved or removed there sends `AI_CHANGED` and
+  the page reads its state again. The sidebar and the palette call the page Agents.
+  Elsewhere: Settings' Flow line & roles section has an Agent column (`RoleView.agent_id`,
+  `agent_on`, "Agent on" or "Not started"), the flow line's step panel names the agent
+  that works there (`StepAiCard`; a step itself carries no agent chip, on any page, since
+  each would say the same), the Overview an "Agents this week" panel (`components/dashboard/
+  AgentsWeek`, drawn only while an agent ran this week) and a board row's AI cell
+  is a dashed teal "Coding" chip (`.ai-chip`) while its task's `ai_state` is `coding`, and
+  "Asking" while its run waits for a person.
+  `node` and `test` are Jac keywords: neither can name a parameter or an ability.
 - Pages are **thin stateful shells**: they own `has` state and handlers (bodies
   in `.impl.jac` annexes under `pages/(auth)/impl/`) and compose presentational
   components from `components/<area>/` (`chrome`, `board`, `roadmap`,
   `dashboard` for the Overview, `flowlines`, `workspace`, `github`, `roster`,
-  `projects`, `assistant`, `auth`, `landing`, `common`). **A component is at
+  `projects`, `chat`, `auth`, `landing`, `common`). **A component is at
   most 100 lines**: split into small files rather than growing one.
 - Form-heavy dialogs take a `dict` plus one `onField(key, value)` callback
   rather than a dozen props.
@@ -761,34 +1129,60 @@ File-based routing, one file a route, flat under `pages/`:
   **`lib/dates.jac`** owns the calendar rules (`todayIso`, `daysUntil`,
   `dueTone`, `dueLabel`): the board row, the step header and the overview
   all derive "overdue" from it, so change it there or nowhere.
-- **`components/common/`** holds the shared bits: `Avatar.jac` (initials
-  avatars on eight fixed fills hashed from the name, `AvatarStack` for
-  assignees), `KindGlyph.jac` (a step kind as a glyph), `StepName.jac` (a
+- **`components/common/`** holds the shared bits: `KindGlyph.jac` (a step kind as a glyph), `StepName.jac` (a
   step's swatch plus name), `StepBadge.jac` (a step as a solid pill, plus
   `stepWash` / `stepInk` / `stepSolid` class helpers), `ProjectLine.jac`
   (the project picker above a scoped page's title), `CommandPalette.jac`
   (⌘K), `ErrorNote`, `LoadFailed`, `glyphs`, `Markdown`.
+- **A strip that scrolls sideways is a `.scroll-strip`** (`styles/global.css`)
+  watched by `lib/strip`: `watchStrip` writes `data-more` for the sides that
+  hold more, which the CSS fades, and `showItem` brings an item clear of the
+  fade. The step line is the one (#102); the flow line's line view fades its cut
+  side the same way (`.line-fade`, R18).
+- **A failed load says which kind of failure it was.** A page's load
+  handler keeps `failureOf(e)` (`lib/failure.jac`: `offline`, `unreachable`,
+  `server`, `refused`, `page`, read off the runtime's `RemoteError` class)
+  beside its failed flag and passes it to `LoadFailed` or `StaleDataStrip`
+  as `kind`. The panel picks the sentence, retries by itself on reconnect
+  when offline, checks the session on a refusal, and offers another page
+  only when this page is the problem. A new page with a load does the
+  same; `loadWorkspace()`'s empty shape carries the kind as `why`.
+- **A card is white on the canvas, and grey is a well.** `bg-card` and
+  `.surface` are `--bg-elevated` with a hairline, and so are a dialog, the task
+  sheet and the chat. `--bg-surface` (`bg-muted`) is for a table's head, a track or
+  an inset group, never a card (#89).
 - **The visual system lives in `styles/global.css`.** One token layer
-  (`--bg-*`, `--text-*`, `--border-*`, `--accent`, `--danger`, `--ai`,
-  `--status-*`, `--project-*`, `--avatar-*`, both themes) with the shadcn
+  (`--bg-*`, `--text-*`, `--border-*`, `--accent`, `--action`, `--danger`, `--ai`,
+  `--status-*`, `--project-*`, both themes) with the shadcn
   names aliased onto it, so `components/ui/` follows unedited. Geist for UI,
   Geist Mono only for data (`brand/` still draws the og image in Archivo and
-  Plex). The accent is for the primary button, focus rings, checked
-  controls and the logo only. Toolbar controls are 28px with one solid
-  border; radius steps by role (4 kbd, 6 controls and rows, 8 menus, 12
-  dialogs), and only avatars, dots and progress bars are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
+  Plex). The accent is for the logo, checked controls and the focus halo
+  (`--focus-halo`, 3 px outside a field whose border keeps its colour) only; the
+  primary button is ink (`--action`, inverted in the dark theme), High priority is
+  ink and a late date is red beside `ClockIcon` (R1, R2). Pinned bars, the sidebar,
+  popovers and menus are a material (`.material`, `.material-sidebar`: the colour at
+  72% with a blur, R19), and floating layers share one layered `--shadow-float`
+  (R16). Below lg every control answers for 44px (`--tap`), by padding nobody
+  sees: the rule is in `.claude/rules/ui.md`. Toolbar controls are 28px with one solid
+  border, and every control that draws a box is 28, 32 or 40px tall from lg up (#88: the gate's
+  `control_heights_once` measures it); radius steps by role (4 kbd, 6 controls and rows, 8 menus, 12
+  dialogs), and only avatars, dots, progress bars and the roadmap's Today pill are round. Shared classes (`.page-title`, `.meta`, `.num`, `.toolbar`,
   `.toolbar-filter`, `.data-table`, `.step-swatch` ...) are defined there;
   the two that dress registry primitives sit outside `@layer` so they beat
   the primitives' utilities. Nothing renders below 12px, labels are
-  sentence case, and only floating layers cast a shadow.
+  sentence case, and only floating layers cast a shadow. Type is six sizes
+  named by role (`text-meta` 12, `text-ui` 13, `text-reading` 15, `text-section`
+  17, `text-page` 22, `text-display` 34), each with its line height:
+  `tests/smoke/scale_check.py`, a step of CI's `check` job, refuses a bracket
+  size or a Tailwind size name in our own sources, and `cn` in `lib/utils` is
+  told the six, since unnamed it reads `text-ui` as a colour. The same script
+  is the spacing ratchet (#87): gap and padding classes off 4, 8, 12, 16, 24, 32
+  and 48 px are counted against `SPACE_BASELINE` in it, which a fold lowers.
 - **Dashed teal means AI, and nothing else does.** `--ai` shows only on the AI
   mark (`components/common/AiMark`, a dashed ring that turns while a run works),
   `.ai-chip` and `.ai-card`. Dashed means AI drew it or is working on it and a
-  person has not settled it: a proposal, a run in flight, a review that wants an
-  answer. Applied or settled work is an ordinary solid surface (`ai-chip-settled`,
-  or `Task added` on a proposal). A pending `create_task` or `move_task` proposal
-  is also drawn dashed on the board (`lib/proposal`, `ProposalRow`) until Apply or
-  Dismiss clears it.
+  person has not settled it: a run in flight, the chat's mark while it answers.
+  Settled work is an ordinary solid surface (`ai-chip-settled`).
 - **A step's colour is information, not decoration.** It shows only on
   the 14px status icon (whose shape carries the kind): no washes, solid
   pills or tinted bands. `--step-<key>` in `styles/global.css` for both
@@ -796,20 +1190,31 @@ File-based routing, one file a route, flat under `pages/`:
   (`bg-step-sky`). A new colour key needs a token in both palettes, and its
   key is what persists (`rose` renders orchid, clear of the andon red).
 - **One task sheet everywhere.** `components/board/TaskDialog` is a right-side
-  sheet for an existing task (route breadcrumb, Move menu, properties, the AI
-  review, notes, checklist, and "Travel so far" from `ListLogEntries` with
-  `task_id`). It shows Step, People, Due and Priority and any field with a value;
-  an empty one is a chip that reveals its row (`OPTIONAL_FIELDS`), and the foot
+  sheet for an existing task (route breadcrumb, Move menu, a 22 px title edited in
+  place, properties, the AI runs, notes, checklist, and "Travel" from
+  `ListLogEntries` with `task_id`). It reads as the task, not a form (R14): Step with
+  the owner role beside it ("step N of M" is its tooltip), Due with how late it is,
+  Priority and any field with a value; an empty one is a chip that reveals its row
+  (`OPTIONAL_FIELDS`). Change project is an item of the ••• menu. Notes are Markdown
+  until focused, then a borderless field that grows (`GrowText`), and the checklist
+  adds in its own last row (`ChecklistAdd`), where Enter opens the next item. The foot
   with Save appears only once a field differs from how the sheet opened. A new
   task is `NewTaskDialog`, a short centred dialog the board alone opens; only the
-  board passes `beside`
-  so it stays non-modal next to the step groups. Clicking a step in the flow line
-  page's view mode floats `StepTasksPanel` over the diagram (a bottom sheet on
+  board passes `beside`: where `<main>` is at least 1056 px wide (`DOCK_MIN`: a 1280 px
+  window, or 1640 px with the chat docked) the sheet docks as a full-height pane with no
+  scrim, the board keeps `--task-pane` free for it (`onDock`, `paneDocked`) and its
+  rows reflow, down to title and Due under 620 px of board (`--row-cols-lean`); in
+  less room it covers the board at full height behind a scrim. Clicking a step on the flow line
+  page docks `StepTasksPanel` beside the diagram, or floats it over the diagram where the canvas would keep under 600 px (a bottom sheet on
   phones), and a row opens the sheet on the same form dict and the same
   `UpdateTask` / `DeleteTask` walkers the board drives it with. `/roadmap`
   opens it from a bar. **`UpdateTask` overwrites every field**, so each page
   that opens the sheet must carry `start_date` in its form and pass it on
   save, or a save clears it.
+  **Delete task asks first** (`components/board/sheet/DeleteTaskDialog`, a
+  `ConfirmDialog`): `DeleteTask` removes the node and nothing brings it back,
+  so the menu item only records the ask, the sheet opens the question once the
+  menu has closed, and a page's `onDelete` runs only on a confirmed delete.
   **The sheet loads the open task's `TaskView` itself** (`GetTask` in its
   entry ability, since a list row carries no notes or checklist items): the
   checklist stays in the sheet's own state, the notes go to the page's form
@@ -817,6 +1222,19 @@ File-based routing, one file a route, flat under `pages/`:
   rebases `baseForm` too, so the load never reads as an edit), and Save
   stays off until the view lands, or it would write empty notes over the
   real ones.
+- **A run in the sheet is a card, and a coding run opens.** `AgentRuns` polls
+  `ListRuns` every 5 s while one is open and draws a review (`AgentRunRow`) or, where the run has
+  a `kind`, `components/board/run/CodingRun`, whose head opens `RunPanel`: the facts, the plan, then
+  steps and messages (`timeline` in `lib/runs`). The panel has no timer: it reads
+  `ListRunEvents` after the last number it holds, only when the run's `seq` moved. An agent's text
+  is drawn through `Markdown`, which runs no HTML. **A waiting run's ask is drawn in the card**,
+  open or closed (`AskCard`, #230): the step, `AskDiff` (the diff or the whole command in a well
+  that scrolls inside itself) and the agent's own options under Flowline's words (`answerWord`),
+  sent by `answerAsk` in `lib/runs`. It is a part of the run's dashed card under a hairline,
+  never a second dashed card, and neither option is the ink button. `AgentRuns` calls
+  `onSettled` on any change of a run's status, so the row's chip follows a run that starts or
+  stops waiting. A run's line says whether it may change files from `AgentRun.may_edit`, kept
+  at the claim; "It cannot change files" is true only where it is false.
 - **A task's checklist is not part of the form.** `Task.checklist` is written
   only by `AddChecklistItem` / `SetChecklistItem` / `RemoveChecklistItem`,
   each applied at once from `components/board/Checklist.jac`, so a sheet
@@ -840,35 +1258,78 @@ File-based routing, one file a route, flat under `pages/`:
   there plus a line in `boardFilters`, `adoptFilters` and `filterSummary`
   (`lib/filters.jac`), or it neither saves nor restores. `lib/filters` also
   keeps this browser's copy for the first frame. The board's title search
-  is never saved.
+  is never saved, and neither is a facet typed into it (`role:architect`,
+  `readQuery` in `lib/facets`). What a row counts as under a facet is
+  `rowHas` there (a row's role is passed in: the page keeps it in `roleOfRow`,
+  the owner of the row's step through `stepRole(columnKeyOf(t))`, so it is
+  never stored and a filter by role is the browser's alone): the row filter and the Filter popover's counts both ask
+  it, so a new filter needs a case in it, its listed words in
+  `FILTER_CHOICES` (`services/filters`) and a facet in `FilterBar`.
 - **Named filter sets are the board's.** `components/common/FilterSets.jac`
   is the menu beside the board's filters; `FILTER_SET_PAGES` is
   `["board"]`, a set's keys come from `FILTER_TABLES` in `constants.jac`,
   and the server drops any other key.
 - **The board is the flow line's steps, stacked.** `components/board/`:
-  `FilterBar` (one Filter menu, active filters as chips, then search and
-  Display), `StepGroup` (a `StepHeader` bar, then its rows; a drop
-  on the group moves the task there, and Done folds by default and pages
-  its older history through `OlderDone`), `TaskLine` (a row: `RowShell`
-  for click, Enter, M and drag-beside, `TaskTitle`, then `TaskCells` from
+  `FilterBar` (one Filter popover, every facet a list with counts, active
+  filters as chips, then Display and search; from md up it is drawn in
+  `ProjectHead`'s row through its `tools` prop, `place="head"`, which wraps under
+  the tabs below 1120 px of header, R12, and the toolbar has no count line), `StepGroup` (a `StepHeader` naming its step, its count and the
+  step's owner role, `data-step-owner`, "Anyone" for a step anyone holds, then its rows; a drop
+  on the group moves the task there (`StepDrop`), and Done folds by default and pages
+  its older history through `OlderDone`; the header has no fill, only a hairline,
+  names its step as a section title (17 px) and indents its rows 24 px, under
+  the step's icon (#214),
+  and sticks under the step line and the column heads (below lg under the step strip,
+  which names no step); a step that shows nothing is its header alone (#211: a
+  count of 0, no chevron, still a drop target), which the page decides through
+  `groupFold`, and
+  a board with no task at all leads with `FirstTask`), `TaskLine` (a row: `RowShell`,
+  a list item for click, M and drag-beside, whose controls are siblings: the title button in
+  `TaskTitle` (`data-task-open`, what code focuses) and the arrow; then `TaskCells` from
   lg up on the `ROW_COLUMNS` grid under `ColumnHeads`, or `TaskMetaLine`
-  below lg, and `RowMove`, the step menu, mounted only while open).
+  below lg (one line of facts under the title: every row there is 64px, #101), and `RowMove`, the step menu, mounted only while open). A row is quiet at rest:
+  from lg up its arrow (`.row-move`) shows on hover, on keyboard focus and while its menu is open, and always
+  where the pointer cannot hover; below lg a row is swiped left for Move and Done
+  (`RowSwipe`, the numbers in `swipeMath`) and held for the step menu, and its arrow is
+  clipped to a pixel, the menu's anchor and the screen reader's button (R21). A checklist is
+  `ChecklistCount` (the ring beside its count), and a late date carries `ClockIcon`. A row has
+  no Role cell (R3): its step's header names the owner, and `roleOf` in `TaskCells` is only
+  the page's `roleOfRow` for the role filter.
   Tailwind only sees class names written out whole in source, so a
   responsive variant is its own literal (`ROW_COLUMNS`), never built by
   string replacement. The rows answer the room they have, not the window: under
-  860px of board (Ask docked at 1280 to 1500, or a small window) `.board-rows`
-  drops the GitHub column through `--row-cols-tight`. The grid's widths are the `--row-cols` variable
+  860px of board (the chat docked at 1280 to 1500, or a small window) `.board-rows`
+  drops the GitHub column through `--row-cols-tight`. A column with nothing to show stays away
+  too: the page marks `.board-rows` `data-github="off"` or `data-ai="off"` while no loaded row has
+  a value and the integration is off (`githubColumn`, `aiColumn` in `TaskCells`), and the CSS drops
+  the head, the cells and the track together (`--row-cols-plain`, `--row-cols-bare`); a new cell in
+  either column needs its `data-col`. The grid's widths are the `--row-cols` variable
   (default in `styles/global.css`); `ColumnHeads` lets the user resize the
-  four data columns (People, Due, GitHub, AI; a High flag and the checklist
+  three data columns (Due, GitHub, AI; a High flag and the checklist
   count sit beside the title) (a double-click fits one to the cells tagged
   `data-col`, the Display menu resets) and keeps them in this browser
-  (`columnWidths.jac`).
+  (`columnWidths.jac`, whose key is `-v4` since the Role column went, R3). The title's track stops at `--row-title` (40rem) and the spare room
+  trails the row (the last track is `minmax(40px, 1fr)`), so Due stays beside the
+  title on a wide screen; in a narrow board the title gives way first, as before.
 - **Board deep links**: `/board?task=<id>` opens a task, `/board?new=1` the
-  new-task sheet (setup lands there after applying a template); an already
+  new-task sheet (setup lands there after applying the flow line); an already
   mounted board listens for `flowline:open-task` / `flowline:new-task` instead
   (the palette uses both paths).
-- **A log entry's `member_name` is every assignee comma-joined**, so split
-  it before comparing to a member.
+- **A move on the board travels.** `moveTo` calls `travel` (`lib/motion`) before
+  its optimistic write, so a drag, the M menu, the sheet's Move, "Mark done" and
+  Undo all animate alike: the row springs from where it was to where it lands,
+  or a copy of it slides toward a step that is out of view or draws no rows
+  (Done, closed) and that step flashes in the line bar. Nothing runs under
+  reduced motion. The time and the curves are the motion tokens in
+  `styles/global.css` (`--motion-*`, `--ease-*`), which also time every dialog's,
+  sheet's and menu's entrance (R16) (#94). A new way to move a task goes through
+  `moveTo`, or it jumps. Opening a task flies the row's title onto the sheet's
+  (`flyTitle`, from the board's `showTask`, which every way of opening a task goes
+  through) on `--motion-sheet` and `--ease-sheet`, never under reduced motion; a new
+  way to open a task goes through `showTask` (R20).
+- **A log line names no person** (#194, the field went in #199): a move line
+  names the step's owner role instead (`owner_tail`: `Moved to Ready ·
+  Product Engineer`).
 - **`brand/logo.jac`** generates every logo variant into `assets/brand/` and
   **`brand/social.jac`** draws `og-image.png` (fonts from `node_modules`, so
   `jac install` first); edit the generators, not their output. Reference brand
@@ -1087,13 +1548,11 @@ one.
   sentinel such as `"none"` with no matching item renders an empty
   trigger and no muted styling. Seed `""` for "nothing picked" (project on
   the task sheet and the repo picker); keep a sentinel only where an item
-  carries it (the reviewer's "No reviewer").
+  carries it.
 - **Put a `by llm()` function's rules in the function's own `sem`.** A
-  field-level `sem` (`sem Finding.severity = ...`) shaped the answer when
-  `review/engine.jac` ran on its own, but not once the same module ran as part
-  of the `pr_review` service app: the model ignored the severity definitions
-  until they moved into `sem review_file`. Keep field `sem`s too; they cost
-  nothing.
+  field-level `sem` shaped the answer when a module ran on its own, but not once
+  it ran inside a service app (met on the review engine, gone since #195). Nothing
+  calls `by llm()` since #197; keep this if one comes back.
 - Client-side: `is None` misses `undefined`; `params["id"]`, never `.get()`;
   rebind state rather than mutating.
 
@@ -1102,13 +1561,12 @@ one.
 **API gates**: the suite lives in the scratchpad, not the repo; it signs up two
 accounts and asserts CRUD plus tenant isolation: cross-account reads return
 nothing, and foreign-jid `UpdateTask` / `MoveTask` / `DeleteTask` /
-`AssignToProject` / `SaveProject` / `ArchiveMember` are all
-no-ops, and every list filter (`project_id`, `assignee_id`, `step_id`,
-`task_id`) yields nothing for a foreign id. Paging gates: pages partition
+`SaveProject` are all no-ops, and every list filter (`project_id`,
+`step_id`, `task_id`) yields nothing for a foreign id. Paging gates: pages partition
 the set with no repeats, `total` is stable across pages, a page past the end
 is empty, `page_size` clamps. Re-run something equivalent after touching
 walkers or `owned()`. The repo's `tests/smoke/api_gate.py` carries the
-tally parity suite: tasks across statuses, projects, members and
+tally parity suite: tasks across statuses, projects and
 categories, some created Done and some moved there, then deletes and a
 re-parent, and `TaskCounts`, `BoardSnapshot`, `TaskHistory`, `GetFlowLine`
 counts (the board and the flow line per project, summed) and `ListTasks`
@@ -1131,9 +1589,11 @@ strict build fails. Build with `mkdocs build -f docs/mkdocs.yml --strict`.
 
 **CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to
 `main`/`dev`, with the neojac release named by `NEOJAC_VERSION` in the
-workflow. The `check` job runs `neojac install`, `neojac check flowline` and
-`neojac fmt --check .`. The `serve` job runs twice, on the standard store (a
-SQLite file) and on Postgres 17 through the place in `deploy/postgres`: it
+workflow. The `check` job runs `neojac install`, `neojac check` of `flowline`
+and of `bridge`, `neojac fmt --check .`, `tests/smoke/scale_check.py` (type sizes on
+the scale, and the spacing ratchet), a build of `bridge` (it must be one file)
+and `neojac test bridge`. The `serve` job runs once, beside a Postgres 17
+service container (the root `jac.toml` names the Postgres store): it
 builds the program, starts it with `tests/smoke/serve.sh` beside
 `tests/smoke/github_stub.py` (a local stand-in for the few GitHub endpoints
 the app calls; the App env and `GITHUB_API_BASE` / `GITHUB_WEB_BASE` come
@@ -1142,17 +1602,100 @@ from the workflow, no secrets) and drives it: `tests/smoke/api_gate.py`
 filter sets, the AI settings, a concurrent burst), `webhook_gate.py` (the connect round trip, the back-fill, signed
 deliveries queued by the receiver and applied by the drain, three workspaces
 kept apart, the scheduled pass), `automation_gate.py` (entry rules and the
-label, merge and review triggers), `agents_gate.py` (AI responsibilities,
-the runner, a server killed mid review) and `browser_gate.py` (Playwright:
-sign up, finish the three-step setup on the Simple template, create a task
-and see its row survive a reload, the flow line, roadmap and overview, the
-workspace cache, the AI switch, an Ask proposal, then GitHub's install
-redirect against the stub with exactly one `CompleteGithubInstall`). Each
+label, merge and review triggers), `agents_gate.py` (Start agents and its refusals, the
+keys (an OpenAI one from before #195 asked for again), Claude or Codex chosen for every
+role or one, the agent and skill file each role is given and what an edit of them may
+change, a project's main repository, the run API's refusals), `mcp_gate.py` (access tokens, both
+protocol shapes of `/mcp`, every tool against its walker, a read-only token,
+the per-token limit, two workspaces' tokens kept apart), `acp_gate.py` (whole
+coding runs, what starts and stops the agents, a refused key, one role on Codex beside
+the others on Claude (its key over the protocol, a checkout only Building's agent can write, never its `.git`), an ask
+that makes a run wait (its diff, `AnswerPermission` and its refusals, a yes that lets the
+edit through, a no the agent goes on from, a cancel while waiting with the agent's ask
+answered cancelled, nobody answering and a retry that asks again, a sandbox killed while
+it waits, and an edit off Building refused with nobody asked), the push (a person's no,
+Codex's change held there too, a cancel at the push, a yes that pushes and opens the pull
+request, which is linked and moves the task to In review, whose run reads its head, then
+a review on GitHub asking for changes and the follow-up it sends back, told the review and adding a
+commit to the same pull request, a person's move back as a follow-up too, and no fourth; a task a person moved
+first, a reply GitHub lost, and a push GitHub refuses), then a chat: two messages in one session, its read-only token, Stop,
+the idle stop and a new session told the conversation, the repository, one sandbox
+a workspace and the newest 20 kept; then the repository token: a private repository
+cloned with a token for it alone, write or read, a fresh one past its age and none in any
+reply or log, a refused write token skipping the run and the next move, the
+installation's acceptance reaching the workspace, and a repository it does not hold;
+the built bridge, a clone from the stub's
+own repository and `fake_agent.py`, with no model and no container. The other gates need a
+server with no sandbox host, so it starts the server again with
+`FLOWLINE_SANDBOX=fake` through `FLOWLINE_GATE_RESTART` and puts the plain one back;
+`FLOWLINE_BRIDGE` names the bridge, and a run's two tokens are read from its `job.json`)
+and `browser_gate.py` (Playwright:
+the landing page as a visitor (its three sections, each a header link that lands, the
+questions saying Flowline sets the line, a dashed edge only on the chip of a row an agent
+works, a footer of links only, no stand-in text, and on a phone one filled button on its
+first screen and a phone's own picture of the board),
+sign in on one card with its privacy line under the button and a picture of seven
+solid steps, sign up, finish setup's one centred card, which names the seven steps it gives
+every workspace (`SETUP_TEMPLATE`, the Software team), create a task
+and see its row survive a reload, the board's GitHub and AI columns away
+until each can fill and its title column capped, an empty step folded to a line that takes a
+drop, a step's header naming its owner role ("Anyone" on a step anyone holds) and no
+Role column, the header's tools on its own row at 1440 and wrapping at 1280, New task in
+ink, a field's halo and a dialog on the sheet's motion, a moved row
+travelling to its new place and still under reduced motion, the step
+line pinned while the board scrolls, marking the step in view
+and jumping to a step on a click, the phone's board (the first task above y 160, the
+step strip's menu, search and filters behind their icon, the project picked in the
+header, every row 64 px and two lines, and every control on every page answering for
+44 by 44 px, a row swiped for Move and Done and held for the step menu, the Overview's h1
+the large title that folds into the bar), the task sheet docked beside the list and read
+as a document (a 22 px title, notes that grow and render, an add row, travel in words),
+the row's title flying to it, the Keyboard sheet that ? opens,
+with every key under this machine's names, the
+flow line, roadmap and overview, the
+workspace cache, a card as the raised surface in both themes, every page's text at
+one of the six sizes and every control that draws a box at 28, 32 or 40 px, the Settings
+window (⌘,, its gear and the workspace menu open it, its size, nav and title held still in
+every section, ⌘K finding a section by what it holds, an old `/workspace?tab=` link
+opening it over the page, ⌘/ opening the chat over it, and on a phone its list then one
+section), the workspace menu (the email inside, Appearance, Sign out), a cut strip fading
+on its cut side (the step line), the Agents page's bar in each of its states and Start agents, an agent for each
+role that owns a step, with no switch, each with a skill file of its own, one edited in place, kept
+while another page is open, saved without losing another page's edit, replaced from a
+file, downloaded and put back on Flowline's version, its model from the app's own
+dropdown, one side at a time on a phone and beside the chat, Claude or Codex chosen for
+every role from the bar and for one from its skill file, on a desktop and as a phone's
+sheet, the chat saying it needs an Anthropic key, a
+project's main repository, each role naming its agent in Settings, the Overview's agents this week, a row's AI cell drawn
+dashed while its agent codes, the chat (its button at the top right of every page's
+header, the docked panel, a fresh chat's three questions that fill the composer, no
+model in its head, the repository chip, an answer and its steps, ⌘/, New, no standup
+button, the phone's sheet;
+the server's replies stood in), an MCP token made and
+revoked in Settings, no dashed edge on anything that is not AI's work, then
+GitHub's install redirect against the
+stub with exactly one `CompleteGithubInstall` (the connect card listing Contents and the
+GitHub section's note on it only where the server runs coding agents), two filter sets
+saved on the board and one renamed, the Filter popover (every facet with its counts, Role first,
+the keyboard, Due kept on the account, a facet typed into search), a row's AI chip
+catching up when its sheet finds the run ended and a
+coding run's plan, steps and Cancel (its replies stood in: that server has no sandbox host),
+the flow line as one line in the board's order, a side step hung under its host, each
+label at its arc's top and clear of the others, no dashed path, a
+step opened beside the line, the flow line page view only (Set by Flowline, no
+editor, and a step that opens its work and a row that opens the task sheet),
+Settings' roles read only beside the steps each owns and People's old
+address on General, the roadmap opened on the weeks that hold its work with no
+person on a bar, each bar titled in it or beside it and Today in ink, and, on a phone, as
+a list by week, the Overview's sentence, its figures at 34 px with how each moved on last
+week, one Throughput card and History's cards ending together, and last a second project: a page
+opened before one is picked, and the board's New task). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit
-counts them apart. **Format with the release CI installs**: the formatter's
-output is the release's. `neojac check flowline` checks every module of both
-spaces at once, but it does not bundle the site: `neojac build flowline` is
+counts them apart. CI drives Chromium; `FLOWLINE_GATE_BROWSER=webkit` (or
+`firefox`) runs the browser gate in another engine. **Format with the release CI installs**: the formatter's
+output is the release's. `neojac check flowline` checks every module of the
+app's two spaces at once, but it does not bundle the site: `neojac build flowline` is
 what reports a page that fails in Vite, so build after touching wires or a
 page's imports of npm packages.
 
@@ -1168,6 +1711,11 @@ so check a config fix in a new tab.
 - **No `Co-Authored-By: Claude` trailers** in commits.
 - `PLAN.md` (current working plan) is gitignored; shipped plans are archived in
   `plan-archive/`.
+- **UI rules live in `.claude/rules/ui.md`**, which Claude Code loads when a file
+  under `components/`, `pages/` or `styles/` is opened, and the routine for a UI
+  change (measure on `dev`, verify, gate, pictures) is the `ui-change` skill in
+  `.claude/skills/ui-change/`. A rule or a check that a fix teaches goes there
+  with its issue number, not into this file.
 - Product copy must describe what the app actually does. The source design mock
   carries invented testimonials, usage metrics, pricing and integrations
   (Slack/Teams, blocker alerts, a 14-day trial); none of that shipped, and the

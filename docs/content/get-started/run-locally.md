@@ -1,7 +1,7 @@
 # Run locally
 
-Two ways to run the app, what it listens on, where the data
-goes, and how to run it on Postgres instead of the local store.
+Two ways to run the app, the Postgres database it needs, what it listens
+on and where the data goes.
 { .fl-lede }
 
 ## Install dependencies
@@ -11,18 +11,52 @@ neojac install
 ```
 
 `neojac install` reads `[dependencies.pypi]` (Python packages such as
-`requests`, `pyjwt` and `cryptography`) and the npm tree `[npm."eco/web"]`
-(React, Radix, Tailwind and friends) from `jac.toml`, and records exactly what
-it installed in `jac.lock`. The Python packages go into `.jac/venv`; the npm
-tree is installed in `eco/web/`, where neojac writes `package.json` and
-`package-lock.json` from `jac.toml` (both are gitignored). Run it again
-whenever those tables change.
+`requests`, `pyjwt` and `cryptography`), the npm tree `[npm."eco/web"]`
+(React, Radix, Tailwind and friends) and the Postgres store plugin under
+`[packages]` from `jac.toml`, and records exactly what it installed in
+`jac.lock`. The Python packages go into `.jac/venv`; the npm tree is installed
+in `eco/web/`, where neojac writes `package.json` and `package-lock.json` from
+`jac.toml`; the plugin is fetched into `eco/jac/` (all three are gitignored).
+Run it again whenever those tables change.
+
+## The database
+
+The app keeps its graph in Postgres: `jac.toml` names the `pgstore` plugin as
+the project's store, so every build uses it and the program does not start
+without a database's address.
+
+```bash
+docker run -d --name flowline-postgres -p 5432:5432 \
+    -e POSTGRES_USER=flowline -e POSTGRES_PASSWORD=<password> \
+    -e POSTGRES_DB=flowline postgres:17
+
+export DATABASE_URL=postgresql://flowline:<password>@127.0.0.1:5432/flowline
+export JAC_STORE_TLS=off                 # only for a server that speaks no TLS
+```
+
+| Needs | Why |
+| --- | --- |
+| Postgres 17 or newer | The plugin refuses an older server when the program starts |
+| A user that signs in with a password | The plugin signs in with SCRAM-SHA-256 and refuses a server that asks for no password |
+| The right to create a schema | The first start makes the schema `flowline` and its tables |
+| `JAC_STORE_TLS=off` for a local server | The plugin checks the server's certificate otherwise |
+
+Any Postgres that meets these will do; the container above is the one CI
+runs beside. Accounts are not in the database: the project keeps the standard
+accounts plugin, which writes `accounts.db` in the data directory.
+
+!!! note "A `graph.db` in the data directory"
+
+    For a day in December 2026 the store was switched off and the graph was
+    kept in `graph.db` beside `accounts.db`. Nothing reads that file now and
+    nothing moves it into Postgres: a workspace made then starts empty, while
+    its account still signs in.
 
 ## Load the environment
 
-Nothing has to be set for a first run. Each optional feature reads its
-variables from the **process** environment; the `.env` file is not read by the
-server, so export it into the shell before starting:
+Only `DATABASE_URL` has to be set for a first run. Each optional feature reads
+its variables from the **process** environment; the `.env` file is not read by
+the server, so export it into the shell before starting:
 
 ```bash
 cp .env.example .env        # once, then fill in what you need
@@ -30,7 +64,7 @@ set -a; . ./.env; set +a
 ```
 
 [Configuration](configuration.md) lists every variable. With none set, the app
-runs, the assistant answers "not available right now", the sign-in page offers
+runs, the chat says this server has none, the sign-in page offers
 email and password only, and the GitHub page says GitHub is not set up on this
 server.
 
@@ -48,9 +82,9 @@ server.
     form a deployment runs.
 
     The build leaves the app in `dist/flowline-<platform>/` (for example
-    `dist/flowline-linux-x86_64/`): the program `flowline`, the client under
-    `pages/`, and the Python packages under `lib/`. Once built, the program
-    starts on its own:
+    `dist/flowline-linux-x86_64/`): the program `flowline`, which holds the
+    client's pages, CPython beside it (`libneojac-python.so`) and the Python
+    packages under `lib/`. Once built, the program starts on its own:
 
     ```bash
     neojac build flowline
@@ -95,20 +129,16 @@ It never moves to another port by itself.
 
 1. Open <http://127.0.0.1:8000> and choose **Sign up** (or go straight to
    `/login?mode=signup`).
-2. **Name your workspace** and its first project. One account is one
-   organization: everything it owns hangs under the account's own graph root,
-   and every task belongs to a project.
-3. **Add people** to the roster, or skip. They are assignees, not accounts:
-   nobody gets an email or a login.
-4. **Pick how work moves**: Simple (To do, Doing, Review, Done; recommended),
-   Software team (seven steps and four roles), or Draw my own. A template
-   opens the board with a new task ready to type (`/board?new=1`); Draw my own
-   goes to the flow line page to draw the steps yourself. The board's step
-   groups are the steps you end up with. See
+2. **Name your workspace** and its first project, on one card. One account is
+   one organization: everything it owns hangs under the account's own graph
+   root, and every task belongs to a project.
+3. **Continue** gives the workspace the Software team flow line (Incoming,
+   Ready, Building, Design, In review, Final check, Done) and its four roles,
+   and opens the board with a new task ready to type (`/board?new=1`). There
+   is nothing to choose: every workspace works the same steps. See
    [Flow lines](../concepts/flow-lines.md).
 
-Setup resumes at the first unfinished step, and once a flow line exists
-`/setup` sends you to the board.
+Once a flow line exists, `/setup` sends you to the board.
 
 ## Useful local URLs
 
@@ -117,7 +147,7 @@ Setup resumes at the first unfinished step, and once a flow line exists
 | `/` | The public landing page |
 | `/login` | Sign in; `?mode=signup` opens the sign-up tab |
 | `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/workspace` | The app (signed in) |
-| `/setup` | The setup wizard |
+| `/setup` | Setup: the workspace's name and first project |
 | `/workspace?tab=github` | The GitHub connection (`/github`, the App's callback, renders the same section) |
 | `/workspace?tab=preferences` | The theme |
 | `/__jac/auth/` | What signing in takes, as JSON. It answers `200` as soon as the server is up, so the gates wait on it. |
@@ -125,63 +155,27 @@ Setup resumes at the first unfinished step, and once a flow line exists
 
 ## Where the data lives
 
-By default the app keeps its data in `.jac/data/flowline` in the project:
-
-| File | Holds |
+| What | Where |
 | --- | --- |
-| `graph.db` | The graph: every workspace's nodes and edges, in SQLite |
-| `accounts.db` | Accounts and sessions |
+| The graph: every workspace's nodes and edges | The schema `flowline` of the database `DATABASE_URL` names |
+| Accounts and sessions | `accounts.db` in the data directory, `.jac/data/flowline` in the project by default |
 
-`JAC_FLOWLINE_DATA` names another directory. The default is an absolute path
-fixed when the app is built, so a program copied to another machine needs the
-variable set.
-
-!!! tip "A clean store for an experiment"
-
-    `neojac run flowline --fresh` starts with no data. What the app kept is
-    not deleted: the directory is moved to one beside it named for the moment.
-
-## Run on Postgres
-
-The graph can be kept in Postgres instead of the SQLite file. Nothing in the
-sources changes: the app is built for the *place* in `deploy/postgres`, whose
-`jac.toml` names the Postgres store plugin.
-
-```bash
-(cd deploy/postgres && neojac install)   # fetches the plugin into deploy/postgres/eco
-mkdir -p eco && cp -R deploy/postgres/eco/jac eco/jac
-neojac build flowline --place deploy/postgres
-
-export DATABASE_URL=postgresql://flowline:<password>@127.0.0.1:5432/flowline
-export JAC_STORE_TLS=off                 # only for a server that speaks no TLS
-dist/flowline-linux-x86_64/flowline
-```
-
-- The plugin's install puts the package under `deploy/postgres/eco`, and a
-  build of the project for the place looks under the project's own `eco`, so
-  it is copied there. `eco/jac/` is gitignored.
-- The first start makes the schema `flowline` and its tables, so the database
-  user needs the right to create a schema.
-- The plugin checks the server's certificate unless `JAC_STORE_TLS=off`, which
-  is for a database on your own machine.
-- Accounts are still kept in `accounts.db` in the data directory: the place
-  keeps the standard accounts plugin.
-
-!!! note "Build the place on Linux"
-
-    The plugin release the place pins (`pgstore` v0.2.1) builds on Linux,
-    which is what CI runs. On macOS its build fails on a socket option macOS
-    does not have.
+`JAC_FLOWLINE_DATA` names another data directory. The default is an absolute
+path fixed when the app is built, so a program copied to another machine needs
+the variable set.
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
 | `flowline can't listen on ...: Address already in use` | Another program (often an earlier run) holds the port. Stop it, or set `JAC_FLOWLINE_LISTEN`. |
-| `flowline can't start with the data it kept in ...` | A node type changed under kept data. Give the new field a default, or start with `--fresh`. |
+| `flowline can't start ...: the Postgres schema flowline has no address` | `DATABASE_URL` is not set in the shell that starts the program. See [The database](#the-database). |
+| `flowline can't start ...: is on a Postgres older than 17` | The plugin needs Postgres 17 or newer. |
+| `flowline can't start ...: the server does not ask for a SCRAM-SHA-256 password` | The database lets the user in with no password (`trust`). Give the user a password and a `scram-sha-256` line in `pg_hba.conf`. |
+| `flowline can't start with the data it kept in ...`, for another reason | A node type changed under kept data. Give the new field a default. |
 | Data seems to vanish after building on another machine | The default data directory is an absolute path from the build. Set `JAC_FLOWLINE_DATA`. |
 | `neojac check flowline` passes but the build fails in Vite | The bundler resolves what the checker does not, such as an npm import. Read the build's output. |
 | A page renders with no styling | Tailwind only scans the directories `styles/global.css` names with `@source`. Add the new directory there. |
 | A walker answers `500` and the reply says only `<name> failed` | The exception and the calls it passed through are printed on the server's output. |
 | GitHub's deliveries are all answered `401` | `GITHUB_APP_WEBHOOK_SECRET` is empty or differs from the App's secret. See [Connect GitHub](github-app.md). |
-| The assistant says it is not available | `OPENAI_API_KEY` is not set, or the model account is out of credit. The server log names the cause. |
+| The chat says this server has none | The server has no [sandbox host](sandbox-host.md). |

@@ -76,6 +76,13 @@ The token for this workspace's installation, or "" when the workspace is
 not connected. A 401 anywhere flips the connection to "invalid" so every
 GitHub surface can show one reconnect banner.
 
+## connection_view
+
+`contents` is what the installation holds for Contents (#231), and `sandbox_ready`
+whether this server runs coding agents, which is when Settings › GitHub cares:
+the connect card lists Contents and the section says when it is short. Both are
+sent unconnected too, since the card needs `sandbox_ready` before any install.
+
 ## read_connection
 
 Declared a pure read so the browser caches GithubStatus. ensure_bound's
@@ -102,6 +109,9 @@ installation ids are small integers a forged link could otherwise pick.
 
 One shot: burn the nonce before doing any work with it, so a
 replayed callback cannot take a second run at the checks.
+
+The install's own row from `/user/installations` names its permissions, so the
+connection knows its Contents word from the start (`contents_of`).
 
 ## DisconnectGithub.reports
 
@@ -239,8 +249,8 @@ out PRs and existing (gh_repo, gh_issue_number) tasks.
 GitHub's own dates: a closed issue then lands in the week it was closed
 and ages out of the board's recent-done window like any other task.
 
-Map GitHub assignees onto roster members by username. Anyone without
-a match is simply left off; we never invent people.
+GitHub's assignee logins are kept as GitHub's own data (`gh_assignees`);
+since #194 nobody in Flowline is linked to a task by them.
 
 ## ImportIssues.repo_id
 
@@ -393,8 +403,7 @@ A closed issue is terminal on GitHub's side, so an opted-in repo
 moves the card from any open status.
 
 GitHub's assignees ride every issue item, so assigned and unassigned
-need no action of their own. The card's own assignees are the
-roster's: the workspace sets those, and a sync never rewrites them.
+need no action of their own: the logins are refreshed as GitHub's data.
 
 A label newly on the issue can move the task along the flow line.
 
@@ -432,12 +441,6 @@ to the task would roll state back.
 Who is waiting on whom rides the PR event: the request is a fact about
 the PR, and its answer arrives later as a review of its own.
 
-## rereview
-
-New commits on a linked PR while its task sits on a step with AI
-responsibilities: queue them again. The runner reviews the newest commit and
-skips one it already reviewed, so a commit is reviewed once.
-
 ## apply_review
 
 A review submitted on the linked PR. Only a verdict is recorded: a
@@ -454,6 +457,9 @@ come straight from the payload instead of the poll's child-list refetch.
 The App's own lifecycle: none of it touches tasks. A deleted installation
 leaves the connection in place, invalid, so the GitHub tab shows the
 reconnect banner; the index row goes so the receiver drops what follows.
+Any action that carried permissions records their Contents word
+(`new_permissions_accepted` is the one that changes it), and the next edit run
+reads it in `claim_run`.
 
 ## apply_repo_access
 

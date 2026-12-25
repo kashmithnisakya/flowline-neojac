@@ -3,6 +3,9 @@ impl plural(n: int, word: str) -> str {
 }
 
 impl runStatus(run: AgentRunView) -> str {
+    if run.kind {
+        return codingStatus(run);
+    }
     if run.status == "queued" {
         return "Retrying" if run.attempts > 0 else "Queued";
     }
@@ -16,6 +19,9 @@ impl runStatus(run: AgentRunView) -> str {
 }
 
 impl runLine(run: AgentRunView) -> str {
+    if run.kind {
+        return codingLine(run);
+    }
     if run.status == "done" {
         found = plural(run.comments, "comment");
         return found + (", " + str(run.blocking) + " blocking" if run.blocking > 0 else "");
@@ -43,18 +49,28 @@ impl AgentRunRow(
     busy: bool,
     onRetry: Callable[[str], any],
     onCancel: Callable[[str], any],
+    onAnswered: Callable[[], any] = None,
 ) -> JsxElement {
+    if run.kind {
+        return <CodingRun
+            run={run}
+            name={name}
+            busy={busy}
+            onRetry={onRetry}
+            onCancel={onCancel}
+            onAnswered={onAnswered}
+        />;
+    }
     live = run.status == "queued" or run.status == "running";
-    again = run.status in ["failed", "skipped", "cancelled"];
     return <li
         data-run={run.status}
-        className={"ai-card text-[13px]" if live else "flex flex-col gap-2 rounded-xl border bg-card p-3 text-[13px]"}
+        className={"ai-card text-ui" if live else "flex flex-col gap-2 rounded-xl border bg-card p-3 text-ui"}
     >
         <div className="flex min-w-0 items-center gap-2 font-semibold">
             <AiMark running={run.status == "running"} />
             {name}
             <span
-                className={"ml-auto text-[12.5px] font-normal " + ("text-danger" if run.status == "failed" else "text-text-secondary")}
+                className={"ml-auto text-meta font-normal " + ("text-danger" if run.status == "failed" else "text-text-secondary")}
             >{runStatus(run)}</span>
         </div>
         <p className={"font-medium" if run.status == "done" else "text-text-secondary"}>
@@ -65,47 +81,6 @@ impl AgentRunRow(
                 <p key="sum" className="break-words text-text-secondary">{run.summary}</p>
             }
         }
-        <div className="flex items-center gap-2">
-            {
-                if run.review_url {
-                    <a
-                        key="link"
-                        href={run.review_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[12.5px] text-text-secondary underline underline-offset-2 hover:text-text-primary"
-                    >
-                        View on GitHub
-                    </a>
-                }
-            }
-            {
-                if again {
-                    <Button
-                        key="retry"
-                        size="xs"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={lambda { onRetry(run.id) }}
-                    >
-                        Retry
-                    </Button>
-                }
-            }
-            {
-                if live {
-                    <Button
-                        key="cancel"
-                        size="xs"
-                        variant="ghost"
-                        className="ml-auto"
-                        disabled={busy}
-                        onClick={lambda { onCancel(run.id) }}
-                    >
-                        Cancel
-                    </Button>
-                }
-            }
-        </div>
+        <RunActions run={run} busy={busy} onRetry={onRetry} onCancel={onCancel} />
     </li>;
 }

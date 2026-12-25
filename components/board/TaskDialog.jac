@@ -1,4 +1,6 @@
-import from "react" { useEffect }
+"""The task sheet: a right-side sheet that reads as the task: route, title, properties, runs, notes, checklist, travel."""
+
+import from "react" { useEffect, useLayoutEffect }
 
 glob PRIORITIES: list[str] = ["High", "Medium", "Low"],
      LEGACY_COLOR: dict[str, str] = {
@@ -24,7 +26,6 @@ glob PRIORITIES: list[str] = ["High", "Medium", "Low"],
          "notes",
          "issue",
          "pr",
-         "reviewer",
          "review_due",
      ],
      OPTIONAL_FIELDS: list[list[str]] = [
@@ -34,15 +35,16 @@ glob PRIORITIES: list[str] = ["High", "Medium", "Low"],
          ["tags", "Tags"],
          ["pr", "Pull request"],
          ["issue", "Issue"],
-         ["project", "Change project"],
-     ];
+     ],
+     DOCK_MIN: int = 1056;
+
+def docksBeside -> bool;
 
 def:pub TaskDialog(
     open: bool,
     editing: bool,
     form: dict[str, str],
     projects: list[Project],
-    members: list[MemberView],
     saving: bool,
     onField: Callable[[str, str], any],
     onOpenChange: Callable[[bool], any],
@@ -52,8 +54,6 @@ def:pub TaskDialog(
     columnKeys: list[str] = [],
     columnLabels: list[str] = [],
     handoffKeys: list[str] = [],
-    assignees: list[str] = [],
-    onToggleAssignee: Callable[[str], any] = None,
     repos: list[RepoView] = [],
     ghConnected: bool = False,
     ghIssueNumber: int = 0,
@@ -74,8 +74,9 @@ def:pub TaskDialog(
     historyKey: str = "",
     prState: str = "",
     beside: bool = False,
-    topAnchor: str = "",
+    onDock: Callable[[bool], any] = None,
     switchLabel: str = "",
     onSwitch: Callable[[bool], any] = None,
     onStay: Callable[[], any] = None,
+    savedForm: dict[str, str] = None,
 ) -> JsxElement;

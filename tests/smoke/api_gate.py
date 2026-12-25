@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Smoke test against a running `neojac run flowline` server: the API rejects
 anonymous calls, and a fresh account can register, sign in and drive the core
-walkers, including a burst of concurrent reads. Usage: api_gate.py [base_url]"""
+walkers, including a role name typed in two cases and a burst of concurrent
+reads. Usage: api_gate.py [base_url]"""
 import json
 import re
 import sys
@@ -154,7 +155,7 @@ def board_rows(project_id=""):
         page += 1
 
 
-def brute_force(rows, steps, project_ids, member_ids, today, cutoff, weeks):
+def brute_force(rows, steps, project_ids, today, cutoff, weeks):
     # Everything the aggregators report, recomputed from the all-scope rows.
     working = [t for t in rows if t["status"] != "Done" or done_day(t) >= cutoff]
     open_rows = [t for t in rows if t["status"] != "Done"]
@@ -176,10 +177,6 @@ def brute_force(rows, steps, project_ids, member_ids, today, cutoff, weeks):
         "blocked": sum(1 for t in open_rows if t["project_id"] == pid and t["status"] == "Blocked"),
         "active": sum(1 for t in open_rows if t["project_id"] == pid and t["status"] in ("In Progress", "Review", "Changes Requested")),
     } for pid in project_ids}
-    exp["members"] = {mid: {
-        "open": sum(1 for t in open_rows if mid in t["assignee_ids"]),
-        "done_in_week": sum(1 for t in rows if mid in t["assignee_ids"] and moved_to_done(t) and done_day(t) >= weeks[-1]),
-    } for mid in member_ids}
 
     def slot(day):
         found = -1
@@ -224,7 +221,7 @@ def brute_force(rows, steps, project_ids, member_ids, today, cutoff, weeks):
     return exp
 
 
-def assert_parity(label, project_ids, member_ids, expected_links):
+def assert_parity(label, project_ids, expected_links):
     # Every aggregator against a brute-force pass over ListTasks(scope="all").
     from datetime import datetime, timedelta, timezone
     now = datetime.now(timezone.utc)
@@ -238,19 +235,18 @@ def assert_parity(label, project_ids, member_ids, expected_links):
     lines = {pid: report("GetFlowLine", {"with_counts": True, "project_id": pid}) or [] for pid in project_ids}
     steps = lines[project_ids[0]]
     weeks = history.get("weeks", [])
-    exp = brute_force(rows, steps, project_ids, member_ids, today, cutoff, weeks)
-    ok_links = all(t["project_id"] == expected_links[t["id"]][0] and sorted(t["assignee_ids"]) == sorted(expected_links[t["id"]][1])
-                   for t in rows if t["id"] in expected_links)
-    check(f"{label}: rows carry their project and assignee ids", ok_links and len(rows) == len(expected_links),
-          f"{[(t['title'], t['project_id'], t['assignee_ids']) for t in rows]}")
+    exp = brute_force(rows, steps, project_ids, today, cutoff, weeks)
+    ok_links = all(t["project_id"] == expected_links[t["id"]] for t in rows if t["id"] in expected_links)
+    check(f"{label}: rows carry their project and no person", ok_links and len(rows) == len(expected_links)
+          and not any(k in t for t in rows for k in ("assignee_ids", "assignee_names", "reviewer_id", "reviewer_name")),
+          f"{[(t['title'], t['project_id']) for t in rows]}")
     check(f"{label}: TaskCounts open/blocked/overdue/categories",
           (counts.get("open"), counts.get("blocked"), counts.get("overdue"), counts.get("categories"))
           == (exp["open"], exp["blocked"], exp["overdue"], exp["categories"]),
           f"{counts.get('open'), counts.get('blocked'), counts.get('overdue'), counts.get('categories')} vs {exp['open'], exp['blocked'], exp['overdue'], exp['categories']}")
     got_projects = {p["project_id"]: {k: p[k] for k in ("total", "done", "blocked", "active")} for p in counts.get("projects", [])}
     check(f"{label}: TaskCounts per-project tallies", got_projects == exp["projects"], f"{got_projects} vs {exp['projects']}")
-    got_members = {m["member_id"]: {k: m[k] for k in ("open", "done_in_week")} for m in counts.get("members", [])}
-    check(f"{label}: TaskCounts per-member tallies", got_members == exp["members"], f"{got_members} vs {exp['members']}")
+    check(f"{label}: TaskCounts counts no person", "members" not in counts, sorted(counts))
     # Done per week comes from the weekly counts, so it must match both the
     # brute-force pass and TaskHistory's last four weeks, and the Overview
     # must answer the same numbers as TaskCounts.
@@ -263,7 +259,6 @@ def assert_parity(label, project_ids, member_ids, expected_links):
         return {row[key]: {k: v for k, v in row.items() if not k.startswith("_")} for row in totals.get(field, [])}
     same = {k: snap.get(k) == counts.get(k) for k in ("open", "overdue", "blocked", "done_by_week")}
     same["projects"] = keyed(snap, "projects", "project_id") == keyed(counts, "projects", "project_id")
-    same["members"] = keyed(snap, "members", "member_id") == keyed(counts, "members", "member_id")
     check(f"{label}: OverviewSnapshot counts equal TaskCounts", all(same.values()), f"{same}")
     brows, older, cats = [], 0, None
     for pid in project_ids:
@@ -323,53 +318,53 @@ def assert_parity(label, project_ids, member_ids, expected_links):
     check(f"{label}: ListTasks scope_total under a project or category filter is the whole scope", narrowed == want, f"{narrowed} vs {want}")
 
 
-def parity_suite(project_id, member_id, tag):
-    # Tasks across statuses, projects, members and categories, some created
+def parity_suite(project_id, tag):
+    # Tasks across statuses, projects and categories, some created
     # Done and some moved there, then deletes and a re-parent; the counters
     # and the pushed readers must agree with a brute-force pass each time.
-    steps = report("ApplyTemplate", {"template_key": "simple"}) or []
+    steps = report("SeedWorkspace") or []
     by_kind = {}
     for s in steps:
-        by_kind.setdefault(s["kind"], s["id"])
-    check("parity: the Simple template is applied", len(steps) == 4, str(steps)[:200])
-    review = next((s for s in steps if s["name"] == "Review"), {})
-    check("parity: the Simple template's way back fires on changes requested",
+        # The first step of each kind with no entry rule, so every planned row lands.
+        if not s["needs_due_date"] and not s["needs_pr"]:
+            by_kind.setdefault(s["kind"], s["id"])
+    check("parity: the Software team line is seeded", len(steps) == 7, str(steps)[:200])
+    review = next((s for s in steps if s["name"] == "In review"), {})
+    check("parity: In review's way back fires on changes requested",
           "changes_requested" in review.get("next_triggers", []), review)
     p2 = report("SaveProject", {"name": "CI Parity", "description": ""})
     p2_id = str(find_key(p2, "id", "__jid") or "")
-    m2 = report("SaveMember", {"first_name": "Omar", "last_name": "Diaz"})
-    m2_id = str(find_key(m2, "id", "__jid") or "")
-    check("parity: second project and member", bool(p2_id) and bool(m2_id))
+    check("parity: second project", bool(p2_id))
     links = {}
     plan = [
-        ("open backlog", "Docs", "Backlog", "", project_id, [member_id], ""),
-        ("open doing", "Docs", "In Progress", by_kind.get("active", ""), project_id, [member_id, m2_id], ""),
-        ("open review", "Infra", "Review", by_kind.get("handoff", ""), p2_id, [m2_id], ""),
-        ("blocked overdue", "Infra", "Blocked", "", p2_id, [member_id], "2020-01-01"),
-        ("open overdue", "Ops", "In Progress", "", p2_id, [], "2020-01-01"),
-        ("seeded done", "Ops", "Done", "", project_id, [m2_id], ""),
-        ("seeded done two", "Docs", "Done", by_kind.get("done", ""), p2_id, [], ""),
-        ("to move one", "Infra", "Backlog", by_kind.get("start", ""), project_id, [member_id], ""),
-        ("to move two", "Ops", "In Progress", "", p2_id, [m2_id], ""),
-        ("to delete open", "Gone", "Backlog", "", project_id, [member_id], ""),
-        ("to delete done", "Gone", "Done", "", p2_id, [], ""),
-        ("to rehome", "Docs", "Review", "", project_id, [member_id], ""),
+        ("open backlog", "Docs", "Backlog", "", project_id, ""),
+        ("open doing", "Docs", "In Progress", by_kind.get("active", ""), project_id, ""),
+        ("open review", "Infra", "Review", by_kind.get("handoff", ""), p2_id, ""),
+        ("blocked overdue", "Infra", "Blocked", "", p2_id, "2020-01-01"),
+        ("open overdue", "Ops", "In Progress", "", p2_id, "2020-01-01"),
+        ("seeded done", "Ops", "Done", "", project_id, ""),
+        ("seeded done two", "Docs", "Done", by_kind.get("done", ""), p2_id, ""),
+        ("to move one", "Infra", "Backlog", by_kind.get("start", ""), project_id, ""),
+        ("to move two", "Ops", "In Progress", "", p2_id, ""),
+        ("to delete open", "Gone", "Backlog", "", project_id, ""),
+        ("to delete done", "Gone", "Done", "", p2_id, ""),
+        ("to rehome", "Docs", "Review", "", project_id, ""),
     ]
     made = {}
-    for title, cat, status, step, pid, who, due in plan:
+    for title, cat, status, step, pid, due in plan:
         t = report("CreateTask", {"title": f"{title} {tag}", "category": cat, "status": status, "step_id": step,
-                                  "project_id": pid, "assignee_ids": who, "due_date": due, "priority": "Medium"})
+                                  "project_id": pid, "due_date": due, "priority": "Medium"})
         tid = str(t.get("id") or "")
         made[title] = t
-        links[tid] = (pid, who)
+        links[tid] = pid
     check("parity: every planned task was created", all(t.get("id") for t in made.values()), str(len(made)))
     for title in ("to move one", "to move two"):
         mv = report("MoveTask", {"task_id": made[title]["id"], "status": "Done"})
         check(f"parity: '{title}' moved to Done", mv.get("status") == "Done" and mv.get("done_at") != mv.get("created_at"), str(mv)[:160])
     first_task = report("ListTasks", {"scope": "all", "q": f"CI task {tag}", "page_size": 1}).get("rows", [{}])[0]
     if first_task.get("id"):
-        links[first_task["id"]] = (project_id, [])
-    assert_parity("parity before", [project_id, p2_id], [member_id, m2_id], links)
+        links[first_task["id"]] = project_id
+    assert_parity("parity before", [project_id, p2_id], links)
     for title in ("to delete open", "to delete done"):
         gone = report("DeleteTask", {"task_id": made[title]["id"]})
         check(f"parity: '{title}' deleted", gone.get("deleted") == made[title]["id"], str(gone))
@@ -378,23 +373,23 @@ def parity_suite(project_id, member_id, tag):
     moved = report("UpdateTask", {"task_id": row["id"], "title": row["title"], "category": "Moved", "tags": [], "estimate": 0,
                                   "priority": row["priority"], "status": row["status"], "step_id": row["step_id"], "due_date": "",
                                   "start_date": "", "notes": "", "issue_link": "", "pr_link": "",
-                                  "reviewer_id": "", "review_due": "", "assignee_ids": [m2_id], "project_id": p2_id})
-    check("parity: re-parented task reports its new project and assignee",
-          moved.get("project_id") == p2_id and moved.get("assignee_ids") == [m2_id], str(moved)[:200])
-    links[row["id"]] = (p2_id, [m2_id])
-    assert_parity("parity after deletes and a re-parent", [project_id, p2_id], [member_id, m2_id], links)
+                                  "review_due": "", "project_id": p2_id})
+    check("parity: re-parented task reports its new project",
+          moved.get("project_id") == p2_id, str(moved)[:200])
+    links[row["id"]] = p2_id
+    assert_parity("parity after deletes and a re-parent", [project_id, p2_id], links)
     log_wording_check(project_id, steps, tag)
 
 
 def log_wording_check(project_id, steps, tag):
     # A new task's first line names the step the org calls it, as a move's does,
     # not the status behind it ("In Progress").
-    doing = next(s for s in steps if s["name"] == "Doing")
+    doing = next(s for s in steps if s["name"] == "Building")
     task = report("CreateTask", {"title": f"Log wording {tag}", "project_id": project_id, "step_id": doing["id"]})
     today = date.fromisoformat(time.strftime("%Y-%m-%d", time.gmtime()))
     rows = report("ListLogEntries", {"task_id": task.get("id", ""), "from_date": (today - timedelta(days=1)).isoformat(),
                                      "to_date": (today + timedelta(days=1)).isoformat()}).get("rows", [])
-    check("log: a new task is added to its step by name", [r.get("activity") for r in rows] == ["Added to Doing"], rows)
+    check("log: a new task is added to its step by name", [r.get("activity") for r in rows] == ["Added to Building"], rows)
 
 
 def log_pages(body):
@@ -476,21 +471,9 @@ def log_counts_suite(project_id, tag):
     report("MoveTask", {"task_id": task.get("id", ""), "status": "Blocked"})
     report("SetMoveInfo", {"task_id": task.get("id", ""), "note": f"waiting on keys {tag}"})
     parity("after a move and its note")
-    # The assistant's snapshot counts the period from the days' tallies and
-    # carries its newest lines, oldest first.
     rows = [r for p in log_pages({"from_date": starts[0], "to_date": days[6], "page_size": 500}) for r in p.get("rows", [])]
-    digest = report("Digest", {"from_date": starts[0], "to_date": days[6]})
-    counted = {}
-    for r in rows:
-        for name in [n.strip() for n in r.get("member_name", "").split(",") if n.strip()]:
-            counted[name] = counted.get(name, 0) + 1
-    got_people = {p["name"]: p["log_entries"] for p in digest.get("people", [])}
-    check("digest: the period's log counts equal a count of the entries",
-          digest.get("log_entries_in_period") == len(rows) and all(counted.get(n, 0) == c for n, c in got_people.items()),
-          f"{digest.get('log_entries_in_period')} vs {len(rows)}; {got_people} vs {counted}")
-    check("digest: activity is the newest lines, oldest first",
-          [a["what"] for a in digest.get("activity", [])] == [r["activity"] for r in rows[:200]][::-1],
-          f"{len(digest.get('activity', []))} lines")
+    check("log: the period's lines name no person", not any(r.get("member_name") for r in rows),
+          str([r.get("member_name") for r in rows][:5]))
     snap = report("OverviewSnapshot", window)
     item = next((b for b in snap.get("blocked", []) if b.get("task_id") == task.get("id")), {})
     check("overview: a blocked task's reason is the note on its Blocked line",
@@ -540,7 +523,7 @@ def history_pages_suite(project_id):
                   str([(p.get("total"), p.get("scope_total")) for p in pages][:4]))
 
 
-def history_store_suite(project_id, member_id):
+def history_store_suite(project_id):
     # The history scopes page in the store for every sort and filter but a
     # search or a tag. Each page run must equal a Python sort of the whole
     # history (ties by id), with totals, across titles that differ only in
@@ -553,7 +536,7 @@ def history_store_suite(project_id, member_id):
         t = report("CreateTask", {
             "title": title, "category": cats[i % 5], "priority": ["High", "Medium", "Low"][i % 3],
             "due_date": "" if i % 3 == 0 else f"2026-10-{10 + i:02d}", "estimate": [0.0, 1.5, 3.0][i % 3],
-            "assignee_ids": [member_id] if i % 2 else [], "project_id": project_id})
+            "project_id": project_id})
         if i % 3 == 1:
             report("MoveTask", {"task_id": t.get("id", ""), "status": "Done"})
         elif i % 5 == 2:
@@ -611,10 +594,9 @@ def history_store_suite(project_id, member_id):
         ("priority", {"priority": "High"}, lambda r: r["priority"] == "High"),
         ("estimated", {"estimated": "yes"}, lambda r: r["estimate"] > 0),
         ("unestimated", {"estimated": "no"}, lambda r: r["estimate"] <= 0),
-        ("assignee", {"assignee_id": member_id}, lambda r: member_id in r["assignee_ids"]),
         ("column", {"column": blocked_col}, lambda r: keys[column(r)] == blocked_col),
-        ("project and assignee", {"project_id": project_id, "assignee_id": member_id},
-         lambda r: r["project_id"] == project_id and member_id in r["assignee_ids"]),
+        ("project and column", {"project_id": project_id, "column": blocked_col},
+         lambda r: r["project_id"] == project_id and keys[column(r)] == blocked_col),
         ("priority and column", {"priority": "Low", "column": blocked_col},
          lambda r: r["priority"] == "Low" and keys[column(r)] == blocked_col),
     ]
@@ -652,7 +634,7 @@ def sign_up(tag):
     return str(find_key(json.loads(raw) if raw else {}, "token") or "")
 
 
-def filter_sets_suite(project_id, member_id, tag):
+def filter_sets_suite(project_id, tag):
     # Saved filters: sets validate and keep only the board's keys, the board's
     # own filters round-trip through BoardSnapshot, a delete forgets the set
     # as the board's, and another account can reach none of it.
@@ -669,6 +651,7 @@ def filter_sets_suite(project_id, member_id, tag):
           sets() == [] and board() == ({}, "", False), f"{sets()} {board()}")
     for body, error in (({"name": "  ", "filters": {"priority": "High"}}, "invalid"),
                         ({"name": "Nothing", "filters": {"project": "all", "bogus": "x"}}, "empty"),
+                        ({"name": "Person", "filters": {"assignee": "n:Member:1"}}, "empty"),
                         ({"name": "Elsewhere", "page": "log", "filters": {"priority": "High"}}, "invalid"),
                         ({"name": "Table", "page": "tasks", "filters": {"priority": "High"}}, "invalid")):
         got = report("SaveFilterSet", body)
@@ -680,18 +663,26 @@ def filter_sets_suite(project_id, member_id, tag):
     check("filters: a set keeps the board's keys set away from their default, trimmed name",
           mine.get("ok") and mine["set"].get("name") == "Mine" and mine["set"].get("page") == "board"
           and mine["set"].get("filters") == {"priority": "High", "done": "hide"}, str(mine))
+    late = report("SaveFilterSet", {"name": "Late", "filters": {"due": "overdue"}})
+    soon = report("SaveFilterSet", {"name": "Soon", "filters": {"due": "tomorrow", "priority": "Low"}})
+    check("filters: a set keeps a Due value the board knows and drops one it does not",
+          (late.get("set") or {}).get("filters") == {"due": "overdue"}
+          and (soon.get("set") or {}).get("filters") == {"priority": "Low"}, f"{late} {soon}")
+    for dated in (late, soon):
+        report("DeleteFilterSet", {"set_id": (dated.get("set") or {}).get("id", "")})
     dup = report("SaveFilterSet", {"name": "MINE", "filters": {"priority": "Low"}})
     check("filters: a name is unique on its page ignoring case", dup.get("error") == "duplicate", str(dup))
-    other = report("SaveFilterSet", {"name": "Z" * 80, "filters": {"assignee": member_id}})
+    other = report("SaveFilterSet", {"name": "Z" * 80, "filters": {"role": "Architect"}})
     other_id = (other.get("set") or {}).get("id", "")
     check("filters: a long name is cut to 60 characters", other.get("ok") and len(other["set"]["name"]) == 60, str(other))
-    clash = report("SaveFilterSet", {"set_id": other_id, "name": "mine", "filters": {"assignee": member_id}})
+    clash = report("SaveFilterSet", {"set_id": other_id, "name": "mine", "filters": {"role": "Architect"}})
     check("filters: a rename cannot take another set's name", clash.get("error") == "duplicate", str(clash))
-    renamed = report("SaveFilterSet", {"set_id": other_id, "name": "Priya's work", "filters": {"assignee": member_id}})
-    check("filters: a set renames in place", renamed.get("ok") and renamed["set"].get("id") == other_id
-          and renamed["set"].get("name") == "Priya's work", str(renamed))
+    renamed = report("SaveFilterSet", {"set_id": other_id, "name": "Design work", "filters": {"role": "Architect"}})
+    check("filters: a set renames in place and keeps its role", renamed.get("ok") and renamed["set"].get("id") == other_id
+          and renamed["set"].get("name") == "Design work"
+          and renamed["set"].get("filters") == {"role": "Architect"}, str(renamed))
     check("filters: GetWorkspace lists the sets by name",
-          [(s.get("name"), s.get("id")) for s in sets()] == [("Mine", mine_id), ("Priya's work", other_id)], str(sets()))
+          [(s.get("name"), s.get("id")) for s in sets()] == [("Design work", other_id), ("Mine", mine_id)], str(sets()))
     kept = report("SetBoardFilters", {"filters": {"project": project_id, "priority": "Low", "junk": "1"}, "set_id": mine_id})
     check("filters: SetBoardFilters keeps the board's keys (not the project) and a set of this account",
           kept.get("filters") == {"priority": "Low"} and kept.get("set_id") == mine_id, str(kept))
@@ -725,103 +716,226 @@ def filter_sets_suite(project_id, member_id, tag):
         took = report("SetBoardFilters", {"filters": {"priority": "High"}, "set_id": other_id})
         check("filters: another account cannot point its board at a set", took.get("set_id") == "", str(took))
     TOKEN = home
-    check("filters: the set is untouched", [(s.get("id"), s.get("name")) for s in sets()] == [(other_id, "Priya's work")],
+    check("filters: the set is untouched", [(s.get("id"), s.get("name")) for s in sets()] == [(other_id, "Design work")],
           str(sets()))
 
 
+def fitted_weeks(spans):
+    # The fit's rule (services/roadmap): whole weeks with a day to spare at
+    # each end, four at least, grown towards today.
+    today = date.today()
+    first, last = (min(s[0] for s in spans), max(s[1] for s in spans)) if spans else (today, today)
+    first, last = first - timedelta(days=1), last + timedelta(days=1)
+    first, last = first - timedelta(days=first.weekday()), last + timedelta(days=6 - last.weekday())
+    while (last - first).days < 27:
+        if today < first:
+            first -= timedelta(days=7)
+        else:
+            last += timedelta(days=7)
+    return first.isoformat(), last.isoformat()
+
+
+def roadmap_suite(tag):
+    # A roadmap asked for no window is fitted to the project's dated work
+    # (#79), on an account of its own so the other suites' totals stand.
+    global TOKEN
+    home = TOKEN
+    TOKEN = sign_up(f"{tag}r")
+    project = str(find_key(report("SaveProject", {"name": "Fitted"}), "id", "__jid") or "")
+    today = date.today()
+
+    def add(title, start, due, status="Backlog"):
+        days = [d if isinstance(d, str) else (today + timedelta(days=d)).isoformat() for d in (start, due)]
+        return report("CreateTask", {"title": title, "project_id": project, "status": status,
+                                     "start_date": days[0], "due_date": days[1]})
+
+    def road(**window):
+        status, payload, reports = walker("RoadmapSnapshot", {"project_id": project, **window})
+        return reports[0] if reports else {"status": status, "payload": str(payload)[:200]}
+
+    def fits(label, spans, rows, outside):
+        got = road()
+        want = (*fitted_weeks([(today + timedelta(days=a), today + timedelta(days=b)) for a, b in spans]), rows, outside)
+        seen = (got.get("from_date"), got.get("to_date"), len(got.get("rows", [])), got.get("outside"))
+        check(f"roadmap: {label}", seen == want, f"{seen} vs {want} {got.get('payload', '')}")
+
+    fits("with nothing dated it opens on four weeks from this one", [], 0, 0)
+    add("Shipped", -3, -2, "Done")
+    fits("with no open work it is fitted to what was just done", [(-3, -2)], 1, 0)
+    add("Overdue", -40, -35)
+    fits("late work alone is fitted, not called unscheduled", [(-40, -35)], 1, 0)
+    add("Ahead", 10, 20)
+    fits("it runs from the first open task to the last", [(-40, 20)], 3, 0)
+    add("Forgotten", -420, -415)
+    fits("a ticket from last year does not stretch it, and is counted", [(-40, 20)], 3, 1)
+    add("Never", "9999-12-31", "9999-12-31")
+    fits("nor does a date out of any calendar", [(-40, 20)], 3, 2)
+    asked = {"from_date": (today - timedelta(days=430)).isoformat(), "to_date": (today - timedelta(days=400)).isoformat()}
+    got = road(**asked)
+    check("roadmap: a window that is asked for is answered as asked",
+          {k: got.get(k) for k in asked} == asked and [r.get("title") for r in got.get("rows", [])] == ["Forgotten"]
+          and got.get("outside") == 3, str(got)[:300])
+    TOKEN = home
+
+
 def ai_suite(task_id, tag):
-    # AI responsibilities: settings validate, a role holds one of each key,
-    # foreign step ids are dropped, the switch flips, deleting a role takes
-    # its responsibilities, and another account reaches none of it.
+    # Agents start only with a key (#222), a workspace with no runs lists none,
+    # the review walkers #195 retired and the switches #222 retired are not
+    # served, and each role that owns a step has an agent of its own.
     global TOKEN
 
     def settings():
-        return report("ListResponsibilities")
+        return report("GetAiSettings")
 
     fresh = settings()
-    check("ai: a fresh workspace has AI off and no responsibilities",
-          fresh.get("enabled") is False and fresh.get("responsibilities") == [], str(fresh))
-    role = (report("SaveRole", {"name": "Product Engineer"}).get("role") or {})
-    role_id = role.get("id", "")
-    step = report("SaveStep", {"name": "In review", "kind": "handoff", "owner": "Product Engineer"})
-    step_id = str(find_key(step, "id") or "")
-    check("ai: a role and a step it owns to hang responsibilities on", bool(role_id and step_id), f"{role} {step}")
-    for what, body, error in (("an unknown key", {"role_id": role_id, "key": "triage"}, "unknown_key"),
-                              ("an unknown mode", {"role_id": role_id, "mode": "merge"}, "bad_mode"),
-                              ("long instructions", {"role_id": role_id, "instructions": "x" * 2001}, "too_long"),
-                              ("a bad model name", {"role_id": role_id, "model": "gpt 4o!"}, "bad_model"),
-                              ("a malformed role id", {"role_id": "not-a-jid"}, "not_found"),
-                              ("a task id as the role", {"role_id": task_id}, "not_found"),
-                              ("a role id as the responsibility", {"responsibility_id": role_id}, "not_found")):
-        got = report("SaveResponsibility", body)
-        check(f"ai: SaveResponsibility refuses {what} as {error}",
-              got.get("ok") is False and got.get("error") == error, str(got)[:200])
-    made = report("SaveResponsibility", {"role_id": role_id, "on_steps": [step_id, "not-a-jid", task_id, step_id],
-                                         "instructions": "  Check error handling.  ", "model": "claude-sonnet-5"})
-    resp = made.get("responsibility") or {}
-    resp_id = resp.get("id", "")
-    check("ai: SaveResponsibility creates on the role, keeps the workspace's step once, trims instructions",
-          made.get("ok") and resp.get("role_id") == role_id and resp.get("key") == "code_review"
-          and resp.get("on_steps") == [step_id] and resp.get("instructions") == "Check error handling."
-          and resp.get("mode") == "comment" and resp.get("enabled") is True
-          and resp.get("model") == "claude-sonnet-5", str(made))
-    again = report("SaveResponsibility", {"role_id": role_id, "mode": "request_changes"})
-    check("ai: a role holds one responsibility per key", (again.get("responsibility") or {}).get("id") == resp_id
-          and again["responsibility"].get("mode") == "request_changes" and again["responsibility"].get("on_steps") == [],
-          str(again))
-    upd = report("SaveResponsibility", {"responsibility_id": resp_id, "enabled": False, "on_steps": [step_id]})
-    check("ai: SaveResponsibility updates by id", upd.get("ok") and upd["responsibility"].get("enabled") is False
-          and upd["responsibility"].get("on_steps") == [step_id] and upd["responsibility"].get("role_id") == role_id,
-          str(upd))
-    listed = settings().get("responsibilities", [])
-    check("ai: ListResponsibilities lists it with its role", [(r.get("id"), r.get("role_id")) for r in listed]
-          == [(resp_id, role_id)], str(listed))
-    on = report("SetAiEnabled", {"enabled": True})
-    check("ai: SetAiEnabled turns AI on with a stamp", on.get("enabled") is True and bool(on.get("enabled_at")), str(on))
-    check("ai: the switch reads back", settings().get("enabled") is True, str(settings()))
-    off = report("SetAiEnabled", {"enabled": False})
-    check("ai: SetAiEnabled turns it off", off.get("enabled") is False and settings().get("enabled") is False, str(off))
+    check("ai: a fresh workspace's agents have not started", fresh.get("enabled") is False
+          and fresh.get("enabled_at") == "", str(fresh))
+    none = report("StartAgents")
+    check("ai: StartAgents without a key starts nothing", none.get("error") == "no_key" and settings() == fresh, str(none))
     check("ai: a task with no runs lists none", report("ListRuns", {"task_id": task_id}) == [], "")
     activity = report("ListAgentRuns")
     check("ai: a workspace with no runs has an empty activity page and the daily limit",
           activity.get("rows") == [] and activity.get("has_more") is False and activity.get("daily_limit", 0) > 0,
           str(activity))
-    check("ai: a task row starts with no AI outcome",
-          report("GetTask", {"task_id": task_id}).get("ai_outcome") == "", "")
+    row = report("GetTask", {"task_id": task_id})
+    check("ai: a task carries no review outcome any more", row.get("ai_state") == ""
+          and not any(k in row for k in ("ai_outcome", "ai_comments", "ai_blocking")), str(sorted(row))[:300])
     check("ai: GetWorkspace counts no open runs", report("GetWorkspace").get("ai_open") == 0, "")
     for name in ("RetryRun", "CancelRun"):
-        for what, rid in (("a malformed id", "not-a-jid"), ("a task id", task_id), ("a responsibility id", resp_id)):
+        for what, rid in (("a malformed id", "not-a-jid"), ("a task id", task_id)):
             got = report(name, {"run_id": rid})
             check(f"ai: {name} on {what} is not found", got.get("error") == "not_found", str(got))
+    for name in ("ListResponsibilities", "SaveResponsibility", "DeleteResponsibility", "CheckReviewService",
+                 "SetAiEnabled"):
+        status, payload, reports = req_walker_at("services.agents.agents", name)
+        check(f"ai: {name} is no longer served", status == 404 and not reports, f"{status} {str(payload)[:200]}")
+    for name in ("DeleteAgent", "SetAgentEnabled"):
+        status, payload, reports = req_walker_at("services.agents.crew", name)
+        check(f"ai: {name} is no longer served", status == 404 and not reports, f"{status} {str(payload)[:200]}")
+
+    # Each role that owns a step has its own agent, and an edit cannot
+    # make one or move it to another role or step (#196).
+    agents = report("ListAgents", {"today": date.today().isoformat()}) or []
+    steps = report("GetFlowLine", {"with_counts": False}) or []
+    owners = sorted({s.get("owner") for s in steps if s.get("owner") and s.get("owner") != "anyone"})
+    check("ai: the seeded workspace has one agent for each role that owns a step, and none has a switch",
+          sorted(a.get("name") for a in agents) == owners and all(
+              a.get("for_role") is True and "enabled" not in a and a.get("duties") == ["implement"]
+              for a in agents), str(agents)[:300])
+    check("ai: a second read makes no more", len(report("ListAgents") or []) == len(agents), "")
+    roles = report("GetWorkspace").get("roles", [])
+    check("ai: GetWorkspace names each owning role's agent",
+          sorted(a.get("id") for a in agents) == sorted(r.get("agent_id") for r in roles if r.get("agent_id"))
+          and not any(r.get("agent_on") for r in roles), str([(r.get("name"), r.get("agent_id")) for r in roles]))
+    first = agents[0] if agents else {}
+    keep = {"agent_id": first.get("id", ""), "role_id": first.get("role_id", ""), "steps": first.get("steps", []),
+            "duties": first.get("duties", []), "prompt": "Brief.", "rules": "", "model": first.get("model", ""),
+            "commands": [], "repo_id": ""}
+    refused = [report("SaveAgent", {**keep, "agent_id": ""}).get("error"),
+               report("SaveAgent", {**keep, "role_id": "x"}).get("error"),
+               report("SaveAgent", {**keep, "steps": []}).get("error")]
+    check("ai: SaveAgent makes no agent and keeps the role and steps",
+          refused == ["not_found", "fixed_by_role", "fixed_by_role"], str(refused))
+    saved = report("SaveAgent", keep).get("agent") or {}
+    check("ai: SaveAgent edits the brief", saved.get("prompt") == "Brief." and saved.get("name") == first.get("name"),
+          str(saved)[:300])
 
     home = TOKEN
     TOKEN = sign_up(f"{tag}ai")
     if check("ai: a second account signs in", bool(TOKEN)):
-        theirs = settings()
-        check("ai: another account sees AI off and nothing", theirs.get("enabled") is False
-              and theirs.get("responsibilities") == [], str(theirs))
-        for name, body in (("SaveResponsibility", {"role_id": role_id}),
-                           ("SaveResponsibility", {"responsibility_id": resp_id, "enabled": True}),
-                           ("DeleteResponsibility", {"responsibility_id": resp_id})):
-            got = report(name, body)
-            check(f"ai: another account cannot {name} {sorted(body)}", got.get("error") == "not_found", str(got))
-        report("SetAiEnabled", {"enabled": True})
+        report("SaveProviderKey", {"provider": "anthropic", "api_key": "sk-ant-gate-ABCDEF0123456789"})
+        theirs = report("ListAiKeys").get("providers") or [{}]
+        check("ai: another account's key is its own", theirs[0].get("connected") is True, str(theirs))
         check("ai: another account cannot list a task's runs", report("ListRuns", {"task_id": task_id}) == [], "")
         check("ai: another account's activity page is its own", report("ListAgentRuns").get("rows") == [], "")
+        theirs = report("ListAgents") or []
+        check("ai: another account sees none of the first's agents",
+              not {x.get("id") for x in theirs} & {x.get("id") for x in agents}, str(theirs)[:200])
+        got = report("SaveAgent", keep)
+        check("ai: and cannot edit one", got.get("error") == "not_found", str(got))
     TOKEN = home
-    mine = settings()
-    check("ai: the responsibility and the switch are untouched", mine.get("enabled") is False
-          and [(r.get("id"), r.get("enabled")) for r in mine.get("responsibilities", [])] == [(resp_id, False)],
-          str(mine))
-    gone = report("DeleteResponsibility", {"responsibility_id": resp_id})
-    check("ai: DeleteResponsibility deletes it", gone.get("deleted") == resp_id
-          and settings().get("responsibilities") == [], str(gone))
-    check("ai: a deleted responsibility is not found",
-          report("DeleteResponsibility", {"responsibility_id": resp_id}).get("error") == "not_found", "")
-    report("SaveResponsibility", {"role_id": role_id})
-    report("DeleteRole", {"name": "Product Engineer"})
-    check("ai: deleting a role deletes its responsibilities", settings().get("responsibilities") == [],
-          str(settings()))
+    mine = report("ListAiKeys").get("providers") or [{}]
+    check("ai: the first account still has no key and no start", mine[0].get("connected") is False
+          and settings().get("enabled") is False, str(mine))
+
+
+def req_walker_at(module, name):
+    # A walker at a path the server may no longer declare: what was served
+    # there before is asked for by its old module.
+    status, _, raw = req("POST", f"/__jac/spawn/{SPACE}/{module}/{name}", {"fields": {}})
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        payload = {"raw": raw[:300].decode(errors="replace")}
+    data = payload.get("data") if isinstance(payload, dict) else None
+    reports = data.get("reports") if isinstance(data, dict) else None
+    return status, payload, reports or []
+
+
+def chat_suite(project_id):
+    # #197: this server has no sandbox host, so a chat is refused before
+    # anything is stored, and an id that is not the caller's chat is unknown.
+    # acp_gate.py drives whole chats on a server with one.
+    empty = report("StartChat", {"text": "   ", "project_id": project_id})
+    check("chat: an empty message is refused", empty.get("error") == "empty", str(empty))
+    long = report("StartChat", {"text": "x" * 4001, "project_id": project_id})
+    check("chat: a message over 4000 characters is refused", long.get("error") == "too_long", str(long))
+    none = report("StartChat", {"text": "What is stuck?", "project_id": project_id})
+    check("chat: a server with no sandbox host has no chat", none.get("error") == "no_sandbox"
+          and "chat" not in none, str(none))
+    check("chat: and nothing was stored", report("ListChats") == [], str(report("ListChats")))
+    for name in ("SendChat", "StopChat", "ListChatEvents"):
+        for what, cid in (("a malformed id", "not-a-jid"),
+                          ("an unknown id", "n:ChatSession:00000000-0000-4000-8000-000000000000"),
+                          ("a project's id", project_id)):
+            got = report(name, {"chat_id": cid, **({"text": "Hi"} if name == "SendChat" else {})})
+            check(f"chat: {name} on {what} is not found", got.get("error") == "not_found", str(got))
+
+
+def role_names_suite(tag):
+    # #18, #36, #193, #194: the roles are the four the seed makes, nothing
+    # adds, renames or deletes one, and a move names the role that owns the
+    # step it lands on, where it used to hand the task to a person.
+    global TOKEN
+    home = TOKEN
+    TOKEN = sign_up(f"{tag}r")
+    if not check("roles: an account of their own signs in", bool(TOKEN)):
+        TOKEN = home
+        return
+
+    def names():
+        return [r.get("name") for r in report("ListRoles") or []]
+
+    report("SeedWorkspace")
+    seeded = sorted(names())
+    check("roles: the seed makes Flowline's four roles", seeded == sorted(
+        ["Product Engineer", "Model Pilot Engineer", "Architect", "Model Oversight Engineer"]), str(seeded))
+    project = report("SaveProject", {"name": "Roles"}).get("__jid", "")
+    steps = {s.get("name"): s.get("id") for s in report("GetFlowLine", {"with_counts": False}) or []}
+    made = report("CreateTask", {"title": "Handed on", "project_id": project, "step_id": steps.get("Incoming", ""),
+                                 "due_date": date.today().isoformat()})
+    landed = report("MoveTask", {"task_id": made.get("id", ""), "step_id": steps.get("Ready", "")})
+    today = date.today()
+    lines = [r.get("activity") for r in report("ListLogEntries", {
+        "task_id": made.get("id", ""), "from_date": (today - timedelta(days=1)).isoformat(),
+        "to_date": (today + timedelta(days=1)).isoformat()}).get("rows", [])]
+    check("roles: a move onto a step names the role that owns it, and the task holds no person",
+          "Moved to Ready · Product Engineer" in lines and "assignee_names" not in landed
+          and "assignee_ids" not in landed, f"{lines} {sorted(landed)}"[:300])
+    back = report("MoveTask", {"task_id": made.get("id", ""), "step_id": steps.get("Incoming", "")})
+    lines = [r.get("activity") for r in report("ListLogEntries", {
+        "task_id": made.get("id", ""), "from_date": (today - timedelta(days=1)).isoformat(),
+        "to_date": (today + timedelta(days=1)).isoformat()}).get("rows", [])]
+    check("roles: a step anyone may take names no role", back.get("step_id") == steps.get("Incoming")
+          and "Moved to Incoming" in lines, str(lines)[:300])
+
+    for name, body in (("SaveRole", {"name": "Reviewer"}),
+                       ("SaveRole", {"name": "Architect", "new_name": "Designer"}),
+                       ("DeleteRole", {"name": "Architect"})):
+        status, _, _ = req("POST", f"/__jac/spawn/{SPACE}/services.roster.roster/{name}", {"fields": body})
+        check(f"roles: {name} is no longer served", status != 200, str(status))
+    check("roles: nothing changed them", sorted(names()) == seeded, str(names()))
+    TOKEN = home
 
 
 def wait_ready():
@@ -907,8 +1021,8 @@ def main() -> int:
     status, payload, reports = walker("UpdateTask", {
         "task_id": task_id, "title": f"CI task {tag}", "category": "", "tags": [], "estimate": 0, "priority": "High",
         "status": "Backlog", "step_id": "", "due_date": "", "start_date": "",
-        "notes": "First line of the notes.\nSecond line.", "issue_link": "", "pr_link": "", "reviewer_id": "",
-        "review_due": "", "assignee_ids": [], "project_id": project_id})
+        "notes": "First line of the notes.\nSecond line.", "issue_link": "", "pr_link": "",
+        "review_due": "", "project_id": project_id})
     check("UpdateTask reports the notes", status == 200 and bool(reports)
           and str(reports[0].get("notes", "")).startswith("First line"), f"{status} {payload}")
     status, payload, reports = walker("AddChecklistItem", {"task_id": task_id, "text": "one step"})
@@ -924,18 +1038,21 @@ def main() -> int:
           str(full.get("notes", "")).startswith("First line") and len(full.get("checklist", [])) == 1
           and full.get("note_lead") == "First line of the notes." and full.get("checklist_total") == 1
           and full.get("gh_assignees") == [], str(full)[:300])
-    status, payload, reports = walker("ListTaskTitles")
-    titles_page = reports[0] if reports and isinstance(reports[0], list) else []
-    check("ListTaskTitles reports id and title alone, in the working page's order",
-          status == 200 and [t.get("id") for t in titles_page] == [row.get("id")]
-          and all(set(k for k in t if not k.startswith("__j")) == {"id", "title"} for t in titles_page),
-          f"{status} {payload}")
 
-    status, payload, reports = walker("SaveMember", {"first_name": "Priya", "last_name": "Raman"})
-    member = reports[0] if reports else {}
-    member_id = str(find_key(member, "id", "__jid") or "")
-    check("SaveMember stores first and last name", status == 200 and member.get("first_name") == "Priya"
-          and member.get("last_name") == "Raman" and member.get("name") == "Priya Raman", f"{status} {payload}")
+    # #194: no walker reads or writes a person any more.
+    for module, name in (("services.roster.roster", "SaveMember"), ("services.roster.roster", "ListMembers"),
+                         ("services.roster.roster", "ArchiveMember"), ("services.roster.roster", "SetMemberRoles"),
+                         ("services.projects.projects", "AssignToProject"),
+                         ("services.projects.projects", "UnassignFromProject")):
+        status, _, _ = req("POST", f"/__jac/spawn/{SPACE}/{module}/{name}", {"fields": {}})
+        check(f"{name} is no longer served", status != 200, str(status))
+    # #197: Ask and what only Ask read are gone; the chat is the one way to ask.
+    for module, name in (("services.assistant.assistant", "AskOrPropose"),
+                         ("services.assistant.assistant", "WriteStandup"),
+                         ("services.insights.insights", "Digest"),
+                         ("services.tasks.tasks", "ListTaskTitles")):
+        status, _, _ = req("POST", f"/__jac/spawn/{SPACE}/{module}/{name}", {"fields": {}})
+        check(f"{name} is no longer served", status != 200, str(status))
 
     status, payload, reports = walker("ListTasks", {"scope": "working", "project_id": project_id})
     page = reports[0] if reports else {}
@@ -945,40 +1062,34 @@ def main() -> int:
     check("TaskCounts answers", status == 200 and bool(reports), f"{status} {payload}")
     status, payload, reports = walker("GetFlowLineMeta")
     check("GetFlowLineMeta answers", status == 200 and bool(reports), f"{status} {payload}")
-    status, payload, reports = walker("ListMembers")
-    check("ListMembers answers", status == 200, f"{status} {payload}")
 
     # The one read the pages open with: the lists BoardSnapshot carries, the
     # flow line's record and the GitHub connection view, in one call.
     status, payload, reports = walker("GetWorkspace")
     ws = reports[0] if reports and isinstance(reports[0], dict) else {}
-    lists = ("members", "projects", "steps", "repos", "roles", "filter_sets")
-    check("GetWorkspace reports the workspace lists",
-          status == 200 and all(isinstance(ws.get(k), list) for k in lists)
+    lists = ("projects", "steps", "repos", "roles", "filter_sets")
+    check("GetWorkspace reports the workspace lists, and no members",
+          status == 200 and all(isinstance(ws.get(k), list) for k in lists) and "members" not in ws
           and isinstance(ws.get("github"), dict) and "flow_name" in ws, f"{status} {payload}")
     counts = {}
-    for name in ("ListMembers", "ListProjects", "ListRoles"):
+    for name in ("ListProjects", "ListRoles"):
         _, _, rows = walker(name)
         counts[name] = len(rows[0]) if rows and isinstance(rows[0], list) else -1
     check("GetWorkspace counts match the list walkers",
-          len(ws.get("members", [])) == counts["ListMembers"] == 1
-          and len(ws.get("projects", [])) == counts["ListProjects"] == 1
+          len(ws.get("projects", [])) == counts["ListProjects"] == 1
           and len(ws.get("roles", [])) == counts["ListRoles"],
           f"{ {k: len(ws.get(k, [])) for k in lists} } vs {counts}")
 
-    # The PR review service's modules, called in the server's own process.
-    status, payload, reports = walker("CheckReviewService")
-    answer = reports[0] if reports else {}
-    check("CheckReviewService reaches the review service", status == 200 and answer.get("ok") is True
-          and isinstance(answer.get("ms"), int), f"{status} {payload}")
-
-    parity_suite(project_id, member_id, tag)
+    parity_suite(project_id, tag)
     log_paging_suite(project_id, tag)
     log_counts_suite(project_id, tag)
     history_pages_suite(project_id)
-    history_store_suite(project_id, member_id)
-    filter_sets_suite(project_id, member_id, tag)
+    history_store_suite(project_id)
+    filter_sets_suite(project_id, tag)
+    roadmap_suite(tag)
     ai_suite(task_id, tag)
+    role_names_suite(tag)
+    chat_suite(project_id)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         codes = list(pool.map(lambda _: walker("ListTasks", {"scope": "working"})[0], range(16)))

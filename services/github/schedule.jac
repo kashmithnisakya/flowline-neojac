@@ -1,3 +1,5 @@
+"""The scheduled GitHub sync: a pass that syncs each connected workspace in its own root, oldest pass first."""
+
 import os;
 import time;
 import threading;

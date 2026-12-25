@@ -1,22 +1,15 @@
 impl NoFlowLine -> JsxElement {
     return <div className="flex min-w-0 flex-col gap-8 pt-2">
         <div className="flex max-w-lg flex-col items-start gap-3">
-            <h2 className="section-title text-lg">
+            <h2 className="section-title">
                     Your board follows your flow line
                 </h2>
-            <p className="text-sm text-muted-foreground">
-                    Each group here is a step your team moves work through, in the order you draw them. Start from a template, or draw the steps yourself.
+            <p className="text-reading text-muted-foreground">
+                    Each group here is a step your team moves work through, in the order of the flow line. Flowline sets up that line for you.
                 </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Button className="rounded-md" onClick={lambda { navigate("/flowlines"); }}>
-                        Pick a template
-                    </Button>
-                <Button
-                    variant="ghost"
-                    className="rounded-md"
-                    onClick={lambda { navigate("/flowlines"); }}
-                >
-                        Draw the steps yourself
+                        Set up the flow line
                     </Button>
             </div>
         </div>

@@ -1,3 +1,5 @@
+"""The search box of a repository's list, which searches only on Enter."""
+
 def:pub GithubSearchBox(
     label: str,
     draft: str,

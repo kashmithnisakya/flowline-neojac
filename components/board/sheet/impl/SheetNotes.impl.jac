@@ -8,26 +8,33 @@ impl SheetNotes(
     onChange: Callable[[str], any],
     onRetry: Callable[[], any],
 ) -> JsxElement {
-    return <section className="grid gap-1.5" aria-label="Notes">
-        <div className="flex items-center justify-between">
-            <h3 className="text-[13px] font-semibold">Notes</h3>
-            {
-                if hasNotes and shown {
-                    <Button
-                        key="toggle"
-                        variant="ghost"
-                        size="xs"
-                        onClick={lambda { onEdit(not editing) }}
-                    >{"Preview" if editing else "Edit"}</Button>
-                }
-            }
-        </div>
+    def startWriting(e: any) {
+        hit: any = e.target;
+        if hit and hit.closest("a") {
+            return;
+        }
+        launch(onEdit(True));
+    }
+    def startField(e: any) {
+        field: any = e.target;
+        end = len(str(field.value or ""));
+        field.setSelectionRange(end, end);
+        if not editing {
+            launch(onEdit(True));
+        }
+    }
+    def stopWriting {
+        if notes and notes.strip() {
+            launch(onEdit(False));
+        }
+    }
+    return <section className="grid" aria-label="Notes">
         {
             if not shown {
                 if failed {
                     <div
                         key="failed"
-                        className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 px-2.5 py-2 text-[13px] text-destructive"
+                        className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 px-2 py-2 text-ui text-destructive"
                     >
                         <span>Notes and checklist could not be loaded.</span>
                         <Button variant="ghost" size="xs" onClick={lambda { onRetry() }}>
@@ -38,25 +45,36 @@ impl SheetNotes(
                     <div key="loading" className="grid gap-2 py-1" aria-busy="true">
                         <Skeleton className="h-3.5 w-4/5" />
                         <Skeleton className="h-3.5 w-3/5" />
-                        <Skeleton className="mt-3 h-3.5 w-2/5" />
                     </div>
                 }
             } elif editing or not hasNotes {
-                <Textarea
+                <GrowText
                     key="write"
-                    className="min-h-20 rounded-md text-[13px] md:text-[13px]"
-                    placeholder="Add notes, acceptance criteria or links. Markdown works."
+                    aria-label="Notes"
+                    data-notes-field="true"
+                    className="min-h-8 max-lg:min-h-11 py-1 text-ui leading-5 text-foreground"
+                    placeholder="Write here. Markdown works."
                     value={notes}
-                    onChange={lambda (e: any) {
-                        launch(onEdit(True));
-                        launch(onChange(e.target.value));
-                    }}
+                    autoFocus={editing}
+                    onFocus={startField}
+                    onChange={lambda (e: any) { launch(onChange(e.target.value)); }}
+                    onBlur={stopWriting}
                 />
             } else {
                 <div
-                    key="preview"
-                    className="min-h-12 cursor-text rounded-md px-0.5 text-[13px] text-text-secondary"
-                    onClick={lambda { onEdit(True) }}
+                    key="read"
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-label="Notes"
+                    tabIndex={0}
+                    data-notes-view="true"
+                    className="min-h-8 max-lg:min-h-11 cursor-text py-1 text-ui leading-5 text-foreground outline-none"
+                    onClick={startWriting}
+                    onFocus={lambda (e: any) {
+                        if e.target == e.currentTarget {
+                            startWriting(e);
+                        }
+                    }}
                 ><Markdown text={notes} /></div>
             }
         }

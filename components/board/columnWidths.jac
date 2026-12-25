@@ -1,10 +1,14 @@
-glob:pub COLUMN_WIDTHS_KEY: str = "flowline-board-columns-v2",
-         DEFAULT_WIDTHS: list[int] = [0, 88, 84, 84, 132],
-         GITHUB_COLUMN: int = 3,
+"""The board's column widths, kept in this browser and applied as the variable every row lays out on."""
+
+glob:pub COLUMN_WIDTHS_KEY: str = "flowline-board-columns-v4",
+         DEFAULT_WIDTHS: list[int] = [0, 84, 84, 132],
+         GITHUB_COLUMN: int = 2,
+         AI_COLUMN: int = 3,
          MIN_WIDTH: int = 48,
          MAX_WIDTH: int = 360,
          MIN_TITLE: int = 160,
-         MAX_TITLE: int = 1200;
+         MAX_TITLE: int = 1200,
+         TITLE_CAP: str = "var(--row-title)";
 def:pub clampWidth(idx: int, w: float) -> int;
 
 def:pub loadWidths -> list[int];

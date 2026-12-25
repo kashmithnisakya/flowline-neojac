@@ -1,3 +1,5 @@
+"""The registry's Select primitive and its parts."""
+
 import from "radix-ui" { Select as SelectPrimitive }
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" { UnfoldMoreIcon, Tick02Icon, ArrowUpIcon, ArrowDownIcon }

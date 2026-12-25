@@ -1,5 +1,5 @@
 impl isCurrent(path: str, to: str) -> bool {
-    if to == "/workspace" and path == "/github" {
+    if to == "/overview" and path in ["/workspace", "/github"] {
         return True;
     }
     return path == to or path.startswith(to + "/");

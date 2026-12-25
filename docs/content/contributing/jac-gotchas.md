@@ -25,8 +25,8 @@ and serves the pages.
   `provider ++> consumer { names }`:
 
     ```jac
-    lib.run ++> components.agents.AgentTable { launch }
-    models ++> components.agents.AgentRow { AgentView, StepView }
+    lib.agents ++> components.agents.RoleList { stepsOf }
+    models ++> components.agents.RoleList { AgentView, StepView }
     ```
 
     Imports of the standard library, `stdjac` and npm or PyPI packages stay
@@ -48,8 +48,10 @@ and serves the pages.
 
 ## Sources, annexes and notes
 
-- **A source carries no comment and no docstring.** A comment in a module
-  stops the build as a type error does. What it would say goes in `notes/<module>.md` beside the
+- **A source carries no comment, and one docstring.** Every module's file
+  opens with a docstring that says what the module owns, in a first paragraph
+  of 120 characters at most (E2377, E2373); no declaration has one. A comment
+  in a module stops the build as a type error does. What it would say goes in `notes/<module>.md` beside the
   module, under a `## Name` heading (`## Name.field` for a member);
   `neojac fmt --fix .` moves a comment there for you (`[fmt] notes = true`).
   These docs read their descriptions from the same notes.
@@ -59,8 +61,8 @@ and serves the pages.
 - **An `impl` of an ability restates its event**:
 
     ```jac
-    impl ListMembers.gather with Members entry {
-        report read_members(here);
+    impl ListRoles.gather with Roles entry {
+        report read_roles(here);
     }
     ```
 
@@ -113,7 +115,8 @@ and serves the pages.
 
 ??? bug "A missing dict key raises in the browser"
 
-    `d["k"]` on a dict without `k` raises. Test with `"k" in d` first.
+    `d["k"]` on a dict without `k` raises, so `d["k"] or x` is no fallback.
+    Test with `"k" in d` first, or read it with `d.get("k", x)`.
 
 ??? bug "Elements directly inside `{if ...}` slots need `key` props"
 

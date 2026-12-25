@@ -4,11 +4,20 @@ impl layout -> JsxLayout {
         account: str = cachedAccount(),
         themeChoice: str = "system",
         paletteOpen: bool = False,
-        askOpen: bool = False,
+        chatOpen: bool = False,
+        keysOpen: bool = False,
         wide: bool = False,
         narrow: bool = False,
+        settingsOpen: bool = False,
+        settingsSection: str = "",
+        settingsAsk: str = "",
+        chatOver: bool = False,
         prevPath: Ref[any] = Ref(),
         popped: Ref[any] = Ref();
+
+    can with [chatOpen] entry {
+        tellChatShown(chatOpen);
+    }
 
     async can with entry {
         applyTheme(getThemePref());
@@ -67,6 +76,50 @@ impl layout -> JsxLayout {
         setThemePref(pref);
         themeChoice = pref;
     }
+    def showSettings(section: str, ask: str) {
+        settingsSection = sectionNamed(section) if section else "";
+        settingsAsk = ask;
+        settingsOpen = True;
+    }
+    def pickSection(section: str) {
+        settingsSection = section;
+        if section and onSettingsAddress() {
+            blank: dict[str, any] = {};
+            window.history.replaceState(blank, "", "/workspace?tab=" + section);
+        }
+    }
+    def shutSettings(o: bool) {
+        settingsOpen = o;
+        if o {
+            return;
+        }
+        settingsAsk = "";
+        chatOver = False;
+        if onSettingsAddress() {
+            w: any = window;
+            held: any = w.history.state;
+            if held and getattr(held, "idx", 0) {
+                w.history.back();
+            } else {
+                blank: dict[str, any] = {};
+                w.history.replaceState(blank, "", "/overview");
+                w.dispatchEvent(new(w.PopStateEvent, "popstate"));
+            }
+        }
+    }
+    def flipChatPanel {
+        if settingsOpen and wide {
+            if chatOpen and chatOver {
+                chatOpen = False;
+                chatOver = False;
+            } else {
+                chatOver = True;
+                chatOpen = True;
+            }
+            return;
+        }
+        chatOpen = not chatOpen;
+    }
 
     loc = useLocation();
     path = str(loc.pathname);
@@ -92,6 +145,36 @@ impl layout -> JsxLayout {
     );
     useEffect(
         lambda {
+            if path in SETTINGS_PATHS and loggedIn {
+                params: any = new(window.URLSearchParams, str(loc.search));
+                wanted = askedSettings(path, str(loc.search));
+                showSettings(wanted, "new" if params.get("new") else "");
+            }
+        },
+        [path, str(loc.search)],
+    );
+    useEffect(
+        lambda {
+            if path not in SETTINGS_PATHS {
+                settingsOpen = False;
+                settingsAsk = "";
+                chatOver = False;
+            }
+        },
+        [path],
+    );
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            if loggedIn {
+                w.addEventListener("click", settingsLink, True);
+            }
+            return lambda { w.removeEventListener("click", settingsLink, True); };
+        },
+        [loggedIn],
+    );
+    useEffect(
+        lambda {
             if prevPath.current == "/setup" and path != "/setup" {
                 launch(loadMe());
             }
@@ -108,9 +191,13 @@ impl layout -> JsxLayout {
             title = p["label"];
         }
     }
+    if path in SETTINGS_PATHS {
+        title = "Overview";
+    }
     mod = modKey();
     openPalette = lambda { paletteOpen = True; };
-    toggleAsk = lambda { askOpen = not askOpen; };
+    toggleChat = lambda { flipChatPanel(); };
+    showKeys = lambda (force: bool) { keysOpen = force or not keysOpen; };
 
     if path not in PUBLIC_PATHS and not jacIsLoggedIn() {
         return <Navigate to="/login" replace={True} />;
@@ -118,14 +205,14 @@ impl layout -> JsxLayout {
     if not chrome {
         return <div className="min-h-screen bg-background text-foreground">
             <Outlet />
-            <Toasts narrow={narrow} askSheet={False} docked={False} tabBar={False} />
+            <Toasts narrow={narrow} sheet={False} docked={False} tabBar={False} />
         </div>;
     }
     if not app {
         return <div className="min-h-screen bg-background text-foreground">
             <SetupBar orgName={orgName} onSignOut={logout} />
-            <main className="px-4 pt-6 pb-6 sm:px-6 lg:px-10 lg:pt-8"><Outlet /></main>
-            <Toasts narrow={narrow} askSheet={False} docked={False} tabBar={False} />
+            <main className="px-4 pt-6 pb-6 sm:px-6 lg:px-8 lg:pt-8"><Outlet /></main>
+            <Toasts narrow={narrow} sheet={False} docked={False} tabBar={False} />
         </div>;
     }
     return <div className="flex min-h-screen items-start bg-background text-foreground">
@@ -134,15 +221,15 @@ impl layout -> JsxLayout {
             orgName={orgName}
             account={account}
             themeChoice={themeChoice}
-            askOpen={askOpen}
             mod={mod}
+            settingsOpen={settingsOpen}
             onSearch={openPalette}
-            onAsk={toggleAsk}
             onTheme={pickTheme}
             onSignOut={logout}
         />
         <div className="min-w-0 flex-1">
             <PhoneHeader
+                path={path}
                 title={title}
                 orgName={orgName}
                 account={account}
@@ -152,7 +239,7 @@ impl layout -> JsxLayout {
                 onSignOut={logout}
             />
             <main
-                className="px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-6 lg:pt-3.5 lg:pb-10"
+                className="px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-6 lg:pt-4 lg:pb-12"
             >
                 <div
                     key={path}
@@ -160,29 +247,53 @@ impl layout -> JsxLayout {
                 ><Outlet /></div>
             </main>
         </div>
-        <AssistantDock
-            open={askOpen}
-            onOpenChange={lambda (o: bool) { askOpen = o; }}
-            docked={wide}
+        <ChatDock
+            open={chatOpen}
+            onOpenChange={lambda (o: bool) {
+                chatOpen = o;
+                if not o {
+                    chatOver = False;
+                }
+            }}
+            docked={wide and not chatOver}
             narrow={narrow}
         />
-        <TabBar path={path} askOpen={askOpen} onAsk={toggleAsk} />
+        <TabBar path={path} chatOpen={chatOpen} settingsOpen={settingsOpen} onChat={toggleChat} />
+        <SettingsWindow
+            open={settingsOpen}
+            section={settingsSection}
+            ask={settingsAsk}
+            narrow={narrow}
+            account={account}
+            onOpenChange={shutSettings}
+            onSection={pickSection}
+            onAsked={lambda { settingsAsk = ""; }}
+            onSignOut={logout}
+        />
         <CommandPalette open={paletteOpen} onOpenChange={lambda (o: bool) { paletteOpen = o; }} />
-        <Shortcuts onPalette={openPalette} onAsk={toggleAsk} />
+        <KeyboardSheet open={keysOpen} onOpenChange={lambda (o: bool) { keysOpen = o; }} />
+        <Shortcuts
+            onPalette={openPalette}
+            onChat={toggleChat}
+            onKeys={showKeys}
+            onSettings={lambda { showSettings("", ""); }}
+        />
         <ChromeEvents
             onRenamed={lambda (name: str) {
                 orgName = name;
                 rememberOrgName(name);
             }}
             onTheme={lambda { themeChoice = getThemePref(); }}
-            onAsk={lambda { askOpen = True; }}
+            onChat={lambda { chatOpen = True; }}
+            onFlip={toggleChat}
+            onSettings={showSettings}
             onWide={lambda (v: bool) { wide = v; }}
             onNarrow={lambda (v: bool) { narrow = v; }}
         />
         <Toasts
             narrow={narrow}
-            askSheet={askOpen and not wide}
-            docked={askOpen and wide}
+            sheet={chatOpen and not wide}
+            docked={chatOpen and wide}
             tabBar={True}
         />
     </div>;

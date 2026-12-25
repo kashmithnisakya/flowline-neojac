@@ -1,3 +1,5 @@
+"""The fixed lists the browser's dropdowns and the server's validation share: statuses, priorities, step kinds, templates."""
+
 glob STATUSES: list[str] = [
          "Backlog",
          "In Progress",
@@ -20,30 +22,17 @@ glob STATUSES: list[str] = [
      CARRY_KINDS: list[str] = ["issue", "pr"],
      TRANSITION_TRIGGERS: list[str] = ["", "label", "pr_merged", "changes_requested"],
      BOARD_FILTERS: list[list[str]] = [
-         ["assignee", "All"],
+         ["role", "All"],
          ["priority", "All"],
          ["category", "All"],
          ["tag", "All"],
          ["estimate", "All"],
+         ["due", "All"],
          ["done", "show"],
      ],
      FILTER_TABLES: dict[str, list[list[str]]] = {"board": BOARD_FILTERS},
      FILTER_SET_PAGES: list[str] = ["board"],
      FLOW_LINE_TEMPLATES: list[dict[str, any]] = [
-         {
-             "key": "simple",
-             "name": "Simple",
-             "description": "Four steps, and Review can send work back to Doing.",
-             "steps": [
-                 {"name": "To do", "kind": "start", "color": "sky", "x": 60.0, "y": 60.0},
-                 {"name": "Doing", "kind": "active", "color": "indigo", "x": 400.0, "y": 60.0},
-                 {"name": "Review", "kind": "handoff", "color": "rose", "x": 740.0, "y": 60.0},
-                 {"name": "Done", "kind": "done", "color": "emerald", "x": 1080.0, "y": 60.0},
-             ],
-             "links": [[0, 1], [1, 2], [2, 3], [2, 1]],
-             "link_labels": ["", "", "", "Changes requested"],
-             "link_triggers": ["", "", "", "changes_requested"],
-         },
          {
              "key": "jaseci",
              "name": "Software team",
@@ -78,16 +67,16 @@ glob STATUSES: list[str] = [
                      "kind": "start",
                      "color": "sky",
                      "owner": "anyone",
-                     "blurb": "new issues from GitHub",
+                     "blurb": "New issues arrive here from GitHub.",
                      "x": 60.0,
-                     "y": 40.0,
+                     "y": 60.0,
                  },
                  {
                      "name": "Ready",
                      "kind": "start",
                      "color": "indigo",
                      "owner": "Product Engineer",
-                     "blurb": "validated, prioritised, dated",
+                     "blurb": "Each task is validated, prioritised and dated.",
                      "needs_due_date": True,
                      "x": 60.0,
                      "y": 260.0,
@@ -97,46 +86,46 @@ glob STATUSES: list[str] = [
                      "kind": "active",
                      "color": "amber",
                      "owner": "Model Pilot Engineer",
-                     "blurb": "one engineer; a linked PR is fetched",
+                     "blurb": "One engineer builds it. A linked PR is fetched.",
                      "x": 400.0,
-                     "y": 480.0,
+                     "y": 260.0,
                  },
                  {
                      "name": "Design",
                      "kind": "active",
                      "color": "slate",
                      "owner": "Architect",
-                     "blurb": "big changes only",
+                     "blurb": "Only big changes come here, for a design decision.",
                      "x": 400.0,
-                     "y": 700.0,
+                     "y": 460.0,
                  },
                  {
                      "name": "In review",
                      "kind": "handoff",
                      "color": "indigo",
                      "owner": "Product Engineer",
-                     "blurb": "PR open, being reviewed",
+                     "blurb": "The PR is open and being reviewed.",
                      "needs_pr": True,
-                     "x": 740.0,
-                     "y": 260.0,
+                     "x": 400.0,
+                     "y": 60.0,
                  },
                  {
                      "name": "Final check",
                      "kind": "handoff",
                      "color": "rose",
                      "owner": "Model Oversight Engineer",
-                     "blurb": "is the solution right?",
-                     "x": 1080.0,
-                     "y": 480.0,
+                     "blurb": "Oversight checks that the solution is right.",
+                     "x": 740.0,
+                     "y": 60.0,
                  },
                  {
                      "name": "Done",
                      "kind": "done",
                      "color": "emerald",
                      "owner": "Model Oversight Engineer",
-                     "blurb": "correct, no polish needed",
-                     "x": 1420.0,
-                     "y": 480.0,
+                     "blurb": "Correct, with no polish needed.",
+                     "x": 740.0,
+                     "y": 260.0,
                  },
              ],
              "links": [[0, 1], [1, 2], [2, 3], [3, 2], [2, 4], [4, 2], [4, 5], [5, 6]],
@@ -165,140 +154,200 @@ glob STATUSES: list[str] = [
              "link_keep_labels": [True, False, False, False, False, False, False, False],
          },
      ],
-     AI_RESPONSIBILITIES: list[dict[str, any]] = [
-         {
-             "key": "code_review",
-             "name": "Code review",
-             "blurb": "Reviews the linked pull request and leaves inline comments.",
-             "needs": "pr",
-             "modes": ["comment", "request_changes"],
-         },
-     ],
      AGENT_RUN_STATUSES: list[str] = [
          "queued",
          "running",
+         "waiting",
          "done",
          "failed",
          "skipped",
          "cancelled",
      ],
-     AGENT_LIMITS: dict[str, int] = {
-         "daily_runs": 50,
-         "max_files": 60,
-         "max_changed_lines": 3000,
-         "max_input_tokens": 200000,
-         "files_in_flight": 4,
-         "max_comments": 20,
-         "max_instructions": 2000,
-         "max_attempts": 3,
-     },
+     AGENT_LIMITS: dict[str, int] = {"daily_runs": 50, "max_attempts": 3},
      AGENT_TOOLS: list[dict[str, str]] = [
          {"key": "read_task", "kind": "read", "does": "Title, notes, checklist and step"},
-         {"key": "read_pr", "kind": "read", "does": "Linked pull request files and diff"},
-         {"key": "search_tasks", "kind": "read", "does": "Similar tasks in the project"},
          {
-             "key": "suggest_fields",
-             "kind": "suggest",
-             "does": "Category, priority, assignee, due date",
+             "key": "read_repo",
+             "kind": "read",
+             "does": "Read the repository's files",
+             "needs": "sandbox",
          },
-         {"key": "add_checklist", "kind": "suggest", "does": "Draft checklist items"},
-         {"key": "comment_on_pr", "kind": "write", "does": "Post inline review comments"},
-         {"key": "write_note", "kind": "write", "does": "Append to the task's notes"},
-         {"key": "move_task", "kind": "write", "does": "Send the task back"},
+         {
+             "key": "edit_repo",
+             "kind": "write",
+             "does": "Change files on a branch of its own",
+             "needs": "sandbox",
+         },
+         {
+             "key": "run_commands",
+             "kind": "write",
+             "does": "Run the repository's checks",
+             "needs": "sandbox",
+         },
+         {
+             "key": "open_pr",
+             "kind": "write",
+             "does": "Push the branch and open a pull request",
+             "needs": "sandbox",
+         },
      ],
      AGENT_DUTIES: list[dict[str, any]] = [
          {
-             "key": "review",
-             "name": "Review pull requests",
-             "tools": ["read_pr", "comment_on_pr"],
-             "kind": "handoff",
+             "key": "implement",
+             "name": "Implement the task",
+             "tools": ["read_task", "read_repo", "edit_repo", "run_commands", "open_pr"],
+             "kind": "active",
              "event": "",
-             "prompt": "Review only the lines the pull request changed. Report bugs and security "
-                 "problems, not style.",
-         },
-         {
-             "key": "notes",
-             "name": "Write hand-off notes",
-             "tools": ["read_pr", "write_note"],
-             "kind": "",
-             "event": "pr_merged",
-             "prompt": "Write a two sentence completion note from the merged pull request, then "
-                 "one changelog line.",
-         },
-         {
-             "key": "writer",
-             "name": "Draft checklist and notes",
-             "tools": ["read_task", "add_checklist"],
-             "kind": "start",
-             "event": "",
-             "prompt": "Draft notes and a short, testable checklist for {task.title}.",
-         },
-         {
-             "key": "triage",
-             "name": "Triage new tasks",
-             "tools": ["read_task", "search_tasks", "suggest_fields"],
-             "kind": "",
-             "event": "created",
-             "prompt": "Suggest category, priority, assignee and due date. Only fill fields that "
-                 "are empty.",
-         },
-         {
-             "key": "watch",
-             "name": "Find stuck tasks",
-             "tools": ["read_task", "search_tasks"],
-             "kind": "",
-             "event": "schedule",
-             "prompt": "List tasks that sat in {step.name} too long, or are Blocked without a "
-                 "reason, with one line on why.",
-         },
-         {
-             "key": "testplan",
-             "name": "Draft a test plan",
-             "tools": ["read_task", "read_pr", "add_checklist"],
-             "kind": "handoff",
-             "event": "",
-             "prompt": "Draft a test plan from the task and the pull request. Cover the happy path "
-                 "and two edge cases.",
+             "prompt": "Implement {task.title} with the smallest change that meets its notes and "
+                 "checklist. Run the checks, then say what changed and what you left out.",
+             "needs": "sandbox",
          },
      ],
-     AGENT_EVENTS: list[list[str]] = [
-         ["", "Task lands on the steps picked"],
-         ["created", "A task is created or imported"],
-         ["pr_merged", "A pull request merges"],
-         ["schedule", "Every morning at 9"],
+     ROLE_SKILLS: list[dict[str, any]] = [
+         {
+             "role": "Product Engineer",
+             "lead": "You check tasks before anyone builds them, and you check the work when it "
+                 "comes back for review.",
+             "steps": [
+                 {
+                     "name": "Ready",
+                     "text": "- Read the task, its notes and its checklist.\n"
+                         "- Find the code it is about and say whether the problem is real.\n"
+                         "- List what is missing: how to see the problem, what should happen, who "
+                         "it affects.\n"
+                         "- Suggest a priority and how big the change is.",
+                 },
+                 {
+                     "name": "In review",
+                     "text": "- Read the task's notes and checklist, then the pull request's "
+                         "change. Your copy is the pull request's head, and the end of this prompt "
+                         "says how to see what it changes. Without a pull request named there, "
+                         "your copy is the base branch.\n"
+                         "- List what the change has to get right, the riskiest first.\n"
+                         "- Say how a reviewer can check each point.\n"
+                         "- Say what you could not check.",
+                 },
+             ],
+         },
+         {
+             "role": "Model Pilot Engineer",
+             "lead": "You make the change a task asks for, small enough to review in one sitting.",
+             "steps": [
+                 {
+                     "name": "Building",
+                     "text": "- Read AGENTS.md or CLAUDE.md first, then the code the task "
+                         "touches.\n"
+                         "- Make the smallest change that meets the notes and the checklist.\n"
+                         "- Run the checks the repository has for what you changed.\n"
+                         "- Say what you changed, file by file, what you left out and what is "
+                         "still unclear. Flowline offers your change as a pull request.",
+                 },
+             ],
+         },
+         {
+             "role": "Architect",
+             "lead": "You decide how a big change should be built.",
+             "steps": [
+                 {
+                     "name": "Design",
+                     "text": "- Read every part of the code the change crosses.\n"
+                         "- Offer two or three ways to build it, each with its cost and its risk.\n"
+                         "- Recommend one and say why.\n"
+                         "- List what a person has to decide before anyone starts.",
+                 },
+             ],
+         },
+         {
+             "role": "Model Oversight Engineer",
+             "lead": "You check that finished work solves the problem it was meant to solve.",
+             "steps": [
+                 {
+                     "name": "Final check",
+                     "text": "- Read the task again, then the code as it is now.\n"
+                         "- Say whether each checklist item is really done.\n"
+                         "- Point out anything that still needs polish.",
+                 },
+                 {
+                     "name": "Done",
+                     "text": "- Write three lines on what changed, for someone who was not there.\n"
+                         "- List any follow-up that deserves its own task.",
+                 },
+             ],
+         },
      ],
-     AGENT_MODES: list[str] = ["suggest", "apply"],
-     AGENT_NODE_TYPES: list[str] = ["trigger", "prompt", "tool", "condition", "approval"],
-     AGENT_SETUP: dict[str, int] = {
-         "max_agents": 30,
-         "name": 80,
-         "prompt": 8000,
-         "rules": 2000,
-         "nodes": 40,
-         "edges": 80,
-         "node_text": 8000,
+     ACP_AGENTS: list[dict[str, any]] = [
+         {
+             "key": "claude",
+             "name": "Claude",
+             "command": ["claude-agent-acp", "--hide-claude-auth"],
+             "provider": "anthropic",
+             "default_model": "anthropic:claude-sonnet-5-5",
+             "key_env": "ANTHROPIC_API_KEY",
+             "sign_in": "",
+             "model_env": "ANTHROPIC_MODEL",
+             "model_value": "{model}",
+             "ask_mode": "default",
+             "asks": True,
+             "session_meta": {
+                 "claudeCode": {
+                     "options": {"settingSources": [], "allowedTools": ["mcp__flowline"]},
+                 },
+             },
+             "budget_path": ["claudeCode", "options", "maxBudgetUsd"],
+         },
+         {
+             "key": "codex",
+             "name": "Codex",
+             "command": ["codex-acp"],
+             "provider": "openai",
+             "default_model": "openai:",
+             "key_env": "",
+             "sign_in": "api-key",
+             "model_env": "CODEX_CONFIG",
+             "model_value": "{\"model\": \"{model}\"}",
+             "ask_mode": "agent-full-access",
+             "asks": False,
+             "session_meta": {},
+             "budget_path": [],
+         },
+     ],
+     RUN_NAMES: dict[str, str] = {"implement": "Coding run", "code_review": "Code review"},
+     RUN_LIMITS: dict[str, int] = {
+         "sandboxes_at_once": 3,
+         "chat_sandboxes": 1,
+         "chats": 20,
+         "chat_idle_minutes": 10,
+         "chat_chars": 4000,
+         "minutes": 30,
+         "steps": 300,
+         "cost_cents": 500,
+         "ask_minutes": 30,
+         "lease_seconds": 90,
+         "events": 2000,
+         "diff_bytes": 20000,
+         "rounds": 3,
+         "memory_mb": 4096,
+         "cpus": 2,
+         "pids": 512,
      },
+     AGENT_MODES: list[str] = ["suggest", "apply"],
+     AGENT_SETUP: dict[str, int] = {"prompt": 8000, "commands": 20, "command": 200},
      AI_PROVIDERS: list[dict[str, any]] = [
-         {
-             "key": "openai",
-             "name": "OpenAI",
-             "models": ["gpt-4o-mini", "gpt-4o"],
-             "prefix": "",
-             "base": "https://api.openai.com/v1",
-         },
          {
              "key": "anthropic",
              "name": "Anthropic",
              "models": ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
-             "prefix": "anthropic/",
              "base": "https://api.anthropic.com/v1",
+             "headers": {"x-api-key": "{key}", "anthropic-version": "2023-06-01"},
+             "old_keys": True,
          },
          {
-             "key": "custom",
-             "name": "Custom, OpenAI compatible",
-             "models": [],
-             "prefix": "openai/",
-             "base": "",
+             "key": "openai",
+             "name": "OpenAI",
+             "models": ["", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra"],
+             "base": "https://api.openai.com/v1",
+             "headers": {"Authorization": "Bearer {key}"},
+             "old_keys": False,
          },
      ],
      KIND_STATUS: dict[str, str] = {
@@ -316,3 +365,11 @@ glob STATUSES: list[str] = [
          "Done": "done",
          "Blocked": "blocked",
      };
+
+glob BAD_PR: str = "Not a pull request link: paste one like https://github.com/org/repo/pull/12.";
+
+glob SETUP_TEMPLATE: str = "jaseci";
+
+glob ROLE_AGENT_MODEL: str = "anthropic:claude-sonnet-5-5";
+
+def is_pr_link(link: str) -> bool;

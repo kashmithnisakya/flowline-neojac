@@ -46,12 +46,13 @@ impl OrganizationSection -> JsxElement {
         saving = False;
     }
 
-    changed = bool(draft.strip()) and draft.strip() != saved;
-    return <SectionPanel section="organization" title="Organization">
+    changed = draft.strip() != saved;
+    blank = changed and not draft.strip();
+    return <SectionPanel section="general" title="General" help="The name this workspace goes by.">
         <div>
             <SettingRow
                 label="Name"
-                hint="Shown in the top bar and the account menu."
+                hint="Shown at the top of the sidebar and in its menu."
                 htmlFor="org-name"
             >
                 {
@@ -71,11 +72,18 @@ impl OrganizationSection -> JsxElement {
                                 className="h-8 w-full min-w-0 sm:w-[280px]"
                                 value={draft}
                                 placeholder="Acme Robotics"
+                                aria-invalid={blank}
+                                aria-describedby={"org-name-problem" if blank else None}
                                 onChange={lambda (e: any) { draft = e.target.value; }}
                             />
                             {
                                 if changed {
-                                    <Button key="save" type="submit" size="sm" disabled={saving}>
+                                    <Button
+                                        key="save"
+                                        type="submit"
+                                        size="sm"
+                                        disabled={saving or blank}
+                                    >
                                         {
                                             if saving {
                                                 <Spinner key="sp" />
@@ -99,16 +107,21 @@ impl OrganizationSection -> JsxElement {
                                 </Button>
                                 }
                             }
+                            {
+                                if blank {
+                                    <p
+                                        key="problem"
+                                        id="org-name-problem"
+                                        role="alert"
+                                        className="basis-full text-meta text-destructive"
+                                    >
+                                    Name can't be empty.
+                                </p>
+                                }
+                            }
                         </form>
                     }
                 }
-            </SettingRow>
-            <SettingRow label="AI" hint="Responsibilities, runs and what is sent">
-                <Button asChild={True} variant="outline" size="sm">
-                    <Link to="/ai"><AiMark />
-                            Open AI
-                        </Link>
-                </Button>
             </SettingRow>
         </div>
     </SectionPanel>;

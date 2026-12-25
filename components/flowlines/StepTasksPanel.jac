@@ -1,4 +1,4 @@
-import from "@jac/runtime" { Link }
+"""The sheet over the flow line for one step: the work sitting there, then its AI, settings and rules."""
 
 def:pub StepTasksPanel(
     step: StepView,
@@ -13,6 +13,5 @@ def:pub StepTasksPanel(
     closable: bool = True,
     onMore: Callable[[], any] = None,
     onOpenTask: Callable[[str], any] = None,
-    onEdit: Callable[[], any] = None,
     onClose: Callable[[], any] = None,
 ) -> JsxElement;

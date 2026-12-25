@@ -10,8 +10,9 @@ lands in the [activity log](../concepts/activity-log.md). Source: `services/task
 ::: walker ListTasks h3
 
 **Reports** one [`TaskPage`](types.md#taskpage): `page_size` defaults to 50 and is
-capped at 500. The command palette's search, the assistant, the Overview and
-the board's older Done history read it.
+capped at 500. The command palette's search, the Overview and the board's
+older Done history read it, and so does the `list_tasks` tool on
+[`/mcp`](mcp.md).
 
 | `scope` | Rows | Order |
 | --- | --- | --- |
@@ -35,7 +36,7 @@ the board's older Done history read it.
 - `older` is only filled on an unfiltered `working` page: it counts the Done
   rows the cutoff left out (the Done tally less the rows the page kept), so
   a view can say how many it is not showing without a second call. Any
-  filter, `project_id` and `assignee_id` included, reports 0.
+  filter, `project_id` included, reports 0.
 - `scope_total` is the scope's count with no filter on (what `total` would
   be on an unfiltered page), on every page, so a filtered view can say
   "12 of 210" without a second call. It is the pool's size when the page
@@ -43,13 +44,13 @@ the board's older Done history read it.
   tally (`done`, `all`, `older`) or one more read of the live scope.
 - A `working` or `attention` page reads the working set alone: the open
   tasks, plus the recently Done ones for `working`. An `older`, `done` or
-  `all` page reads the tasks its base reaches (one project's, one member's
-  when `assignee_id` is set, or every project's), and the program applies
+  `all` page reads the tasks its base reaches (one project's, or every
+  project's), and the program applies
   the scope, the filters and the sort to them and keeps the page's rows.
   neojac's store answers rows by their ids and has no query language, so
   nothing is filtered in the store. Without a filter `total` comes from the
   tallies; under one it is the count of the matching rows.
-- A foreign or unknown `project_id` or `assignee_id` matches nothing.
+- A foreign or unknown `project_id` matches nothing.
 
 ```bash
 curl -X POST $API/services.tasks.tasks/ListTasks -H "Authorization: Bearer $TOKEN" \
@@ -64,8 +65,7 @@ curl -X POST $API/services.tasks.tasks/ListTasks -H "Authorization: Bearer $TOKE
       {
         "id": "<task-id>", "title": "Write the migration plan", "category": "Docs",
         "priority": "High", "status": "In Progress", "step_id": "<step-id>",
-        "due_date": "2026-09-18", "assignee_ids": ["<member-id>"],
-        "assignee_names": ["Priya Raman"], "project_id": "<project-id>",
+        "due_date": "2026-09-18", "project_id": "<project-id>",
         "project_name": "Docs site", "tags": ["q3"], "estimate": 3.0,
         "start_date": "2026-09-15",
         "note_lead": "Rollback first, then the schema.", "checklist_done": 1, "checklist_total": 3,
@@ -91,25 +91,18 @@ task the board's working set does not hold (older history or a search hit).
 `notes`, the `checklist` items and the GitHub-only fields (`gh_assignees`,
 `gh_synced_at`, `pr_review_state`), or nothing for an unknown or foreign id.
 
-::: walker ListTaskTitles h3
-
-The assistant's citation lookup: the working set as `id` and `title` only.
-
-**Reports** one list of [`TaskTitle`](types.md#tasktitle): the rows and order of
-`ListTasks(scope="working")` for the same `done_days`, at most `limit` (capped
-at 500).
-
 ::: walker TaskCounts h3
 
 **Reports** one [`TaskTotals`](types.md#tasktotals) over the whole history: open,
 overdue and blocked counts, Done per week for the four weeks ending in
 `monday`'s week (oldest first), moves to Done on each day of that week
 (`done_by_day`, Monday first; a task created already Done is not counted),
-per-project and per-member tallies, and every category in use. An empty `monday` means this week. Done per week is the sum
-of the projects' weekly counts (the ones [`TaskHistory`](#taskhistory) reads),
-and each project's `total` and `done` are the tallies it keeps on write, so
-only the open tasks and this week's Done (for each member's `done_in_week`)
-are loaded. `categories` is the list the projects' box keeps.
+per-project tallies, and every category in use. An empty `monday` means this
+week. Done per week is the sum of the projects' weekly counts (the ones
+[`TaskHistory`](#taskhistory) reads), and each project's `total` and `done`
+are the tallies it keeps on write, so only the open tasks and this week's Done
+are loaded. `categories` is the list the projects' box keeps. Nothing is
+counted per person: a task's role is its step's owner (#194).
 
 ::: walker TaskHistory h3
 
@@ -130,8 +123,8 @@ window is the project tallies less the window's counts.
     A task's done day is `done_at`, the moment it last entered Done (older rows
     fall back to `updated_at`). A task **created** already Done, such as a
     closed issue filed by a GitHub back-fill, is history rather than
-    throughput and counts nowhere. `TaskCounts` and the assistant's snapshot
-    use the same rule, so every Done number agrees.
+    throughput and counts nowhere. `TaskCounts` and the Overview use the same
+    rule, so every Done number agrees.
 
 ## Writing
 
@@ -145,14 +138,13 @@ archived. Every task needs a project.
   the step's kind; otherwise `status` (default `Backlog`) is used with no step.
 - `start_date` is stored as an ISO day (or `""`).
 - The task is appended to the end of its step.
-- Assignees that are not owned members are skipped.
 - Logs `Added to <step>`: the step's name, or the status with no flow line.
 
 ```bash
 curl -X POST $API/services.tasks.tasks/CreateTask -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"fields": {"title": "Write the migration plan", "project_id": "<project-id>",
-       "priority": "High", "step_id": "<step-id>", "assignee_ids": ["<member-id>"],
+       "priority": "High", "step_id": "<step-id>",
        "due_date": "2026-09-18", "start_date": "2026-09-15",
        "tags": ["q3"], "estimate": 3}}'
 ```
@@ -167,8 +159,6 @@ write it.
 
 - A valid `step_id` sets the step and the mapped status; an invalid one keeps
   the current step and uses `status` as given.
-- `assignee_ids` replaces all assignees. A `reviewer_id` that is not an owned
-  member clears the reviewer.
 - A different owned `project_id` moves the task to that project; an empty or
   foreign one leaves it where it is.
 - A status change logs `Moved to <status>`. A change that crosses Done keeps a
@@ -190,8 +180,9 @@ key. The server decides where the task lands.
   step; a stale anchor appends to the end.
 - A positioned drop in the task's **own** step is a pure reorder: no status
   write, no handoff, no log entry, no `updated_at` bump.
-- Moving onto a different step whose owner role has exactly one holder on the
-  task's project hands the task to that person.
+- Moving onto a different step names that step's owner role on the log line
+  (`Moved to Ready · Product Engineer`); a step anyone holds names none. The
+  task is handed to nobody: a task has no people (#194).
 - Crossing Done keeps a linked issue in step on `auto_close` repos:
   landing closes it (`· closed org/repo #12` on the log line), leaving reopens
   it (`· reopened org/repo #12`).
@@ -216,7 +207,11 @@ design: anything empty stays untouched.
 
 ::: walker DeleteTask h3
 
-**Reports** `{"deleted": "<task id>"}`. Nothing is written to the log.
+**Reports** `{"deleted": "<task id>"}`. Nothing is written to the log, and
+nothing brings the task back: its notes and checklist go with it, which is why
+the task sheet asks before it calls this. A linked GitHub issue is left as it
+is, so a repository that imports issues can file it again as a new task the
+next time a sync sees the issue.
 
 ## Checklist
 

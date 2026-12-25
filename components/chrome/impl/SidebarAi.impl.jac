@@ -11,16 +11,16 @@ impl SidebarAi(path: str) -> JsxElement {
         [],
     );
 
-    on = isCurrent(path, "/ai") or isCurrent(path, "/agent");
+    on = isCurrent(path, "/ai");
     return <Link
         to="/ai"
         aria-current={"page" if on else None}
         className={ITEM + (ITEM_ON if on else ITEM_OFF)}
     ><AiMark running={active > 0} />
-            AI
+            Agents
             {
             if active > 0 {
-                <span key="n" className="num ml-auto text-[12px] text-text-tertiary">
+                <span key="n" className="num ml-auto text-meta text-text-tertiary">
                     {str(active) + " active"}
                 </span>
             }

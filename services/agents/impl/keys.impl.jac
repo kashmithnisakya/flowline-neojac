@@ -40,48 +40,37 @@ impl unseal(token: str) -> str {
     }
 }
 
-impl base_problem(url: str) -> str {
-    try {
-        parts = urlparse(url.strip());
-    } except Exception {
-        return "That address is not a web address.";
+impl key_problem(provider: str, secret: str) -> dict[str, any] {
+    if not provider_info(provider) {
+        return refusal("unknown_provider", "There is no provider called that.");
     }
-    host = (parts.hostname or "").lower();
-    if parts.scheme != "https" or not host {
-        return "Use an https address.";
+    if not secrets_ready() {
+        return refusal(
+            "no_secrets",
+            "This server cannot store keys yet. Ask whoever runs it to set FLOWLINE_SECRETS_KEY.",
+        );
     }
-    if parts.username or parts.password {
-        return "Leave credentials out of the address.";
+    if not secret {
+        return refusal("no_key", "Paste your API key first.");
     }
-    if host == "localhost" or host.endswith((".local", ".localhost", ".internal")) {
-        return "That host is not reachable from here.";
+    if len(secret) < KEY_MIN or len(secret) > KEY_MAX {
+        return refusal("bad_key", "That does not look like an API key.");
     }
-    ip: any = None;
-    try {
-        ip = ipaddress.ip_address(host);
-    } except ValueError {
-        ip = None;
-    }
-    if ip is not None
-        and (
-            ip.is_private
-            or ip.is_loopback
-            or ip.is_link_local
-            or ip.is_reserved
-            or ip.is_multicast
-            or ip.is_unspecified
-        )
-    {
-        return "That host is not reachable from here.";
-    }
-    return "";
+    return {};
 }
 
-impl is_connected(p: AiProvider) -> bool {
-    if not p.key_last {
-        return False;
+impl keep_key(box: AiProviders, provider: str, secret: str) {
+    found = [box --> [?:AiProvider, key == provider]];
+    row: AiProvider | None = found[0] if found else None;
+    if row is None {
+        row = box ++> AiProvider(key=provider);
     }
-    return p.key != "custom" or bool(p.base_url and p.custom_model);
+    row.secret = seal(secret);
+    row.key_last = secret[-4:];
+    row.tested_at = "";
+    row.refused_at = "";
+    row.for_agents = True;
+    row.updated_at = now_iso();
 }
 
 impl rows_by_key(holder: Root) -> dict[str, AiProvider] {
@@ -100,24 +89,24 @@ impl read_keys(holder: Root) -> AiKeys {
     box = boxes[0] if boxes else None;
     shown: list[ProviderView] = [];
     models: list[list[str]] = [];
+    makers = [acp_agent(a.runner).get("provider", "") for a in agents_for_roles(holder)];
     for info in AI_PROVIDERS {
         p = rows.get(info["key"]);
-        on = p is not None and is_connected(p);
+        on = p is not None and p.holds_key();
         shown.append(
             ProviderView(
                 key=info["key"],
                 name=info["name"],
                 connected=on,
-                key_last=p.key_last if p else "",
-                base_url=p.base_url if p else "",
-                custom_model=p.custom_model if p else "",
-                tested_at=p.tested_at if p else "",
+                key_last=p.key_last if on else "",
+                tested_at=p.tested_at if on else "",
+                refused_at=p.refused_at if on else "",
+                roles=makers.count(info["key"]),
             ),
         );
         if on and p is not None {
-            named = [p.custom_model] if info["key"] == "custom" else info["models"];
-            for m in named {
-                models.append([info["key"] + ":" + m, info["name"] + " / " + m]);
+            for m in info["models"] {
+                models.append([info["key"] + ":" + m, info["name"] + " / " + (m or "its default")]);
             }
         }
     }
@@ -128,6 +117,7 @@ impl read_keys(holder: Root) -> AiKeys {
         daily_tokens=box.daily_tokens if box else 500000,
         tokens_today=int(box.day_tokens.get(today_iso(), 0)) if box else 0,
         secrets_ready=secrets_ready(),
+        sandbox_ready=sandbox_host() != "",
     );
 }
 
@@ -139,29 +129,44 @@ impl provider_credentials(holder: Root, model: str) -> dict[str, any] {
     name = model.split(":", 1)[1];
     info = provider_info(pk);
     row = rows_by_key(holder).get(pk);
-    if not info or row is None or not is_connected(row) {
-        return {
-            "ok": False,
-            "error": "No API key for this agent's model. Add one under Models and keys.",
-        };
+    if not info or row is None or not row.holds_key() {
+        named = str(info.get("name", "model"));
+        return {"ok": False, "error": "No " + named + " key is saved. Add it on the Agents page."};
     }
-    wanted = [row.custom_model] if pk == "custom" else info["models"];
+    wanted = info["models"];
     if name not in wanted {
         return {"ok": False, "error": "That model is not offered by its provider here."};
     }
     secret = unseal(row.secret);
     if not secret {
-        return {
-            "ok": False,
-            "error": "The saved key cannot be opened. Save it again under Models and keys.",
-        };
+        return {"ok": False, "error": "The saved key cannot be opened. Replace it in Settings."};
     }
-    return {
-        "ok": True,
-        "model": info["prefix"] + name,
-        "api_key": secret,
-        "api_base": row.base_url if pk == "custom" else "",
-    };
+    return {"ok": True, "api_key": secret};
+}
+
+impl has_key(holder: Root, model: str) -> bool {
+    row = rows_by_key(holder).get(model.split(":", 1)[0]);
+    return row is not None and row.holds_key();
+}
+
+impl key_trouble(holder: Root, model: str) -> str {
+    pk = model.split(":", 1)[0];
+    maker = str(provider_info(pk).get("name", "model"));
+    row = rows_by_key(holder).get(pk);
+    if row is None or not row.holds_key() {
+        return "no " + maker + " key is saved";
+    }
+    return maker + " refused the key" if row.refused_at else "";
+}
+
+impl note_refused(holder: Root, model: str, error: str, began: str) {
+    if error != SIGN_IN_FAILED {
+        return;
+    }
+    row = rows_by_key(holder).get(model.split(":", 1)[0]);
+    if row is not None and row.updated_at <= began {
+        row.refused_at = now_iso();
+    }
 }
 
 impl tokens_today(holder: Root) -> int {
@@ -192,51 +197,58 @@ impl ListAiKeys.start with Root entry {
 }
 
 impl SaveProviderKey.start with Root entry {
-    info = provider_info(self.provider);
-    secret = self.api_key.strip();
-    if not info {
-        report refusal("unknown_provider", "There is no provider called that.");
+    problem = key_problem(self.provider, self.api_key.strip());
+    if problem {
+        self.api_key = "";
+        report problem;
         disengage;
-    }
-    if not secrets_ready() {
-        report refusal(
-            "no_secrets",
-            "This server cannot store keys yet. Ask whoever runs it to set FLOWLINE_SECRETS_KEY.",
-        );
-        disengage;
-    }
-    if len(secret) < KEY_MIN or len(secret) > KEY_MAX {
-        report refusal("bad_key", "That does not look like an API key.");
-        disengage;
-    }
-    if self.provider == "custom" {
-        problem = base_problem(self.base_url);
-        if problem {
-            report refusal("bad_base", problem);
-            disengage;
-        }
-        named = self.custom_model.strip();
-        if not named or len(named) > 100 {
-            report refusal("bad_model", "Name the model to call.");
-            disengage;
-        }
     }
     visit ai_providers_box(here);
 }
 
 impl SaveProviderKey.save with AiProviders entry {
-    found = [here --> [?:AiProvider, key == self.provider]];
-    row: AiProvider | None = found[0] if found else None;
-    if row is None {
-        row = here ++> AiProvider(key=self.provider);
-    }
-    row.secret = seal(self.api_key.strip());
-    row.key_last = self.api_key.strip()[-4:];
-    row.base_url = self.base_url.strip() if self.provider == "custom" else "";
-    row.custom_model = self.custom_model.strip() if self.provider == "custom" else "";
-    row.tested_at = "";
-    row.updated_at = now_iso();
+    keep_key(here, self.provider, self.api_key.strip());
+    self.api_key = "";
     report {"ok": True};
+    disengage;
+}
+
+impl StartAgents.start with Root entry {
+    self.runner = self.runner or main_runner(here);
+    agent = acp_agent(self.runner);
+    problem: dict[str, any] = {};
+    if not agent {
+        problem = refusal("no_runner", "Pick a coding agent from the list.");
+    } elif self.api_key.strip() or not has_key(here, agent["default_model"]) {
+        problem = key_problem(agent["provider"], self.api_key.strip());
+    }
+    if not problem and not sandbox_host() {
+        problem = refusal("no_sandbox", "This server is not set up to run agents.");
+    }
+    if problem {
+        self.api_key = "";
+        report problem;
+        disengage;
+    }
+    visit ai_providers_box(here);
+}
+
+impl StartAgents.begin with AiProviders entry {
+    agent = acp_agent(self.runner);
+    runs = agent_runs_box(root);
+    if not agents_started(root) {
+        runs.enabled_at = now_iso();
+    }
+    if self.api_key.strip() {
+        keep_key(here, agent["provider"], self.api_key.strip());
+        self.api_key = "";
+    }
+    if self.runner != main_runner(root) {
+        run_on(agents_for_roles(root), self.runner, agent["default_model"]);
+    }
+    runs.enabled = True;
+    runs.told_always_on = True;
+    report {"ok": True, "enabled": True, "enabled_at": runs.enabled_at};
     disengage;
 }
 
@@ -253,11 +265,14 @@ impl RemoveProviderKey.remove with AiProviders entry {
     if here.default_model.startswith(self.provider + ":") {
         here.default_model = "";
     }
-    for agents in [root --> [?:Agents]] {
-        for a in [agents --> [?:Agent]] {
-            if a.model.startswith(self.provider + ":") {
-                a.enabled = False;
-            }
+    left = [
+        a
+        for a in agents_for_roles(root)
+        if has_key(root, a.model) and not a.model.startswith(self.provider + ":")
+    ];
+    if not left {
+        for runs in [root --> [?:AgentRuns]] {
+            runs.enabled = False;
         }
     }
     report {"ok": True};
@@ -267,7 +282,7 @@ impl RemoveProviderKey.remove with AiProviders entry {
 impl TestProvider.start with Root entry {
     info = provider_info(self.provider);
     row = rows_by_key(here).get(self.provider);
-    if not info or row is None or not is_connected(row) {
+    if not info or row is None or not row.holds_key() {
         report refusal("no_key", "Save a key first.");
         disengage;
     }
@@ -276,17 +291,8 @@ impl TestProvider.start with Root entry {
         report refusal("unreadable", "The saved key cannot be opened. Save it again.");
         disengage;
     }
-    base = row.base_url if self.provider == "custom" else str(info["base"]);
-    if self.provider == "custom" {
-        problem = base_problem(base);
-        if problem {
-            report refusal("bad_base", problem);
-            disengage;
-        }
-    }
-    headers = {"x-api-key": secret, "anthropic-version": "2023-06-01"}
-        if self.provider == "anthropic"
-        else {"Authorization": "Bearer " + secret};
+    base = str(info["base"]);
+    headers = {str(k): str(v).replace("{key}", secret) for (k, v) in info["headers"].items()};
     try {
         got = requests.get(
             base.rstrip("/") + "/models",
@@ -296,8 +302,12 @@ impl TestProvider.start with Root entry {
         );
         if got.status_code == 200 {
             row.tested_at = now_iso();
+            row.refused_at = "";
             report {"ok": True};
         } elif got.status_code in [401, 403] {
+            if got.status_code == 401 {
+                row.refused_at = now_iso();
+            }
             report refusal("refused", "The provider refused that key.");
         } else {
             report refusal(

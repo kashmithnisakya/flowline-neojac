@@ -1,3 +1,5 @@
+"""The registry's Card primitive and its parts."""
+
 def:pub Card(**props: any) -> JsxElement;
 
 def:pub CardHeader(**props: any) -> JsxElement;

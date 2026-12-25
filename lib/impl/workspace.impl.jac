@@ -1,7 +1,7 @@
-impl emptyWorkspace -> dict[str, any] {
+impl emptyWorkspace(why: str = "server") -> dict[str, any] {
     return {
         "ok": False,
-        "members": [],
+        "why": why,
         "projects": [],
         "steps": [],
         "repos": [],
@@ -13,13 +13,14 @@ impl emptyWorkspace -> dict[str, any] {
         "github": None,
         "webhook_live": False,
         "ai_open": 0,
+        "chat_needs_key": False,
     };
 }
 
 impl shapeOf(view: any) -> dict[str, any] {
     return {
         "ok": True,
-        "members": view.members,
+        "why": "",
         "projects": view.projects,
         "steps": view.steps,
         "repos": view.repos,
@@ -31,6 +32,7 @@ impl shapeOf(view: any) -> dict[str, any] {
         "github": view.github,
         "webhook_live": view.webhook_live,
         "ai_open": view.ai_open,
+        "chat_needs_key": view.chat_needs_key,
     };
 }
 
@@ -47,9 +49,18 @@ impl cachedProjects -> list[any] {
     return view["projects"] if view else [];
 }
 
+impl workspaceKnown -> bool {
+    return CACHE["view"] is not None;
+}
+
 impl cachedAiOpen -> int {
     view: any = CACHE["view"];
     return view["ai_open"] if view else 0;
+}
+
+impl chatNeedsKey -> bool {
+    view: any = CACHE["view"];
+    return view["chat_needs_key"] if view else False;
 }
 
 impl forgetWorkspace {
@@ -76,7 +87,7 @@ impl fetchWorkspace -> dict[str, any] {
         rememberWorkspace(view);
         return shapeOf(view);
     } except Exception as e {
-        return emptyWorkspace();
+        return emptyWorkspace(failureOf(e));
     }
 }
 
@@ -93,4 +104,31 @@ impl loadWorkspace -> dict[str, any] {
         CACHE["promise"] = None;
     }
     return held.value;
+}
+
+impl recountProjects {
+    launch(fetchCounts());
+}
+
+impl fetchCounts {
+    if CACHE["view"] is None {
+        await loadWorkspace();
+        return;
+    }
+    asked = int(CACHE["counts"]) + 1;
+    CACHE["counts"] = asked;
+    try {
+        result = await (root spawn ListProjects());
+        listed: any = result.reports[0] if result.reports else None;
+        held: any = CACHE["view"];
+        if held is None {
+            await loadWorkspace();
+        } elif listed and CACHE["counts"] == asked {
+            held["projects"] = listed;
+            w: any = window;
+            w.dispatchEvent(new(w.CustomEvent, "flowline:workspace"));
+        }
+    } except Exception as e {
+        return;
+    }
 }

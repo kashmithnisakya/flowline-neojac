@@ -110,13 +110,14 @@ event's own time.
 | `pull_request_review` | `approved` or `changes_requested` becomes the task's review state, and a new `changes_requested` fires that trigger. Comments and dismissals are ignored. The poll reads no reviews, so this trigger needs webhooks. |
 | `sub_issues` | Links or unlinks a child task's parent and refreshes the parent's done/total counts. |
 | `installation` deleted, suspended, unsuspended | Marks the connection invalid (and unbinds it on delete) or valid again. |
+| `installation` new_permissions_accepted, and any other that carries the installation's permissions | Records what it holds for Contents (`GithubConnection.contents`), which decides whether a [coding run](coding-runs.md#the-clone) that may change files runs. |
 | `installation_repositories` removed | Turns off `auto_sync`, `auto_done` and `auto_close` for those repos. Tasks and links stay. |
 
 !!! note "What does not sync"
 
     - Editing an issue's title, body or labels does not rewrite the task.
-    - GitHub's assignees are recorded as `gh_assignees`; the card's own
-      assignees (roster members) stay the workspace's to set.
+    - GitHub's assignees are recorded as `gh_assignees`, GitHub's own data.
+      A task has no people of its own (#194).
     - Pull request events never create tasks. Link a PR by pasting its URL
       into the task or through an imported issue.
 

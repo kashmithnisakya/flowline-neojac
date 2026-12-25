@@ -1,267 +1,306 @@
-impl blankAgent(model: str) -> dict[str, any] {
-    return {
-        "id": "",
-        "name": "",
-        "role_id": "",
-        "projects": [],
-        "steps": [],
-        "event": "",
-        "tools": [],
-        "access": {"suggest": True, "write": False},
-        "mode": "suggest",
-        "duties": [],
-        "prompt": "",
-        "rules": "",
-        "model": model,
-    };
-}
-
-impl draftOf(a: AgentView) -> dict[str, any] {
-    return {
-        "id": a.id,
-        "name": a.name,
-        "role_id": a.role_id,
-        "projects": a.projects,
-        "steps": a.steps,
-        "event": a.event,
-        "tools": a.tools,
-        "access": {"suggest": bool(a.access["suggest"]), "write": bool(a.access["write"])},
-        "mode": a.mode,
-        "duties": a.duties,
-        "prompt": a.prompt,
-        "rules": a.rules,
-        "model": a.model,
-    };
-}
-
-impl toolKind(key: str) -> str {
-    for t in AGENT_TOOLS {
-        if t["key"] == key {
-            return t["kind"];
-        }
-    }
-    return "read";
-}
-
-impl covers(access: dict[str, bool], kind: str) -> bool {
-    if kind == "read" {
-        return True;
-    }
-    return bool(access[kind]);
-}
-
-impl agentOf(agents: list[AgentView], roleId: str) -> bool {
-    for a in agents {
-        if a.role_id == roleId {
-            return True;
-        }
-    }
-    return False;
-}
-
-impl dutiesFor(roleName: str) -> list[str] {
-    low = roleName.lower();
-    if "engineer" in low or "developer" in low {
-        return ["review", "notes"];
-    }
-    if "qa" in low or "test" in low {
-        return ["testplan"];
-    }
-    if "product" in low or "owner" in low {
-        return ["triage", "watch"];
-    }
-    if "release" in low {
-        return ["notes", "watch"];
-    }
-    if "design" in low {
-        return ["writer"];
-    }
-    return [];
-}
-
-impl dutyBy(key: str) -> dict[str, any] {
-    for d in AGENT_DUTIES {
-        if d["key"] == key {
-            return d;
-        }
-    }
-    return AGENT_DUTIES[0];
-}
-
-impl stepOfKind(steps: list[StepView], kind: str) -> str {
-    found = "";
-    at = 0.0;
-    for s in steps {
-        if s.kind == kind and (found == "" or s.sort_order < at) {
-            found = s.id;
-            at = s.sort_order;
-        }
-    }
-    return found;
-}
-
-impl applyDuties(draft: dict[str, any], steps: list[StepView]) -> dict[str, any] {
-    out = {**draft};
-    tools: list[str] = [];
-    prompts: list[str] = [];
-    for k in draft["duties"] {
-        d = dutyBy(k);
-        for t in d["tools"] {
-            if t not in tools {
-                tools.append(t);
+impl makerOf(runner: str) -> dict[str, any] {
+    for a in ACP_AGENTS {
+        for p in AI_PROVIDERS {
+            if a["key"] == runner and a["provider"] == p["key"] {
+                return p;
             }
         }
-        prompts.append(d["prompt"]);
     }
-    access = {"suggest": bool(draft["access"]["suggest"]), "write": bool(draft["access"]["write"])};
-    for t in tools {
-        kind = toolKind(t);
-        if kind != "read" {
-            access[kind] = True;
+    return AI_PROVIDERS[0];
+}
+
+impl keyOf(keys: AiKeys | None, runner: str) -> ProviderView | None {
+    held = [
+        p
+        for p in (keys.providers if keys is not None else [])
+        if p.key == makerOf(runner)["key"] and p.connected
+    ];
+    return held[0] if len(held) > 0 else None;
+}
+
+impl keyTrouble(keys: AiKeys | None, runner: str) -> str {
+    held = keyOf(keys, runner);
+    maker = str(makerOf(runner)["name"]);
+    if held is None {
+        return "No " + maker + " key" if keys is not None else "";
+    }
+    return maker + " refused its key" if held.refused_at else "";
+}
+
+impl agentsState(started: bool, runner: str, keys: AiKeys, runsToday: int, dailyLimit: int) -> str {
+    held = keyOf(keys, runner);
+    if not keys.sandbox_ready {
+        return "no-host";
+    }
+    if held is None {
+        return "no-key" if keys.secrets_ready else "no-secrets";
+    }
+    if not started {
+        return "ready";
+    }
+    if held.refused_at {
+        return "refused";
+    }
+    if dailyLimit > 0 and runsToday >= dailyLimit {
+        return "runs";
+    }
+    return "tokens" if keys.tokens_today >= keys.daily_tokens else "on";
+}
+
+impl nextDay -> str {
+    d = new(Date);
+    d.setUTCHours(24, 0, 0, 0);
+    shown: any = d;
+    return str(shown.toLocaleTimeString([], {"hour": "numeric", "minute": "2-digit"}));
+}
+
+impl agentsWords(
+    state: str, runner: str, onIt: int, total: int, dailyLimit: int, dailyTokens: int
+) -> AgentsWords {
+    maker = str(makerOf(runner)["name"]);
+    if state == "no-host" {
+        return AgentsWords(
+            title="This server can't run agents yet",
+            note="Whoever runs it has to set up a place for them to work first.",
+            caption="They can't start on this server. " + READ_NOW,
+        );
+    }
+    if state == "no-secrets" {
+        return AgentsWords(
+            title="This server can't keep a key yet",
+            note="Ask whoever runs it to set FLOWLINE_SECRETS_KEY. Then add a key here.",
+            caption="They wait for a key. " + READ_NOW,
+        );
+    }
+    if state == "no-key" {
+        return AgentsWords(
+            title="Add a key and your agents start working",
+            note="Pick the coding agent they run on. It uses your own key. "
+                + keyTerms(maker)
+                + " "
+                + editTerms(runner),
+            caption="They wait for a key. " + READ_NOW,
+        );
+    }
+    if state == "ready" {
+        return AgentsWords(
+            title="Your key is saved. Start your agents",
+            note="Pick the coding agent they run on. It uses your own key. "
+                + keyTerms(maker)
+                + " "
+                + editTerms(runner),
+            caption="They wait for you to start them. " + READ_NOW,
+        );
+    }
+    if state == "refused" {
+        return AgentsWords(
+            title=maker + " refused this key",
+            note=(
+                "The roles on " + codingAgent(runner) + " can't"
+                    if 0 < onIt and onIt < total
+                    else "No agent can"
+            )
+                + " start until you replace it.",
+            caption="Waiting for a working key.",
+            act="Replace key",
+        );
+    }
+    if state == "runs" {
+        return AgentsWords(
+            title="All " + str(dailyLimit) + " runs for today are used",
+            note="Tasks that land now get no run. The agents start again at " + nextDay() + ".",
+            caption="Paused until " + nextDay() + ".",
+            act="Change agent",
+        );
+    }
+    if state == "tokens" {
+        return AgentsWords(
+            title="Today's " + countText(dailyTokens) + " tokens are used",
+            note="Tasks that land now get no run. The agents start again at "
+                + nextDay()
+                + ", or when you raise the limit.",
+            caption="Paused until " + nextDay() + ".",
+            act="Change limit",
+        );
+    }
+    return AgentsWords(
+        title="Your agents run on " + codingAgent(runner),
+        note=whoRuns(onIt, total)
+            + "On Building an agent changes files and opens a pull request once you say yes. "
+            + "On the other steps it reads the code and cannot change it. To stop them, remove the "
+            + ("keys." if 0 < onIt and onIt < total else "key."),
+        caption="Always on. An agent starts by itself when a task lands on its step.",
+        act="Change agent",
+    );
+}
+
+impl keyTerms(maker: str) -> str {
+    return maker
+        + " bills you, and sees the task, the code an agent reads and the changes it makes.";
+}
+
+impl editTerms(runner: str) -> str {
+    if asksFirst(runner) {
+        return "On Building it changes files and runs commands, and asks you on the task before "
+            + "anything that does more than read.";
+    }
+    return "On Building it changes files and runs commands without asking. You see the whole "
+        + "change before it is pushed.";
+}
+
+impl chatNote(keys: AiKeys | None, runner: str) -> str {
+    maker = str(makerOf(CHAT_AGENT)["name"]);
+    if makerOf(runner)["name"] == maker {
+        return "";
+    }
+    said = "The chat stays on " + codingAgent(CHAT_AGENT);
+    if keyOf(keys, CHAT_AGENT) is None {
+        return said + " and needs an " + maker + " key of its own.";
+    }
+    return said + ", on your " + maker + " key.";
+}
+
+impl countWord(n: int) -> str {
+    words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    return words[n] if n < len(words) else str(n);
+}
+
+impl whoRuns(onIt: int, total: int) -> str {
+    if total == 0 {
+        return "";
+    }
+    if onIt < total {
+        rest = "The other has an agent of its own. "
+            if total - onIt == 1
+            else "The others have an agent of their own. ";
+        return str(onIt) + " of " + str(total) + " roles use it. " + rest;
+    }
+    return "All " + countWord(total) + " roles use it. " if total > 1 else "";
+}
+
+impl willRun(runner: str, role: str, total: int) -> str {
+    name = codingAgent(runner);
+    if role {
+        return "The " + role + " will run on " + name + ". Its skill file stays as it is.";
+    }
+    many = "All " + countWord(total) + " roles" if total > 1 else "Your one role";
+    return many + " will run on " + name + ". Your skill files stay as they are.";
+}
+
+impl modelShort(model: str) -> str {
+    name = model.split(":")[-1] if model else "";
+    if not name {
+        return "Its default model" if model else "No model";
+    }
+    parts = name.split("-");
+    if parts[0] == "gpt" {
+        rest = [p[:1].upper() + p[1:] for p in parts[2:]];
+        return " ".join(["GPT-" + (parts[1] if len(parts) > 1 else "")] + rest);
+    }
+    family = "";
+    digits: list[str] = [];
+    for part in parts {
+        if part in ["haiku", "sonnet", "opus", "fable"] {
+            family = part[:1].upper() + part[1:];
+        } elif len(part) > 0 and len(part) <= 2 {
+            numeric = True;
+            for c in part {
+                if c not in "0123456789" {
+                    numeric = False;
+                }
+            }
+            if numeric {
+                digits.append(part);
+            }
         }
     }
-    out["tools"] = tools;
-    out["access"] = access;
-    out["prompt"] = " ".join(prompts);
-    if len(draft["duties"]) > 0 and len(draft["steps"]) == 0 and draft["event"] == "" {
-        first = dutyBy(draft["duties"][0]);
-        sid = stepOfKind(steps, first["kind"]);
-        if sid {
-            out["steps"] = [sid];
-        } elif first["event"] {
-            out["event"] = first["event"];
-        }
+    return (family + " " + ".".join(digits)).strip() if family else name;
+}
+
+impl modelOptions(runner: str) -> list[list[str]] {
+    maker = makerOf(runner);
+    out: list[list[str]] = [];
+    for m in maker["models"] {
+        value = str(maker["key"]) + ":" + str(m);
+        out.append([value, modelShort(value)]);
     }
     return out;
 }
 
-impl withAccess(draft: dict[str, any], kind: str, on: bool) -> dict[str, any] {
-    access = {"suggest": bool(draft["access"]["suggest"]), "write": bool(draft["access"]["write"])};
-    access[kind] = on;
-    kept: list[str] = [];
-    for t in draft["tools"] {
-        if covers(access, toolKind(t)) {
-            kept.append(t);
+impl modelOfAll(agents: list[AgentView], runner: str) -> str {
+    held = [a.model for a in agents if a.runner == runner];
+    if len(held) == 0 {
+        return "";
+    }
+    for m in held {
+        if m != held[0] {
+            return "Set by role";
         }
     }
-    out = {**draft};
-    out["access"] = access;
-    out["tools"] = kept;
-    return out;
+    return "Its default" if held[0].endswith(":") else modelShort(held[0]);
 }
 
-impl seedFor(roleId: str, roleName: str, steps: list[StepView], model: str) -> dict[str, any] {
-    seed = blankAgent(model);
-    seed["role_id"] = roleId;
-    seed["name"] = roleName + " agent";
-    seed["duties"] = dutiesFor(roleName);
-    seed["rules"] = "Ask a person when unsure.";
-    return applyDuties(seed, steps);
+impl runsOn(runner: str, model: str) -> str {
+    said = modelShort(model);
+    return codingAgent(runner) + ", " + ("its default model" if model.endswith(":") else said);
 }
 
-impl eventWord(key: str) -> str {
-    for e in AGENT_EVENTS {
-        if e[0] == key {
-            return e[1];
-        }
-    }
-    return "";
+impl stepsOf(agent: AgentView, steps: list[StepView]) -> list[StepView] {
+    return [s for s in steps if s.id in agent.steps];
 }
 
-impl stepName(steps: list[StepView], sid: str) -> str {
-    for s in steps {
-        if s.id == sid {
-            return s.name;
-        }
-    }
-    return "";
+impl countText(n: int) -> str {
+    shown: any = n;
+    return str(shown.toLocaleString("en-US"));
 }
 
-impl whenText(event: str, stepIds: list[str], steps: list[StepView]) -> str {
-    if event {
-        return eventWord(event);
+impl readSkill(file: any) -> str {
+    if int(file.size) > MD_BYTES {
+        return "";
     }
-    names: list[str] = [];
-    for sid in stepIds {
-        n = stepName(steps, sid);
-        if n {
-            names.append(n);
-        }
-    }
-    return ("Lands on " + ", ".join(names)) if len(names) > 0 else "No trigger yet";
+    said = str(await file.text());
+    return said.replace("\r\n", "\n").strip();
 }
 
-impl modelReady(model: str, models: list[list[str]]) -> bool {
-    for m in models {
-        if m[0] == model {
-            return True;
-        }
-    }
-    return False;
+impl downloadSkill(name: str, text: str) {
+    w: any = window;
+    doc: any = document;
+    made: any = new(w.Blob, [text + "\n"], {"type": "text/markdown"});
+    address = str(URL.createObjectURL(made));
+    link: any = doc.createElement("a");
+    link.href = address;
+    link.download = "-".join(name.lower().split()) + ".md";
+    link.click();
+    w.setTimeout(lambda { URL.revokeObjectURL(address); }, 1000);
 }
 
-impl modelLabel(model: str, models: list[list[str]]) -> str {
-    if not model {
-        return "No model chosen";
+impl saveAgentEdits(id: str, changes: dict[str, any]) -> dict[str, any] {
+    read = await (root spawn ListAgents());
+    found = [a for a in (read.reports[0] if read.reports else []) if a.id == id];
+    if len(found) == 0 {
+        return {"ok": False, "message": "That agent is gone.", "agent": None};
     }
-    for m in models {
-        if m[0] == model {
-            return m[1];
-        }
+    held: AgentView = found[0];
+    result = await (
+        root spawn SaveAgent(
+            agent_id=id,
+            role_id=held.role_id,
+            steps=held.steps,
+            duties=held.duties,
+            prompt=changes.get("prompt", held.prompt),
+            runner=held.runner,
+            model=changes.get("model", held.model),
+            commands=held.commands,
+            repo_id=held.repo_id,
+        )
+    );
+    answer: any = result.reports[0] if result.reports else None;
+    if answer and answer["ok"] {
+        return {"ok": True, "message": "", "agent": decode[AgentView](answer["agent"])};
     }
-    return model.replace(":", " / ");
-}
-
-impl statusOf(a: AgentView, models: list[list[str]]) -> list[str] {
-    if not a.model {
-        return ["Needs a model", "warn"];
-    }
-    if not modelReady(a.model, models) {
-        return ["Needs an API key", "warn"];
-    }
-    if a.enabled and not a.runs {
-        return ["On, runs soon", "muted"];
-    }
-    return ["On", "ok"] if a.enabled else ["Off", "muted"];
-}
-
-impl nodeId -> str {
-    return "n" + str(Math.floor(Math.random() * 100000000));
-}
-
-impl startCanvas(a: AgentView) -> dict[str, any] {
-    nodes: list[dict[str, any]] = [];
-    edges: list[dict[str, str]] = [];
-    last = "";
-    x = 30;
-    reads: list[str] = [];
-    acts: list[str] = [];
-    for t in a.tools {
-        if toolKind(t) == "read" {
-            reads.append(t);
-        } else {
-            acts.append(t);
-        }
-    }
-    plan: list[dict[str, any]] = [{"type": "trigger", "cfg": {}}];
-    for t in reads {
-        plan.append({"type": "tool", "cfg": {"tool": t}});
-    }
-    plan.append({"type": "prompt", "cfg": {"text": a.prompt}});
-    if a.mode == "suggest" and len(acts) > 0 {
-        plan.append({"type": "approval", "cfg": {"who": a.role_id}});
-    }
-    for t in acts {
-        plan.append({"type": "tool", "cfg": {"tool": t}});
-    }
-    for p in plan {
-        nid = nodeId();
-        nodes.append({"id": nid, "type": p["type"], "x": x, "y": 70, "cfg": p["cfg"]});
-        if last {
-            edges.append({"id": nodeId(), "from": last, "to": nid});
-        }
-        last = nid;
-        x = x + 230;
-    }
-    return {"nodes": nodes, "edges": edges};
+    return {
+        "ok": False,
+        "message": answer["message"] if answer else "Could not save that agent",
+        "agent": None,
+    };
 }

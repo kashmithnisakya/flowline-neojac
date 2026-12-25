@@ -30,13 +30,14 @@ The project is the scope every page shares (lib/project), not a filter.
 
 Each page a saved filter set can belong to, with its keys.
 
-Prebuilt flows, recommended first. The key persists on the flow line
-(WorkflowSteps.template_key), so rename a template, never re-key it.
+The flow lines Flowline seeds; there is one since #192 (Simple went with
+the editor). The key persists on the flow line (WorkflowSteps.template_key),
+so rename a template, never re-key it.
 Roles, link_labels and link_carries are optional per template.
 
 A review wanting changes takes this arrow, a person's or AI's.
 
-The four roles. ApplyTemplate seeds these as Role nodes
+The four roles. SeedWorkspace seeds these as Role nodes
 (editable org data from then on); colors match the step each
 role owns so the Roles tab echoes the canvas.
 
@@ -51,28 +52,75 @@ TRANSITION_TRIGGERS). `link_github_labels` is each arrow's GitHub
 label: what a label trigger waits for, and what crossing the
 arrow writes for a repo with label sync; only `validated` stays.
 
-What a role's AI can be responsible for. `needs` is what a task must
-carry for a run ("pr": a linked pull request), `modes` how far the
-result may go (comment only, or send the task back).
+Caps on what one workspace's AI may do: runs per day, and tries at one run.
 
-Caps on what one workspace's AI may do: runs per day, what one review
-reads (files, changed lines, input tokens, file calls in flight), the
-comments it posts and the length of a team's instructions.
+`waiting` is a run that asked a person something (#229): the run API's sync sets it,
+and the next sync without the ask clears it.
 
 What an agent may be given. A tool's kind is the access it needs: read
-always, suggest and write only when the agent's access allows them.
+always, suggest and write only when the agent's access allows them. A row
+(a tool or a duty) whose `needs` is "sandbox" works in a checkout
+of a repository: it is refused while the server has no sandbox host. A role's
+agent takes its tools from its duty, so no page offers them.
 
-Responsibility templates an agent starts from. `kind` names the flow line
-step kind it usually wakes on; the page resolves it to this workspace's
-steps. Only a read_pr plus comment_on_pr agent runs today (a review).
+Duty templates an agent starts from. `kind` names the flow line step kind it
+usually wakes on; the page resolves it to this workspace's steps. Only an agent
+that writes code (read_repo plus edit_repo) runs: the review duties and tools went
+with the review runner (#195).
 
-Bounds on what an agent's setup and canvas may hold.
+The coding agents a sandbox can start, each over the Agent Client Protocol:
+the command, the provider whose key it runs on and how it gets that key: from the
+variable `key_env`, or over the protocol with the method `sign_in`. A row is added once
+the agent has run with no person and no
+terminal, and the picker lists the rows, so it offers only what runs. --hide-claude-auth
+keeps Claude on that key, never on a Claude login.
+`model_env` names the variable it reads its model from, `model_value` what goes in it, and
+`ask_mode` the mode it is held to. Codex's is the one without a sandbox of its own: that
+one needs namespaces our container does not give (tried on 2026-12-21), so the container
+and a checkout it can't write are what hold it. Its other settings are in the image
+(`/etc/codex/config.toml` in `bridge/Dockerfile`). `asks` says the same for a person: every
+sentence that differs by agent (#234) reads it, never the agent's key or its mode.
 
-Where an agent's model comes from: the workspace's own account with a
-provider. `prefix` is what the model library needs before the model name;
-the custom provider is any OpenAI-compatible endpoint the workspace names.
+`session_meta` goes out when its session opens. Claude's turns off the settings file
+a repository can carry, which could allow every command, run hooks of its own, start
+MCP servers and pick the model, all without an ask (tried on 2026-12-16). The agent
+then does not load a CLAUDE.md either, so a run's prompt tells it to read one.
+`allowedTools` lets it use Flowline's own tools without an ask, which the bridge
+would refuse; "flowline" is the name `bridge/run` gives that server. What those tools
+may do is up to the run's token (services/mcp/server).
+
+What a run is called, by its kind, as the log line says it.
+
+Caps on one coding run: sandboxes at once a workspace, minutes of work,
+minutes an ask waits for a person, seconds without a sync before the sandbox
+counts as gone, events kept, bytes of one diff, rounds with a review, and the
+memory, processors and processes of its container.
+
+Bounds on what an agent may hold: the characters of its skill file, how many
+commands it may run, and the length of one.
+
+Where an agent's model comes from: the workspace's own account with the agent's maker.
+`base` is also what a sandbox may reach (`way_out`), and `headers` how `TestProvider` signs
+its question. The model "" is the agent's own default: no name is sent. `old_keys` says
+that a key saved before #195 still counts. OpenAI's do not: they were given for reviews,
+so a person is asked again (`AiProvider.for_agents`).
 
 Kind -> legacy status. A move writes both, so insights, GitHub sync
 and the assistant never have to learn what a step is.
 
 Legacy status -> kind, for placing tasks that carry no step_id.
+
+## BAD_PR
+
+What a PR field says under text that is not a pull request link.
+
+## SETUP_TEMPLATE
+
+The one flow line setup gives every new workspace, with its roles. Setup offers
+no choice: every workspace works the same seven steps.
+
+## is_pr_link
+
+A pull request link as the app reads one: http(s), with `/pull/<number>`
+(GitHub and GitHub Enterprise). The "Needs a pull request" rule and the
+PR fields on both sides use it, so text cannot pass for a PR.

@@ -31,3 +31,17 @@ impl ProgressRing(done: int = 0, total: int = 0, size: int = 14) -> JsxElement {
         />
     </svg>;
 }
+
+impl ChecklistCount(done: int, total: int) -> JsxElement {
+    words = "Checklist: " + str(done) + " of " + str(total) + " done";
+    return <span
+        role="img"
+        aria-label={words}
+        title={words}
+        data-checklist={str(done) + "/" + str(total)}
+        className="num inline-flex shrink-0 items-center gap-1 text-text-tertiary"
+    >
+        <ProgressRing done={done} total={total} />
+        <span aria-hidden="true">{str(done) + "/" + str(total)}</span>
+    </span>;
+}

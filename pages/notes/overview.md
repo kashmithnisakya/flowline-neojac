@@ -1,8 +1,9 @@
 # overview
 
-flowline - Overview: four figures, what needs someone now beside done per week
-and people, then a quieter History. A workspace with nothing to count gets a
-first-run checklist instead; the impl annex documents each read.
+flowline - Overview: one sentence of what needs someone now, four figures,
+the worklist beside this week's throughput, then History. A workspace with
+nothing to count gets a first-run checklist instead; the impl annex documents
+each read.
 
 Implementations for the Overview page.
 
@@ -14,13 +15,9 @@ dict cell, so a function never rebinds a glob.
 
 ## cachedShape
 
-The panels' shape on the last visit (the day chart, rows per worklist
-group, project and people rows), so the first-load frame reserves the
+The panels' shape on the last visit (rows per worklist group, project
+rows), so the first-load frame reserves the
 same space the loaded page will take.
-
-## lastOf
-
-The last `n` of a week series, oldest first.
 
 ## OverviewPage
 
@@ -28,8 +25,10 @@ Every number on the page, counted over the whole history. None until
 the snapshot lands: a models obj cannot be constructed client-side
 (it crosses the wire as plain data), so the render guards the reads.
 
-Digest snapshot slices, kept as dicts: typing them as the walker's
-objs would pull services.insights.insights types into the client bundle.
+Digest snapshot slices, typed as the walker reports them: the rows
+arrive as its objs, and a field typed `dict` refuses the first one it is
+given, which failed the page once a task waited on review or was
+blocked.
 
 Open work sorted by due date, for due this week and per-project overdue.
 
@@ -64,8 +63,7 @@ The snapshot's blocked list is complete; its attention page is not.
 Everything late past the attention page, most overdue first, before
 any other group can claim it.
 
-The review's own due date, else the task's; the reviewer's avatar,
-else whoever holds the card while it waits.
+The review's own due date, else the task's.
 
 Soonest due first, undated last; the sort is stable, so ties keep
 the snapshot's longest wait first.
@@ -78,10 +76,7 @@ Each row's step pill, from the task when the page holds it.
 
 ---- The four figures, then tasks that entered Done per day (History).
 
----- Projects and people.
-
-Overdue per person, off the due list: late work leads that list, so a
-page that ends still late means some were cut ("3+").
+---- Projects.
 
 Remember the panels' shape once every read has landed, for the next
 first-load frame. Placed after those locals: an effect's deps are read
@@ -97,15 +92,15 @@ the workspace read lands (so no item flips on arrival) and only while
 a required item is open and no card has reached Done.
 
 Layout follows the width the page is given, not the viewport: from
-60rem the worklist sits beside done per week and people.
+60rem the worklist sits beside done per week.
 
 History's panels: `pending` is the first-load frame, shaped like last time.
 
 ## OverviewPage.fetchSnapshot
 
 Two weeks of log back-story so a blocked move's reason is still in the
-window. Untyped on purpose: typing the report would pull
-services.insights.insights objs into the client bundle.
+window. Typed as the walker reports it, so `loadAll` reads fields the
+checker can see.
 
 ## OverviewPage.loadAll
 
@@ -117,7 +112,8 @@ quiet list keeps only the rest of the snapshot's aging entries.
 
 Every task hangs under a project, so the tallies add up to all of them.
 
-The page shows the failure panel itself; no toast on top of it.
+The page shows the failure panel itself; no toast on top of it. `failKind`
+is what failed (`failureOf`), so the panel names it.
 
 ## OverviewPage.loadDue
 

@@ -2,153 +2,43 @@ impl refusal(error: str, message: str) -> dict[str, any] {
     return {"ok": False, "error": error, "message": message};
 }
 
-impl catalogue_entry(key: str) -> dict[str, any] {
-    for item in AI_RESPONSIBILITIES {
-        if item["key"] == key {
-            return item;
-        }
-    }
-    return {};
-}
-
-impl settings_problem(key: str, mode: str, instructions: str, model: str) -> dict[str, any] {
-    known = catalogue_entry(key);
-    if not known {
-        return refusal("unknown_key", "There is no AI responsibility called " + key + ".");
-    }
-    if mode not in known["modes"] {
-        return refusal("bad_mode", known["name"] + " cannot run in " + mode + " mode.");
-    }
-    if len(instructions.strip()) > AGENT_LIMITS["max_instructions"] {
-        return refusal(
-            "too_long",
-            "Instructions are limited to " + str(AGENT_LIMITS["max_instructions"]) + " characters.",
-        );
-    }
-    named = model.strip();
-    if len(named) > MODEL_NAME_MAX {
-        return refusal("bad_model", "That model name is too long.");
-    }
-    for ch in named {
-        if not (ch.isalnum() or ch in "-_.:/@") {
-            return refusal("bad_model", "That model name has characters a model name never has.");
-        }
-    }
-    return {};
-}
-
-impl kept_steps(holder: Root, ids: list[str]) -> list[str] {
-    out: list[str] = [];
-    for sid in ids {
-        target = resolve(sid);
-        if isinstance(target, WorkflowStep) and owned(holder, target) and jid(target) not in out {
-            out.append(jid(target));
-        }
-    }
-    return out;
-}
-
 impl read_ai(holder: Root) -> AiSettings {
-    enabled = False;
-    enabled_at = "";
+    if not agents_started(holder) {
+        return AiSettings(enabled=False, enabled_at="", runner=main_runner(holder));
+    }
+    at = "";
+    news: list[str] = [];
     for box in [holder --> [?:AgentRuns]] {
-        if box.enabled {
-            enabled = True;
-            enabled_at = box.enabled_at;
-        }
+        at = box.enabled_at;
+        news = [] if box.told_always_on else came_on(holder);
     }
-    rows: list[ResponsibilityView] = [];
-    for roles in [holder --> [?:Roles]] {
-        for r in [roles --> [?:Role]] {
-            for x in [r --> [?:Responsibility]] {
-                rows.append(responsibility_view(x, jid(r)));
-            }
-        }
-    }
-    return AiSettings(enabled=enabled, enabled_at=enabled_at, responsibilities=rows);
+    return AiSettings(enabled=True, enabled_at=at, came_on=news, runner=main_runner(holder));
 }
 
-impl ListResponsibilities.start with Root entry {
+impl came_on(holder: Root) -> list[str] {
+    order: dict[str, float] = {};
+    for r in roles_of(holder) {
+        order[jid(r)] = r.sort_order;
+    }
+    off: list[Agent] = [];
+    for box in [holder --> [?:Agents]] {
+        off.extend([a for a in [box --> [?:Agent]] if a.for_role and not a.enabled]);
+    }
+    off.sort(key=lambda (a: Agent) { order.get(a.role_id, 0.0) });
+    return [a.name for a in off];
+}
+
+impl GetAiSettings.start with Root entry {
     report read_ai(here);
 }
 
-impl SetAiEnabled.start with Root entry {
+impl SeenAlwaysOn.start with Root entry {
     visit agent_runs_box(here);
 }
 
-impl SetAiEnabled.turn with AgentRuns entry {
-    if self.enabled and not here.enabled {
-        here.enabled_at = now_iso();
-    }
-    here.enabled = self.enabled;
-    report {"ok": True, "enabled": here.enabled, "enabled_at": here.enabled_at};
-}
-
-impl SaveResponsibility.start with Root entry {
-    problem = settings_problem(self.key, self.mode, self.instructions, self.model);
-    if problem {
-        report problem;
-        disengage;
-    }
-    target = resolve(self.responsibility_id or self.role_id);
-    if self.responsibility_id and isinstance(target, Responsibility) and owned(here, target) {
-        chosen: Responsibility = target;
-        visit [chosen];
-    } elif not self.responsibility_id and isinstance(target, Role) and owned(here, target) {
-        role: Role = target;
-        visit [role];
-    } else {
-        report refusal("not_found", "Unknown role or responsibility.");
-    }
-}
-
-impl SaveResponsibility.create with Role entry {
-    same = [here --> [?:Responsibility, key == self.key]];
-    target: Responsibility | None = same[0] if same else None;
-    if target is None {
-        target = here ++> Responsibility(key=self.key, created_at=now_iso());
-        on_attached(root, target);
-    }
-    self.apply(root, target);
-    report {"ok": True, "responsibility": encode(responsibility_view(target, jid(here)))};
-    disengage;
-}
-
-impl SaveResponsibility.update with Responsibility entry {
-    if here.key != self.key {
-        report refusal("key_fixed", "A responsibility keeps its key.");
-        disengage;
-    }
-    self.apply(root, here);
-    report {"ok": True, "responsibility": encode(responsibility_view(here))};
-    disengage;
-}
-
-impl SaveResponsibility.apply(holder: Root, r: Responsibility) {
-    r.enabled = self.enabled;
-    r.on_steps = kept_steps(holder, self.on_steps);
-    r.instructions = self.instructions.strip();
-    r.mode = self.mode;
-    r.model = self.model.strip();
-    r.updated_at = now_iso();
-}
-
-impl DeleteResponsibility.start with Root entry {
-    target = resolve(self.responsibility_id);
-    if isinstance(target, Responsibility) and owned(here, target) {
-        chosen: Responsibility = target;
-        visit [chosen];
-    } else {
-        report refusal("not_found", "Unknown responsibility.");
-    }
-}
-
-impl DeleteResponsibility.remove with Responsibility entry {
-    gone = jid(here);
-    doomed = here;
-    del doomed;
-    report {"ok": True, "deleted": gone};
-    disengage;
+impl SeenAlwaysOn.note with AgentRuns entry {
+    here.told_always_on = True;
+    report {"ok": True};
 }
 
 impl ListRuns.start with Root entry {
@@ -168,8 +58,10 @@ impl attention_runs(box: AgentRuns) -> list[AgentRun] {
     since = shift_day(today_iso(), -ATTENTION_DAYS);
     out = list([box --> [?:AgentRun, status == "failed", queued_at >= since]]);
     out.extend([box --> [?:AgentRun, verdict == "request_changes", queued_at >= since]]);
+    out.extend([box --> [?:AgentRun, status == "waiting"]]);
     out.sort(key=lambda (r: AgentRun) { jid(r) }, reverse=True);
     out.sort(key=lambda (r: AgentRun) { r.queued_at }, reverse=True);
+    out.sort(key=lambda (r: AgentRun) { r.status != "waiting" });
     return out;
 }
 
@@ -223,7 +115,6 @@ impl find_run.locate with Root entry {
 impl settle_run_task(holder: Root, run: AgentRun, stamp: str) {
     t = resolve(run.task_id);
     if isinstance(t, Task) and owned(holder, t) {
-        note_ai_outcome(t, run);
         settle_ai(holder, t, {jid(run): run.status}, stamp);
     }
 }
@@ -233,8 +124,12 @@ impl RetryRun.retry with AgentRun entry {
         report refusal("not_retryable", "Only a failed, skipped or cancelled run can run again.");
         disengage;
     }
-    if not ai_enabled(root) {
-        report refusal("ai_off", "AI is turned off for this workspace.");
+    if here.kind != CODING {
+        report refusal("not_retryable", "Reviews no longer run, so this one cannot run again.");
+        disengage;
+    }
+    if not agents_started(root) {
+        report refusal("stopped", "Your agents are stopped. Start them on the Agents page first.");
         disengage;
     }
     stamp = now_iso();
@@ -243,18 +138,28 @@ impl RetryRun.retry with AgentRun entry {
     here.queued_at = stamp;
     here.next_try_at = stamp;
     here.lease_until = "";
-    here.attempts = 0;
+    here.tries_from = here.attempts;
+    here.cancel = False;
+    here.result = RunResult();
+    here.ask = RunAsk();
+    here.ask_until = "";
+    here.waited = 0;
     here.started_at = "";
     here.finished_at = "";
     settle_run_task(root, here, stamp);
-    note_queued(jid(root), stamp);
+    note_queued(jid(root), stamp, here.kind);
     report {"ok": True, "run": encode(agent_run_view(here))};
     disengage;
 }
 
 impl CancelRun.cancel with AgentRun entry {
-    if here.status not in ["queued", "running"] {
+    if here.status not in ["queued", "running", "waiting"] {
         report refusal("not_cancellable", "Only a queued or running run can be cancelled.");
+        disengage;
+    }
+    if here.kind == CODING and here.status in ["running", "waiting"] {
+        here.cancel = True;
+        report {"ok": True, "run": encode(agent_run_view(here))};
         disengage;
     }
     stamp = now_iso();
@@ -267,13 +172,41 @@ impl CancelRun.cancel with AgentRun entry {
     disengage;
 }
 
-impl CheckReviewService.check with Root entry {
-    started = time.monotonic();
-    try {
-        answer = review_ping();
-        report {"ok": answer.ok, "ms": int((time.monotonic() - started) * 1000)};
-    } except RemoteError as e {
-        log.warning("review service unavailable: " + str(e));
-        report refusal("unavailable", "The review service is not answering.");
+impl with_answer(asked: RunAsk, option: str) -> RunAsk {
+    return RunAsk(
+        ref=asked.ref,
+        tool=asked.tool,
+        title=asked.title,
+        body=asked.body,
+        options=asked.options,
+        answer=option,
+        asked_at=asked.asked_at,
+    );
+}
+
+impl AnswerPermission.answer with AgentRun entry {
+    asked: RunAsk = here.ask;
+    if here.kind != CODING or here.status != "waiting" or not asked.ref {
+        report refusal("not_waiting", "This run is not waiting for an answer.");
+        disengage;
     }
+    if self.ref != asked.ref {
+        report refusal("other_ask", "The agent has asked something else since.");
+        disengage;
+    }
+    if asked.answer {
+        report refusal("answered", "Someone already answered.");
+        disengage;
+    }
+    if here.ask_until < now_iso() {
+        report refusal("late", "The time to answer has passed.");
+        disengage;
+    }
+    if self.option not in [o.id for o in asked.options] {
+        report refusal("bad_option", "The agent did not offer that answer.");
+        disengage;
+    }
+    here.ask = with_answer(asked, self.option);
+    report {"ok": True, "run": encode(agent_run_view(here))};
+    disengage;
 }

@@ -11,7 +11,9 @@ issues import as tasks, and a card can open or close an issue.
     discarded. Reading issues and pull requests needs a credential of
     its own, which is what the App provides. flowline stores an
     **installation id, never a token**: each request mints a one-hour
-    installation token in memory and drops it.
+    installation token in memory and drops it. A coding run's sandbox is
+    handed a token for its one repository, which is not stored either
+    ([below](#contents-read-and-write)).
 
 ## 1. Create the App
 
@@ -26,25 +28,52 @@ Open <https://github.com/settings/apps/new> (or your organization's
 | Webhook | **Active**, URL `<ORIGIN>/webhook/GithubEvent`, secret from `openssl rand -hex 32` |
 | Webhook content type | `application/json` |
 | Subscribe to events | Issues, Pull request, Pull request review, Sub-issues |
-| Repository permissions | Issues: read and write, Pull requests: read and write, Metadata: read |
+| Repository permissions | Issues: read and write, Pull requests: read and write, Metadata: read, and Contents: read and write where the server runs [coding agents](sandbox-host.md) |
 
 `<ORIGIN>` is the address people reach the app at, with its scheme, such as
 `https://flowline.example.com`.
 
 Installation events (`installation`, `installation_repositories`) are sent to
-every App without subscribing. `/github` renders the Workspace page on its
+every App without subscribing. `/github` opens the Settings window on its
 GitHub section, which finishes the install round trip; an App registered with
 `<ORIGIN>/workspace?tab=github` URLs works the same way.
 
 !!! note "Pull requests: read and write"
 
-    Write access to pull requests is for AI code review, which posts its
-    review on the pull request. On an App registered with read only, raising
-    it sends every account that installed the App a request to approve the
-    new permission (an organization owner approves it under **Settings,
-    GitHub Apps**). Until they approve, the installation keeps read access,
-    everything else works as before, and an AI review fails with a message
-    asking for that approval.
+    Write access to pull requests is for label sync, where an arrow's GitHub
+    label goes on a task's linked pull request rather than its issue (see
+    [GitHub sync](../concepts/github-sync.md#writing-back-to-github)).
+
+### Contents: read and write
+
+A [coding run](../concepts/coding-runs.md#the-clone) clones its repository
+with a token GitHub mints for that one repository: **Contents: write** for a
+run that may change files (on Building, the step a pull request leaves from),
+**read** for every other run and for the chat. The write token also pushes the
+run's own branch, once a person has said yes to its change, and Flowline then
+opens the [pull request](../concepts/coding-runs.md#the-pull-request) with the
+App's installation token. A server that runs no coding agents does not need
+this permission.
+
+- The token goes to the run's sandbox only. Flowline does not store it, no
+  reply or log carries it, and git is given it through its environment, never
+  in the checkout's `.git`.
+- GitHub's token lasts an hour, so a run older than 45 minutes is handed a
+  fresh one.
+- **An App registered without it:** adding the permission sends every account
+  that installed the App a request to accept it (an organization owner accepts
+  it under **Settings, GitHub Apps**; a personal account under **Settings,
+  Applications, Installed GitHub Apps**). Until they accept, a run that may
+  change files is skipped ("GitHub has not been given the Contents
+  permission."), and the other runs and the chat clone public repositories
+  only. A workspace learns of the acceptance from the App's `installation`
+  event, or from the next token GitHub gives.
+- **Settings, GitHub** says so while it is missing, where the server runs
+  coding agents, and the connect card lists it only there.
+- **Protect the base branch.** A coding run pushes to `flowline/*` branches only,
+  never forced, but a pushed branch runs the repository's workflows before anyone
+  reviews it. A branch protection rule that requires a review keeps the agent's
+  work off the base branch until a person has read the pull request.
 
 !!! danger "Two settings that are not optional"
 
@@ -87,11 +116,13 @@ GITHUB_APP_WEBHOOK_SECRET=...            # the same secret the webhook uses
 
 ## 3. Connect a workspace
 
-Restart the server with the variables exported, then open **Workspace**, then
-its **GitHub** section (`/workspace?tab=github`). While nothing is connected the page lists what the App will be able
+Restart the server with the variables exported, then open **Settings** (⌘,), then
+its **GitHub** section (`/workspace?tab=github` opens it too). While nothing is connected the page lists what the App will be able
 to do (read issues and pull requests in the repositories you pick, receive
 events when they change, write to an issue only when you create, close or
-reopen one from a task) beside **Connect GitHub**. GitHub asks which account
+reopen one from a task, and, where the server runs coding agents, clone a
+repository for a run and push its branch and pull request once a person says
+yes) beside **Connect GitHub**. GitHub asks which account
 and repositories to install on, then redirects back and the page completes the
 connection once.
 
@@ -107,7 +138,7 @@ each switch off by default:
 | --- | --- |
 | Import issues into *project* | New issues arrive as tasks on your start step. Turning it on brings in the repository's existing issues on the next sync, closed ones on Done. |
 | Move a card to Done when its issue closes or its pull request merges | A closed issue, or a merged pull request on a card In Progress or in Review, moves the linked card to the done step. |
-| Close the issue when its card moves to Done | A card landing on Done closes its GitHub issue, and moving it back out reopens it. The only automatic write to GitHub. |
+| Close the issue when its card moves to Done | A card landing on Done closes its GitHub issue, and moving it back out reopens it. Flowline's other writes are a step's label (label sync) and a coding run's branch and pull request. |
 
 ## Local development: tunnel the webhook
 
@@ -137,6 +168,9 @@ delivery on its own.
 | Delivery status `401` | The signature did not match: the App's webhook secret and `GITHUB_APP_WEBHOOK_SECRET` differ, or the variable is empty where the server runs. |
 | Delivery status `400` | The webhook content type is not `application/json`, so the body is not JSON. |
 | A reconnect banner | A GitHub call returned `401` or `404` and the connection was marked invalid. Reconnect from the GitHub page. |
+| A run skipped with "GitHub has not been given the Contents permission." | The App does not ask for **Contents: read and write**, or the installation has not accepted it. See [Contents](#contents-read-and-write). |
+| A run skipped with "the repository is not in the App's installation, or it was renamed or moved" | The installation was not granted that repository, or it has a new name: grant it on GitHub, or add it again under its new name. |
+| A run skipped with "The GitHub App is no longer installed where this workspace connected it." | The installation was removed on GitHub. Reconnect from the GitHub page. |
 
 For the full pipeline (receiver, queue, drain and reconcile poll) read
 [GitHub sync](../concepts/github-sync.md). For the walkers, see the

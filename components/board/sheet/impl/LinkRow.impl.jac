@@ -5,7 +5,7 @@ impl OpenLink(url: str) -> JsxElement {
         rel="noopener"
         title="Open in a new tab"
         aria-label="Open the link in a new tab"
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="inline-flex size-8 max-lg:size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
     >
         <svg
             width={14}
@@ -32,13 +32,15 @@ impl LinkRow(
     value: str,
     onChange: Callable[[str], any],
     state: str = "",
+    error: str = "",
 ) -> JsxElement {
     return <PropRow label={label}>
         <div className="flex items-center">
             <Input
                 aria-label={aria}
-                className={GHOST_INPUT + " min-w-0 flex-1 num text-xs md:text-xs"}
+                className={GHOST_INPUT + " min-w-0 flex-1 num text-meta md:text-meta"}
                 placeholder={placeholder}
+                aria-invalid={"true" if error else "false"}
                 value={value}
                 onChange={lambda (e: any) { onChange(e.target.value) }}
             />
@@ -46,16 +48,23 @@ impl LinkRow(
                 if state {
                     <span
                         key="state"
-                        className="shrink-0 px-1 text-xs text-muted-foreground"
+                        className="shrink-0 px-1 text-meta text-muted-foreground"
                         title={label + " " + state}
                     >{state}</span>
                 }
             }
             {
-                if value.strip() {
+                if value.strip() and not error {
                     <OpenLink key="open" url={value.strip()} />
                 }
             }
         </div>
+        {
+            if error {
+                <p key="error" role="alert" className="px-2 pt-1 text-meta text-destructive">
+                    {error}
+                </p>
+            }
+        }
     </PropRow>;
 }

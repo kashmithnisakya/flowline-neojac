@@ -13,7 +13,7 @@ The page calls it two ways:
 
 | Call | `with_workspace` | What comes back |
 | --- | --- | --- |
-| Boot | `true` on the first page | Tasks plus members, projects, steps, repos, roles, the [saved filter sets](filters.md) and the board's stored filters, and whether GitHub is connected |
+| Boot | `true` on the first page | Tasks plus projects, steps, repos, roles, the [saved filter sets](filters.md) and the board's stored filters, and whether GitHub is connected |
 | Poll | `false` | Tasks and categories only; the workspace lists are `[]` and `github_connected` is `false` |
 
 - `project_id` picks the project. An empty, unknown, foreign or archived id
@@ -76,7 +76,7 @@ own read, so a page never waits for one roster list after another.
 | URL | Opens |
 | --- | --- |
 | `/board?task=<task id>` | That task in the task sheet (fetched with [`GetTask`](tasks.md#gettask) when it is not in the working set) |
-| `/board?new=1` | The new-task dialog (setup lands here after applying a template) |
+| `/board?new=1` | The new-task dialog (setup lands here after applying the flow line) |
 
 An already mounted board listens for the `flowline:open-task` and
 `flowline:new-task` browser events instead; the command palette uses both.

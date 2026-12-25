@@ -1,47 +1,34 @@
 impl ThroughputChart(
-    labels: list[str],
-    finished: list[int],
-    added: list[int],
-    pending: bool = False,
-    failed: bool = False,
-    onRetry: any = None,
+    days: list[dict[str, any]], pending: bool = False, note: str = ""
 ) -> JsxElement {
-    anyDone = False;
-    for v in finished {
-        if v > 0 {
-            anyDone = True;
+    moved = 0;
+    for d in days {
+        if not d["future"] {
+            moved = moved + d["value"];
         }
     }
-    return <Panel
-        id="throughput"
-        title="Done per week"
-        aside={<span className="meta">Last 8 weeks</span>}
-        busy={pending}
-    >
+    return <Panel id="throughput" title="Throughput" busy={pending} fill={True} className="flex-1">
         {
-            if failed {
-                <p key="fail" className="text-[13px] text-text-secondary" role="status">
-                    {"Could not load the weeks. "}
-                    <button
-                        type="button"
-                        className={PANEL_LINK}
-                        onClick={lambda {
-                            if onRetry {
-                                launch(onRetry());
-                            }
-                        }}
-                    >
-                        Try again
-                    </button>
-                </p>
-            } elif pending {
-                <Skeleton key="sk" className="h-[150px] w-full rounded-md" />
-            } elif anyDone {
-                <WeekBars key="bars" labels={labels} finished={finished} added={added} />
+            if note {
+                <p key="note" className="text-ui text-text-secondary">{note}</p>
             } else {
-                <p key="none" className="text-[13px] text-text-secondary">
-                    Nothing moved to Done in these weeks, so there are no bars to draw.
-                </p>
+                <div key="body" className="flex flex-1 flex-col">
+                    <p className="meta">Moves to Done this week, by day</p>
+                    {
+                        if pending {
+                            <Skeleton key="sk" className="mt-4 h-[104px] w-full rounded-md" />
+                        } else {
+                            <DayChart key="chart" days={days} />
+                        }
+                    }
+                    {
+                        if not pending and moved == 0 {
+                            <p key="none" className="meta mt-2">
+                                Nothing has moved to Done yet this week.
+                            </p>
+                        }
+                    }
+                </div>
             }
         }
     </Panel>;

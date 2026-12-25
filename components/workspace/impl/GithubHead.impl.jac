@@ -12,12 +12,12 @@ impl GithubConnNote(
                 />
             }
         }
-        <span className="num text-[13px] font-medium">{"@" + login}</span>
+        <span className="num text-ui font-medium">{"@" + login}</span>
         {
             if liveNow {
                 <span
                     key="live"
-                    className="flex items-center gap-1.5 text-[12.5px] text-success"
+                    className="flex items-center gap-1.5 text-meta text-success"
                     title={stamps}
                 >
                     <span
@@ -27,7 +27,7 @@ impl GithubConnNote(
                     {"Live · last event " + lastEventAgo}
                 </span>
             } else {
-                <span key="quiet" className="text-[12.5px] text-muted-foreground" title={stamps}>
+                <span key="quiet" className="text-meta text-muted-foreground" title={stamps}>
                     {syncLine}
                 </span>
             }
@@ -59,4 +59,13 @@ impl GithubConnActions(
                 Disconnect
             </Button>
     </>;
+}
+
+impl GithubConnBar(note: any = None, actions: any = None) -> JsxElement {
+    return <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2">
+        {note}
+        <div
+            className="flex w-full flex-wrap items-center gap-2 max-lg:gap-y-4 sm:ml-auto sm:w-auto"
+        >{actions}</div>
+    </div>;
 }

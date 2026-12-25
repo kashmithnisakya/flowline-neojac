@@ -1,0 +1,93 @@
+# The Flowline server. One replica: the accounts are a file in /data, on a volume one pod
+# mounts at a time, and the scheduled sync and the agent queue run in the process.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flowline
+  labels:
+    app.kubernetes.io/name: flowline
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: flowline
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: flowline
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: flowline
+        app.kubernetes.io/component: server
+        app.kubernetes.io/part-of: flowline
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: flowline
+          image: docker.io/kashmithnisakya/flowline:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          # Every setting comes from the Secret; these two win over it, so a .env written
+          # for a laptop (127.0.0.1) still serves inside the pod.
+          envFrom:
+            - secretRef:
+                name: flowline-env
+          env:
+            - name: JAC_FLOWLINE_LISTEN
+              value: "0.0.0.0:8000"
+            - name: JAC_FLOWLINE_DATA
+              value: /data
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          # About 90 MiB with a small workspace (v0.1.0-rc.1); the limit leaves room for a large
+          # one and the GitHub sync.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: flowline-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

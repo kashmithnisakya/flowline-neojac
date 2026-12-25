@@ -1,3 +1,5 @@
+"""Browses the repositories the installation was granted, and adds one to the workspace."""
+
 def:pub RepoPicker(
     open: bool,
     query: str,
@@ -7,7 +9,6 @@ def:pub RepoPicker(
     projectId: str,
     attaching: str,
     onQuery: Callable[[str], any],
-    onSearch: Callable[[], any],
     onProject: Callable[[str], any],
     onAttach: Callable[[str], any],
     onOpenChange: Callable[[bool], any],

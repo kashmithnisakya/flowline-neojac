@@ -1,21 +1,24 @@
 # flowlines
 
-flowline - Flow line page (/flowlines): the project's header, the template
-picker, then one framed diagram with a single toolbar, View or Edit, Flow or
-Lanes. Drag pans, ctrl or cmd + wheel and pinch zoom, F fits. Phones open on an
-ordered step list. Validation is advisory and never blocks saving.
+flowline - Flow line page (/flowlines): the project's header, then one framed
+diagram with a single toolbar, "Set by Flowline", Flow or Lanes. The line is
+given (#192): nothing here writes a step or an arrow, and a workspace with no
+steps gets one button that seeds the Software team line. Drag or a wheel
+pans, F fits; the lanes also zoom (ctrl or cmd + wheel, pinch). Phones open on
+an ordered step list.
+The checks under the key are advisory: an older workspace keeps its own line.
 
-Implementations for the Flow line page. Loaders and mutations reload through
+Implementations for the Flow line page. Loaders and task writes reload through
 GetFlowLine rather than patching local state: the walker is the only place the
 prev/next truth lives. Zoom and pan go through zoomTo/applyPan, which keep a
 piece of the drawing in view whatever the gesture.
 
-## BLANK_STEP
+## BLANK_TASK
 
 The board's task form, so the dialog opened from the panel is the
 board's dialog with the board's fields, not a second shape of task.
 
-Step kinds whose task dialog offers the reviewer fields, as on the board.
+Step kinds whose task dialog offers the review date, as on the board.
 
 The step sheet sits over the canvas's right side at this width (27.5rem).
 
@@ -23,33 +26,21 @@ How far past a frame edge a pan may carry the drawing's edge, in px.
 
 ## FlowLinePage
 
-The org's roles and roster, for the Lane view's labels and the
-task dialog's people.
+The org's roles, for the Lane view's labels.
 
-Viewer projection: "flow" renders the hand-drawn positions,
-"lanes" a computed swimlane layout (lane = owner role, column =
-flow depth). Persisted per browser; editing always uses flow.
+Viewer projection: "flow" draws one line in the board's order
+(`FlowLine`, R18), "lanes" a computed swimlane layout (lane = owner
+role, column = flow depth). Persisted per browser.
 
 The project on screen, one always: lib/project's pick, shared with
 the sidebar and the other pages. "" until the default is known.
 
 The first read produced nothing: the page says so itself, with a
-retry, rather than offering the template picker over a real line.
+retry, rather than offering to seed a line over a real one.
 
-The selected transition's draft (label, carries, trigger,
-github_label), re-seeded from the edge on every selection.
+`SeedWorkspace` is out, so the empty state's button waits.
 
-Deleting the whole flow line confirms in a dialog that spells out
-what goes and what stays.
-
-The same dialog, asked by Templates: this line goes before a new one.
-
-Add step opens a naming panel first: the step only exists once the
-user has called it something, never as a placeholder card.
-
-A dragged step's live position, canvas px, for this drag only.
-
-Clicking a step outside edit mode opens its work.
+Clicking a step opens its work.
 
 Which step the panel is on, live, for checks after an await.
 
@@ -72,37 +63,34 @@ Mirrors of zoom and pan for native listeners and quick repeats.
 The zoom the last lane fit landed on (the bands grow for it), and
 the zoom and pan of the last fit, to tell whether anyone moved since.
 
-Setup's "Draw my own" lands here with start=blank: open the empty
-designer, not the template picker. Setting it on each mount is safe.
+Fit when the visible area changes: first load, a new step count (the
+seed), a view flip, a resize, or the step panel docking beside the canvas.
 
-Fit when the visible area changes: first load, a new step count, a
-view flip, the edit column appearing, or a resize. Not when the step
-panel opens: it floats over the canvas instead of taking its width.
-
-A resize refits through measureBox. Late web fonts widen the measured
-names, so they refit too, unless the view was moved since the last fit.
+The frame is watched by a ResizeObserver, not only the window's resize:
+the chat docking and the step panel take width from the canvas with no window
+resize, and until #80 the line stayed at its old zoom with 336 px of it
+out of view. Late web fonts widen the measured names, so they refit too,
+unless the view was moved since the last fit.
 
 Phone or not, from the same 640px breakpoint the layout uses.
 
 A project picked anywhere else (the sidebar) redraws this page.
 
-Wheel over the canvas: ctrl or cmd (and trackpad pinch) zooms around
-the pointer, a plain wheel pans. Native and non-passive, so the page
+Wheel over the canvas: on the lanes ctrl or cmd (and trackpad pinch)
+zooms around the pointer, a plain wheel pans; the line has no zoom and
+a plain wheel runs it sideways. Native and non-passive, so the page
 does not scroll or zoom underneath.
 
-Keys: F or 0 fits, + and - zoom, Space held turns a drag into a pan,
+Keys: F or 0 fits, + and - zoom the lanes, Space held turns a drag into a pan,
 Esc closes the task panel. Never while typing or while a dialog owns
 the keyboard; on the CAPTURE phase so Radix has not closed it yet.
 
-Phones show the list unless the diagram was asked for; editing always
-needs the diagram.
+Phones show the list unless the diagram was asked for.
 
 The lane projection, the SAME plan the fit measured (box size included),
 so the bands drawn are the bands fitted.
 
-Roles the line names as owners, for the heading's summary.
-
-The org's roles and who holds them, for the key row's Roles popover.
+Roles the line names as owners, for the key's summary.
 
 The task dialog offers exactly the steps the canvas shows, left to
 right, which is the order the board builds its columns in too.
@@ -112,10 +100,6 @@ The key lists only the kinds this flow line uses, in kind order.
 Advisory checks. All plain BFS over the views already in hand.
 
 The diagram fills the window below the head, toolbar and key.
-
-## formOf
-
-A step as the inspector's form.
 
 ## FlowLinePage.boot
 
@@ -163,8 +147,26 @@ count on the node says the rest.
 
 ## FlowLinePage.revealStep
 
-The sheet covers the right of the canvas; slide the diagram just
-enough that the step it describes stays in view beside it.
+Where the sheet floats, it covers the right of the canvas; slide the
+diagram just enough that the step it describes stays in view beside it.
+A docked sheet covers nothing, so nothing slides.
+
+## FlowLinePage.docksPanel
+
+The step panel docks beside the canvas (`DOCK_W`) wherever that leaves
+the canvas `DOCK_ROOM`, measured on the canvas row, not the window: the chat
+takes width from the same row (#80, and the rule from #75). The canvas
+refits, so no step is covered: a line that fits beside the panel is
+centred, a wider one centres the open step. In less
+room the panel floats over the right of the canvas at `PANEL_W`, as it
+always did.
+
+## FlowLinePage.seedLine
+
+The empty state's one action: `SeedWorkspace` seeds the Software team
+line into an empty box and reports what it finds otherwise, so a second
+press (another tab got there first) only redraws. The workspace cache is
+dropped first, since the seed writes roles too.
 
 ## FlowLinePage.mappedStatus
 
@@ -196,66 +198,7 @@ ListStepTasks, so a save has to refresh both.
 ## FlowLinePage.lanePlan
 
 The Lane view projection, recomputed on demand so the fit math and the
-render can never disagree. Editing and the phone list draw no lanes.
-
-## FlowLinePage.addStep
-
-Open the naming panel; nothing is created until the user commits a
-name of their own.
-
-## FlowLinePage.commitName
-
-Enter auto-repeat fires faster than the walker round-trips, so the
-in-flight latch lives on a ref.
-
-Drop the new card at the left edge, under the lowest existing one.
-
-SaveStep reads empty as "keep", so a lone space clears the field.
-
-## FlowLinePage.deleteStep
-
-First click arms, the second one deletes.
-
-## FlowLinePage.selectEdge
-
-Seeding the draft from the edge is what makes the editor an edit
-rather than a retype.
-
-## FlowLinePage.commitEdge
-
-Every field goes together and an empty one clears, which is why this
-goes through LabelTransition rather than re-drawing the arrow.
-
-## FlowLinePage.selectStep
-
-A drag ends with a click on the node it started from; the drag stamps
-that click to be ignored.
-
-A click while armed means "flow into this one"; otherwise it selects.
-
-## FlowLinePage.editStep
-
-The step sheet's Edit button: the same step, in the inspector.
-
-## FlowLinePage.openTemplates
-
-A template only lands on an empty line (ApplyTemplate refuses otherwise), so
-a line with steps confirms its deletion first; the picker follows from there.
-
-## FlowLinePage.clearCanvas
-
-A drag whose press and release land on different elements clicks
-their common ancestor, the canvas, so the stamp is honoured here too.
-
-## FlowLinePage.setField
-
-Copy, then subscript: a dict-literal spread freezes bound inputs.
-
-Kind, color and owner commit on pick; the name commits on blur.
-
-## contentBounds
-
-The diagram's footprint in canvas px: [minX, minY, maxX, maxY].
+render can never disagree. The phone list draws no lanes.
 
 ## laneTotal
 
@@ -268,12 +211,13 @@ with the zoom, so a bisection finds it.
 
 ## FlowLinePage.drawnRects
 
-What the canvas drew last render; before the first one, the plain layout.
+What the drawing drew last render; nothing before the first one.
 
 ## FlowLinePage.panRects
 
-The node rects the canvas draws at zoom z, in pan-origin screen px, with
-the text widths it measured last.
+The rects the drawing puts each step at, in pan-origin screen px: the
+line's from its last render (it has no zoom), the lanes' at zoom z with the
+text widths it measured last.
 
 ## FlowLinePage.contentBox
 
@@ -300,6 +244,8 @@ a larger one keeps both of its edges at or past the frame's.
 
 ## FlowLinePage.zoomTo
 
+The line has no zoom: its words keep their size.
+
 Below this the lane bands get shorter than a card.
 
 The canvas point under (sx, sy) stays put. The lane label gutter is
@@ -311,7 +257,8 @@ anchor on the step nearest the pointer instead of the origin.
 ## FlowLinePage.measureBox
 
 Assigned only on a real change: the fit's layout effect is keyed on
-these two, so an unconditional write would never settle.
+these two, so an unconditional write would never settle. The row's width
+(`rowW`) is read here too; it decides whether the step panel docks.
 
 A new frame size moves the bounds: keep the pan inside them.
 
@@ -321,17 +268,11 @@ Lanes: the widest zoom whose columns fit beside the label gutter,
 no taller than the bands at their natural height. The bands then
 grow to fill the box at exactly this zoom (lanePlan's hint).
 
-Label chips hang past the outer nodes by roughly the same screen px
-at any zoom, so the last render's overhang is reserved around it.
-
-The hand-drawn line stops at 100%, past which its nodes only grow
-emptier.
-
-A card grows past its base width to fit its badge and owner, which
-the span above cannot see, so shrink until the drawn box fits.
-
-Centre what fits; a drawing wider or taller than the box starts at
-its first step instead of its middle.
+The line is drawn at its own size and centred in the frame, labels and
+arcs included (the last render's extent). One wider than the frame less
+`FIT_PAD` on each side starts at its first station, or centres the open
+step, and pans sideways from there (#80's rule that a view fits again when
+its frame changes still holds: the fit runs again and re-centres).
 
 The overhang at the new zoom is only known once it is drawn: fit once
 more on the next frame with those margins.
@@ -341,14 +282,11 @@ more on the next frame with those margins.
 Trackpad pinch arrives as ctrl + small deltas; a mouse wheel notch
 is about 100, so both land on a sensible step.
 
+On the line a vertical wheel runs it sideways, as shift does on the lanes.
+
 ## FlowLinePage.onKeyDown
 
 Held Space turns any drag into a pan, even one that starts on a step.
-
-## FlowLinePage.pointerXY
-
-Canvas px under the pointer: the surface sits at the pan offset and
-positions scale by the zoom.
 
 ## FlowLinePage.beginDrag
 
@@ -356,20 +294,15 @@ Floating controls over the canvas keep their own pointer.
 
 A second finger: whatever the first one started becomes a pinch.
 
-The border is the port: dragging off it draws a transition.
-It also closes an open New step panel, which shares `form`.
-
-Empty canvas, or any press in view mode: it becomes a pan once it moves,
-and stays a click (open a step, clear a selection) if it does not.
+Any other press becomes a pan once it moves, and stays a click (open a
+step, close the panel) if it does not.
 
 ## FlowLinePage.moveDrag
 
 Capture only once it is really a drag, so a plain click still
 reaches the step under it.
 
-The ref carries the authoritative position: a release can beat React's
-state flush.
-
 ## FlowLinePage.endDrag
 
-Released on empty canvas: stay armed so a click can finish it.
+A pan or a pinch that moved stamps `swallowRef`: the release clicks the
+element it started on, and that click must not open a step.

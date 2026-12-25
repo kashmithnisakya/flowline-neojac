@@ -1,3 +1,5 @@
+"""One flow line step on the board: its header, then its tasks as rows while open; an empty step is its header alone."""
+
 def:pub StepGroup(
     columnKey: str,
     label: str,
@@ -17,8 +19,7 @@ def:pub StepGroup(
     onDropBeside: Callable[[str, str, bool], any],
     onAdd: Callable[[str], any] | None = None,
     empty: str = "No tasks yet",
+    fold: str = "",
     footer: any = None,
     owner: str = "",
-    ai: list[str] = [],
-    proposal: any = None,
 ) -> JsxElement;

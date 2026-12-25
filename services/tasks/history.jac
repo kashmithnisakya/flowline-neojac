@@ -1,3 +1,5 @@
+"""The task list's history scopes: scope, filters and sort chosen per request, applied to tasks in memory."""
+
 glob SORT_FIELDS: dict[str, str] = {
     "title": "title_key",
     "category": "category_key",
@@ -20,7 +22,6 @@ obj QPred {
 obj HistoryBase {
     has via: str,
         preds: list[QPred],
-        member: Member | None = None,
         project: Project | None = None,
         box: Projects | None = None;
 }

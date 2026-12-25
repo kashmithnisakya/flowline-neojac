@@ -1,16 +1,46 @@
 # ai
 
-flowline - AI page (/ai): everything AI in one place. The switch, the
-workspace's runs, each role's responsibilities and what is sent. It polls while a
-run is open. Stateful shell: data here, the parts under components/ai.
+flowline - Agents page (/ai): whether the agents run as one bar at the top (`AiState`,
+or `StartCard` until a person starts them), then a segmented control in the header
+between the role agents and Activity, the workspace's runs. It polls while a run is open. Stateful shell: data
+here, the parts under components/ai and components/agents.
+
+From lg up the Agents view fills the window and its two sides scroll by themselves;
+Activity is as long as its list. The Agents view stays mounted under Activity once
+seen, so the picked role and an edit in hand are there on the way back.
+
+The key, the daily limit and "What is sent" are in Settings › AI (R13): an old
+`?tab=key` or `?tab=models` opens that section over the Agents view. A key changed
+there sends `AI_CHANGED`, and the page reads its state again.
+
+## keptShape, keepShape
+
+What this browser last drew (`AI_SHAPE_KEY`: the state, and `quiet` for a workspace with
+no run and none expected), so the first frame is the loaded one. A day's limit is kept as
+"on": it is gone by the next day. The main agent is kept with it, since the card's field
+is named for its maker. `ready` is the first load only; `loading` also covers a
+change of filter, which must not fall back to the kept shape.
 
 ## tabFromAddress
 
-The tab the address names (?tab=models), else the agents.
+The view the address names (`?tab=activity`, or `runs`, its old name), else the agents.
 
 ## AiPage
 
-Refetch the pages on screen while a run is open, so a row settles itself.
+Refetch the pages on screen while a run is open, so a row settles itself. The keys come
+with them: a run is what finds out that the provider refuses the key.
+
+## AiPage.checkKey
+
+Asks the provider about a key just given, once the agents have started, so a wrong one
+shows here and not on the first task. A provider that cannot be reached says nothing.
+
+## AiPage.choose, AiPage.moveTo
+
+One dialog for both: from the bar it is for every role (`chooseFor` is ""), from a role's
+skill file for that one. `opens` gives each opening a form of its own, so a key typed and
+left is not there the next time. A choice is one walker (`UseAgent`), and only a key just
+given is asked about after.
 
 ## AiPage.fetchRuns
 

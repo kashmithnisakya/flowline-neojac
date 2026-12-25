@@ -2,15 +2,12 @@ impl NewTaskDialog(
     open: bool,
     form: dict[str, str],
     projects: list[Project],
-    members: list[MemberView],
     saving: bool,
     columnKeys: list[str],
     columnLabels: list[str],
     colors: list[str],
-    assignees: list[str],
     categories: list[str],
     onField: Callable[[str, str], any],
-    onToggleAssignee: Callable[[str], any],
     onOpenChange: Callable[[bool], any],
     onCreate: Callable[[bool], any],
 ) -> JsxElement {
@@ -34,12 +31,6 @@ impl NewTaskDialog(
             return;
         }
         launch(onCreate(another));
-    }
-
-    def askInstead {
-        w: any = window;
-        launch(onOpenChange(False));
-        w.dispatchEvent(new(w.CustomEvent, "flowline:ask", {"detail": {}}));
     }
 
     def onKeys(e: KeyboardEvent) {
@@ -66,16 +57,16 @@ impl NewTaskDialog(
             <DialogDescription className="sr-only">
                     A title, and where the task lands.
                 </DialogDescription>
-            <div className="flex flex-col gap-2.5 px-5 pt-5 pb-3.5">
+            <div className="flex flex-col gap-2.5 px-5 pt-5 pb-4">
                 <input
                     data-task-title="true"
                     aria-label="Title"
                     placeholder="What needs doing?"
-                    className="w-full bg-transparent text-[20px] leading-snug font-semibold outline-none placeholder:text-subtle focus-visible:outline-none"
+                    className="w-full bg-transparent text-section leading-snug font-semibold outline-none placeholder:text-subtle focus-visible:outline-none"
                     value={form["title"]}
                     onChange={lambda (e: any) { onField("title", e.target.value) }}
-                    onKeyDown={lambda (e: KeyboardEvent) {
-                        if e.key == "Enter" and not e.isComposing {
+                    onKeyDown={lambda (e: any) {
+                        if e.key == "Enter" and not getattr(e.nativeEvent, "isComposing", False) {
                             e.preventDefault();
                             create();
                         }
@@ -85,21 +76,18 @@ impl NewTaskDialog(
                     rows={3}
                     aria-label="Notes"
                     placeholder="Add notes, acceptance criteria or links. Markdown works."
-                    className="w-full resize-none bg-transparent text-[13.5px] outline-none placeholder:text-subtle focus-visible:outline-none"
+                    className="w-full resize-none bg-transparent text-ui outline-none placeholder:text-subtle focus-visible:outline-none"
                     value={form["notes"]}
                     onChange={lambda (e: any) { onField("notes", e.target.value) }}
                 />
                 <NewTaskChips
                     form={form}
                     projects={projects}
-                    members={members}
                     columnKeys={columnKeys}
                     columnLabels={columnLabels}
                     colors={colors}
-                    assignees={assignees}
                     moreOpen={more}
                     onField={onField}
-                    onToggleAssignee={onToggleAssignee}
                     onMore={lambda { more = not more; }}
                 />
                 {
@@ -114,16 +102,9 @@ impl NewTaskDialog(
                 }
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">
-                <button
-                    type="button"
-                    onClick={lambda { askInstead(); }}
-                    className="ai-chip h-[30px]! hover:bg-bg-hover"
-                ><AiMark />
-                        Describe it to Ask
-                    </button>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                     <label
-                        className="mr-2 flex items-center gap-2 text-[12.5px] text-text-tertiary"
+                        className="mr-2 flex max-lg:min-h-11 items-center gap-2 text-meta text-text-tertiary"
                     ><Switch
                             size="sm"
                             checked={another}
@@ -134,7 +115,11 @@ impl NewTaskDialog(
                     <Button variant="ghost" onClick={lambda { onOpenChange(False) }}>
                             Cancel
                         </Button>
-                    <Button disabled={saving} onClick={lambda { create(); }}>
+                    <Button
+                        title={keyHint("Create task", "mod+Enter")}
+                        disabled={saving}
+                        onClick={lambda { create(); }}
+                    >
                         {
                             if saving {
                                 <Spinner key="sp" />

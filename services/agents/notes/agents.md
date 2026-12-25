@@ -1,51 +1,41 @@
 # agents
 
-AI responsibility walkers: a role's responsibilities, the workspace's AI
-switch and a task's runs. A responsibility hangs under its role and a run
-under the AgentRuns box, so every jid-addressed write resolves the row and
-checks owned() first. A retry or a cancel moves the run's own status; the
-runner (#280) is what calls the review service.
+Whether the workspace's agents have started, and its runs: a task's, the Agents page's,
+and a retry or a cancel. A run hangs under the AgentRuns box, so every jid-addressed write
+resolves the row and checks owned() first. A retry or a cancel moves the run's
+own status; the coding lane (coding.jac) does the rest.
 
-## MODEL_NAME_MAX
+## ATTENTION_DAYS
 
 How far back "needs a look" reaches on the AI page.
 
-## settings_problem
+## read_ai
 
-Why these settings cannot be saved, as a refusal, or {} when they can.
+Whether the agents have started (`agents_started`) and since when, and the agents to
+tell a person about once (`came_on`).
 
-## kept_steps
+## came_on
 
-The step ids worth keeping: each one an existing step of this workspace,
-once. A foreign or unknown id is dropped rather than refused.
+The role agents that were off when agents became always on (#222), by name, in the
+roles' order. `Agent.enabled` is read for this and for nothing else.
 
-## ListResponsibilities.reports
+## GetAiSettings.reports
 
-The workspace's AI switch and every role's responsibilities.
+Whether the workspace's agents have started, for the Agents page. `came_on` names the
+agents that were off before agents were always on, until `SeenAlwaysOn`.
 
-## SetAiEnabled.enabled
+## SeenAlwaysOn
 
-Turn the workspace's AI on or off. Off stops new runs from being
-queued; runs already queued are left to the queue.
-
-## SaveResponsibility.responsibility_id
-
-Create or update a role's responsibility. An empty responsibility_id
-saves the role's responsibility with this key, made if it has none, so a
-role holds one of each. `on_steps` keeps the workspace's own step ids.
-
-## DeleteResponsibility.responsibility_id
-
-Delete one responsibility. Its past runs stay, as history.
+A person has read that the agents in `came_on` run now, so it is never said again.
 
 ## ListRuns.task_id
 
-One task's runs, newest first. A task holds a few (one per review of a
-commit), so the list is whole.
+One task's runs, newest first. A task holds a few, so the list is whole.
 
 ## attention_runs
 
-The runs that want a person's eye: failed, or sent back, lately.
+The runs that want a person's eye: waiting for an answer, first, then failed or sent back
+lately.
 
 ## ListAgentRuns.attention
 
@@ -64,14 +54,23 @@ Settle the run's task after a retry or a cancel moved the run.
 
 ## RetryRun.retry
 
-Queue a run that failed, was skipped or was cancelled again. Refused
-while the workspace's AI is off.
+Queue a coding run that failed, was skipped or was cancelled again. Refused
+while the agents are stopped, and for a review from before #195, which
+cannot run again. The retry starts with no ask and a clock of its own.
 
 ## CancelRun.cancel
 
-Cancel a run that is queued or running. Nothing is posted for it.
+Cancel a run that is queued, running or waiting. Such a coding run stops when its
+sandbox does, which answers an open ask `cancelled`.
 
-## CheckReviewService.reports
+## AnswerPermission.answer
 
-Whether the PR review service answers, and how fast. A service that is
-down or still starting reports `ok: false`; the reason goes to the log.
+A person's choice for the ask a run waits on, kept until the bridge takes it (the
+next sync). Refused for another `ref` (a card for an earlier ask), a second answer
+(two people at once), after `ask_until` and for an option the agent did not offer.
+No MCP tool answers an ask: a run's own token opens `/mcp`, so the agent could
+answer itself.
+
+## with_answer
+
+A whole new `RunAsk`, as a stored node's object is written whole.

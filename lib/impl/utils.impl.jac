@@ -1,5 +1,5 @@
 impl cn(*inputs: any) -> str {
-    return twMerge(clsx(inputs));
+    return mergeClasses(clsx(inputs));
 }
 
 impl fmtEstimate(n: float) -> str {

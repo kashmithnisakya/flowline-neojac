@@ -1,7 +1,7 @@
 impl HistoryTable(
     labels: list[str], added: list[int], finished: list[int], scope: list[int], done: list[int]
 ) -> JsxElement {
-    return <details className="text-sm">
+    return <details className="text-ui">
         <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">
                 View as table
             </summary>

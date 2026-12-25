@@ -11,12 +11,6 @@ impl matches(label: str, keywords: str, q: str) -> bool {
     return True;
 }
 
-impl modKey -> str {
-    nav: any = navigator;
-    platform = str(nav.platform or nav.userAgent or "");
-    return "⌘" if "Mac" in platform or "iP" in platform else "Ctrl ";
-}
-
 impl readRecent -> list[dict[str, str]] {
     try {
         raw = localStorage.getItem(RECENT_KEY);
@@ -73,12 +67,19 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                     <path d="M8 17h3.5a3 3 0 0 0 3-3v-4a3 3 0 0 1 1.5-2.6" />
                     <circle cx={19} cy={7} r={3} fill="currentColor" stroke="none" />
                 </g>
-            } elif name == "workspace" {
-                <g key="workspace">
-                    <circle cx={6} cy={5.75} r={2.25} />
-                    <path d="M2.25 13.25c0-2.2 1.7-3.75 3.75-3.75s3.75 1.55 3.75 3.75" />
-                    <path d="M10.75 3.6a2.1 2.1 0 0 1 0 4.2M11.75 9.6c1.2.4 2 1.6 2 3.65" />
+            } elif name == "settings" {
+                <g key="settings" strokeWidth={1.4}>
+                    <circle cx={8} cy={8} r={2.2} />
+                    <path
+                        d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"
+                    />
                 </g>
+            } elif name == "close" {
+                <path key="close" d="m4 4 8 8M12 4l-8 8" />
+            } elif name == "back" {
+                <path key="back" d="M10 3.5 5.5 8l4.5 4.5" />
+            } elif name == "forward" {
+                <path key="forward" d="M6 3.5 10.5 8 6 12.5" />
             } elif name == "github" {
                 <path
                     key="github"
@@ -99,8 +100,13 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                 </g>
             } elif name == "new-task" {
                 <path key="new-task" d="M8 3v10M3 8h10" />
-            } elif name == "ask" {
-                <path key="ask" d="M3 3.5h10v7H7.5L4.5 13v-2.5H3z" />
+            } elif name == "chat" {
+                <path key="chat" d="M3 3.5h10v7H7.5L4.5 13v-2.5H3z" />
+            } elif name == "keys" {
+                <g key="keys">
+                    <rect x={1.75} y={4} width={12.5} height={8} rx={1.5} />
+                    <path d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M11.5 6.75h.01M5.25 9.5h5.5" />
+                </g>
             } elif name == "theme" {
                 <path key="theme" d="M13 9.6A5.5 5.5 0 1 1 6.4 3a4.5 4.5 0 0 0 6.6 6.6z" />
             } elif name == "signout" {
@@ -110,6 +116,13 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                 />
             } elif name == "search" {
                 <g key="search"><circle cx={7} cy={7} r={4.5} /><path d="m10.5 10.5 3 3" /></g>
+            } elif name == "filter" {
+                <path key="filter" d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" />
+            } elif name == "sync" {
+                <path
+                    key="sync"
+                    d="M13 7.5A5 5 0 0 0 3.9 5.2M3 8.5a5 5 0 0 0 9.1 2.3M3.7 2.6v2.7h2.7M12.3 13.4v-2.7H9.6"
+                />
             } elif name == "more" {
                 <path key="more" d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth={2.6} />
             } elif name == "chevron" {
@@ -125,7 +138,7 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
 }
 
 impl CommandPalette(
-    open: bool, onOpenChange: Callable[[bool], any], canAsk: bool = True
+    open: bool, onOpenChange: Callable[[bool], any], canChat: bool = True
 ) -> JsxElement {
     has query: str = "",
         active: int = -1,
@@ -213,6 +226,9 @@ impl CommandPalette(
     }
 
     def isCurrent(to: str) -> bool {
+        if to.startswith("settings:") {
+            return False;
+        }
         parts = to.split("?");
         search = str(location.search or "");
         if location.pathname != parts[0] {
@@ -221,24 +237,41 @@ impl CommandPalette(
         if len(parts) > 1 {
             return parts[1] in search;
         }
-        return "tab=preferences" not in search;
+        return True;
     }
 
     darkNow = isDarkNow();
-    pageItems = [p for p in NAV_PAGES + WORKSPACE_TABS if matches(p["label"], p["keywords"], q)];
+    noKeys = touchOnly();
+    sectionItems: list[dict[str, str]] = [];
+    for sec in SETTINGS_SECTIONS {
+        said = "Settings › " + sec[1];
+        if q and matches(said, sec[3], q) {
+            sectionItems.append({
+                "key": "settings-" + sec[0],
+                "label": said,
+                "to": "settings:" + sec[0],
+                "group": "settings",
+                "keywords": sec[3],
+            });
+        }
+    }
+    pageItems = [p for p in NAV_PAGES if matches(p["label"], p["keywords"], q)] + sectionItems;
     actionItems: list[dict[str, str]] = [];
     for a in ACTIONS {
         label = a["label"];
         if a["key"] == "theme" {
             label = "Switch to light theme" if darkNow else "Switch to dark theme";
         }
-        if a["key"] == "ask" {
-            if not canAsk {
+        if a["key"] == "chat" {
+            if not canChat {
                 continue;
             }
             if len(q) >= 2 {
                 continue;
             }
+        }
+        if a["key"] == "keys" and noKeys {
+            continue;
         }
         if matches(label, a["keywords"], q) {
             actionItems.append({"key": a["key"], "label": label, "icon": a["key"]});
@@ -246,14 +279,14 @@ impl CommandPalette(
     }
     recentItems = recent if q == "" else [];
     taskItems = tasks if len(q) >= 2 and searched == q else [];
-    askTail = canAsk and len(q) >= 2;
+    chatTail = canChat and len(q) >= 2;
     nPages = len(pageItems);
     nActions = len(actionItems);
     nRecent = len(recentItems);
     nTasks = len(taskItems);
-    total = nPages + nActions + nRecent + nTasks + (1 if askTail else 0);
+    total = nPages + nActions + nRecent + nTasks + (1 if chatTail else 0);
 
-    askRow = total - 1 if askTail else -1;
+    chatRow = total - 1 if chatTail else -1;
     firstFree = 0;
     for (i, p) in enumerate(pageItems) {
         if firstFree == i and isCurrent(p["to"]) {
@@ -261,11 +294,11 @@ impl CommandPalette(
         }
     }
     cursor = -1;
-    if active == ASK_PICKED and askTail {
-        cursor = askRow;
-    } elif active >= 0 and active < total and active != askRow {
+    if active == CHAT_PICKED and chatTail {
+        cursor = chatRow;
+    } elif active >= 0 and active < total and active != chatRow {
         cursor = active;
-    } elif firstFree < total - (1 if askTail else 0) {
+    } elif firstFree < total - (1 if chatTail else 0) {
         cursor = firstFree;
     }
 
@@ -288,15 +321,26 @@ impl CommandPalette(
         go("/board?task=" + id, "flowline:open-task", id);
     }
 
-    def askQuestion(question: str) {
+    def askChat(question: str) {
+        close();
+        openChat(question);
+    }
+
+    def showKeys {
         close();
         w: any = window;
-        w.dispatchEvent(new(w.CustomEvent, "flowline:ask", {"detail": {"question": question}}));
+        w.dispatchEvent(new(w.CustomEvent, "flowline:keys", {"detail": {}}));
     }
 
     async def runItem(index: int) {
         if index < nPages {
-            go(pageItems[index]["to"], "", "");
+            to = pageItems[index]["to"];
+            if to.startswith("settings:") {
+                close();
+                openSettings(to[9:], "");
+            } else {
+                go(to, "", "");
+            }
             return;
         }
         index = index - nPages;
@@ -304,8 +348,10 @@ impl CommandPalette(
             key = actionItems[index]["key"];
             if key == "new-task" {
                 go("/board?new=1", "flowline:new-task", "");
-            } elif key == "ask" {
-                askQuestion("");
+            } elif key == "chat" {
+                askChat("");
+            } elif key == "keys" {
+                showKeys();
             } elif key == "theme" {
                 setThemePref("light" if isDarkNow() else "dark");
                 close();
@@ -328,13 +374,13 @@ impl CommandPalette(
             openTask(t.id, t.title, t.project_name);
             return;
         }
-        if askTail {
-            askQuestion(query.strip());
+        if chatTail {
+            askChat(query.strip());
         }
     }
 
     def pick(index: int) {
-        active = ASK_PICKED if index == askRow else index;
+        active = CHAT_PICKED if index == chatRow else index;
     }
     useEffect(
         lambda {
@@ -366,20 +412,20 @@ impl CommandPalette(
             } elif len(q) >= 2 and searched != q {
                 pendingEnter = q;
             }
-        } elif canAsk and (e.metaKey or e.ctrlKey) and (e.key == "/" or e.code == "Slash") {
+        } elif canChat and (e.metaKey or e.ctrlKey) and (e.key == "/" or e.code == "Slash") {
             e.preventDefault();
             e.stopPropagation();
-            askQuestion(query.strip());
+            askChat(query.strip());
         }
     }
 
     def rowClass(index: int) -> str {
         base = "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left "
-            "text-[13.5px] ";
+            "text-ui ";
         return base + ("bg-accent text-foreground" if index == cursor else "text-foreground");
     }
 
-    groupClass = "px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground";
+    groupClass = "px-2.5 pt-2.5 pb-1 text-meta font-medium text-muted-foreground";
 
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
@@ -387,7 +433,7 @@ impl CommandPalette(
             showCloseButton={False}
         >
             <DialogTitle className="sr-only">Search or jump</DialogTitle>
-            <div className="flex items-center gap-2.5 border-b px-3.5">
+            <div className="flex items-center gap-2.5 border-b px-4">
                 <PageIcon name="search" className="text-muted-foreground" />
                 <input
                     autoFocus={True}
@@ -400,7 +446,7 @@ impl CommandPalette(
                     onKeyDown={onKey}
                     placeholder="Jump to a page, run an action, or find a task"
                     aria-label="Search pages, actions and tasks"
-                    className="h-12 w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-subtle"
+                    className="h-10 w-full min-w-0 bg-transparent text-reading outline-none placeholder:text-subtle"
                 />
                 <span className="kbd hidden sm:inline-flex">Esc</span>
             </div>
@@ -409,7 +455,7 @@ impl CommandPalette(
                     if total == 0 {
                         <div
                             key="none"
-                            className="px-3 py-8 text-center text-sm text-muted-foreground"
+                            className="px-3 py-8 text-center text-reading text-muted-foreground"
                         >
                             {"Nothing matches “" + query.strip() + "”"
                                 if searched == q or len(q) < 2
@@ -438,7 +484,7 @@ impl CommandPalette(
                                         onClick={lambda { runItem(i) }}
                                     >
                                         <PageIcon
-                                            name={p["key"]}
+                                            name={"settings" if p["group"] == "settings" else p["key"]}
                                             className="text-muted-foreground"
                                         />
                                         <span className="truncate">{p["label"]}</span>
@@ -480,11 +526,16 @@ impl CommandPalette(
                                         />
                                         <span className="truncate">{a["label"]}</span>
                                         {
-                                            if a["key"] == "ask" {
+                                            if a["key"] == "chat" {
                                                 <span
                                                     key="k"
                                                     className="kbd ml-auto hidden sm:inline-flex"
                                                 >{mod + "/"}</span>
+                                            } elif a["key"] == "keys" {
+                                                <span
+                                                    key="k"
+                                                    className="kbd ml-auto hidden sm:inline-flex"
+                                                >?</span>
                                             }
                                         }
                                     </button>
@@ -558,19 +609,10 @@ impl CommandPalette(
                                                 }
                                             }
                                         </span>
-                                        {
-                                            if len(t.assignee_names) > 0 {
-                                                <AvatarStack
-                                                    key="who"
-                                                    names={t.assignee_names}
-                                                    max={2}
-                                                />
-                                            }
-                                        }
                                         <StepName
                                             name={stepOf(t)["name"]}
                                             color={stepOf(t)["color"]}
-                                            className="w-28 shrink-0 text-xs text-muted-foreground"
+                                            className="w-28 shrink-0 text-meta text-muted-foreground"
                                         />
                                     </button>
                                 }
@@ -582,28 +624,30 @@ impl CommandPalette(
                     if len(q) >= 2 and total > 0 and nTasks == 0 {
                         <div
                             key="task-state"
-                            className="px-2.5 pt-2.5 pb-1 text-xs text-muted-foreground"
+                            className="px-2.5 pt-2.5 pb-1 text-meta text-muted-foreground"
                         >{"Searching tasks…" if searched != q else "No tasks match"}</div>
                     }
                 }
                 {
-                    if askTail {
-                        <div key="ask">
-                            <div className={groupClass}>Ask</div>
+                    if chatTail {
+                        <div key="chat">
+                            <div className={groupClass}>Chat</div>
                             <button
                                 type="button"
                                 role="option"
-                                aria-selected={askRow == cursor}
-                                className={rowClass(askRow)}
+                                aria-selected={chatRow == cursor}
+                                className={rowClass(chatRow)}
                                 onMouseMove={lambda {
-                                    if active != ASK_PICKED {
-                                        active = ASK_PICKED;
+                                    if active != CHAT_PICKED {
+                                        active = CHAT_PICKED;
                                     }
                                 }}
-                                onClick={lambda { runItem(askRow) }}
+                                onClick={lambda { runItem(chatRow) }}
                             >
-                                <PageIcon name="ask" className="text-muted-foreground" />
-                                <span className="truncate">{"Ask “" + query.strip() + "”"}</span>
+                                <PageIcon name="chat" className="text-muted-foreground" />
+                                <span className="truncate">
+                                    {"Ask the chat “" + query.strip() + "”"}
+                                </span>
                                 <span className="kbd ml-auto hidden sm:inline-flex">
                                     {mod + "/"}
                                 </span>
@@ -613,7 +657,7 @@ impl CommandPalette(
                 }
             </div>
             <div
-                className="hidden items-center gap-3 border-t px-3.5 py-2 text-xs text-muted-foreground sm:flex"
+                className="hidden items-center gap-3 border-t px-4 py-2 text-meta text-muted-foreground sm:flex"
             >
                 <span className="flex items-center gap-1.5"><span className="kbd">↑↓</span>
                         move

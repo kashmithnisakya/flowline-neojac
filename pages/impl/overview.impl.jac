@@ -11,7 +11,7 @@ impl clampInt(v: any, low: int, high: int, fallback: int) -> int {
 }
 
 impl cachedShape -> dict[str, any] {
-    fallback: dict[str, any] = {"chart": False, "groups": [4], "projects": 3, "people": 5};
+    fallback: dict[str, any] = {"groups": [4], "projects": 3};
     try {
         raw = localStorage.getItem(OVERVIEW_SHAPE_KEY) or "";
         if not raw {
@@ -25,10 +25,8 @@ impl cachedShape -> dict[str, any] {
             }
         }
         return {
-            "chart": bool(parsed["chart"]),
             "groups": groups if len(groups) > 0 else [4],
             "projects": clampInt(parsed["projects"], 1, 8, 3),
-            "people": clampInt(parsed["people"], 1, 12, 5),
         };
     } except Exception as e {
         return fallback;
@@ -52,25 +50,20 @@ impl mondayOf(iso: str) -> str {
     return shiftDay(iso, -offset);
 }
 
-impl lastOf(xs: list[any], n: int) -> list[any] {
-    start = len(xs) - n;
-    return [x for (i, x) in enumerate(xs) if i >= start];
-}
-
 impl page -> JsxPage {
     has attention: list[TaskRow] = [],
         attentionTotal: int = 0,
-        members: list[MemberView] = [],
         projects: list[Project] = [],
         counts: TaskTotals | None = None,
         logs: LogTotals | None = None,
         taskTotal: int = 0,
-        reviewQueue: list[dict[str, any]] = [],
-        quiet: list[dict[str, any]] = [],
-        blockedInfo: dict[str, dict[str, any]] = {},
-        blockedList: list[dict[str, any]] = [],
+        reviewQueue: list[ReviewItem] = [],
+        quiet: list[AgingItem] = [],
+        blockedInfo: dict[str, BlockedItem] = {},
+        blockedList: list[BlockedItem] = [],
         loading: bool = True,
         failed: bool = False,
+        failKind: str = "server",
         dueRows: list[TaskRow] = [],
         dueLoaded: bool = False,
         dueHasMore: bool = False,
@@ -90,6 +83,7 @@ impl page -> JsxPage {
         historyWeeks: str = "12",
         historyLoading: bool = True,
         historyFailed: bool = False,
+        historyKind: str = "server",
         doneWeeks: WeeklyHistory | None = None;
 
     async can with entry {
@@ -103,7 +97,7 @@ impl page -> JsxPage {
         await loadHistory();
     }
 
-    async def fetchSnapshot(monday: str) -> any {
+    async def fetchSnapshot(monday: str) -> OverviewData | None {
         result = await (
             root spawn OverviewSnapshot(
                 monday=monday, from_date=shiftDay(monday, -14), attention_size=24
@@ -138,37 +132,35 @@ impl page -> JsxPage {
         pending: any = LOADS["snap"];
         try {
             held: Kept = await pending;
-            data: any = held.value;
-            counts = data["counts"] if data else None;
-            weekDone = data["counts"]["done_by_day"] if data else [0, 0, 0, 0, 0, 0, 0];
-            logs = data["logs"] if data else None;
-            attention = data["attention"] if data else [];
-            attentionTotal = data["attention_total"] if data else 0;
-            members = data["members"] if data else [];
-            projects = data["projects"] if data else [];
-            reviewQueue = data["review_queue"] if data else [];
-            stale: list[dict[str, any]] = [];
-            for r in (data["aging"] if data else []) {
-                if r["status"] != "Blocked" and r["status"] != "Review" {
+            data: OverviewData | None = held.value;
+            counts = data.counts if data else None;
+            weekDone = data.counts.done_by_day if data else [0, 0, 0, 0, 0, 0, 0];
+            logs = data.logs if data else None;
+            attention = data.attention if data else [];
+            attentionTotal = data.attention_total if data else 0;
+            projects = data.projects if data else [];
+            reviewQueue = data.review_queue if data else [];
+            stale: list[AgingItem] = [];
+            for r in (data.aging if data else []) {
+                if r.status != "Blocked" and r.status != "Review" {
                     stale.append(r);
                 }
             }
             quiet = stale;
-            info: dict[str, dict[str, any]] = {};
-            every: list[dict[str, any]] = [];
-            for b in (data["blocked"] if data else []) {
-                info[b["task_id"]] = b;
-                every.append(b);
+            info: dict[str, BlockedItem] = {};
+            for b in (data.blocked if data else []) {
+                info[b.task_id] = b;
             }
             blockedInfo = info;
-            blockedList = every;
+            blockedList = data.blocked if data else [];
             total = 0;
-            for pt in (data["counts"]["projects"] if data else []) {
-                total = total + pt["total"];
+            for pt in (data.counts.projects if data else []) {
+                total = total + pt.total;
             }
             taskTotal = total;
         } except Exception as e {
             failed = True;
+            failKind = failureOf(e);
         }
         if mine {
             LOADS["snap"] = None;
@@ -237,6 +229,7 @@ impl page -> JsxPage {
             }
         } except Exception as e {
             historyFailed = True;
+            historyKind = failureOf(e);
             if projectId == "" and weekAdded < 0 {
                 addedFailed = True;
             }
@@ -252,7 +245,6 @@ impl page -> JsxPage {
     monday = mondayOf(today);
     todayIdx = daysUntil(today, monday);
     sunday = shiftDay(monday, 6);
-    activeMembers = [m for m in members if m.active];
     activeProjects = [p for p in projects if p.active];
     doneSpark = counts.done_by_week if counts and len(counts.done_by_week) == 4 else [0, 0, 0, 0];
     openCount = counts.open if counts else 0;
@@ -273,22 +265,22 @@ impl page -> JsxPage {
     for t in dueRows {
         byId[t.id] = t;
     }
-    reviewOf: dict[str, dict[str, any]] = {};
+    reviewOf: dict[str, ReviewItem] = {};
     for r in reviewQueue {
-        reviewOf[r["task_id"]] = r;
+        reviewOf[r.task_id] = r;
     }
     for t in attention {
         flagged.append(t.id);
         if t.status == "Blocked" {
             shown.append(t.id);
-            info: dict[str, any] = blockedInfo[t.id] if t.id in blockedInfo else {};
+            info: BlockedItem | None = blockedInfo[t.id] if t.id in blockedInfo else None;
             blockedRows.append(
                 withBlocked(
-                    workRow(t.id, t.title, t.project_name, t.assignee_names, "", False, t.status),
+                    workRow(t.id, t.title, t.project_name, "", False, t.status),
                     t.due_date,
                     today,
                     info,
-                    info["since"] if "since" in info else t.updated_at[:10],
+                    info.since if info else t.updated_at[:10],
                 ),
             );
         } elif t.due_date < today {
@@ -304,7 +296,7 @@ impl page -> JsxPage {
         }
     }
     for b in blockedList {
-        bid = b["task_id"];
+        bid = b.task_id;
         if bid not in flagged {
             flagged.append(bid);
         }
@@ -315,13 +307,11 @@ impl page -> JsxPage {
         held = byId[bid] if bid in byId else None;
         blockedRows.append(
             withBlocked(
-                workRow(
-                    bid, b["title"], b["project"], splitNames(b["assignees"]), "", False, "Blocked"
-                ),
+                workRow(bid, b.title, b.project, "", False, "Blocked"),
                 held.due_date if held else "",
                 today,
                 b,
-                b["since"],
+                b.since,
             ),
         );
     }
@@ -353,23 +343,22 @@ impl page -> JsxPage {
     }
     reviewRows: list[dict[str, any]] = [];
     for r in reviewQueue {
-        if r["task_id"] in shown {
+        if r.task_id in shown {
             continue;
         }
-        shown.append(r["task_id"]);
-        waited = r["waiting_days"];
-        held = byId[r["task_id"]] if r["task_id"] in byId else None;
-        due = r["review_due"];
+        shown.append(r.task_id);
+        waited = r.waiting_days;
+        held = byId[r.task_id] if r.task_id in byId else None;
+        due = r.review_due;
         if len(due) < 10 and held {
             due = held.due_date;
         }
         dated = len(due) >= 10;
         reviewRow = withReview(
             workRow(
-                r["task_id"],
-                r["title"],
-                r["project"],
-                held.assignee_names if held else [],
+                r.task_id,
+                r.title,
+                r.project,
                 relDay(due, today)
                     if dated
                     else ("waiting " + plural(waited, "day", "days") if waited > 0 else ""),
@@ -400,19 +389,18 @@ impl page -> JsxPage {
     dueCut = dueHasMore and len(lastDue) >= 10 and lastDue <= sunday;
     quietRows: list[dict[str, any]] = [];
     for q in quiet {
-        if q["task_id"] in shown {
+        if q.task_id in shown {
             continue;
         }
-        shown.append(q["task_id"]);
+        shown.append(q.task_id);
         quietRows.append(
             workRow(
-                q["task_id"],
-                q["title"],
-                q["project"],
-                splitNames(q["assignees"]),
-                plural(q["idle_days"], "day", "days") + " idle",
+                q.task_id,
+                q.title,
+                q.project,
+                plural(q.idle_days, "day", "days") + " idle",
                 False,
-                q["status"],
+                q.status,
             ),
         );
     }
@@ -451,36 +439,42 @@ impl page -> JsxPage {
         }
     }
     overdueCount = counts.overdue if counts else 0;
-    figures = [
-        {"label": "Done this week", "value": str(doneSpark[3]), "alarm": False},
-        {
-            "label": "Added this week",
-            "value": str(weekAdded) if weekAdded >= 0 else ("-" if addedFailed else "…"),
-            "alarm": False,
-        },
-        {"label": "Open", "value": str(openCount), "alarm": False},
-        {"label": "Overdue", "value": str(overdueCount), "alarm": overdueCount > 0},
-    ];
-    doneLabels: list[str] = [prettyDay(w) for w in lastOf(doneWeeks.weeks if doneWeeks else [], 8)];
-    doneCounts: list[int] = lastOf(doneWeeks.finished if doneWeeks else [], 8);
-    addedCounts: list[int] = lastOf(doneWeeks.added if doneWeeks else [], 8);
-    anyDone = countAll(weekDone) + countAll(doneSpark) > 0;
+    figures = figureRows(
+        doneSpark[3],
+        weekAdded,
+        addedFailed,
+        openCount,
+        doneWeeks,
+        historyLoading,
+        lateFigure(
+            overdueCount,
+            daysLate(dueRows, today),
+            "failed" if dueFailed else ("ok" if dueLoaded else "pending"),
+        ),
+    );
     dayRows: list[dict[str, any]] = [];
     for i in range(7) {
-        if i < 5 or weekDone[i] > 0 or todayIdx >= 5 {
-            dayRows.append({
-                "name": DAY_NAMES[i],
-                "label": DAY_LABELS[i],
-                "value": weekDone[i],
-                "future": i > todayIdx,
-                "today": i == todayIdx,
-            });
-        }
+        dayRows.append({
+            "name": DAY_NAMES[i],
+            "label": DAY_LABELS[i],
+            "value": weekDone[i],
+            "future": i > todayIdx,
+            "today": i == todayIdx,
+        });
     }
-    chartState = "loading" if loading else ("chart" if anyDone else "none");
-    chartNote = "Tasks moved to Done per day. Days still ahead are outlined."
-        if chartState != "none"
-        else "Nothing has moved to Done in four weeks, so there is no day chart yet.";
+    needCount: dict[str, int] = {};
+    for g in groups {
+        needCount[g["key"]] = len(g["rows"]) + (g["more"] if g["more"] > 0 else 0);
+    }
+    headline = headlineParts(
+        overdueCount,
+        needCount["blocked"] if "blocked" in needCount else 0,
+        needCount["review"] if "review" in needCount else 0,
+        needCount["due"] if "due" in needCount else 0,
+    );
+    subtitle = "Every project · week of "
+        + prettyDay(monday)
+        + (" · " + FIRST_WEEK if firstWeek(doneWeeks) else "");
     projRows: list[dict[str, any]] = [];
     for p in activeProjects {
         pid = jid(p);
@@ -504,73 +498,19 @@ impl page -> JsxPage {
             "total": tally["total"],
         });
     }
-    personOpen: dict[str, int] = {};
-    personDone: dict[str, int] = {};
-    for mt in (counts.members if counts else []) {
-        personOpen[mt.member_id] = mt.open;
-        personDone[mt.member_id] = mt.done_in_week;
-    }
-    personDays: dict[str, list[int]] = {};
-    for md in (logs.members if logs else []) {
-        personDays[md.name] = md.by_day;
-    }
-    personLate: dict[str, int] = {};
-    for t in dueRows {
-        if t.status != "Done" and len(t.due_date) >= 10 and t.due_date < today {
-            for aid in t.assignee_ids {
-                personLate[aid] = (personLate[aid] if aid in personLate else 0) + 1;
-            }
-        }
-    }
-    lateCut = dueHasMore and len(lastDue) >= 10 and lastDue < today;
-    peopleRows = [
-        {
-            "id": m.id,
-            "name": m.name,
-            "color": m.color,
-            "open": personOpen[m.id] if m.id in personOpen else 0,
-            "done": personDone[m.id] if m.id in personDone else 0,
-            "late": (
-                "-"
-                    if dueFailed
-                    else (
-                        str(personLate[m.id] if m.id in personLate else 0)
-                        + ("+" if lateCut else "")
-                    )
-            )
-                if dueLoaded
-                else "",
-            "lateAlarm": m.id in personLate,
-            "byDay": personDays[m.name]
-                if m.name in personDays and len(personDays[m.name]) == 7
-                else [0, 0, 0, 0, 0, 0, 0],
-        }
-        for m in activeMembers
-    ];
     shapeReady = not loading and not failed and dueLoaded;
     groupRows: list[int] = [];
     for g in groups {
         groupRows.append(len(g["rows"]) if len(g["rows"]) < NEEDS_CAP else NEEDS_CAP);
     }
-    shapeStamp = str(chartState == "chart")
-        + "|"
-        + ",".join([str(n) for n in groupRows])
-        + "|"
-        + str(len(activeProjects))
-        + "|"
-        + str(len(activeMembers));
+    shapeStamp = ",".join([str(n) for n in groupRows]) + "|" + str(len(activeProjects));
     useEffect(
         lambda -> any {
             if shapeReady {
                 try {
                     localStorage.setItem(
                         OVERVIEW_SHAPE_KEY,
-                        JSON.stringify({
-                            "chart": chartState == "chart",
-                            "groups": groupRows,
-                            "projects": len(activeProjects),
-                            "people": len(activeMembers),
-                        }),
+                        JSON.stringify({"groups": groupRows, "projects": len(activeProjects)}),
                     );
                 } except Exception as e {
                     groupRows = groupRows;
@@ -580,37 +520,23 @@ impl page -> JsxPage {
         },
         [shapeReady, shapeStamp],
     );
-    noPeople = len(activeMembers) == 0;
     noProject = len(activeProjects) == 0;
     firstStepName = steps[0].name if len(steps) > 0 else "";
     checklist: list[dict[str, any]] = [];
     checklist = checklist + [
         {
             "key": "flow",
-            "title": "Pick how work moves",
+            "title": "See how work moves",
             "detail": (
-                (templateName + " template, " if templateName else "")
+                (templateName + ", " if templateName else "")
                 + plural(len(steps), "step", "steps")
-                + ("." if templateName else " on your flow line.")
+                + ", set by Flowline."
             )
                 if len(steps) > 0
-                else "Start from a template or draw your own steps.",
+                else "Flowline sets up the steps for you.",
             "done": len(steps) > 0,
-            "action": "Redraw" if len(steps) > 0 else "Pick a flow line",
+            "action": "Flow line" if len(steps) > 0 else "Set it up",
             "to": "/flowlines",
-            "primary": False,
-        },
-    ];
-    checklist = checklist + [
-        {
-            "key": "people",
-            "title": "Add the people you track",
-            "detail": "Add teammates so work can be assigned."
-                if noPeople
-                else plural(len(activeMembers), "person", "people") + " on the roster.",
-            "done": not noPeople,
-            "action": "Add a person" if noPeople else "People",
-            "to": "/workspace?tab=people",
             "primary": False,
         },
     ];
@@ -660,8 +586,7 @@ impl page -> JsxPage {
 
     historyProjects = [[jid(p), p.name] for p in activeProjects];
     shape = cachedShape();
-    zones = "grid gap-4 @min-[60rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] "
-        "@min-[60rem]:items-start";
+    zones = "grid gap-4 @min-[60rem]:grid-cols-2";
     side = "flex min-w-0 flex-col gap-4";
     def overTime(pending: bool) -> JsxElement {
         return <OverTime
@@ -669,6 +594,7 @@ impl page -> JsxPage {
             filters={<HistoryFilters projects={historyProjects} project={historyProject} weeks={historyWeeks} onProject={lambda (v: str) { historyProject = v; }} onWeeks={lambda (v: str) { historyWeeks = v; }} />}
             loading={historyLoading}
             failed={historyFailed}
+            why={historyKind}
             onRetry={loadHistory}
         >
             <ProjectBars
@@ -676,31 +602,16 @@ impl page -> JsxPage {
                 placeholder={pending}
                 placeholderRows={shape["projects"]}
             />
-            <ThisWeek
-                days={[] if pending else dayRows}
-                chartState={("loading" if shape["chart"] else "none") if pending else chartState}
-                chartNote={"" if pending else chartNote}
-                placeholder={pending}
-            />
-            <PeopleUpdates
-                rows={[] if pending else peopleRows}
-                dayNames={DAY_LABELS}
-                todayIndex={todayIdx}
-                placeholder={pending}
-                placeholderRows={shape["people"]}
-            />
         </OverTime>;
     }
 
     def loadFrame -> JsxElement {
         return <div key="sk" className="flex flex-col gap-4" aria-busy="true">
+            <Headline parts={[]} placeholder={True} />
             <OverviewFigures figures={[]} placeholder={True} />
             <div className={zones}>
                 <NeedsYou groups={[]} placeholder={True} placeholderRows={shape["groups"]} />
-                <div className={side}>
-                    <ThroughputChart labels={[]} finished={[]} added={[]} pending={True} />
-                    <PeopleTable rows={[]} placeholder={True} placeholderRows={shape["people"]} />
-                </div>
+                <div className={side}><ThroughputChart days={[]} pending={True} /></div>
             </div>
             {overTime(True)}
         </div>;
@@ -709,12 +620,8 @@ impl page -> JsxPage {
     return <div className="@container flex flex-col gap-4">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="page-title">Overview</h1>
-            <span className="meta">{"Every project, week of " + prettyDay(monday)}</span>
-            {
-                if not early {
-                    <StandupButton key="standup" className="ml-auto" />
-                }
-            }
+            <span className="meta">{subtitle}</span>
+            <ChatButton className="ml-auto" />
         </header>
         <Reveal ready={not loading} frame={loadFrame()}>
             {
@@ -722,6 +629,7 @@ impl page -> JsxPage {
                     <LoadFailed
                         key="failed"
                         title="Could not load the overview"
+                        kind={failKind}
                         onRetry={lambda {
                             launch(loadAll());
                             if dueFailed {
@@ -733,7 +641,7 @@ impl page -> JsxPage {
                         }}
                     />
                 } elif early {
-                    <div key="first" className={zones}>
+                    <div key="first" className={zones + " @min-[60rem]:items-start"}>
                         {
                             if sharedLoaded {
                                 <FirstRun key="list" title={checklistTitle} items={checklist} />
@@ -750,11 +658,13 @@ impl page -> JsxPage {
                                 </div>
                             }
                         }
-                        <ThisWeek key="note" days={[]} note={earlyNote} />
+                        <ThroughputChart key="note" days={[]} note={earlyNote} />
                     </div>
                 } else {
                     <div key="body" className="flex flex-col gap-4">
+                        <Headline parts={headline} />
                         <OverviewFigures figures={figures} />
+                        <AgentsWeek monday={monday} />
                         <div className={zones}>
                             <NeedsYou
                                 groups={groups}
@@ -772,15 +682,7 @@ impl page -> JsxPage {
                                         />
                                     }
                                 }
-                                <ThroughputChart
-                                    labels={doneLabels}
-                                    finished={doneCounts}
-                                    added={addedCounts}
-                                    pending={not doneWeeks and historyLoading}
-                                    failed={not doneWeeks and historyFailed}
-                                    onRetry={loadHistory}
-                                />
-                                <PeopleTable rows={peopleRows} />
+                                <ThroughputChart days={dayRows} />
                             </div>
                         </div>
                         {overTime(False)}

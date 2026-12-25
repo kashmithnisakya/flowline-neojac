@@ -81,7 +81,7 @@ impl ColumnHandle(
         className="group/grip absolute top-1/2 -right-3 z-10 flex h-5 w-3 -translate-y-1/2 cursor-col-resize touch-none justify-center outline-none"
     >
         <span
-            className={"h-full w-px rounded-full transition-colors " + ("bg-(--focus-ring)" if dragging else "bg-border group-hover/grip:bg-border-strong group-focus-visible/grip:bg-(--focus-ring)")}
+            className={"h-full w-px rounded-full transition-colors " + ("bg-(--focus-ring)" if dragging else "bg-transparent group-hover/heads:bg-border group-hover/grip:bg-border-strong group-focus-visible/grip:bg-(--focus-ring)")}
         />
         <ColumnGuide hover={hover} dragging={dragging} height={lineH} />
     </span>;

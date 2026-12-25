@@ -1,9 +1,13 @@
+impl docksBeside -> bool {
+    main: any = document.querySelector("main");
+    return bool(main) and float(main.getBoundingClientRect().width) >= float(DOCK_MIN);
+}
+
 impl TaskDialog(
     open: bool,
     editing: bool,
     form: dict[str, str],
     projects: list[Project],
-    members: list[MemberView],
     saving: bool,
     onField: Callable[[str, str], any],
     onOpenChange: Callable[[bool], any],
@@ -13,8 +17,6 @@ impl TaskDialog(
     columnKeys: list[str] = [],
     columnLabels: list[str] = [],
     handoffKeys: list[str] = [],
-    assignees: list[str] = [],
-    onToggleAssignee: Callable[[str], any] = None,
     repos: list[RepoView] = [],
     ghConnected: bool = False,
     ghIssueNumber: int = 0,
@@ -35,18 +37,21 @@ impl TaskDialog(
     historyKey: str = "",
     prState: str = "",
     beside: bool = False,
-    topAnchor: str = "",
+    onDock: Callable[[bool], any] = None,
     switchLabel: str = "",
     onSwitch: Callable[[bool], any] = None,
     onStay: Callable[[], any] = None,
+    savedForm: dict[str, str] = None,
 ) -> JsxElement {
     has repoChoice: str = "",
         notesEditing: bool = False,
         pendingAction: str = "",
+        closing: bool = False,
+        confirmOpen: bool = False,
+        askRef: Ref[any] = Ref(),
         moveOpen: bool = False,
-        topPx: int = 0,
         rightPx: int = 0,
-        viewW: int = 0,
+        mainW: int = 0,
         checklist: list[dict[str, any]] = [],
         detailsFor: str = "",
         failedFor: str = "",
@@ -54,7 +59,8 @@ impl TaskDialog(
         revealed: list[str] = [],
         baseRef: Ref[any] = Ref(),
         baseNotesRef: Ref[any] = Ref(),
-        basePeopleRef: Ref[any] = Ref();
+        projectOpen: bool = False,
+        projectAsks: int = 0;
     async def loadDetails(tid: str) {
         loadRef.current = tid;
         view: any = None;
@@ -97,59 +103,55 @@ impl TaskDialog(
 
     def placeSheet {
         w: any = window;
-        header: any = document.querySelector("header");
         main: any = document.querySelector("main");
-        anchor: any = document.querySelector(topAnchor) if beside and topAnchor else None;
-        wide = int(w.innerWidth);
-        bottom = 0;
         inset = 0;
-        if wide >= 640 {
-            if header {
-                bottom = int(header.getBoundingClientRect().bottom);
-            }
-            if anchor and wide >= 768 and anchor.offsetParent {
-                below = int(anchor.getBoundingClientRect().bottom);
-                bottom = below if below > bottom else bottom;
-            }
-            if main {
-                inset = int(
-                    document.documentElement.clientWidth - main.getBoundingClientRect().right
-                );
+        room = 0;
+        if main {
+            rect: any = main.getBoundingClientRect();
+            room = int(rect.width);
+            if int(w.innerWidth) >= 640 {
+                inset = int(document.documentElement.clientWidth - rect.right);
             }
         }
-        top = bottom if bottom > 0 else 0;
         right = inset if inset > 0 else 0;
-        if top != topPx {
-            topPx = top;
-        }
         if right != rightPx {
             rightPx = right;
         }
-        if wide != viewW {
-            viewW = wide;
+        if room != mainW {
+            mainW = room;
         }
     }
+    dockedNow = beside and docksBeside();
 
     useEffect(
         lambda -> any {
+            w: any = window;
             onResize: any = lambda { placeSheet(); };
+            watch: any = None;
+            main: any = document.querySelector("main");
             if open {
-                window.addEventListener("resize", onResize);
-                window.addEventListener("scroll", onResize);
+                w.addEventListener("resize", onResize);
+                if main and w.ResizeObserver {
+                    watch = new(w.ResizeObserver, onResize);
+                    watch.observe(main);
+                }
             }
             return lambda {
-                window.removeEventListener("resize", onResize);
-                window.removeEventListener("scroll", onResize);
+                w.removeEventListener("resize", onResize);
+                if watch {
+                    watch.disconnect();
+                }
             };
         },
         [open],
     );
-    useEffect(
+    useLayoutEffect(
         lambda {
-            if open {
-                placeSheet();
+            if onDock {
+                launch(onDock(open and dockedNow));
             }
         },
+        [open, dockedNow],
     );
     useEffect(
         lambda -> any {
@@ -159,7 +161,7 @@ impl TaskDialog(
                     lambda {
                         active: any = document.activeElement;
                         box: any = document.querySelector("[data-task-sheet]");
-                        if switchLabel {
+                        if switchLabel or closing {
                             btn: any = document.querySelector("[data-switch-save]:not(:disabled)")
                                 or document.querySelector("[data-switch-stay]");
                             if btn {
@@ -178,20 +180,24 @@ impl TaskDialog(
                 }
             };
         },
-        [switchLabel],
+        [switchLabel, closing],
     );
 
     async can with (open, taskId, editing) entry {
         notesEditing = False;
+        closing = False;
+        confirmOpen = False;
+        askRef.current = "";
         moveOpen = False;
         checklist = [];
         detailsFor = "";
         failedFor = "";
         loadRef.current = "";
         revealed = [];
+        projectOpen = False;
+        projectAsks = 0;
         baseRef.current = {**form};
         baseNotesRef.current = form["notes"];
-        basePeopleRef.current = ",".join(assignees);
         if open {
             w: any = window;
             placeSheet();
@@ -215,14 +221,8 @@ impl TaskDialog(
     hasNotes = bool(form["notes"] and form["notes"].strip());
     selectedProject = form["project"];
     hasProject = bool(selectedProject);
-    inProject = [m for m in members if hasProject and selectedProject in m.project_ids];
-    outsideSelected = False;
-    for m in members {
-        if m.id in assignees and hasProject and m not in inProject {
-            outsideSelected = True;
-        }
-    }
-    pickedNames = [m.name for m in members if m.id in assignees];
+    projectNamed = [p.name for p in projects if jid(p) == selectedProject];
+    projectName = projectNamed[0] if len(projectNamed) > 0 else "";
     projectRepos = [r for r in repos if hasProject and r.project_id == selectedProject];
     chosenRepo = "";
     if len(projectRepos) == 1 {
@@ -237,7 +237,8 @@ impl TaskDialog(
     canCreateIssue = ghConnected and ghIssueNumber == 0 and len(projectRepos) > 0;
     detailsShown = not (editing and taskId) or detailsFor == taskId;
     detailsFailed = not detailsShown and failedFor == taskId;
-    canSave = (not saving and bool(form["title"].strip()) and hasProject and detailsShown);
+    prOk = not form["pr"].strip() or is_pr_link(form["pr"]);
+    canSave = (not saving and bool(form["title"].strip()) and hasProject and detailsShown and prOk);
     colors: list[str] = [];
     for k in columnKeys {
         found = LEGACY_COLOR[k] if k in LEGACY_COLOR else "slate";
@@ -276,34 +277,19 @@ impl TaskDialog(
     hereColor = colors[hereIdx] if hereIdx >= 0 else "slate";
     hereStep: list[StepView] = [s for s in steps if s.id == hereKey];
     whereLine = "";
+    hereOwner = "";
     if len(hereStep) > 0 {
-        herePos = 0;
-        for (si, s) in enumerate(steps) {
-            if s.id == hereKey {
-                herePos = si + 1;
-            }
-        }
         hereOwner = (hereStep[0].owner or "").strip();
-        held: list[str] = [];
-        pool = inProject if hasProject else members;
-        for m in pool {
-            if hereOwner and hereOwner in m.roles {
-                held.append(m.name);
-            }
-        }
-        whereLine = "step " + str(herePos) + " of " + str(len(steps));
-        if hereOwner == "anyone" {
-            whereLine = whereLine + " · anyone";
-        } elif hereOwner {
-            whereLine = whereLine
-                + " · "
-                + hereOwner
-                + (" · " + ", ".join(held) if len(held) > 0 else " · no one on this project");
+        whereLine = "step " + str(hereIdx + 1) + " of " + str(len(columnKeys));
+        if hereOwner {
+            whereLine = whereLine + " · " + hereOwner;
         }
     }
-    showReviewer = (
-        hereKey in handoffKeys or form["reviewer"] != "none" or bool(form["review_due"])
-    );
+    showReviewBy = hereKey in handoffKeys or bool(form["review_due"]);
+    hereDone = len(hereStep) > 0 and hereStep[0].kind == "done";
+    lateBy = 0
+        if hereDone or len(form["due_date"]) < 10
+        else 0 - daysUntil(form["due_date"], todayIso());
     datesCrossed = bool(
         form["start_date"] and form["due_date"] and form["start_date"] > form["due_date"]
     );
@@ -311,25 +297,30 @@ impl TaskDialog(
         return key in revealed or (key != "project" and bool(str(form[key] or "").strip()));
     }
     def isDirty -> bool {
-        base: any = baseRef.current;
+        base: any = savedForm or baseRef.current;
         if not base {
             return False;
         }
         for k in DIRTY_KEYS {
-            was = baseNotesRef.current if k == "notes" else base[k];
+            was = baseNotesRef.current if k == "notes" and not savedForm else base[k];
             if str(form[k] or "") != str(was or "") {
                 return True;
             }
         }
-        if not onMove and form["status"] != base["status"] {
-            return True;
-        }
-        return ",".join(assignees) != str(basePeopleRef.current or "");
+        return not onMove and form["status"] != base["status"];
     }
 
     def reveal(key: str) {
         revealed = revealed + [key];
     }
+    useEffect(
+        lambda {
+            if projectAsks > 0 {
+                projectOpen = True;
+            }
+        },
+        [projectAsks],
+    );
 
     def pickStep(key: str) {
         if onMove {
@@ -372,16 +363,49 @@ impl TaskDialog(
             moveOpen = True;
         }
     }
+    def openAsked(e: any) {
+        if askRef.current == "delete" {
+            askRef.current = "";
+            window.setTimeout(lambda { confirmOpen = True; }, 0);
+        } elif askRef.current == "project" {
+            askRef.current = "";
+            if "project" not in revealed {
+                reveal("project");
+            }
+            projectAsks = projectAsks + 1;
+        }
+    }
+    def closeAsk(o: bool) {
+        confirmOpen = o;
+        if not o {
+            window.setTimeout(
+                lambda {
+                    menuButton: any = document.querySelector("[data-task-sheet] [data-sheet-more]");
+                    if menuButton {
+                        menuButton.focus({"preventScroll": True});
+                    }
+                },
+                0,
+            );
+        }
+    }
     def returnFocus(e: Event) {
         card: any = None;
         if taskId {
             card = document.querySelector(
-                '[data-task-row="' + taskId + '"], [data-task-card="' + taskId + '"]'
+                '[data-task-open="' + taskId + '"], [data-task-card="' + taskId + '"]'
             );
         }
         if card {
             e.preventDefault();
             card.focus({"preventScroll": True});
+        }
+    }
+    def requestClose {
+        if isDirty() {
+            closing = True;
+        } else {
+            onOpenChange(False);
         }
     }
     def keepOnOutsideEscape(e: any) {
@@ -392,25 +416,33 @@ impl TaskDialog(
             }
             return;
         }
+        if closing {
+            e.preventDefault();
+            closing = False;
+            return;
+        }
         active: any = document.activeElement;
         sheet: any = document.querySelector("[data-task-sheet]");
         tag = str(active.tagName or "").lower() if active else "";
-        if (tag == "input" or tag == "textarea") and sheet and not sheet.contains(active) {
+        if active and active.closest("[data-checklist-new], [data-checklist-rename]") {
             e.preventDefault();
+        } elif (tag == "input" or tag == "textarea") and sheet and not sheet.contains(active) {
+            e.preventDefault();
+        } elif isDirty() {
+            e.preventDefault();
+            closing = True;
         }
     }
-    win: any = window;
-    besideNow = beside and int(win.innerWidth) >= 768;
 
-    return <Sheet open={open} onOpenChange={onOpenChange} modal={not besideNow}>
+    return <Sheet open={open} onOpenChange={onOpenChange} modal={not dockedNow}>
         <SheetContent
             side="right"
             data-task-sheet="true"
-            data-beside={"true" if besideNow else "false"}
-            aria-modal={"false" if besideNow else "true"}
+            data-beside={"true" if dockedNow else "false"}
+            aria-modal={"false" if dockedNow else "true"}
             showCloseButton={False}
-            className="gap-0 bg-bg-elevated p-0 text-text-primary outline-none data-[side=right]:w-full data-[side=right]:sm:max-w-[480px]"
-            style={{"top": str(topPx) + "px", "right": str(rightPx) + "px", "height": "auto", "bottom": "0px"}}
+            className={"gap-0 bg-bg-elevated p-0 text-text-primary outline-none data-[side=right]:w-full " + ("data-[side=right]:sm:max-w-(--task-pane)" if dockedNow else "data-[side=right]:sm:max-w-[480px]")}
+            style={{"right": str(rightPx) + "px"}}
             onOpenAutoFocus={lambda (e: Event) {
                 e.preventDefault();
                 box: any = e.target;
@@ -438,44 +470,53 @@ impl TaskDialog(
                 onPick={pickStep}
                 deleting={saving and pendingAction == "delete"}
                 saving={saving}
-                onDelete={lambda {
-                    pendingAction = "delete";
-                    launch(onDelete());
-                }}
-                onClose={lambda { onOpenChange(False) }}
+                onDelete={lambda { askRef.current = "delete"; }}
+                onProject={lambda { askRef.current = "project"; }}
+                onMenuClosed={openAsked}
+                onClose={requestClose}
             />
             <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-5 pt-4 pb-6">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 pt-4 pb-6">
                     <div className="grid gap-0.5">
                         <SheetTitle className="sr-only">Edit task</SheetTitle>
                         <SheetDescription className="sr-only">
                             {"The task's properties, notes and history."}
                         </SheetDescription>
-                        <Input
+                        <GrowText
                             data-task-title="true"
                             aria-label="Title"
                             placeholder="What needs doing?"
-                            className="-mx-2 h-auto w-[calc(100%+1rem)] border-transparent bg-transparent px-2 py-1 text-[18px] leading-snug font-semibold hover:bg-bg-hover md:text-[18px]"
-                            style={{"fontWeight": 600}}
+                            className="-mx-2 w-[calc(100%+1rem)]! max-lg:min-h-11 rounded-md px-2 py-1 text-page font-semibold tracking-[-0.015em] text-foreground hover:bg-bg-hover focus:bg-transparent"
                             value={form["title"]}
-                            onChange={lambda (e: any) { onField("title", e.target.value) }}
-                            onKeyDown={lambda (e: KeyboardEvent) {
-                                if e.key == "Enter" and not e.isComposing {
+                            onChange={lambda (e: any) { onField("title", e.target.value.replace("\n", " ")) }}
+                            onKeyDown={lambda (e: any) {
+                                if e.key == "Enter" and not getattr(e.nativeEvent, "isComposing", False) {
                                     e.preventDefault();
                                     save();
                                 }
                             }}
                         />
                     </div>
-                    <div className="grid gap-2.5">
+                    <div className="grid gap-2">
                         <dl className="grid grid-cols-[minmax(0,1fr)] gap-y-px">
-                            <PropRow label="Step" top={bool(whereLine)}>
+                            <PropRow label="Step">
                                 <Select
                                     value={hereKey}
                                     onValueChange={lambda (v: str) { onField("status", v) }}
                                 >
-                                    <SelectTrigger className={GHOST_SELECT} aria-label="Step">
+                                    <SelectTrigger
+                                        className={GHOST_SELECT + " justify-start"}
+                                        aria-label="Step"
+                                        title={whereLine or None}
+                                    >
                                         <SelectValue placeholder="Pick a step" />
+                                        {
+                                            if hereOwner {
+                                                <span key="owner" className="min-w-0 truncate">
+                                                    {"· " + hereOwner}
+                                                </span>
+                                            }
+                                        }
                                     </SelectTrigger>
                                     <SelectContent>
                                         {
@@ -490,79 +531,9 @@ impl TaskDialog(
                                         }
                                     </SelectContent>
                                 </Select>
-                                {
-                                    if whereLine {
-                                        <p
-                                            key="where"
-                                            className="px-2 pb-1 text-xs text-muted-foreground"
-                                            title={whereLine}
-                                        >{whereLine}</p>
-                                    }
-                                }
-                            </PropRow>
-                            <PropRow label="People" top={outsideSelected}>
-                                <PeoplePicker
-                                    members={members}
-                                    project={selectedProject if hasProject else ""}
-                                    assignees={assignees}
-                                    onToggle={onToggleAssignee}
-                                    triggerClass="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] data-[state=open]:bg-bg-selected"
-                                >
-                                    {
-                                        if len(pickedNames) > 0 {
-                                            <AvatarStack key="av" names={pickedNames} max={3} />
-                                        }
-                                    }
-                                    <span
-                                        className={"min-w-0 truncate" + ("" if len(pickedNames) > 0 else " text-subtle")}
-                                    >
-                                        {", ".join(pickedNames)
-                                            if len(pickedNames) > 0
-                                            else "Pick people"}
-                                    </span>
-                                </PeoplePicker>
-                                {
-                                    if outsideSelected {
-                                        <p
-                                            key="hint"
-                                            className="px-2 pb-1 text-xs text-muted-foreground"
-                                        >
-                                            Some picks are not on this project yet. Saving adds them to it.
-                                        </p>
-                                    }
-                                }
                             </PropRow>
                             {
-                                if showReviewer {
-                                    <PropRow key="reviewer" label="Reviewer">
-                                        <Select
-                                            value={form["reviewer"]}
-                                            onValueChange={lambda (v: str) { onField("reviewer", v) }}
-                                        >
-                                            <SelectTrigger
-                                                className={GHOST_SELECT + (" text-subtle" if form["reviewer"] == "none" else "")}
-                                                aria-label="Reviewer"
-                                            >
-                                                <SelectValue placeholder="No reviewer" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="none">
-                                                    No reviewer
-                                                </SelectItem>
-                                                {
-                                                    for m in members {
-                                                        <SelectItem key={m.id} value={m.id}>
-                                                            {m.name}
-                                                        </SelectItem>
-                                                    }
-                                                }
-                                            </SelectContent>
-                                        </Select>
-                                    </PropRow>
-                                }
-                            }
-                            {
-                                if showReviewer {
+                                if showReviewBy {
                                     <PropRow key="reviewby" label="Review by">
                                         <DatePicker
                                             value={form["review_due"]}
@@ -574,17 +545,38 @@ impl TaskDialog(
                                 }
                             }
                             <PropRow label="Due" top={datesCrossed}>
-                                <DatePicker
-                                    value={form["due_date"]}
-                                    clearable={True}
-                                    className={GHOST_DATE + (" text-subtle!" if not form["due_date"] else "")}
-                                    onChange={lambda (d: str) { onField("due_date", d) }}
-                                />
+                                <div className="flex min-w-0 items-center">
+                                    <DatePicker
+                                        value={form["due_date"]}
+                                        clearable={True}
+                                        className={GHOST_DATE + (" text-subtle!" if not form["due_date"] else "") + (" w-auto! pr-1! text-destructive!" if lateBy > 0 else "")}
+                                        onChange={lambda (d: str) { onField("due_date", d) }}
+                                    />
+                                    {
+                                        if lateBy > 0 {
+                                            <span
+                                                key="late"
+                                                data-sheet-late="true"
+                                                className="flex min-w-0 items-center gap-1 text-ui text-destructive"
+                                            >
+                                                <ClockIcon />
+                                                <span className="truncate">
+                                                    {str(lateBy)
+                                                        + (
+                                                            " day late"
+                                                                if lateBy == 1
+                                                                else " days late"
+                                                        )}
+                                                </span>
+                                            </span>
+                                        }
+                                    }
+                                </div>
                                 {
                                     if datesCrossed {
                                         <p
                                             key="order"
-                                            className="px-2 pb-1 text-xs text-destructive"
+                                            className="px-2 pb-1 text-meta text-destructive"
                                         >
                                             Due before it starts.
                                         </p>
@@ -696,6 +688,7 @@ impl TaskDialog(
                                         placeholder="Paste a pull request link"
                                         value={form["pr"]}
                                         state={prState}
+                                        error={"" if prOk else BAD_PR}
                                         onChange={lambda (v: str) { onField("pr", v) }}
                                     />
                                 }
@@ -736,13 +729,21 @@ impl TaskDialog(
                                     <PropRow key="project" label="Project">
                                         <Select
                                             value={form["project"]}
+                                            open={projectOpen}
+                                            onOpenChange={lambda (o: bool) { projectOpen = o; }}
                                             onValueChange={lambda (v: str) { onField("project", v) }}
                                         >
                                             <SelectTrigger
+                                                data-sheet-project="true"
                                                 className={GHOST_SELECT + ("" if hasProject else " text-subtle")}
                                                 aria-label="Project"
+                                                title={projectName or None}
                                             >
-                                                <SelectValue placeholder="Pick a project" />
+                                                <SelectValue placeholder="Pick a project">
+                                                    <span className="min-w-0 truncate">
+                                                        {projectName}
+                                                    </span>
+                                                </SelectValue>
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {
@@ -805,7 +806,7 @@ impl TaskDialog(
                             <button
                                 key="parentlink"
                                 type="button"
-                                className="-mt-2 flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                                className="-mt-2 flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-ui text-muted-foreground hover:bg-accent hover:text-foreground"
                                 title={"Open the parent issue " + parentLabel}
                                 onClick={lambda {
                                     if onOpenTask {
@@ -843,24 +844,50 @@ impl TaskDialog(
                 </div>
             </div>
             {
-                if switchLabel or isDirty() {
+                if switchLabel or closing or isDirty() {
                     <SheetFooter
                         key="foot"
                         switchLabel={switchLabel}
+                        closing={closing}
                         canSave={canSave}
                         saving={saving and pendingAction == "save"}
                         onSwitch={lambda (keep: bool) {
+                            if not switchLabel {
+                                if keep {
+                                    save();
+                                } else {
+                                    onOpenChange(False);
+                                }
+                                return;
+                            }
                             pendingAction = "save" if keep else "";
                             if onSwitch {
                                 launch(onSwitch(keep));
                             }
                         }}
-                        onStay={onStay}
+                        onStay={lambda {
+                            if switchLabel and onStay {
+                                launch(onStay());
+                            } else {
+                                closing = False;
+                            }
+                        }}
                         onDiscard={lambda { onOpenChange(False) }}
                         onSave={save}
                     />
                 }
             }
         </SheetContent>
+        <DeleteTaskDialog
+            open={confirmOpen and open}
+            title={form["title"]}
+            hasIssue={ghIssueNumber > 0 or bool(str(form["issue"] or "").strip())}
+            busy={saving and pendingAction == "delete"}
+            onConfirm={lambda {
+                pendingAction = "delete";
+                launch(onDelete());
+            }}
+            onOpenChange={closeAsk}
+        />
     </Sheet>;
 }

@@ -34,14 +34,14 @@ impl is_container(owner: Node) -> bool {
     return (
         isinstance(owner, Projects)
         or isinstance(owner, Project)
-        or isinstance(owner, Members)
         or isinstance(owner, Roles)
         or isinstance(owner, WorkflowSteps)
         or isinstance(owner, Logs)
         or isinstance(owner, LogDay)
         or isinstance(owner, FilterSets)
-        or isinstance(owner, Role)
         or isinstance(owner, AgentRuns)
+        or isinstance(owner, AgentRun)
+        or isinstance(owner, ChatSession)
         or isinstance(owner, Agents)
         or isinstance(owner, AiProviders)
     );
@@ -66,8 +66,26 @@ impl owned(holder: Node, target: Node) -> bool {
     return False;
 }
 
-impl Member.full_name -> str {
-    return (self.first_name + " " + self.last_name).strip();
+impl home_of(target: Node) -> Root {
+    if isinstance(target, Root) {
+        return target;
+    }
+    frontier: list[Node] = [target];
+    for hop in range(3) {
+        higher: list[Node] = [];
+        for node_ in frontier {
+            for owner in [node_ <--] {
+                if isinstance(owner, Root) {
+                    return owner;
+                }
+                if is_container(owner) {
+                    higher.append(owner);
+                }
+            }
+        }
+        frontier = higher;
+    }
+    raise LookupError("this node hangs under no workspace");
 }
 
 impl Task.keep_keys {
@@ -105,12 +123,6 @@ impl Task.set_status(status: str, stamp: str) {
 }
 
 impl Task.to_view -> TaskView {
-    assignee_ids: list[str] = [];
-    assignee_names: list[str] = [];
-    for a in [self ->:AssignedTo:->] {
-        assignee_ids.append(jid(a));
-        assignee_names.append(a.full_name());
-    }
     project_id = "";
     project_name = "";
     projects = [self <-- [?:Project]];
@@ -118,12 +130,10 @@ impl Task.to_view -> TaskView {
         project_id = jid(projects[0]);
         project_name = projects[0].name;
     }
-    return self.view_with(assignee_ids, assignee_names, project_id, project_name);
+    return self.view_with(project_id, project_name);
 }
 
-impl Task.row_with(
-    assignee_ids: list[str], assignee_names: list[str], project_id: str, project_name: str
-) -> TaskRow {
+impl Task.row_with(project_id: str, project_name: str) -> TaskRow {
     counts = checklist_counts(self.checklist);
     return TaskRow(
         id=jid(self),
@@ -139,12 +149,8 @@ impl Task.row_with(
         updated_at=self.updated_at,
         done_at=self.done_at,
         sort_order=self.sort_order,
-        assignee_ids=assignee_ids,
-        assignee_names=assignee_names,
         issue_link=self.issue_link,
         pr_link=self.pr_link,
-        reviewer_id=self.reviewer_id,
-        reviewer_name=self.reviewer_name,
         review_due=self.review_due,
         project_id=project_id,
         project_name=project_name,
@@ -162,16 +168,11 @@ impl Task.row_with(
         checklist_done=counts[0],
         checklist_total=counts[1],
         ai_state=self.ai_state,
-        ai_outcome=self.ai_outcome,
-        ai_comments=self.ai_comments,
-        ai_blocking=self.ai_blocking,
     );
 }
 
-impl Task.view_with(
-    assignee_ids: list[str], assignee_names: list[str], project_id: str, project_name: str
-) -> TaskView {
-    row = self.row_with(assignee_ids, assignee_names, project_id, project_name);
+impl Task.view_with(project_id: str, project_name: str) -> TaskView {
+    row = self.row_with(project_id, project_name);
     return TaskView(
         **vars(row),
         notes=self.notes,
@@ -204,7 +205,7 @@ impl WorkflowStep.refusal(due_date: str, pr_link: str) -> str {
     if self.needs_due_date and not due_date {
         return self.name + " needs a due date";
     }
-    if self.needs_pr and not pr_link {
+    if self.needs_pr and not is_pr_link(pr_link) {
         return self.name + " needs a linked PR";
     }
     return "";
@@ -214,49 +215,8 @@ impl filter_set_view(s: FilterSet) -> FilterSetView {
     return FilterSetView(id=jid(s), name=s.name, page=s.page, filters=dict(s.filters));
 }
 
-impl agent_reviews(a: Agent) -> bool {
-    return "read_pr" in a.tools and "comment_on_pr" in a.tools;
-}
-
-impl agent_view(a: Agent) -> AgentView {
-    return AgentView(
-        id=jid(a),
-        name=a.name,
-        role_id=a.role_id,
-        projects=list(a.projects),
-        steps=list(a.steps),
-        event=a.event,
-        tools=list(a.tools),
-        access=dict(a.access),
-        mode=a.mode,
-        duties=list(a.duties),
-        prompt=a.prompt,
-        rules=a.rules,
-        model=a.model,
-        enabled=a.enabled,
-        runs=agent_reviews(a),
-        canvas=a.canvas,
-        updated_at=a.updated_at,
-    );
-}
-
-impl responsibility_view(r: Responsibility, role_id: str = "") -> ResponsibilityView {
-    owner = role_id;
-    if not owner {
-        owners = [r <-- [?:Role]];
-        owner = jid(owners[0]) if owners else "";
-    }
-    return ResponsibilityView(
-        id=jid(r),
-        role_id=owner,
-        key=r.key,
-        enabled=r.enabled,
-        on_steps=list(r.on_steps),
-        instructions=r.instructions,
-        mode=r.mode,
-        model=r.model,
-        updated_at=r.updated_at,
-    );
+impl agent_implements(a: Agent) -> bool {
+    return "read_repo" in a.tools and "edit_repo" in a.tools;
 }
 
 impl agent_run_view(r: AgentRun) -> AgentRunView {
@@ -284,6 +244,59 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
         queued_at=r.queued_at,
         started_at=r.started_at,
         finished_at=r.finished_at,
+        kind=r.kind,
+        agent=r.agent,
+        branch=r.branch,
+        seq=r.seq,
+        cancel=r.cancel,
+        ask=r.ask,
+        ask_until=r.ask_until,
+        may_edit=r.may_edit,
+        follow_up=r.follow_up,
+        pushed=r.result.push == "pushed",
+        steps=r.steps,
+        limits=r.limits,
+        waited=r.waited,
+    );
+}
+
+impl chat_line(c: ChatSession) -> ChatLine {
+    return ChatLine(
+        id=jid(c),
+        title=c.title,
+        project_id=c.project_id,
+        repo=c.repo,
+        status=c.status,
+        created_at=c.created_at,
+        last_at=c.last_at,
+    );
+}
+
+impl chat_view(c: ChatSession) -> ChatView {
+    return ChatView(
+        **vars(chat_line(c)),
+        asks=list(c.asks),
+        answered=c.answered,
+        ready=c.ready,
+        seq=c.seq,
+        agent=c.agent,
+        model=c.model,
+    );
+}
+
+impl run_event_view(e: RunEvent) -> RunEventView {
+    return RunEventView(
+        seq=e.seq,
+        first_seq=e.first_seq,
+        attempt=e.attempt,
+        kind=e.kind,
+        ref=e.ref,
+        tool=e.tool,
+        status=e.status,
+        title=e.title,
+        path=e.path,
+        body=e.body,
+        at=e.at,
     );
 }
 
@@ -318,20 +331,18 @@ impl projects_of(holder: Root) -> list[Project] {
     return out;
 }
 
+impl repo_of_project(p: Project) -> str {
+    held = [p ->:HasRepo:-> [?:Repo]];
+    chosen = held if len(held) == 1 else [r for r in held if jid(r) == p.main_repo];
+    return chosen[0].full_name if chosen else "";
+}
+
 impl default_project(holder: Root) -> Project | None {
     live = [p for p in projects_of(holder) if p.active];
     live.sort(key=lambda (p: Project) { jid(p) });
     live.sort(key=lambda (p: Project) { p.name.lower() });
     live.sort(key=lambda (p: Project) { p.created_at });
     return live[0] if live else None;
-}
-
-impl members_of(holder: Root) -> list[Member] {
-    out: list[Member] = [];
-    for box in [holder --> [?:Members]] {
-        out.extend([box --> [?:Member]]);
-    }
-    return out;
 }
 
 impl roles_of(holder: Root) -> list[Role] {
@@ -366,28 +377,12 @@ impl steps_of(holder: Root) -> list[WorkflowStep] {
     return out;
 }
 
-impl responsibilities_on_step(holder: Root, step: WorkflowStep) -> list[Responsibility] {
-    role = step.owner.strip() if step.owner else "";
-    out: list[Responsibility] = [];
-    if not role or role == "anyone" {
-        return out;
-    }
-    for box in [holder --> [?:Roles]] {
-        for r in [box --> [?:Role, name == role] --> [?:Responsibility]] {
-            if r.enabled and (not r.on_steps or jid(step) in r.on_steps) {
-                out.append(r);
-            }
-        }
-    }
-    return out;
-}
-
 impl agents_on_step(holder: Root, step: WorkflowStep, project_id: str) -> list[Agent] {
     out: list[Agent] = [];
     for box in [holder --> [?:Agents]] {
         for a in [box --> [?:Agent]] {
-            if a.enabled
-                and agent_reviews(a)
+            if a.for_role
+                and agent_implements(a)
                 and jid(step) in a.steps
                 and (not a.projects or not project_id or project_id in a.projects)
             {
@@ -420,7 +415,7 @@ impl active_run(holder: Root, tid: str, rid: str) -> list[AgentRun] {
     out: list[AgentRun] = [];
     for box in [holder --> [?:AgentRuns]] {
         for r in [box --> [?:AgentRun, task_id == tid, responsibility_id == rid]] {
-            if r.status == "queued" or r.status == "running" {
+            if r.status in ["queued", "running", "waiting"] {
                 out.append(r);
             }
         }
@@ -430,42 +425,57 @@ impl active_run(holder: Root, tid: str, rid: str) -> list[AgentRun] {
 
 impl settle_ai(holder: Root, t: Task, now: dict[str, str], stamp: str) {
     seen: list[str] = [];
+    known: list[str] = [];
     for r in runs_of_task(holder, jid(t)) {
-        if jid(r) not in now {
-            seen.append(r.status);
+        status = now.get(jid(r), r.status);
+        seen.append("coding" if status == "running" and r.kind else status);
+        known.append(jid(r));
+    }
+    for (rid, status) in now.items() {
+        if rid not in known {
+            seen.append(status);
         }
     }
-    seen.extend(list(now.values()));
     if t.ai_queued_at == stamp {
         seen.append("queued");
     }
-    t.ai_state = "running" if "running" in seen else ("queued" if "queued" in seen else "");
-}
-
-impl note_ai_outcome(t: Task, run: AgentRun) {
-    t.ai_outcome = "";
-    if run.status == "failed" {
-        t.ai_outcome = "failed";
-    } elif run.status == "done" {
-        t.ai_outcome = "changes" if run.verdict == "request_changes" else "reviewed";
-        t.ai_comments = run.comments;
-        t.ai_blocking = run.blocking;
+    t.ai_state = "";
+    for state in ["waiting", "running", "coding", "queued"] {
+        if state in seen {
+            t.ai_state = state;
+            break;
+        }
     }
 }
 
 impl open_run_count(holder: Root) -> int {
     total = 0;
     for box in [holder --> [?:AgentRuns]] {
-        total = total + len([box --> [?:AgentRun, status == "running"]]);
-        total = total + len([box --> [?:AgentRun, status == "queued"]]);
+        for state in ["running", "waiting", "queued"] {
+            total = total + len([box --> [?:AgentRun, status == state]]);
+        }
     }
     return total;
 }
 
-impl ai_enabled(holder: Root) -> bool {
-    for box in [holder --> [?:AgentRuns]] {
-        if box.enabled {
-            return True;
+impl AiProvider.holds_key -> bool {
+    for p in AI_PROVIDERS {
+        if p["key"] == self.key {
+            return bool(self.key_last) and (self.for_agents or p["old_keys"]);
+        }
+    }
+    return False;
+}
+
+impl agents_started(holder: Root) -> bool {
+    if not [b for b in [holder --> [?:AgentRuns]] if b.enabled] {
+        return False;
+    }
+    for box in [holder --> [?:AiProviders]] {
+        for p in [box --> [?:AiProvider]] {
+            if p.holds_key() {
+                return True;
+            }
         }
     }
     return False;
@@ -473,6 +483,19 @@ impl ai_enabled(holder: Root) -> bool {
 
 impl agent_run_key(task_id: str, responsibility_id: str, head_sha: str) -> str {
     return task_id + ":" + responsibility_id + ":" + head_sha;
+}
+
+impl events_of(run: AgentRun | ChatSession, after: int) -> list[RunEvent] {
+    out = list([run --> [?:RunEvent, seq > after]]);
+    out.sort(key=lambda (e: RunEvent) { e.seq });
+    return out;
+}
+
+impl chats_of(box: AgentRuns) -> list[ChatSession] {
+    out = list([box --> [?:ChatSession]]);
+    out.sort(key=lambda (c: ChatSession) { jid(c) }, reverse=True);
+    out.sort(key=lambda (c: ChatSession) { c.created_at }, reverse=True);
+    return out;
 }
 
 impl days_between(holder: Root, since: str, until: str) -> list[LogDay] {
@@ -533,32 +556,11 @@ impl entry_key(at: str, date: str, id: str) -> str {
     return (digits + "00000000000000")[:14] + (frac + "000000")[:6] + id;
 }
 
-impl entry_people(member_name: str) -> list[str] {
-    out: list[str] = [];
-    for who in member_name.split(",") {
-        name = who.strip();
-        if name {
-            out.append(name);
-        }
-    }
-    return out;
-}
-
 impl tally_entry(day: LogDay, row: LogEntry, delta: int) {
     if not day.tallied {
         return;
     }
     day.entry_total = max(0, day.entry_total + delta);
-    counts = dict(day.member_counts);
-    for name in entry_people(row.member_name) {
-        left = (counts[name] if name in counts else 0) + delta;
-        if left > 0 {
-            counts[name] = left;
-        } elif name in counts {
-            del counts[name];
-        }
-    }
-    day.member_counts = counts;
 }
 
 impl note_entry(day: LogDay, row: LogEntry) {
@@ -706,22 +708,6 @@ impl tasks_on_step(holder: Root, step: str) -> list[Task] {
     out: list[Task] = [];
     for box in [holder --> [?:Projects]] {
         out.extend([box --> [?:Project] --> [?:Task, step_id == step]]);
-    }
-    return out;
-}
-
-impl tasks_on_steps(holder: Root, step_ids: list[str]) -> list[Task] {
-    out: list[Task] = [];
-    for step in step_ids {
-        out.extend(tasks_on_step(holder, step));
-    }
-    return out;
-}
-
-impl mismatched_on_step(holder: Root, step: str, landing: str) -> list[Task] {
-    out: list[Task] = [];
-    for box in [holder --> [?:Projects]] {
-        out.extend([box --> [?:Project] --> [?:Task, step_id == step, status != landing]]);
     }
     return out;
 }
@@ -1136,16 +1122,6 @@ impl projects_box(holder: Root) -> Projects {
     return box;
 }
 
-impl members_box(holder: Root) -> Members {
-    found = [holder --> [?:Members]];
-    if found {
-        return found[0];
-    }
-    box = holder ++> Members();
-    on_attached(holder, box);
-    return box;
-}
-
 impl roles_box(holder: Root) -> Roles {
     found = [holder --> [?:Roles]];
     if found {
@@ -1216,27 +1192,12 @@ impl ai_providers_box(holder: Root) -> AiProviders {
     return box;
 }
 
-impl TaskNames.ids_of(t: Task) -> list[str] {
-    return [who for who in t.assignee_ids if who in self.members];
-}
-
-impl TaskNames.names_of(t: Task) -> list[str] {
-    return [self.members[who] for who in self.ids_of(t)];
-}
-
-impl TaskNames.named(t: Task) -> str {
-    return ", ".join(self.names_of(t));
-}
-
 impl TaskNames.project_of(t: Task) -> str {
     return self.projects[t.project_id] if t.project_id in self.projects else "";
 }
 
 impl task_names(holder: Root) -> TaskNames {
     names = TaskNames();
-    for m in members_of(holder) {
-        names.members[jid(m)] = m.full_name();
-    }
     for p in projects_of(holder) {
         names.projects[jid(p)] = p.name;
     }
@@ -1246,9 +1207,7 @@ impl task_names(holder: Root) -> TaskNames {
 impl rows_from(names: TaskNames, tasks: list[Task]) -> list[TaskRow] {
     rows: list[TaskRow] = [];
     for t in tasks {
-        rows.append(
-            t.row_with(names.ids_of(t), names.names_of(t), t.project_id, names.project_of(t))
-        );
+        rows.append(t.row_with(t.project_id, names.project_of(t)));
     }
     return rows;
 }
@@ -1304,34 +1263,5 @@ impl step_view(s: WorkflowStep, steps: list[WorkflowStep]) -> StepView {
         next_triggers=next_triggers,
         next_github_labels=next_github_labels,
         next_keep_labels=next_keep_labels,
-    );
-}
-
-impl member_roles(m: Member) -> list[str] {
-    held = [m ->:HasRole:->];
-    held.sort(key=lambda (r: Role) { r.sort_order });
-    return [r.name for r in held];
-}
-
-impl member_view(m: Member) -> MemberView {
-    ids: list[str] = [];
-    names: list[str] = [];
-    for p in [m ->:OnProject:->] {
-        ids.append(jid(p));
-        names.append(p.name);
-    }
-    return MemberView(
-        id=jid(m),
-        name=m.full_name(),
-        first_name=m.first_name,
-        last_name=m.last_name,
-        roles=member_roles(m),
-        email=m.email,
-        github_username=m.github_username,
-        tags=m.tags,
-        color=m.color,
-        active=m.active,
-        project_ids=ids,
-        project_names=names,
     );
 }

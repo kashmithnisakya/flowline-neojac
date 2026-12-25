@@ -1,3 +1,5 @@
+"""One page of a repository's issues, with the bar that imports the selected ones as tasks."""
+
 glob STATUSES: list[str] = [
     "Backlog",
     "In Progress",

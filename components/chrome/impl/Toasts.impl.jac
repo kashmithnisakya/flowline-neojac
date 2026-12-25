@@ -1,5 +1,5 @@
-impl Toasts(narrow: bool, askSheet: bool, docked: bool, tabBar: bool) -> JsxElement {
-    position = ("top-center" if narrow else "top-left") if askSheet else "bottom-right";
+impl Toasts(narrow: bool, sheet: bool, docked: bool, tabBar: bool) -> JsxElement {
+    position = ("top-center" if narrow else "top-left") if sheet else "bottom-right";
     offset: dict[str, str] = {
         "top": "24px",
         "left": "24px",

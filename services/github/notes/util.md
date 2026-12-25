@@ -57,6 +57,31 @@ Mint (or reuse) the 1-hour token that acts on one installation.
 Trust our own clock over parsing GitHub's expires_at: 55 minutes is
 inside the 60-minute lifetime with room for a slow request.
 
+## repo_token
+
+A coding run's token for one repository and one Contents level (#231, item 18): write
+for a run that may edit, read otherwise. Never cached and never stored: it goes into
+that run's job alone, and no log line carries it. `refused` tells a refusal (which a
+retry would meet again) from GitHub not answering; on a refusal `installation_contents`
+names the cause, so the run's reason is GitHub's and not a guess.
+
+## installation_contents
+
+What the installation holds for Contents, read with the app's own JWT: "write",
+"read", "none", "gone" for an App no longer installed, or "" when GitHub did not say.
+The reply is typed `any`: untyped, it is Python's dict and `isinstance(body, dict)`
+is false, which read every installation as unknown.
+
+## contents_of
+
+A permissions object as one word. "" when there is none to read (a delivery without
+one must not wipe what is known); "none" when it holds no Contents.
+
+## NO_CONTENTS
+
+The reasons a run is skipped or lost for want of a repository token, in the words
+the run, its log line and the docs share.
+
 ## bind_installation
 
 A GitHub App has one webhook URL for every installation, and a delivery
@@ -156,6 +181,24 @@ Is this installation one the calling GitHub user can actually see?
 Installation ids are small integers, so without this a victim's workspace
 could be bound to an attacker's installation. {} on any failure = refuse.
 
+## REVIEW_CHARS
+
+How much of a pull request's review a follow-up is told, the newest kept.
+
+## WRITERS
+
+The GitHub associations whose review a follow-up is told: people who can push.
+
+## review_notes
+
+A pull request's reviews and line comments, oldest first, with the installation's token
+on the caller's thread. `ok` False when GitHub could not be read, so the prompt says so.
+
+## note_line
+
+One review or comment as the prompt shows it, or "" for one from someone without write
+access, a bot, an empty body or a line comment on code that has since moved.
+
 ## sync_issue_state
 
 Keep the linked issue's state with its card, for repos that opted in:
@@ -209,3 +252,20 @@ Create every GitHub label the flow line's arrows name in one repo, coloured
 like the step each arrow leads into, so a first write does not make a grey
 one. A label the repo already has is left as it is. Returns how many were
 made, or -1 when this workspace cannot write to GitHub right now.
+
+## BOT_IDS
+
+The bot's user id by login, kept for the life of the program: it never changes.
+
+## bot_author
+
+The App's bot as a commit's author, with the no-reply address GitHub ties to it
+(`<id>+<slug>[bot]@users.noreply.github.com`). Without the id the address has no
+number, and GitHub shows the commit unlinked.
+
+## open_pull
+
+Opens a coding run's pull request with the installation's own token, never the run's.
+GitHub's 422 for a head that already has one, after a restart or a lost reply, is met
+by finding it by `owner:branch`. Not a draft: some plans refuse drafts on a private
+repository. The arrow's label goes on it here, since the tick moves the task quietly.

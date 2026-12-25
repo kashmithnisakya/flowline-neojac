@@ -21,8 +21,9 @@ the compiler.
 
 - A source file holds declarations only: every body is in
   `impl/<module>.impl.jac` beside it, and every explanation in
-  `notes/<module>.md` (`## <name>` per declaration). No comments and no
-  docstrings in `.jac` files.
+  `notes/<module>.md` (`## <name>` per declaration). No comments in `.jac`
+  files, and one docstring: the one a module's file opens with, which says
+  what the module owns in a first paragraph of 120 characters at most.
 - Imports between this project's own modules are wires in `archwire.jac`
   (`provider ++> consumer { names }`), never `import` statements.
 - Never set `human_mode = true` or `kind = "fixtures"` in `jac.toml`.
@@ -31,6 +32,8 @@ the compiler.
 
 - `neojac check flowline` -- check the whole app (the server space and the
   site). A diagnostic's code is looked up with `neojac docs <code>`.
+- `neojac check bridge` and `neojac test bridge` -- the same for the program
+  that runs inside a sandbox (`bridge/`), after touching it.
 - `neojac fmt --fix .` -- format and apply the fixes; CI runs
   `neojac fmt --check .`.
 - `neojac build flowline` -- build the program and bundle the pages into

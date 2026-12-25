@@ -20,5 +20,8 @@ one first, else any set with the same filters).
 
 One SaveFilterSet for a new set, a rename and "save changes": the
 reported set goes to the page, a refusal to the dialog (or a toast).
+The reply carries the set as a dict, and `decode` makes the view of it:
+a dict handed to the page's handler, typed for the view, is refused at
+the call, which read as a failed save of a set the server had kept.
 `save` gives the refusal's text ("" when it went through), so the dialog
 that asked decides whether to close without reading state it just set.

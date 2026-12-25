@@ -3,19 +3,22 @@ impl StepSheetHead(
 ) -> JsxElement {
     return <div className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 pl-5">
         <StepIcon color={colorKey(step.color)} kind={step.kind} />
-        <h2 className="section-title min-w-0 truncate text-sm">{step.name}</h2>
+        <h2 className="section-title min-w-0 truncate">{step.name}</h2>
         {
             if place {
                 <span key="place" className="meta whitespace-nowrap">{place}</span>
             }
         }
+        <Button asChild={True} variant="outline" size="sm" className="ml-auto shrink-0 text-ui">
+            <Link to="/board">Open on Board</Link>
+        </Button>
         {
             if closable {
                 <button
                     key="close"
                     type="button"
                     aria-label="Close"
-                    className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
                     onClick={lambda {
                         if onClose {
                             launch(onClose());

@@ -1,3 +1,5 @@
+"""Step kinds and colours for every flow line surface: labels, colour classes, and the words for owners and entry rules."""
+
 glob:pub KIND_LABEL: dict[str, str] = {
              "start": "Start",
              "active": "Active",
@@ -88,15 +90,11 @@ glob CARD_BAR: dict[str, str] = {
      };
 def:pub colorKey(raw: str) -> str;
 
-glob:pub CARRY_LABEL: dict[str, str] = {"issue": "Issue", "pr": "PR"},
-         TRIGGER_PICKS: list[dict[str, str]] = [
-             {"key": "", "text": "Never"},
-             {"key": "label", "text": "A label is added"},
-             {"key": "pr_merged", "text": "PR merged"},
-             {"key": "changes_requested", "text": "Changes requested"},
-         ];
+glob:pub CARRY_LABEL: dict[str, str] = {"issue": "Issue", "pr": "PR"};
 def:pub triggerNote(trigger: str, wanted: str) -> str;
 def:pub ownerWord(owner: str) -> str;
 def:pub ruleWords(step: StepView) -> str;
 def:pub nodeCount(step: StepView) -> str;
+def:pub stationMeta(step: StepView) -> str;
+def:pub sentence(text: str) -> str;
 def:pub moveRefusal(steps: list[StepView], stepId: str, fromStep: str, due: str, pr: str) -> str;

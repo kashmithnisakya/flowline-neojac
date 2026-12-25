@@ -1,3 +1,5 @@
+"""One task on the board as a row: the title block, its data cells or meta line, and the move button."""
+
 def:pub TaskLine(
     task: TaskRow,
     today: str,

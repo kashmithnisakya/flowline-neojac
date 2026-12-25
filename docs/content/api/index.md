@@ -106,7 +106,7 @@ what the reports are:
 | The reference says | The reports look like |
 | --- | --- |
 | Reports one `TaskView` | `[ {...} ]` |
-| Reports one `list[MemberView]` | `[ [ {...}, {...} ] ]`, the whole list as the first report |
+| Reports one `list[RoleView]` | `[ [ {...}, {...} ] ]`, the whole list as the first report |
 | Reports one dict | `[ {"ok": true, ...} ]` |
 | Reports nothing | `[]` |
 
@@ -148,7 +148,7 @@ signed in.
 
 Ids
 :   Every row id is a jid string; treat it as opaque. View objects carry it as
-    `id`, and walkers take it as `task_id`, `project_id`, `member_id` and so on.
+    `id`, and walkers take it as `task_id`, `project_id`, `step_id` and so on.
     Raw nodes (`Project`, `LogEntry`) have no `id` field: their jid is the
     `__jid` key the server adds to a node it sends.
 
@@ -168,7 +168,7 @@ Paging
     clamped to its cap. They report one page object with `rows`, `has_more`
     and `total` (the count of every matching row, not just the page). Every
     ordering ends in the jid, so a row never moves between pages across two
-    requests. Roster-sized lists (members, projects, roles, repos, steps) are
+    requests. Roster-sized lists (projects, roles, repos, steps) are
     reported whole.
 
 Statuses
@@ -180,6 +180,16 @@ Webhooks
 :   GitHub's deliveries go to `/webhook/GithubEvent`, a route of its own, and
     are authenticated by GitHub's signature instead of a token. See
     [Webhooks](webhooks.md).
+
+MCP
+:   An AI client reaches a workspace's tasks through `/mcp`, a route of its
+    own that speaks the Model Context Protocol and is authenticated by an
+    access token the workspace makes. See [MCP server](mcp.md).
+
+Run API
+:   A coding run's sandbox reports to `/agent-runs/sync` and
+    `/agent-runs/result`, with a token made for that run. Nobody else calls
+    them. See [Run API](run-api.md).
 
 ## Every endpoint
 

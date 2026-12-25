@@ -50,10 +50,6 @@ impl countAll(xs: list[int]) -> int {
     return n;
 }
 
-impl splitNames(joined: str) -> list[str] {
-    return [n.strip() for n in joined.split(",") if n.strip()];
-}
-
 impl stepChip(steps: list[StepView], stepId: str, status: str) -> dict[str, str] {
     for s in steps {
         if stepId and s.id == stepId {
@@ -64,16 +60,13 @@ impl stepChip(steps: list[StepView], stepId: str, status: str) -> dict[str, str]
     return {"name": status or "Open", "color": KIND_COLORS[kind], "kind": kind};
 }
 
-impl workRow(
-    id: str, title: str, meta: str, names: list[str], time: str, late: bool, status: str
-) -> dict[str, any] {
+impl workRow(id: str, title: str, meta: str, time: str, late: bool, status: str) -> dict[str, any] {
     return {
         "id": id,
         "title": title,
         "meta": meta,
         "note": "",
         "noteWarn": False,
-        "names": names,
         "time": time,
         "late": late,
         "status": status,
@@ -83,38 +76,27 @@ impl workRow(
 
 impl dueRow(t: TaskRow, today: str) -> dict[str, any] {
     return workRow(
-        t.id,
-        t.title,
-        t.project_name,
-        t.assignee_names,
-        relDay(t.due_date, today),
-        t.due_date < today,
-        t.status,
+        t.id, t.title, t.project_name, relDay(t.due_date, today), t.due_date < today, t.status
     );
 }
 
 impl withBlocked(
-    row: dict[str, any], due: str, today: str, info: dict[str, any], since: str
+    row: dict[str, any], due: str, today: str, info: BlockedItem | None, since: str
 ) -> dict[str, any] {
     late = len(due) >= 10 and due < today;
     row["late"] = late;
     row["time"] = relDay(due, today) if late else sinceDay(since, today);
-    row["note"] = plainLine(info["reason"]) if "reason" in info else "";
+    row["note"] = plainLine(info.reason) if info else "";
     return row;
 }
 
-impl withReview(row: dict[str, any], r: dict[str, any], held: any) -> dict[str, any] {
-    reviewer = r["reviewer"];
-    pr = "PR linked" if r["pr_link"] else "";
+impl withReview(row: dict[str, any], r: ReviewItem, held: any) -> dict[str, any] {
+    pr = "PR linked" if r.pr_link else "";
     if held and held.pr_number > 0 {
         pr = "PR #" + str(held.pr_number);
     }
-    if reviewer {
-        row["names"] = [reviewer];
-    }
     row["meta"] = " · ".join([part for part in [row["meta"], pr] if part]);
-    row["note"] = (reviewer.split(" ")[0] + " reviewing") if reviewer else "no reviewer";
-    row["noteWarn"] = not reviewer;
+    row["note"] = "in review";
     return row;
 }
 

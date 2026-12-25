@@ -1,15 +1,3 @@
-import from "@jac/runtime" { useLocation }
-import from "react" { useEffect }
-import from "sonner" { toast }
-
-glob BLANK_MEMBER: dict[str, str] = {
-    "first_name": "",
-    "last_name": "",
-    "email": "",
-    "github": "",
-    "color": "",
-    "roleDraft": "",
-    "tagDraft": "",
-};
+"""The old Workspace page, at /workspace: the Overview, with the Settings window open on the section the address names."""
 
 def:pub page -> JsxPage;

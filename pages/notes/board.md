@@ -96,30 +96,43 @@ fProject a switch is in flight, and the rows on screen stay
 rather than blanking until the new set lands.
 
 A tag the card must carry, or "All"; the estimate filter is "All",
-"yes" (estimated) or "no" (unestimated). Client-side, like the rest.
+"yes" (estimated) or "no" (unestimated); the due filter is "All", "overdue",
+"week" or "none" (`DUE_CHOICES` in lib/facets). Client-side, like the rest.
 
 The account's saved sets, the one the filters came from ("" none),
 its name as this browser last saw it (the first frame's label), and
 whether the account's filters have been taken: every change after
 that is saved, compared as filterKey + "|" + set on savedRef.
 
-Live search over the loaded board: matches a task title or its
-issue/PR number, so one box covers "payment" and "412".
+"Hide empty groups" is this browser's (DisplayMenu keeps it). It hides
+a group that shows nothing: an empty Done group stays only while it
+leads to older Done history.
 
-The form and assignees as the sheet opened (or last moved), so
+groupFold holds, per group, "empty" for a group that shows nothing (its
+header alone, #211), "hidden" for Done hidden by Display, or "" for a
+group with something to show. firstTask is a
+board with no task at all and no filter on: it shows one invitation in
+place of the column heads.
+
+Live search over the loaded board: matches a task title or its
+issue/PR number, so one box covers "payment" and "412". A facet can be
+typed into it too (`role:architect due:overdue`, lib/facets). Neither is
+saved: a typed facet lives in the search text, which is never stored.
+
+The form as the sheet opened (or last moved), so
 opening another card over edits asks first instead of losing them.
 
 The last fetch failed. With nothing on screen that is a full
 panel; with a board already showing, a strip that names the time
-of the last good load (loadedAt, "10:42").
+of the last good load (loadedAt, "10:42"). `loadKind` is what
+failed (`failureOf`), which both say; the panel's way out is the
+Overview, since the board is the page that failed.
 
 A /board?task=<id> deep link (the overview's attention list, the
 palette) opens that card once the first load has landed; "new"
 opens the create dialog (/board?new=1).
 
 Step groups folded shut (column keys); Done starts folded.
-
-A change Ask has proposed and nobody has answered yet, drawn dashed.
 
 The first frame shows the filters this browser last saw; the
 account's own replace them when page 1 lands.
@@ -139,9 +152,9 @@ refreshTasks -- one walker call, no roster refetch. One manual
 useEffect so the listener/interval handles are visible to the cleanup
 (entry/exit abilities compile to separate closures).
 
-The assistant dock lives in the layout, not in this tree, so an
-applied proposal announces itself with an event rather than leaving
-the new card invisible until the next poll.
+The GitHub section asks a mounted board to refetch through the
+`flowline:refresh` event after a sync, rather than leaving the new
+cards invisible until the next poll.
 
 The command palette, mounted in the layout, asks an already
 mounted board to open a card or the new-task dialog.
@@ -181,8 +194,13 @@ The columns ARE the flow line, so every column question routes through
 these rather than a status literal. Page methods, not module defs,
 because they all read `steps`.
 
-askDetails=False is a move from the task sheet: no handoff dialog (the
-sheet has those fields, a second form would race its Save), no toast.
+announce=False is a move from the task sheet: no toast. A move into a
+handoff or blocked step still opens the hand-off dialog, wherever it
+came from, filled from the open sheet's review-by and PR, or
+from the task as the move left it when no sheet is open on it.
+adoptMoveInfo then carries what it saved into the sheet so the sheet's
+Save does not write the old values back: the dialog's fields win (it is
+the newer answer), and a note it added goes above notes being edited.
 
 The saved filters: the filters on screen in their stored form, taking
 a stored dict (a set, the account's, this browser's copy), dropping
@@ -192,24 +210,42 @@ J/K with the sheet open: the next or previous card in board order.
 
 Empty inKey lands the task in the first column. openCreate and openEdit
 ask before replacing unsaved edits; showCreate and showTask replace.
+showTask is the one way every opening goes (a click, Enter, the palette,
+`?task=`, the sheet's family links), so it starts the title's flight to the
+sheet (`flyTitle` in `lib/motion`) before it writes the form.
 
 Categories are whatever the org has actually typed on its tasks.
 Every category the workspace uses, counted server-side: built from the
 working set alone it would lose the ones only old Done tasks carry,
 and then you could not filter by them.
 
-Tags for the filter dropdown, from the loaded set (unlike categories,
+The Filter panel lists the categories the working set carries
+(rowCategories) and keeps the workspace's others behind "N more", so
+another project's categories do not crowd the list and one that only old
+Done tasks carry can still be picked.
+
+Tags for the filter panel, from the loaded set (unlike categories,
 tags are not carried in the snapshot; the working set is enough to
 filter what the board shows).
 
-Normalised search query, matched against the title and the issue/PR
-numbers, so typing digits finds "#412" and typing words finds a title.
+The search text with its typed facets taken out (readQuery), normalised
+and matched against the title and the issue/PR numbers, so typing digits
+finds "#412" and typing words finds a title.
 
 The filters on screen as a saved set stores them, and the board's sets.
+
+Each loaded row's role, the owner of the step it sits in (`stepRole`), read
+once a render for the filter and its counts, and the roles the line's steps
+name, in its order, for the Role facet.
 
 One filter predicate for both the working set and the older-Done list,
 so a new condition is added once. hideDone and the older-list's own
 showAllDone guard stay at the call sites, since they differ per list.
+leaveOut names one facet to skip: tally counts a facet's values among the
+rows every other filter leaves, which is what picking one would show.
+It counts the rows on the board (older Done only while it is open), so
+with older Done open a count for another category misses the
+older rows the server has not been asked for.
 
 The issue/PR number lives in the synced numeric field OR the tail of
 a hand-pasted link, so search the number wherever it actually is.
@@ -235,7 +271,9 @@ its children when it is a parent, its parent's card when it is a child.
 One pass over the filtered set per step: its rows, overdue count and
 colour, shared by the strip, the groups and the move menus.
 
-The step a proposal would land on, when it belongs to this project.
+paneDocked is the sheet's word that it is docked beside the board. The
+page then keeps `--task-pane` free on its right, header and toolbar
+included, so the pane covers nothing and the rows reflow in what is left.
 
 ## BoardPage.boot
 
@@ -307,11 +345,6 @@ poll would only nag.
 The workspace lists a page 1 carries, and the lane count the next
 first-load skeleton draws.
 
-## BoardPage.filtersOn
-
-The history filters: the project is the scope, and the snapshot's `older`
-is that project's count already.
-
 ## BoardPage.clearFilters
 
 Back to everything: no filter, no saved set, the Done window shown.
@@ -320,9 +353,6 @@ Back to everything: no filter, no saved set, the Done window shown.
 
 Another project: its working set is fetched (the board holds one
 project's), and the cards on screen stay until it lands.
-
-A person who is not on the newly picked project cannot stay the
-filter: the assignee menu no longer lists them.
 
 The other project's history count must not stand under this one.
 
@@ -348,9 +378,9 @@ Gives the person and the category now in force, as `adoptFilters` does.
 
 ## BoardPage.dropStaleFilters
 
-A filter naming a project that is archived, a person no longer on the
-roster (or not on the filtered project) would show
-an empty board, or an id in its menu: it is dropped instead.
+A filter naming a project that is archived, or a role no longer in the
+workspace (a saved set from before roles), would show an empty board: it is
+dropped instead.
 
 The filters and the lists to check them against are arguments: the
 loader calls this right after it has written both.
@@ -369,9 +399,10 @@ filters now come from.
 
 ## BoardPage.loadOlder
 
-Filters go to the server here (unlike the working set) because the
-history is paged: a page filtered on the client would run short and
-its total would lie.
+The category filter goes to the server here (unlike the working set)
+because the history is paged: a page filtered on the client would run
+short and its total would lie. The role is the board's own reading of
+the flow line, so it filters the rows the page holds.
 
 What this request is for. A filter change bumps the stamp, and a late
 answer to the previous filters is dropped instead of mixed in.
@@ -381,9 +412,11 @@ await is the value from the render that started this call.
 
 ## BoardPage.refreshOlder
 
-A filter change or a task write invalidates the loaded history. With
-filters on the count is unknown until a page says so (-1 keeps the
-toggle visible without a number); with them off the poll's count stands.
+A category change or a task write invalidates the loaded history. With
+a category on the count is unknown until a page says so (-1 keeps the
+toggle visible without a number); with none the poll's count stands. The
+project is the scope, and the snapshot's `older` is that project's count
+already.
 
 Reload as many pages as were open, so a save does not collapse
 history the user had already paged through.
@@ -433,6 +466,26 @@ view; swap it into whichever list holds the card so the card updates.
 The sheet's GetTask hands the open task's notes here: into the form and
 its opened copy alike, so loading them never reads as an unsaved edit.
 
+## BoardPage.rowForm
+
+A row as the sheet's form holds it. Notes are not on a row: the sheet's
+GetTask brings them (absorbDetails).
+
+## BoardPage.adoptServer
+
+What the server now says about the open task, merged into the sheet field by
+field. A field the person has not touched takes the server's value; one they
+changed keeps theirs. Either way the opened copy moves to the server's value,
+so Save sends only the person's changes and never an old value back. Until
+#39 the sheet kept what it opened with: an issue made from the sheet showed
+no link, and the next Save cleared it (`UpdateTask` overwrites every field).
+
+## BoardPage.rebaseOpen
+
+Every reload of the rows (the poll, a drain that applied deliveries, a sync,
+a save elsewhere) brings the open task's newest row to adoptServer, so a
+change GitHub or another tab made while the sheet was open shows in it.
+
 ## BoardPage.openTaskById
 
 Jump the open dialog to another card of the same family. A row not in
@@ -441,8 +494,6 @@ the loaded working set (deep history) is simply a no-op.
 ## BoardPage.saveTask
 
 The step's entry rules, checked before sending: a new task has no PR.
-
-Assigning people who are not on the task's project pulls them in.
 
 Gives whether the dialog closed, so "create another" opens the next one
 only after a save that went through.
@@ -461,6 +512,10 @@ move so insights, GitHub sync and the assistant keep reading `status`.
 
 Without a flow line the key already IS the status; routing it through
 kind would collapse "Changes Requested" into "In Progress".
+
+## BoardPage.stepRole
+
+The role that owns a step, "" for a step anyone may take (`roleOf`).
 
 ## BoardPage.columnKeyOf
 
@@ -492,12 +547,11 @@ every field) would put the card back. The move is saved, not an edit.
 The rendered order is the array order, so a positioned drop splices
 the row beside its anchor; an append keeps the sort_order patch.
 
-The walker's view of the card after the move. A step change can hand
-the task to the step's owner, so the optimistic patch above is not the
-whole story: the reported row replaces it.
+Which role the card went to: the new step's owner, named only when it
+differs from the old step's, as the log line says it.
 
-Who the card went to, when the move handed it over. Read off the
-reported row against the pre-move one; same names means no hand-off.
+The walker's view of the card after the move, so the optimistic patch
+above is not the whole story: the reported row replaces it.
 
 `tasks` read after the await is the pre-call snapshot, which is
 exactly the list the optimistic patch produced; swap the row in.
@@ -529,3 +583,8 @@ picks the synced values up.
 Over unsaved edits the sheet asks first and nothing moves yet.
 
 Focus follows only when it was on a row; typing focus stays in the sheet.
+
+## focusSearch
+
+Put the cursor in the title filter that is on screen. On a phone's width it may
+be behind its icon: "/" then opens the row first and asks again.

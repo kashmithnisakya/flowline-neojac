@@ -9,7 +9,9 @@ Source: `services/projects/projects.jac`.
 
 **Reports** one list of raw [`Project`](../concepts/data-graph.md#project) nodes
 sorted by name, archived projects included. A workspace with no projects
-reports `[]` and creates nothing.
+reports `[]` and creates nothing. The client also calls it after a task write
+that can change a project's open count (`task_total - done_total`), so the
+sidebar's number follows without a reload.
 
 ```json title="reports"
 [
@@ -40,25 +42,22 @@ curl -X POST $API/services.projects.projects/SaveProject -H "Authorization: Bear
 ::: walker ArchiveProject
 
 **Reports** `{"archived": "<project id>"}`.
-**Side effects** sets `active = false` and nothing else: tasks, repo links and
-members' project assignments stay. An archived project refuses new tasks
+**Side effects** sets `active = false` and nothing else: tasks and repo links
+stay. An archived project refuses new tasks
 (`CreateTask`) and new repos (`AddRepo`); its existing tasks still show on the
 board. No walker un-archives.
 
-::: walker AssignToProject
+::: walker SetMainRepo
 
-Puts a roster member on a project (a `Member -OnProject-> Project` edge).
+Names the repository that agents, and a chat with the repository, read for a task
+that came from no GitHub issue. It matters on a project with two or more; a
+project's only repository needs no naming.
 
-**Reports** `{"assigned": true}`, also when the member was already on it.
-**No-op when** either id is not an owned member or project.
-**Why it matters** a step's owner role hands a card only to a member who holds
-the role **and** is on the task's project. See
-[Handoffs follow roles](../concepts/flow-lines.md#handoffs-follow-roles).
-
-::: walker UnassignFromProject
-
-**Reports** `{"unassigned": true}`, even when there was no assignment.
-**No-op when** either id is not an owned member or project.
+**Reports** `{"ok": true}`.
+**Refuses** `not_found` when `repo_id` is not one of the project's own
+repositories, and does nothing for an unknown or foreign project.
+**Notes** saved on the project as `main_repo`. Removing that repository, or
+connecting it to another project, leaves the project with no main one.
 
 ## Lookup base
 

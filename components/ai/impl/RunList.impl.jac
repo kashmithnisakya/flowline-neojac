@@ -3,8 +3,9 @@ impl RunList(
     attention: bool,
     hasMore: bool,
     loading: bool,
+    calm: bool,
     busy: bool,
-    aiEnabled: bool,
+    started: bool,
     onFilter: Callable[[bool], any],
     onMore: Callable[[], any],
     onRetry: Callable[[str], any],
@@ -14,15 +15,16 @@ impl RunList(
         "Nothing needs a look right now."
             if attention
             else (
-                "No runs yet. Give a role an AI responsibility, then move a task with a linked "
-                "pull request onto its step."
-                    if aiEnabled
-                    else "No runs yet. Turn AI on, then give a role a responsibility."
+                "No runs yet. An agent starts when a task lands on its step."
+                    if started
+                    else "No runs yet. Your agents have not started."
             )
     );
     return <section className="surface bg-bg-elevated" aria-label="AI activity">
-        <div className="flex min-h-11 flex-wrap items-center gap-2 border-b px-4 py-1.5">
-            <h2 className="text-sm font-semibold">Activity</h2>
+        <div
+            className="flex min-h-11 max-lg:min-h-13 flex-wrap items-center gap-2 border-b px-4 py-1.5"
+        >
+            <h2 className="text-section font-semibold">Activity</h2>
             <div
                 className="ml-auto inline-flex gap-0.5 rounded-md bg-bg-surface p-0.5"
                 role="group"
@@ -47,7 +49,17 @@ impl RunList(
             </div>
         </div>
         {
-            if loading and len(rows) == 0 {
+            if loading and len(rows) == 0 and calm {
+                <div key="calm" className="relative" aria-busy="true">
+                    <p className="invisible px-4 py-6 text-ui" aria-hidden="true">{empty}</p>
+                    <div className="absolute inset-x-4 top-6">
+                        <Skeleton className="h-4 w-3/5" />
+                    </div>
+                </div>
+            }
+        }
+        {
+            if loading and len(rows) == 0 and not calm {
                 <div key="sk" className="grid gap-3 p-4" aria-busy="true">
                     <Skeleton className="h-4 w-3/5" />
                     <Skeleton className="h-4 w-2/5" />
@@ -57,7 +69,7 @@ impl RunList(
         }
         {
             if not loading and len(rows) == 0 {
-                <p key="none" className="px-4 py-6 text-[13px] text-text-tertiary">{empty}</p>
+                <p key="none" className="px-4 py-6 text-ui text-text-tertiary">{empty}</p>
             }
         }
         <ul>

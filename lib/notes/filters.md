@@ -19,6 +19,9 @@ Every key's value to the stored form: defaults and empty values dropped.
 The project the board and the flow line open on when none is picked: the
 earliest-created active one, the server's `default_project` rule (stable
 passes: jid, name, then created_at as the primary key). "" without one.
+Each key lambda's body is one expression with no `;` after it. With one the
+body is a statement, the key is `None`, and the sort raises once there are
+two projects to compare.
 
 ## filterKey
 
@@ -27,7 +30,8 @@ strings ("" is no filter at all).
 
 ## filterSummary
 
-What a set filters on, in words: "Platform · High priority · Done hidden".
+What a set filters on, in words: "Architect · High priority · Done hidden".
+`DUE_SAID` is the Due value in those words.
 
 ## readBoardFilters
 

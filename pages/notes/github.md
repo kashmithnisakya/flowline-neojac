@@ -1,5 +1,5 @@
 # github
 
 flowline - /github: the GitHub App's callback and setup URL. It renders the
-Workspace page, which opens on its GitHub section for this path, so the
-install round trip finishes there with its query intact.
+old Workspace page, so the Overview with the Settings window open on GitHub,
+where the install round trip finishes with its query intact.

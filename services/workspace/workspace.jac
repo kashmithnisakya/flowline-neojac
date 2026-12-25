@@ -1,8 +1,9 @@
+"""The workspace read: projects, flow line, repos, roles and filter sets in one call. Also the organization."""
+
 glob ORG_NAME_MAX: int = 120;
 
 obj WorkspaceView {
-    has members: list[MemberView],
-        projects: list[Project],
+    has projects: list[Project],
         steps: list[StepView],
         repos: list[RepoView],
         roles: list[RoleView],
@@ -12,7 +13,8 @@ obj WorkspaceView {
         template_key: str,
         github: GithubConnectionView,
         webhook_live: bool,
-        ai_open: int = 0;
+        ai_open: int = 0,
+        chat_needs_key: bool = False;
 }
 
 def workspace_view(holder: Root) -> WorkspaceView;

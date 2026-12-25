@@ -1,18 +1,29 @@
+impl aroundToday(weeks: int) -> str {
+    return shiftIso(mondayOf(todayIso()), -7 * min(LEAD_WEEKS, weeks // 4));
+}
+
+impl underSm -> bool {
+    w: any = window;
+    return bool(w.matchMedia("(max-width: 639px)").matches);
+}
+
 impl page -> JsxPage {
-    has windowStart: str = shiftIso(mondayOf(todayIso()), -7 * LEAD_WEEKS),
+    has fit: bool = True,
+        narrow: bool = underSm(),
+        windowStart: str = aroundToday(WEEK_CHOICES[0]),
+        windowWeeks: int = WEEK_CHOICES[0],
         fProject: str = currentProject(),
         data: any = None,
         loading: bool = True,
         failed: bool = False,
+        failKind: str = "server",
         projects: list[Project] = cachedProjects(),
         shared: bool = False,
-        members: list[MemberView] = [],
         steps: list[StepView] = [],
         roleRows: list[RoleView] = [],
         taskOpen: bool = False,
         editTaskId: str = "",
         taskForm: dict[str, str] = BLANK_TASK,
-        taskAssignees: list[str] = [],
         taskSaving: bool = False,
         reqRef: Ref[any] = Ref();
 
@@ -20,7 +31,7 @@ impl page -> JsxPage {
         await loadShared();
     }
 
-    async can with (windowStart, fProject) entry {
+    async can with (fit, windowStart, windowWeeks, fProject) entry {
         await loadRoadmap();
     }
     useEffect(
@@ -33,12 +44,21 @@ impl page -> JsxPage {
         },
         [],
     );
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            media: any = w.matchMedia("(max-width: 639px)");
+            onChange: any = lambda (e: any) { narrow = bool(e.matches); };
+            media.addEventListener("change", onChange);
+            return lambda { media.removeEventListener("change", onChange); };
+        },
+        [],
+    );
 
     async def loadShared {
         ws = await loadWorkspace();
         rows: list[Project] = ws["projects"];
         projects = rows;
-        members = ws["members"];
         steps = ws["steps"];
         roleRows = ws["roles"];
         shared = True;
@@ -67,8 +87,8 @@ impl page -> JsxPage {
         try {
             result = await (
                 root spawn RoadmapSnapshot(
-                    from_date=windowStart,
-                    to_date=shiftIso(windowStart, WEEKS * 7 - 1),
+                    from_date="" if fit else windowStart,
+                    to_date="" if fit else shiftIso(windowStart, windowWeeks * 7 - 1),
                     project_id=fProject,
                 )
             );
@@ -76,20 +96,45 @@ impl page -> JsxPage {
                 data = result.reports[0] if result.reports else None;
                 failed = False;
             }
-        } except Exception {
+        } except Exception as e {
             if reqRef.current == seq {
                 failed = True;
+                failKind = failureOf(e);
             }
         }
         if reqRef.current == seq {
             loading = False;
         }
     }
-    def stepWindow(weeksDelta: int) {
-        windowStart = shiftIso(windowStart, 7 * weeksDelta);
+    def firstDay -> str {
+        return data["from_date"] if fit and data else windowStart;
+    }
+    def weekCount -> int {
+        return weeksIn(data["from_date"], data["to_date"]) if fit and data else windowWeeks;
+    }
+    def showWeeks(first: str, weeks: int) {
+        windowStart = first;
+        windowWeeks = weeks;
+        fit = False;
+    }
+    def stepWindow(side: int) {
+        weeks = weekCount();
+        showWeeks(shiftIso(firstDay(), 7 * side * min(STEP_WEEKS, weeks // 2)), weeks);
     }
     def goToday {
-        windowStart = shiftIso(mondayOf(todayIso()), -7 * LEAD_WEEKS);
+        weeks = weekCount();
+        showWeeks(aroundToday(weeks), weeks);
+    }
+    def pickSize(size: str) {
+        if size == "fit" {
+            fit = True;
+            return;
+        }
+        weeks = int(size);
+        first = firstDay();
+        now = todayIso();
+        seen = now >= first and now < shiftIso(first, 7 * weekCount());
+        showWeeks(aroundToday(weeks) if seen else first, weeks);
     }
     def columnKeys -> list[str] {
         keys: list[str] = [];
@@ -191,10 +236,8 @@ impl page -> JsxPage {
                     "notes": "",
                     "issue": t.issue_link,
                     "pr": t.pr_link,
-                    "reviewer": t.reviewer_id or "none",
                     "review_due": t.review_due,
                 };
-                taskAssignees = t.assignee_ids;
                 taskOpen = True;
             }
         }
@@ -233,13 +276,6 @@ impl page -> JsxPage {
         updated[key] = value;
         taskForm = updated;
     }
-    def toggleTaskAssignee(memberId: str) {
-        if memberId in taskAssignees {
-            taskAssignees = [a for a in taskAssignees if a != memberId];
-        } else {
-            taskAssignees = taskAssignees + [memberId];
-        }
-    }
     async def saveTask {
         title = taskForm["title"].strip();
         if not title or not editTaskId {
@@ -268,27 +304,7 @@ impl page -> JsxPage {
             return;
         }
         taskSaving = True;
-        reviewer = taskForm["reviewer"] if taskForm["reviewer"] != "none" else "";
         try {
-            added = 0;
-            for aid in taskAssignees {
-                onProject = False;
-                for m in members {
-                    if m.id == aid and project in m.project_ids {
-                        onProject = True;
-                    }
-                }
-                if not onProject {
-                    await (root spawn AssignToProject(member_id=aid, project_id=project));
-                    added = added + 1;
-                    forgetWorkspace();
-                }
-            }
-            if added > 0 {
-                toast.success("Added " + str(added) + " assignee(s) to the project");
-                mResult = await (root spawn ListMembers());
-                members = mResult.reports[0] if mResult.reports else members;
-            }
             saved = await (
                 root spawn UpdateTask(
                     task_id=editTaskId,
@@ -304,9 +320,7 @@ impl page -> JsxPage {
                     notes=taskForm["notes"],
                     issue_link=taskForm["issue"].strip(),
                     pr_link=taskForm["pr"].strip(),
-                    reviewer_id=reviewer,
                     review_due=taskForm["review_due"],
-                    assignee_ids=taskAssignees,
                     project_id=project,
                 )
             );
@@ -314,6 +328,7 @@ impl page -> JsxPage {
             if len(saved.reports or []) > 0 and saved.reports[0].refused {
                 toast.error(saved.reports[0].refused);
             }
+            recountProjects();
             await loadRoadmap();
         } except Exception {
             toast.error("Failed to save task");
@@ -328,6 +343,7 @@ impl page -> JsxPage {
         try {
             await (root spawn DeleteTask(task_id=editTaskId));
             closeTask(False);
+            recountProjects();
             await loadRoadmap();
         } except Exception {
             toast.error("Failed to delete task");
@@ -336,7 +352,17 @@ impl page -> JsxPage {
     }
 
     today = todayIso();
-    windowEnd = shiftIso(windowStart, WEEKS * 7 - 1);
+    shownFirst = firstDay();
+    shownWeeks = weekCount();
+    shownLast = shiftIso(shownFirst, shownWeeks * 7 - 1);
+    size = "fit" if fit else (str(shownWeeks) if shownWeeks in WEEK_CHOICES else "");
+    rangeLabel = prettyDay(shownFirst) + " to " + prettyDay(shownLast);
+    if shownFirst[:4] == shownLast[:4] and shownFirst[:4] != today[:4] {
+        rangeLabel = rangeLabel + ", " + shownFirst[:4];
+    }
+    if fit or not size {
+        rangeLabel = rangeLabel + ", " + str(shownWeeks) + " weeks";
+    }
     rows: list[TaskRow] = data["rows"] if data else [];
     unscheduled = int(data["unscheduled"]) if data else 0;
     late = 0;
@@ -346,24 +372,29 @@ impl page -> JsxPage {
         }
     }
     summary = str(len(rows)) + " scheduled";
-    if late > 0 {
+    if late > 0 and not narrow {
         summary = summary + ", " + str(late) + " past due";
     }
+    outside = int(data["outside"]) if data else 0;
+    if outside > 0 {
+        summary = summary + ", " + str(outside) + " outside these weeks";
+    }
     activeProjects = [p for p in projects if p.active];
-    activeMembers = [m for m in members if m.active];
     projectName = "";
     for p in activeProjects {
         if jid(p) == fProject {
             projectName = p.name;
         }
     }
-    emptyText = "Nothing in " + (projectName or "this project") + " is scheduled in these weeks.";
+    emptyText = "Nothing in "
+        + (projectName or "this project")
+        + (" is scheduled yet." if fit and outside == 0 else " is scheduled in these weeks.");
     emptyAction = "new";
     if not fProject {
         emptyText = "The roadmap shows one project's tasks. Add a project to start.";
         emptyAction = "project";
-    } elif not (today >= windowStart and today <= windowEnd) {
-        emptyAction = "today";
+    } elif not fit {
+        emptyAction = "fit";
     } elif unscheduled > 0 {
         emptyText = (
             "1 open task has" if unscheduled == 1 else str(unscheduled) + " open tasks have"
@@ -388,67 +419,73 @@ impl page -> JsxPage {
     colKinds: list[str] = [];
     colColors: list[str] = [];
     colCounts: list[int] = [];
-    colAi: list[bool] = [];
     lineCounts: dict[str, any] = data["counts"] if data else {};
     for key in colKeys {
         label = key;
         keyKind = columnKind(key);
         tint = KIND_COLORS[keyKind] if keyKind in KIND_COLORS else "slate";
-        runsAi = False;
         for st in steps {
             if st.id == key {
                 label = st.name;
                 tint = colorKey(st.color);
-                runsAi = len(st.ai) > 0;
             }
         }
         colLabels.append(label);
         colKinds.append(keyKind);
         colColors.append(tint);
         colCounts.append(int(lineCounts[key]) if key in lineCounts else 0);
-        colAi.append(runsAi);
         if keyKind in HANDOFF_KINDS {
             handoffKeys.append(key);
         }
     }
 
-    def loadFrame -> JsxElement {
-        return <div key="sk" aria-busy="true">
-            <RoadmapTimeline
-                fromDate={windowStart}
-                weeks={WEEKS}
+    def weeksView(listed: list[dict[str, any]], ph: int) -> JsxElement {
+        if narrow {
+            return <RoadmapAgenda
+                fromDate={shownFirst}
+                weeks={shownWeeks}
                 today={today}
-                groups={[]}
+                groups={listed}
                 onOpen={openTask}
-                placeholder={8}
-            />
-        </div>;
+                placeholder={ph}
+            />;
+        }
+        return <RoadmapTimeline
+            fromDate={shownFirst}
+            weeks={shownWeeks}
+            today={today}
+            groups={listed}
+            onOpen={openTask}
+            placeholder={ph}
+        />;
+    }
+    def loadFrame -> JsxElement {
+        return <div key="sk" aria-busy="true">{weeksView([], 8)}</div>;
     }
 
-    return <div className="flex min-w-0 flex-col gap-3">
-        <ProjectHead projects={activeProjects} project={fProject} view="roadmap">
-            <div className="min-h-[30px]">
-                {
-                    if shared and fProject {
-                        <LineBar
-                            key="line"
-                            name="Flow line"
-                            keys={colKeys}
-                            labels={colLabels}
-                            kinds={colKinds}
-                            colors={colColors}
-                            counts={colCounts}
-                            ai={colAi}
-                        />
-                    }
+    return <div className="flex min-w-0 flex-col gap-3 max-lg:[--line-h:2.75rem]">
+        <ProjectHead projects={activeProjects} project={fProject} view="roadmap" lined={True}>
+            {
+                if shared and fProject {
+                    <LineBar
+                        key="line"
+                        name="Flow line"
+                        keys={colKeys}
+                        labels={colLabels}
+                        kinds={colKinds}
+                        colors={colColors}
+                        counts={colCounts}
+                    />
                 }
-            </div>
+            }
         </ProjectHead>
         <RoadmapToolbar
-            rangeLabel={prettyDay(windowStart) + " to " + prettyDay(windowEnd) + ", twelve weeks"}
-            onEarlier={lambda { stepWindow(-STEP_WEEKS); }}
+            rangeLabel={rangeLabel if data or not fit else ""}
+            size={size}
+            onSize={pickSize}
+            onEarlier={lambda { stepWindow(-1); }}
             onToday={goToday}
-            onLater={lambda { stepWindow(STEP_WEEKS); }}
+            onLater={lambda { stepWindow(1); }}
             summary={summary if data else ""}
             undated={unscheduled}
             busy={loading and bool(data)}
@@ -459,6 +496,7 @@ impl page -> JsxPage {
                     <LoadFailed
                         key="failed"
                         title="Could not load the roadmap"
+                        kind={failKind}
                         onRetry={loadRoadmap}
                     />
                 } elif len(rows) == 0 {
@@ -466,18 +504,12 @@ impl page -> JsxPage {
                         key="empty"
                         text={emptyText}
                         action={emptyAction}
-                        onToday={goToday}
+                        onFit={lambda { pickSize("fit"); }}
                         busy={loading}
                     />
                 } else {
                     <div key="body" className="flex min-w-0 flex-col gap-3" aria-busy={loading}>
-                        <RoadmapTimeline
-                            fromDate={windowStart}
-                            weeks={WEEKS}
-                            today={today}
-                            groups={groups}
-                            onOpen={openTask}
-                        />
+                        {weeksView(groups, 0)}
                         {
                             if bool(data["truncated"]) {
                                 <RoadmapNotes key="notes" shown={len(rows)} />
@@ -492,7 +524,6 @@ impl page -> JsxPage {
             editing={True}
             form={taskForm}
             projects={activeProjects}
-            members={activeMembers}
             saving={taskSaving}
             onField={setTaskField}
             onOpenChange={closeTask}
@@ -501,8 +532,6 @@ impl page -> JsxPage {
             columnKeys={colKeys}
             columnLabels={colLabels}
             handoffKeys={handoffKeys}
-            assignees={taskAssignees}
-            onToggleAssignee={toggleTaskAssignee}
             steps={steps}
             roles={roleRows}
             taskId={editTaskId}

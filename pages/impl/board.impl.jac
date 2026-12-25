@@ -1,3 +1,15 @@
+impl focusSearch -> bool {
+    boxes: any = document.querySelectorAll("[data-board-search]");
+    for i in range(int(boxes.length)) {
+        box: any = boxes[i];
+        if box.offsetParent {
+            box.focus();
+            return True;
+        }
+    }
+    return False;
+}
+
 impl page -> JsxPage {
     has showAllDone: bool = False,
         tasks: list[TaskRow] = [],
@@ -11,7 +23,6 @@ impl page -> JsxPage {
         filterRef: Ref[any] = Ref(),
         workingTruncated: bool = False,
         knownCategories: list[str] = [],
-        members: list[MemberView] = [],
         roleRows: list[RoleView] = [],
         projects: list[Project] = cachedProjects(),
         steps: list[StepView] = [],
@@ -29,25 +40,25 @@ impl page -> JsxPage {
         pickedRef: Ref[str] = Ref(currentProject()),
         fProject: str = currentProject(),
         loadedProject: str = "",
-        fAssignee: str = "All",
+        fRole: str = "All",
         fCategory: str = "All",
         fTag: str = "All",
         fEstimate: str = "All",
         fPriority: str = "All",
+        fDue: str = "All",
         filterSets: list[FilterSetView] = [],
         activeSet: str = "",
         lastSetName: str = "",
         filtersReady: bool = False,
         savedRef: Ref[any] = Ref(),
         boardQuery: str = "",
-        hideEmpty: bool = False,
+        hideEmpty: bool = loadHideEmpty(),
         hideDone: bool = False,
         dialogOpen: bool = False,
+        paneDocked: bool = False,
         editingId: str = "",
         form: dict[str, str] = BLANK_TASK,
-        fAssignees: list[str] = [],
         baseForm: dict[str, str] = BLANK_TASK,
-        baseAssignees: list[str] = [],
         switchTo: dict[str, str] = NO_SWITCH,
         switchRow: Ref[any] = Ref(),
         moveTaskId: str = "",
@@ -57,12 +68,13 @@ impl page -> JsxPage {
         mForm: dict[str, str] = BLANK_MOVE,
         saving: bool = False,
         loadFailed: bool = False,
+        loadKind: str = "server",
         retrying: bool = False,
         loadedAt: str = "",
         pendingTaskId: str = "",
+        filtersShown: bool = False,
         closed: list[str] = [],
-        doneOpen: bool = False,
-        proposal: any = currentProposal();
+        doneOpen: bool = False;
 
     async can with entry {
         movesRef.current = 0;
@@ -118,8 +130,6 @@ impl page -> JsxPage {
             timer = window.setInterval(lambda { pollTick() }, POLL_MS);
             onProject = lambda (e: any) { setProjectFilter(str(e.detail or "")) };
             window.addEventListener("flowline:project", onProject);
-            onProposal = lambda (e: any) { proposal = currentProposal(); };
-            window.addEventListener("flowline:proposal", onProposal);
             onKey = lambda (e: any) {
                 t: any = e.target;
                 tag = str(t.tagName or "").lower() if t else "";
@@ -135,13 +145,10 @@ impl page -> JsxPage {
                 }
                 inSheet = bool(t and t.closest and t.closest("[data-task-sheet]"));
                 if e.key == "/" and not inSheet {
-                    boxes: any = document.querySelectorAll("[data-board-search]");
-                    for i in range(int(boxes.length)) {
-                        box: any = boxes[i];
-                        if box.offsetParent {
-                            e.preventDefault();
-                            box.focus();
-                        }
+                    e.preventDefault();
+                    if not focusSearch() {
+                        filtersShown = True;
+                        window.setTimeout(lambda { focusSearch(); }, 0);
                     }
                 } elif (e.key == "n" or e.key == "N")
                     and not document.querySelector(
@@ -165,7 +172,6 @@ impl page -> JsxPage {
             return lambda {
                 launch(persistFilters());
                 window.removeEventListener("flowline:project", onProject);
-                window.removeEventListener("flowline:proposal", onProposal);
                 window.removeEventListener("keydown", onKey);
                 window.removeEventListener("focus", onFocus);
                 window.removeEventListener("flowline:refresh", onRefresh);
@@ -202,7 +208,7 @@ impl page -> JsxPage {
                 }
             };
         },
-        [filtersReady, activeSet, fAssignee, fCategory, fTag, fEstimate, fPriority, hideDone],
+        [filtersReady, activeSet, fRole, fCategory, fTag, fEstimate, fPriority, fDue, hideDone],
     );
 
     async def boot {
@@ -241,7 +247,7 @@ impl page -> JsxPage {
     }
     async def reloadAll {
         w: any = window;
-        await together([loadAll(), refreshOlder(fProject, fAssignee, fCategory)]);
+        await together([loadAll(), refreshOlder(fProject, fCategory)]);
     }
     async def refreshTasks {
         await loadBoard(False);
@@ -298,12 +304,12 @@ impl page -> JsxPage {
                         rememberWorkspace(data);
                         if loadReqRef.current == seq {
                             absorbWorkspace(data);
-                            kept = [fAssignee, fCategory];
+                            kept = [fRole, fCategory];
                             if not filtersReady {
                                 kept = await takeAccountFilters(data, pid);
                             }
                             await dropStaleFilters(
-                                pid, kept[0], kept[1], data.projects, data.members
+                                pid, kept[0], kept[1], data.projects, data.roles
                             );
                         }
                     }
@@ -320,6 +326,7 @@ impl page -> JsxPage {
             truncated = more;
             if not movesRef.current and loadReqRef.current == seq {
                 tasks = fetchedTasks;
+                rebaseOpen(fetchedTasks);
                 loadedProject = pid;
                 workingTruncated = truncated;
                 if gotPage {
@@ -327,7 +334,7 @@ impl page -> JsxPage {
                 }
                 stamp = str(filterRef.current or "");
                 parts = stamp.split("|");
-                if not stamp or (len(parts) == 3 and parts[1] == "All" and parts[2] == "All") {
+                if not stamp or (len(parts) == 2 and parts[1] == "All") {
                     olderTotal = olderUnfiltered;
                 }
             }
@@ -339,6 +346,7 @@ impl page -> JsxPage {
             loadedAt = ("0" + hh if len(hh) < 2 else hh) + ":" + ("0" + mm if len(mm) < 2 else mm);
         } except Exception as e {
             loadFailed = True;
+            loadKind = failureOf(e);
             loading = False;
             retrying = False;
             return {"ok": False, "projects": 0, "connected": connected};
@@ -348,7 +356,6 @@ impl page -> JsxPage {
         return {"ok": True, "projects": projectCount, "connected": connected};
     }
     def absorbWorkspace(data: any) {
-        members = data.members;
         projects = data.projects;
         steps = data.steps;
         flowName = data.flow_name;
@@ -366,13 +373,13 @@ impl page -> JsxPage {
         retrying = True;
         await loadAll();
     }
-    async def loadOlder(page: int, pid: str, who: str, cat: str) {
+    async def loadOlder(page: int, pid: str, cat: str) {
         if olderRef.current or not pid {
             return;
         }
         olderRef.current = True;
         loadingOlder = True;
-        stamp = pid + "|" + who + "|" + cat;
+        stamp = pid + "|" + cat;
         filterRef.current = stamp;
         have: list[TaskRow] = rowsRef.current or [];
         try {
@@ -380,7 +387,6 @@ impl page -> JsxPage {
                 root spawn ListTasks(
                     scope="older",
                     project_id=pid,
-                    assignee_id=who if who != "All" else "",
                     category=cat if cat != "All" else "",
                     page=page,
                     page_size=50,
@@ -401,20 +407,20 @@ impl page -> JsxPage {
         olderRef.current = False;
         loadingOlder = False;
     }
-    async def refreshOlder(pid: str, who: str, cat: str) {
+    async def refreshOlder(pid: str, cat: str) {
         wanted = olderPage;
         olderDone = [];
         rowsRef.current = [];
         olderPage = 0;
         olderMore = False;
-        filterRef.current = pid + "|" + who + "|" + cat;
-        if filtersOn(who, cat) {
+        filterRef.current = pid + "|" + cat;
+        if cat != "All" {
             olderTotal = -1;
         }
         if showAllDone {
             step = 1;
             while step == 1 or step <= wanted {
-                await loadOlder(step, pid, who, cat);
+                await loadOlder(step, pid, cat);
                 if step >= 20 {
                     break;
                 }
@@ -426,7 +432,7 @@ impl page -> JsxPage {
         opening = not showAllDone;
         showAllDone = opening;
         if opening and len(olderDone) == 0 {
-            await loadOlder(1, fProject, fAssignee, fCategory);
+            await loadOlder(1, fProject, fCategory);
         }
     }
     async def openById(taskId: str) {
@@ -475,29 +481,9 @@ impl page -> JsxPage {
         }
         saving = True;
         shut = False;
-        reviewer = form["reviewer"] if form["reviewer"] != "none" else "";
         tagList = [s.strip() for s in form["tags"].split(",") if s.strip()];
         est = parseEstimate(form["estimate"]);
         try {
-            if project {
-                added = 0;
-                for aid in fAssignees {
-                    onProject = False;
-                    for m in members {
-                        if m.id == aid and project in m.project_ids {
-                            onProject = True;
-                        }
-                    }
-                    if not onProject {
-                        await (root spawn AssignToProject(member_id=aid, project_id=project));
-                        added = added + 1;
-                        forgetWorkspace();
-                    }
-                }
-                if added > 0 {
-                    toast.success("Added " + str(added) + " assignee(s) to the project");
-                }
-            }
             if editingId {
                 saved = await (
                     root spawn UpdateTask(
@@ -514,9 +500,7 @@ impl page -> JsxPage {
                         notes=form["notes"],
                         issue_link=form["issue"].strip(),
                         pr_link=form["pr"].strip(),
-                        reviewer_id=reviewer,
                         review_due=form["review_due"],
-                        assignee_ids=fAssignees,
                         project_id=project,
                     )
                 );
@@ -537,7 +521,6 @@ impl page -> JsxPage {
                         start_date=form["start_date"],
                         notes=form["notes"],
                         issue_link=form["issue"].strip(),
-                        assignee_ids=fAssignees,
                         project_id=project,
                     )
                 );
@@ -625,6 +608,14 @@ impl page -> JsxPage {
         }
         return "";
     }
+    def stepRole(key: str) -> str {
+        for st in steps {
+            if st.id == key {
+                return roleOf(st.owner);
+            }
+        }
+        return "";
+    }
     def columnKeyOf(t: TaskRow) -> str {
         keys = columnKeys();
         if t.step_id {
@@ -663,11 +654,7 @@ impl page -> JsxPage {
         return "";
     }
     async def moveTo(
-        taskId: str,
-        columnKey: str,
-        anchorId: str = "",
-        ahead: bool = False,
-        askDetails: bool = True,
+        taskId: str, columnKey: str, anchorId: str = "", ahead: bool = False, announce: bool = True
     ) {
         onFlowLine = len(steps) > 0;
         label = columnLabel(columnKey);
@@ -684,12 +671,14 @@ impl page -> JsxPage {
         }
         oldKey = "";
         oldLabel = "";
+        wasDone = False;
         peak = 0.0;
         positioned = False;
         for t in working {
             if t.id == taskId {
                 oldKey = columnKeyOf(t);
                 oldLabel = columnLabel(oldKey);
+                wasDone = t.status == "Done";
             }
             if anchorId and t.id == anchorId and columnKeyOf(t) == columnKey {
                 positioned = True;
@@ -747,6 +736,7 @@ impl page -> JsxPage {
             }
             working = spliced;
         }
+        travel(taskId, columnKey);
         tasks = working;
         olderDone = [t for t in olderDone if t.id != taskId];
         movesRef.current = (movesRef.current or 0) + 1;
@@ -789,22 +779,8 @@ impl page -> JsxPage {
             await reloadAll();
             return;
         }
-        handedTo = "";
+        handedTo = stepRole(columnKey) if stepRole(columnKey) != stepRole(oldKey) else "";
         if len(landed) > 0 {
-            before: list[str] = [];
-            for t in tasks {
-                if t.id == taskId {
-                    before = t.assignee_names;
-                }
-            }
-            after = landed[0].assignee_names;
-            if len(after) == 1 and (len(before) != 1 or before[0] != after[0]) {
-                handedTo = after[0];
-            }
-            if dialogOpen and editingId == taskId {
-                fAssignees = landed[0].assignee_ids;
-                baseAssignees = landed[0].assignee_ids;
-            }
             swapped: list[TaskRow] = [];
             for t in tasks {
                 if t.id == taskId {
@@ -814,11 +790,14 @@ impl page -> JsxPage {
                 }
             }
             tasks = swapped;
+            if (landed[0].status == "Done") != wasDone {
+                recountProjects();
+            }
         }
         if reorder {
             return;
         }
-        if askDetails {
+        if announce {
             toast.success(
                 "Moved to " + label + (" · " + handedTo if handedTo else ""),
                 {
@@ -828,10 +807,18 @@ impl page -> JsxPage {
             );
         }
         if cameFromHistory {
-            await refreshOlder(fProject, fAssignee, fCategory);
+            await refreshOlder(fProject, fCategory);
         }
-        if askDetails and columnKind(columnKey) in HANDOFF_KINDS {
-            mForm = BLANK_MOVE;
+        if columnKind(columnKey) in HANDOFF_KINDS {
+            asked = {**BLANK_MOVE};
+            if dialogOpen and editingId == taskId {
+                asked["review_due"] = form["review_due"];
+                asked["pr"] = form["pr"];
+            } elif len(landed) > 0 {
+                asked["review_due"] = landed[0].review_due;
+                asked["pr"] = landed[0].pr_link;
+            }
+            mForm = asked;
             moveStatus = label;
             moveKind = columnKind(columnKey);
             moveTaskTitle = title;
@@ -869,33 +856,21 @@ impl page -> JsxPage {
         pickedRef.current = v;
         fProject = v;
         pickProject(v);
-        who = fAssignee;
-        if who != "All" {
-            onProject = False;
-            for m in members {
-                if m.id == who and v in m.project_ids {
-                    onProject = True;
-                }
-            }
-            if not onProject {
-                who = "All";
-                fAssignee = "All";
-            }
-        }
         olderTotal = -1;
-        await refreshOlder(v, who, fCategory);
+        await refreshOlder(v, fCategory);
         await loadBoard(False);
     }
-    async def setAssigneeFilter(v: str) {
-        fAssignee = v;
-        await refreshOlder(fProject, v, fCategory);
+    def setRoleFilter(v: str) {
+        fRole = v;
     }
     async def setCategoryFilter(v: str) {
         fCategory = v;
-        await refreshOlder(fProject, fAssignee, v);
+        await refreshOlder(fProject, v);
     }
-    def filtersOn(who: str, cat: str) -> bool {
-        return who != "All" or cat != "All";
+    def toggleEmpty {
+        flipped = not hideEmpty;
+        hideEmpty = flipped;
+        keepHideEmpty(flipped);
     }
     async def clearFilters {
         boardQuery = "";
@@ -903,29 +878,31 @@ impl page -> JsxPage {
     }
     def boardFilters -> dict[str, str] {
         return trimFilters({
-            "assignee": fAssignee,
+            "role": fRole,
             "priority": fPriority,
             "category": fCategory,
             "tag": fTag,
             "estimate": fEstimate,
+            "due": fDue,
             "done": "hide" if hideDone else "show",
         });
     }
     async def adoptFilters(filters: dict[str, str], setId: str, pid: str) -> list[str] {
-        who = filterValue(filters, "assignee");
+        who = filterValue(filters, "role");
         cat = filterValue(filters, "category");
-        fAssignee = who;
+        fRole = who;
         fCategory = cat;
         fPriority = filterValue(filters, "priority");
         fTag = filterValue(filters, "tag");
         fEstimate = filterValue(filters, "estimate");
+        fDue = filterValue(filters, "due");
         hideDone = filterValue(filters, "done") == "hide";
         activeSet = setId;
-        await refreshOlder(pid, who, cat);
+        await refreshOlder(pid, cat);
         return [who, cat];
     }
     async def takeAccountFilters(data: any, pid: str) -> list[str] {
-        kept = [fAssignee, fCategory];
+        kept = [fRole, fCategory];
         if data.board_saved {
             kept = await adoptFilters(data.board_filters, data.board_set, pid);
             savedRef.current = filterKey(data.board_filters) + "|" + data.board_set;
@@ -943,7 +920,7 @@ impl page -> JsxPage {
         return kept;
     }
     async def dropStaleFilters(
-        picked: str, asked: str, cat: str, projectRows: list[Project], memberRows: list[MemberView]
+        picked: str, asked: str, cat: str, projectRows: list[Project], roles: list[RoleView]
     ) {
         pid = picked;
         who = asked;
@@ -960,8 +937,8 @@ impl page -> JsxPage {
         }
         if who != "All" {
             known = False;
-            for m in memberRows {
-                if m.id == who and m.active and (not pid or pid in m.project_ids) {
+            for r in roles {
+                if r.name == who {
                     known = True;
                 }
             }
@@ -972,8 +949,8 @@ impl page -> JsxPage {
         if pid != picked or who != asked {
             pickedRef.current = pid;
             fProject = pid;
-            fAssignee = who;
-            await refreshOlder(pid, who, cat);
+            fRole = who;
+            await refreshOlder(pid, cat);
         }
     }
     async def persistFilters {
@@ -1001,7 +978,7 @@ impl page -> JsxPage {
     }
     async def applySet(view: FilterSetView) {
         kept = await adoptFilters(view.filters, view.id, fProject);
-        await dropStaleFilters(fProject, kept[0], kept[1], projects, members);
+        await dropStaleFilters(fProject, kept[0], kept[1], projects, roleRows);
     }
     async def showAllTasks {
         await adoptFilters({}, "", fProject);
@@ -1009,7 +986,7 @@ impl page -> JsxPage {
     def absorbSet(view: FilterSetView) {
         rows: list[FilterSetView] = [s for s in filterSets if s.id != view.id];
         rows.append(view);
-        rows.sort(key=lambda (s: FilterSetView) { s.name.lower(); });
+        rows.sort(key=lambda (s: FilterSetView) { s.name.lower() });
         filterSets = rows;
         activeSet = view.id;
     }
@@ -1041,8 +1018,8 @@ impl page -> JsxPage {
             return;
         }
         active: any = document.activeElement;
-        if active and active.hasAttribute("data-task-row") {
-            row.focus({"preventScroll": True});
+        if active and active.hasAttribute("data-task-open") {
+            row.querySelector("[data-task-open]").focus({"preventScroll": True});
         }
         row.scrollIntoView({"block": "nearest"});
         openTaskById(nextId);
@@ -1052,31 +1029,48 @@ impl page -> JsxPage {
         updated[key] = value;
         form = updated;
     }
+    def adoptMoveInfo(view: TaskView) {
+        landed = {"review_due": view.review_due, "pr": view.pr_link, "notes": view.notes};
+        nextForm = {**form};
+        nextBase = {**baseForm};
+        for k in ["review_due", "pr", "notes"] {
+            nextForm[k] = landed[k];
+            nextBase[k] = landed[k];
+        }
+        was = str(baseForm["notes"] or "");
+        mine = str(form["notes"] or "");
+        now = landed["notes"] or "";
+        if mine != was {
+            nextForm["notes"] = mine;
+            if now != was and now.endswith(was) {
+                head = now[:len(now) - len(was)] if was else now + ("\n\n" if mine else "");
+                nextForm["notes"] = head + mine;
+            }
+        }
+        form = nextForm;
+        baseForm = nextBase;
+    }
     def setMoveField(key: str, value: str) {
         updated = {**mForm};
         updated[key] = value;
         mForm = updated;
     }
-    def toggleAssignee(memberId: str) {
-        if memberId in fAssignees {
-            fAssignees = [a for a in fAssignees if a != memberId];
-        } else {
-            fAssignees = fAssignees + [memberId];
-        }
-    }
     async def saveMoveInfo {
         saving = True;
+        tid = moveTaskId;
         try {
-            await (
+            result = await (
                 root spawn SetMoveInfo(
-                    task_id=moveTaskId,
-                    reviewer_id=mForm["reviewer"] if mForm["reviewer"] != "none" else "",
+                    task_id=tid,
                     review_due=mForm["review_due"],
                     pr_link=mForm["pr"].strip(),
                     note=mForm["note"].strip(),
                 )
             );
             moveTaskId = "";
+            if dialogOpen and editingId == tid and len(result.reports or []) > 0 {
+                adoptMoveInfo(result.reports[0]);
+            }
             await loadAll();
         } except Exception as e {
             toast.error("Failed to save the handoff details");
@@ -1121,14 +1115,11 @@ impl page -> JsxPage {
         fresh = {**BLANK_TASK, "project": fProject or firstProject, "status": landing};
         form = fresh;
         baseForm = fresh;
-        fAssignees = [];
-        baseAssignees = [];
         switchTo = NO_SWITCH;
         dialogOpen = True;
     }
-    def showTask(t: TaskRow) {
-        editingId = t.id;
-        fresh = {
+    def rowForm(t: TaskRow) -> dict[str, str] {
+        return {
             "title": t.title,
             "category": t.category,
             "tags": ", ".join(t.tags),
@@ -1141,13 +1132,46 @@ impl page -> JsxPage {
             "notes": "",
             "issue": t.issue_link,
             "pr": t.pr_link,
-            "reviewer": t.reviewer_id or "none",
             "review_due": t.review_due,
         };
+    }
+    def adoptServer(serverForm: dict[str, str]) {
+        mergedForm = {**form};
+        mergedBase = {**baseForm};
+        touched = False;
+        for k in FORM_KEYS {
+            if k != "notes" and k in serverForm {
+                theirs = str(serverForm[k] or "");
+                before = str(baseForm[k] or "");
+                if theirs != before {
+                    if str(form[k] or "") == before {
+                        mergedForm[k] = theirs;
+                    }
+                    mergedBase[k] = theirs;
+                    touched = True;
+                }
+            }
+        }
+        if touched {
+            form = mergedForm;
+            baseForm = mergedBase;
+        }
+    }
+    def rebaseOpen(rows: list[TaskRow]) {
+        if dialogOpen and editingId {
+            for t in rows {
+                if t.id == editingId {
+                    adoptServer(rowForm(t));
+                }
+            }
+        }
+    }
+    def showTask(t: TaskRow) {
+        flyTitle(t.id);
+        editingId = t.id;
+        fresh = rowForm(t);
         form = fresh;
         baseForm = fresh;
-        fAssignees = t.assignee_ids;
-        baseAssignees = t.assignee_ids;
         switchTo = NO_SWITCH;
         dialogOpen = True;
     }
@@ -1160,11 +1184,7 @@ impl page -> JsxPage {
                 return True;
             }
         }
-        now: list[str] = [a for a in fAssignees];
-        was: list[str] = [a for a in baseAssignees];
-        now.sort();
-        was.sort();
-        return ",".join(now) != ",".join(was);
+        return False;
     }
     async def resolveSwitch(save: bool) {
         if save {
@@ -1284,6 +1304,9 @@ impl page -> JsxPage {
             if payload and payload["ok"] {
                 opened = payload["task"];
                 toast.success("Opened issue #" + str(opened["gh_issue_number"]));
+                if editingId == opened["id"] {
+                    adoptServer({"issue": str(opened["issue_link"] or "")});
+                }
                 await loadAll();
             } else {
                 toast.error(str(payload["message"]) if payload else "Could not open the issue");
@@ -1294,7 +1317,6 @@ impl page -> JsxPage {
         saving = False;
     }
 
-    activeMembers = [m for m in members if m.active];
     activeProjects = [p for p in projects if p.active];
     allCategories: list[str] = [c for c in knownCategories];
     for t in tasks + olderDone {
@@ -1303,6 +1325,13 @@ impl page -> JsxPage {
         }
     }
     allCategories = sorted(allCategories);
+    rowCategories: list[str] = [];
+    for t in tasks {
+        if t.category and t.category not in rowCategories {
+            rowCategories.append(t.category);
+        }
+    }
+    rowCategories = sorted(rowCategories);
     allTags: list[str] = [];
     for t in tasks + olderDone {
         for tg in t.tags {
@@ -1312,11 +1341,29 @@ impl page -> JsxPage {
         }
     }
     allTags = sorted(allTags);
-    bq = boardQuery.strip().lower();
+    today = todayIso();
+    typedQuery = readQuery(boardQuery);
+    typedFacets: list[list[str]] = typedQuery["typed"];
+    bq = str(typedQuery["text"]).lower();
     nowFilters = boardFilters();
     boardSets: list[FilterSetView] = [s for s in filterSets if s.page == "board"];
 
-    def matches(t: TaskRow) -> bool {
+    roleOfRow: dict[str, str] = {};
+    for t in tasks + olderDone {
+        roleOfRow[t.id] = stepRole(columnKeyOf(t));
+    }
+    lineRoles: list[str] = [];
+    for k in columnKeys() {
+        owner = stepRole(k);
+        if owner and owner not in lineRoles {
+            lineRoles.append(owner);
+        }
+    }
+    def rowRole(t: TaskRow) -> str {
+        return roleOfRow[t.id] if t.id in roleOfRow else "";
+    }
+
+    def matches(t: TaskRow, leaveOut: str = "") -> bool {
         issueTail = t.issue_link.split("/")[-1] if t.issue_link else "";
         prTail = t.pr_link.split("/")[-1] if t.pr_link else "";
         hit = not bq
@@ -1327,20 +1374,40 @@ impl page -> JsxPage {
             or (bool(prTail) and bq in prTail.lower());
         return hit
             and (not fProject or loadedProject != fProject or t.project_id == fProject)
-            and (fAssignee == "All" or fAssignee in t.assignee_ids)
-            and (fCategory == "All" or t.category == fCategory)
-            and (fTag == "All" or fTag in t.tags)
-            and (fPriority == "All" or t.priority == fPriority)
+            and typedHit(t, typedFacets, today, rowRole(t))
+            and (leaveOut == "role" or fRole == "All" or rowRole(t) == fRole)
             and (
-                fEstimate == "All"
-                or (fEstimate == "yes" and t.estimate > 0.0)
-                or (fEstimate == "no" and t.estimate <= 0.0)
-            );
+                leaveOut == "category"
+                or fCategory == "All"
+                or rowHas(t, "category", fCategory, today)
+            )
+            and (leaveOut == "tag" or fTag == "All" or rowHas(t, "tag", fTag, today))
+            and (
+                leaveOut == "priority"
+                or fPriority == "All"
+                or rowHas(t, "priority", fPriority, today)
+            )
+            and (
+                leaveOut == "estimate"
+                or fEstimate == "All"
+                or rowHas(t, "estimate", fEstimate, today)
+            )
+            and (leaveOut == "due" or fDue == "All" or rowHas(t, "due", fDue, today));
+    }
+    def tally(key: str, values: list[str]) -> list[int] {
+        among = [
+            row
+            for row in tasks
+            if matches(row, key) and (not hideDone or row.status != "Done")
+        ] + [row for row in olderDone if showAllDone and not hideDone and matches(row, key)];
+        return [
+            len([row for row in among if rowHas(row, key, val, today, rowRole(row))])
+            for val in values
+        ];
     }
 
     colKeys = columnKeys();
     doneKey = doneColumnKey();
-    today = todayIso();
     nothingLoaded = loadFailed and len(steps) == 0 and len(tasks) == 0;
     noFlowLine = not nothingLoaded and len(steps) == 0 and len(tasks) == 0;
 
@@ -1415,6 +1482,7 @@ impl page -> JsxPage {
         "steps": steps,
     };
     shownCount = len(visible) + len(olderShown);
+    openShown = len([t for t in visible if t.status != "Done"]);
     selectedId = editingId if dialogOpen else "";
     editingCreated = "";
     editingUpdated = "";
@@ -1430,52 +1498,80 @@ impl page -> JsxPage {
     } elif switchTo["kind"] == "new" {
         switchLabel = "a new task";
     }
-    anyFilter = (
-        fAssignee != "All"
-        or fPriority != "All"
-        or fCategory != "All"
-        or fTag != "All"
-        or fEstimate != "All"
-        or bool(boardQuery.strip())
-    );
+    filterCount = len([
+        v
+        for v in [fRole, fPriority, fCategory, fTag, fEstimate, fDue]
+        if v != "All"
+    ]);
+    if boardQuery.strip() {
+        filterCount = filterCount + 1;
+    }
+    anyFilter = filterCount > 0;
     hiddenByFilters = len(tasks) - len(visible);
     colKinds: list[str] = [columnKind(k) for k in colKeys];
     colOwners: list[str] = [];
-    colAi: list[list[str]] = [];
     for k in colKeys {
         owner = "";
-        ai: list[str] = [];
         for s in steps {
             if s.id == k {
                 owner = s.owner;
-                ai = s.ai;
             }
         }
         colOwners.append(owner);
-        colAi.append(ai);
     }
-    proposalKey = "";
     projectName = "";
     for p in activeProjects {
         if jid(p) == fProject {
             projectName = p.name;
         }
     }
-    if proposal and (not proposal.project or proposal.project == projectName) {
-        proposalKey = colKeys[0] if len(colKeys) > 0 else "";
-        for k in colKeys {
-            if proposal.status
-                and mappedStatus(k) == proposal.status
-                and proposalKey == colKeys[0]
-            {
-                proposalKey = k;
-            }
+    firstTask = len(tasks) == 0 and olderTotal == 0 and not anyFilter;
+    groupFold: list[str] = [];
+    for (gi, gkey) in enumerate(colKeys) {
+        foldTail = "";
+        if groupCounts[gi] == 0
+            and not (gkey == doneKey and not hideDone and (olderTotal != 0 or showAllDone))
+        {
+            foldTail = "hidden" if gkey == doneKey and hideDone else "empty";
         }
+        groupFold.append(foldTail);
     }
 
-    def askAgain {
-        w: any = window;
-        w.dispatchEvent(new(w.CustomEvent, "flowline:ask", {"detail": {}}));
+    def filterTools(place: str) -> JsxElement {
+        return <FilterBar
+            roles={lineRoles}
+            role={fRole}
+            category={fCategory}
+            hideDone={hideDone}
+            onRole={setRoleFilter}
+            onCategory={setCategoryFilter}
+            onHideDone={lambda { hideDone = not hideDone; }}
+            categories={rowCategories}
+            spareCategories={[c for c in allCategories if c not in rowCategories]}
+            tags={allTags}
+            tag={fTag}
+            estimate={fEstimate}
+            onTag={lambda (v: str) { fTag = v; }}
+            onEstimate={lambda (v: str) { fEstimate = v; }}
+            priority={fPriority}
+            onPriority={lambda (v: str) { fPriority = v; }}
+            due={fDue}
+            onDue={lambda (v: str) { fDue = v; }}
+            tally={tally}
+            query={boardQuery}
+            onQuery={lambda (v: str) { boardQuery = v; }}
+            onClear={clearFilters}
+            openCount={openShown}
+            doneCount={shownCount - openShown}
+            doneAll={len(olderShown) > 0}
+            hiddenCount={hiddenByFilters}
+            hideEmpty={hideEmpty}
+            onHideEmpty={toggleEmpty}
+            onExpandAll={expandAll}
+            onCollapseAll={collapseAll}
+            sets={<FilterSetMenu sets={boardSets} activeId={activeSet} filters={nowFilters} onApply={applySet} onAll={showAllTasks} onSaved={absorbSet} onDeleted={dropSet} lastName={lastSetName} />}
+            place={place}
+        />;
     }
 
     def expandAll {
@@ -1502,12 +1598,17 @@ impl page -> JsxPage {
         }
     }
 
-    return <div className="flex min-w-0 flex-col gap-3">
+    return <div
+        data-pane={"docked" if paneDocked else "off"}
+        className={"flex min-w-0 flex-col gap-3 md:max-lg:[--line-h:2.75rem]" + (" pr-(--task-pane)" if paneDocked else "")}
+    >
         <ProjectHead
             projects={activeProjects}
             project={fProject}
             view="board"
-            actions={<BoardActions ghConnected={ghConnected} syncing={syncing} syncNote={syncNote} busy={loading} onSync={syncGithub} onNew={lambda { openCreate(""); }} />}
+            lined={True}
+            tools={None if nothingLoaded or noFlowLine else filterTools("head")}
+            actions={<BoardActions ghConnected={ghConnected} syncing={syncing} syncNote={syncNote} busy={loading} onSync={syncGithub} onNew={lambda { openCreate(""); }} filtersShown={filtersShown} filtersOn={filterCount} onFilters={None if nothingLoaded or noFlowLine else lambda { filtersShown = not filtersShown; }} />}
         >
             <LineBar
                 name={flowName}
@@ -1516,14 +1617,13 @@ impl page -> JsxPage {
                 kinds={colKinds}
                 colors={colColors}
                 counts={groupCounts}
-                ai={[len(a) > 0 for a in colAi]}
             />
         </ProjectHead>
         {
             if workingTruncated and not loading {
                 <div
                     key="truncated"
-                    className="rounded-xl bg-warning/10 px-3 py-2 text-xs text-warning"
+                    className="rounded-xl bg-warning/10 px-3 py-2 text-meta text-warning"
                     role="status"
                 >
                     More open work than the board loads at once, so some tasks are missing. Narrow the filters, or archive what is finished.
@@ -1535,6 +1635,7 @@ impl page -> JsxPage {
                 <StaleDataStrip
                     key="stale"
                     since={loadedAt}
+                    kind={loadKind}
                     onRetry={retryLoad}
                     retrying={retrying}
                 />
@@ -1546,6 +1647,9 @@ impl page -> JsxPage {
                     <LoadFailed
                         key="failed"
                         title="Could not load the board"
+                        kind={loadKind}
+                        outHref="/overview"
+                        outLabel="Open the overview"
                         onRetry={retryLoad}
                         retrying={retrying}
                     />
@@ -1554,38 +1658,8 @@ impl page -> JsxPage {
                 } else {
                     <div key="board" className="flex min-w-0 flex-col gap-3">
                         <div
-                            data-board-toolbar="true"
-                            className="flex flex-wrap items-center gap-2"
-                        >
-                            <FilterBar
-                                members={activeMembers}
-                                project={fProject}
-                                assignee={fAssignee}
-                                category={fCategory}
-                                hideDone={hideDone}
-                                onAssignee={setAssigneeFilter}
-                                onCategory={setCategoryFilter}
-                                onHideDone={lambda { hideDone = not hideDone; }}
-                                categories={allCategories}
-                                tags={allTags}
-                                tag={fTag}
-                                estimate={fEstimate}
-                                onTag={lambda (v: str) { fTag = v; }}
-                                onEstimate={lambda (v: str) { fEstimate = v; }}
-                                priority={fPriority}
-                                onPriority={lambda (v: str) { fPriority = v; }}
-                                query={boardQuery}
-                                onQuery={lambda (v: str) { boardQuery = v; }}
-                                onClear={clearFilters}
-                                shownCount={shownCount}
-                                hiddenCount={hiddenByFilters}
-                                hideEmpty={hideEmpty}
-                                onHideEmpty={lambda { hideEmpty = not hideEmpty; }}
-                                onExpandAll={expandAll}
-                                onCollapseAll={collapseAll}
-                                sets={<FilterSetMenu sets={boardSets} activeId={activeSet} filters={nowFilters} members={members} onApply={applySet} onAll={showAllTasks} onSaved={absorbSet} onDeleted={dropSet} lastName={lastSetName} />}
-                            />
-                        </div>
+                            className={("flex" if filtersShown else "hidden") + " flex-wrap items-center gap-2 pt-6 md:hidden"}
+                        >{filterTools("body")}</div>
                         {
                             if anyFilter and shownCount == 0 {
                                 <FilteredEmpty
@@ -1595,9 +1669,20 @@ impl page -> JsxPage {
                                 />
                             }
                         }
-                        <div className="board-rows flex min-w-0 flex-col gap-3">
+                        <div
+                            className="board-rows flex min-w-0 flex-col gap-3"
+                            data-github={"on" if githubColumn(tasks + olderDone, ghConnected) else "off"}
+                            data-ai={"on" if aiColumn(tasks + olderDone, steps) else "off"}
+                        >
                             {
-                                if not (anyFilter and shownCount == 0) {
+                                if firstTask {
+                                    <FirstTask
+                                        key="first"
+                                        project={projectName}
+                                        step={colLabels[0] if len(colLabels) > 0 else ""}
+                                        onAdd={lambda { openCreate(""); }}
+                                    />
+                                } elif not (anyFilter and shownCount == 0) {
                                     <ColumnHeads key="heads" />
                                 }
                             }
@@ -1606,10 +1691,7 @@ impl page -> JsxPage {
                                     for (ci, key) in enumerate(colKeys) {
                                         <>
                                             {
-                                                if (not hideEmpty)
-                                                    or groupCounts[ci] > 0
-                                                    or key == doneKey
-                                                {
+                                                if (not hideEmpty) or groupFold[ci] == "" {
                                                     <StepGroup
                                                         key={key}
                                                         columnKey={key}
@@ -1618,8 +1700,6 @@ impl page -> JsxPage {
                                                         color={colColors[ci]}
                                                         tasks={groupRows[ci]}
                                                         owner={colOwners[ci]}
-                                                        ai={colAi[ci]}
-                                                        proposal={<ProposalRow title={proposal.title} assignee={proposal.assignee} due={proposal.due_date} moving={proposal.kind == "move_task"} onOpenAsk={askAgain} /> if key == proposalKey and proposal else None}
                                                         open={isOpen(key)}
                                                         overdue={groupOverdue[ci]}
                                                         today={today}
@@ -1632,8 +1712,9 @@ impl page -> JsxPage {
                                                         onDropTask={lambda (taskId: str, columnKey: str) { moveTo(taskId, columnKey) }}
                                                         onDropBeside={moveBeside}
                                                         onAdd={openCreate if key != doneKey else None}
-                                                        empty={"Done tasks are hidden" if hideDone and key == doneKey else "No tasks here"}
-                                                        footer={<OlderDone total={olderTotal if not hideDone else 0} showing={showAllDone and not hideDone} shown={len(olderShown)} more={olderMore} loading={loadingOlder} onToggle={toggleOlder} onMore={lambda { loadOlder(olderPage + 1, fProject, fAssignee, fCategory) }} /> if key == doneKey else None}
+                                                        empty="No tasks here"
+                                                        fold={groupFold[ci]}
+                                                        footer={<OlderDone total={olderTotal if not hideDone else 0} showing={showAllDone and not hideDone} shown={len(olderShown)} more={olderMore} loading={loadingOlder} onToggle={toggleOlder} onMore={lambda { loadOlder(olderPage + 1, fProject, fCategory) }} /> if key == doneKey else None}
                                                     />
                                                 }
                                             }
@@ -1650,15 +1731,12 @@ impl page -> JsxPage {
             open={dialogOpen and not editingId}
             form={form}
             projects={activeProjects}
-            members={activeMembers}
             saving={saving}
             columnKeys={colKeys}
             columnLabels={colLabels}
             colors={colColors}
-            assignees={fAssignees}
             categories={allCategories}
             onField={setField}
-            onToggleAssignee={toggleAssignee}
             onOpenChange={sheetOpenChange}
             onCreate={createTask}
         />
@@ -1667,7 +1745,6 @@ impl page -> JsxPage {
             editing={bool(editingId)}
             form={form}
             projects={activeProjects}
-            members={activeMembers}
             saving={saving}
             onField={setField}
             onOpenChange={sheetOpenChange}
@@ -1677,8 +1754,6 @@ impl page -> JsxPage {
             columnKeys={colKeys}
             columnLabels={colLabels}
             handoffKeys={[k for k in colKeys if columnKind(k) in HANDOFF_KINDS]}
-            assignees={fAssignees}
-            onToggleAssignee={toggleAssignee}
             repos={repos}
             ghConnected={ghConnected}
             ghIssueNumber={editingIssueNumber}
@@ -1699,17 +1774,17 @@ impl page -> JsxPage {
             historyKey={editingUpdated}
             prState={editingPrState}
             beside={True}
-            topAnchor="[data-board-toolbar]"
+            onDock={lambda (v: bool) { paneDocked = v; }}
             switchLabel={switchLabel}
             onSwitch={resolveSwitch}
             onStay={lambda { switchTo = NO_SWITCH; }}
+            savedForm={baseForm}
         />
         <MoveDialog
             open={bool(moveTaskId)}
             status={moveStatus}
             kind={moveKind}
             taskTitle={moveTaskTitle}
-            members={activeMembers}
             form={mForm}
             saving={saving}
             onField={setMoveField}

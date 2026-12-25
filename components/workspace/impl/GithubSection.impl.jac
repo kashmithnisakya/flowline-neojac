@@ -18,6 +18,21 @@ impl minutesSince(iso: str) -> float {
     return ms / 60000.0;
 }
 
+impl repoRows(raw: any) -> list[GhRepoRow] {
+    out: list[GhRepoRow] = [];
+    for r in (raw or []) {
+        out.append(
+            GhRepoRow(
+                full_name=str(r["full_name"]),
+                private=bool(r["private"]),
+                description=str(r["description"] or ""),
+                attached=bool(r["attached"]),
+            ),
+        );
+    }
+    return out;
+}
+
 impl timeAgo(iso: str) -> str {
     if not iso {
         return "";
@@ -62,7 +77,6 @@ impl GithubSection(
         pickerRows: list[GhRepoRow] = [],
         pickerLoading: bool = False,
         pickerPage: int = 1,
-        pickerRef: Ref[any] = Ref(),
         pickerMore: bool = False,
         pickerLoadingMore: bool = False,
         pickerProject: str = "",
@@ -105,7 +119,7 @@ impl GithubSection(
     }
     can with (repoId, listOpen, tab, searchQuery) entry {
         w: any = window;
-        if repoId and listOpen {
+        if repoId and listOpen and onSettingsAddress() {
             qs = "?tab=github&repo=" + repoId + "&view=" + tab;
             if searchQuery {
                 qs = qs + "&q=" + encodeURIComponent(searchQuery);
@@ -117,7 +131,7 @@ impl GithubSection(
 
     async def boot {
         w: any = window;
-        params: any = new(w.URLSearchParams, w.location.search);
+        params: any = new(w.URLSearchParams, w.location.search if onSettingsAddress() else "");
         installation = params.get("installation_id") or "";
         state = params.get("state") or "";
         code = params.get("code") or "";
@@ -373,12 +387,10 @@ impl GithubSection(
         pickerLoading = True;
         blank: dict[str, any] = {};
         try {
-            needle = pickerQuery.strip();
-            pickerRef.current = needle;
-            result = await (root spawn ListGithubRepos(query=needle, page=1));
+            result = await (root spawn ListGithubRepos(page=1));
             payload = result.reports[0] if result.reports else blank;
             if payload["ok"] {
-                pickerRows = payload["rows"] or [];
+                pickerRows = repoRows(payload["rows"]);
                 pickerPage = 1;
                 pickerMore = bool(payload["has_more"]);
             } else {
@@ -396,15 +408,14 @@ impl GithubSection(
             return;
         }
         wanted = pickerPage + 1;
-        needle = pickerQuery.strip();
         have = [r for r in pickerRows];
         pickerLoadingMore = True;
         blank: dict[str, any] = {};
         try {
-            result = await (root spawn ListGithubRepos(query=needle, page=wanted));
+            result = await (root spawn ListGithubRepos(page=wanted));
             payload = result.reports[0] if result.reports else blank;
-            if payload["ok"] and pickerRef.current == needle {
-                merged = have + (payload["rows"] or []);
+            if payload["ok"] {
+                merged = have + repoRows(payload["rows"]);
                 merged.sort(key=lambda (r: GhRepoRow) { r.full_name });
                 pickerRows = merged;
                 pickerPage = wanted;
@@ -728,8 +739,10 @@ impl GithubSection(
     }
     def closeList {
         listOpen = False;
-        blank: dict[str, any] = {};
-        window.history.replaceState(blank, "", "/workspace?tab=github");
+        if onSettingsAddress() {
+            blank: dict[str, any] = {};
+            window.history.replaceState(blank, "", "/workspace?tab=github");
+        }
     }
     def runSearch {
         searchQuery = searchDraft.strip();
@@ -774,7 +787,13 @@ impl GithubSection(
     lastEventAgo = "";
     liveNow = False;
     exactStamps = "";
+    contentsShort = "";
+    sandboxReady = False;
     if conn {
+        sandboxReady = bool(conn.sandbox_ready);
+        if conn.connected and sandboxReady and conn.contents in ["none", "read"] {
+            contentsShort = conn.contents;
+        }
         connected = conn.connected;
         invalid = conn.status == "invalid";
         login = conn.account_login;
@@ -820,23 +839,36 @@ impl GithubSection(
     return <SectionPanel
         section="github"
         title="GitHub"
-        note={<GithubConnNote avatar={avatar} login={login} liveNow={liveNow} lastEventAgo={lastEventAgo} syncLine={syncLine} stamps={exactStamps} /> if connected and not loading else None}
-        actions={<GithubConnActions syncing={syncing} onSync={syncNow} onResync={resyncAll} onDisconnect={lambda { confirmDisconnect = True; }} /> if connected and not loading else None}
+        help="The repositories whose issues and pull requests the board follows."
     >
         {
             if invalid {
                 <div key="banner" className="px-4 pt-4">
                     <ReconnectBanner busy={starting} onReconnect={startInstall} />
                 </div>
+            } elif contentsShort {
+                <div key="contents" className="px-4 pt-4">
+                    <ContentsNote contents={contentsShort} />
+                </div>
             }
         }
         <Reveal ready={not loading} frame={<GithubFrame />}>
+            {
+                if connected {
+                    <GithubConnBar
+                        key="conn"
+                        note={<GithubConnNote avatar={avatar} login={login} liveNow={liveNow} lastEventAgo={lastEventAgo} syncLine={syncLine} stamps={exactStamps} />}
+                        actions={<GithubConnActions syncing={syncing} onSync={syncNow} onResync={resyncAll} onDisconnect={lambda { confirmDisconnect = True; }} />}
+                    />
+                }
+            }
             {
                 if not connected {
                     <div key="connect" className={FLUSH}>
                         <ConnectCard
                             starting={starting}
                             missing={configGaps}
+                            coding={sandboxReady}
                             onInstall={startInstall}
                         />
                     </div>
@@ -891,11 +923,9 @@ impl GithubSection(
                                             >
                                                 <IconGithub size={18} className="shrink-0" />
                                                 <h3
-                                                    className="num min-w-0 truncate text-base font-semibold"
+                                                    className="num min-w-0 truncate text-section font-semibold"
                                                 >{repoName}</h3>
-                                                <span
-                                                    className="text-[12.5px] text-muted-foreground"
-                                                >
+                                                <span className="text-meta text-muted-foreground">
                                                     {("Issues land in " + repoProjectName)
                                                         if repoProjectName
                                                         else "No project picked for its issues"}
@@ -1002,7 +1032,6 @@ impl GithubSection(
             projectId={pickerProject}
             attaching={attaching}
             onQuery={lambda (v: str) { pickerQuery = v; }}
-            onSearch={searchRepos}
             onProject={lambda (v: str) { pickerProject = v; }}
             onAttach={attachRepo}
             onOpenChange={lambda (o: bool) { pickerOpen = o; }}

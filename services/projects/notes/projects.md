@@ -38,3 +38,9 @@ here and ensure_tallies / ensure_keys never load it.
 ## ArchiveProject.archive
 
 active=False, tasks and history keep pointing at it.
+
+## SetMainRepo.repo_id
+
+The repository agents and the chat read for a task that names none, on a project
+with two or more (#222). It must be one of the project's own now. Removing or
+moving the repository later leaves a jid that matches none, which reads as unset.

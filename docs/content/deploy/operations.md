@@ -10,15 +10,15 @@ Checking a running deployment, reading its signals, and changing it safely.
     the earlier deployment's. A neojac build has no `/healthz/*` (ask
     `GET /__jac/auth/` whether it is up), serves `/metrics` behind basic auth
     with `GRAFANA_ADMIN_PASSWORD`, and runs the scheduled GitHub sync and the
-    AI runner inside the one program
+    coding lane inside the one program
     ([The reconcile poll](../concepts/github-sync.md#the-reconcile-poll),
-    [AI responsibilities](../concepts/ai-responsibilities.md#where-it-runs)).
+    [Coding runs](../concepts/coding-runs.md#where-it-runs)).
 
     What is verified for neojac: the app is one program, built with
-    `neojac build flowline --place deploy/postgres`, configured by environment
+    `neojac build flowline`, configured by environment
     variables ([Configuration](../get-started/configuration.md)) and run
     beside Postgres 17
-    ([Run on Postgres](../get-started/run-locally.md#run-on-postgres)). neojac
+    ([The database](../get-started/run-locally.md#the-database)). neojac
     has a hosting command of its own, `neojac launch`; it has not been tried
     with flowline.
 
@@ -35,25 +35,25 @@ to `curl` without an HTML `Accept` header. That is expected.
 
 ## Signals
 
-**Pods and resources.** `jachammer inspect [--prod]` lists pods and recent
-Kubernetes events; `jachammer top [--prod] --json` reports CPU and memory per
-pod.
+**Pods and resources.** `kubectl get pods` lists the pods and
+`kubectl get events` the recent Kubernetes events; `kubectl top pods` reports
+CPU and memory per pod.
 
-**Metrics.** A jachammer deploy serves no `/metrics`. `[scale.monitoring]` is
-off in `jac.toml` because jachammer refuses a deploy whose app runs its own
-Prometheus and Grafana, and that one switch also gates the endpoint. Where it
-is on (CI, or a cluster of your own), `/metrics` (Prometheus format, with
-per-walker metrics) requires admin authentication and merges every worker's
-series (before Jac 0.37.22 it answered `200` with an empty body whenever more
-than one worker ran, jaseci-labs/jac#9190). `jachammer top` reports CPU and
-memory per pod either way.
+**Metrics.** `[scale.monitoring]` is off in `jac.toml`: the shared cluster
+the app ran on refused a deploy whose app runs its own Prometheus and Grafana.
+That one switch also gates `/metrics`, so a deploy with it off serves none.
+Where it is on (CI, or a cluster of your own), `/metrics` (Prometheus format,
+with per-walker metrics) requires admin authentication and merges every
+worker's series (before Jac 0.37.22 it answered `200` with an empty body
+whenever more than one worker ran, jaseci-labs/jac#9190). `kubectl top pods`
+reports CPU and memory per pod either way.
 
 **Application logs.** The app logs to named loggers:
 
 | Logger | What it reports |
 | --- | --- |
 | `flowline.github` | The scheduled sync's line per workspace, unbound installations, docs store failures, deliveries that raised, skipped issue state write-backs |
-| `flowline.assistant` | LLM failures, with the hint to check `OPENAI_API_KEY`, `LLM_MODEL` and the model account's credit |
+| `flowline.chat` | A line per chat session that ends, with its workspace, chat, attempt and why it ended, and a sandbox that could not be started |
 
 **GitHub deliveries.** The App's **Advanced** tab lists every delivery with its
 status, response body (`queued`, `echo`, `unknown_installation`...) and a
@@ -97,41 +97,40 @@ interval (the CI serve job sets 30 to observe a pass) and
 sets 2, below the workspaces its gate binds, so a tick really caps); a
 deployment leaves both unset.
 
-## AI responsibilities
+## AI runs
 
-The runner (`services/agents/runner.jac`) is a scheduled function, like the
-GitHub sync: every 30 seconds it claims queued AI runs and calls the PR
-review service, its own pod (`pr-review`).
+The coding lane (`services/agents/coding.jac`) is a scheduled function, like
+the GitHub sync: every 5 seconds it settles, claims and starts
+[coding runs](../concepts/coding-runs.md), each in a sandbox. Flowline's own
+pull request reviews, their runner and the review service were removed in
+[#195](https://github.com/kashmithnisakya/flowline-neojac/issues/195).
 
 | Signal | Where |
 | --- | --- |
-| One line per settled attempt | `flowline.agents`: `ai run workspace=… run=… key=… attempt=… outcome=done\|retry\|failed\|skipped ms=… tokens=… cost_usd=…`. No pull request content is ever logged. |
+| One line per settled run | `flowline.agents`: `coding run workspace=… run=… attempt=… outcome=done\|failed\|skipped\|cancelled tokens=… cost_usd=…`. No repository content is ever logged. |
 | `flowline_ai_runs_total{key, outcome}` | Runs settled, by outcome. |
-| `flowline_ai_run_seconds{key}` | Time the review service took, a histogram. |
+| `flowline_ai_run_seconds{key}` | Time one run took, from its claim to its end, a histogram. |
 | `flowline_ai_tokens_total{direction}` | Model tokens, `in` and `out`. |
 | `flowline_ai_cost_usd_total{workspace}` | Model cost per workspace. |
 
-The `flowline_ai_*` series sit on the app's `/metrics` when
-`[scale.monitoring]` is on and the app serves more than one worker: the
-endpoint merges all workers' metric files. A jachammer deploy has the switch
-off, so there the log line above is the record of a run. A single-worker
-`jac run` shows Jac's own series only.
+The `flowline_ai_*` series sit on the app's `/metrics`, which answers only while
+`GRAFANA_ADMIN_PASSWORD` is set.
 
-**Kill switch.** Set `FLOWLINE_AGENTS_PAUSED=1` on the project and deploy:
-the runner claims nothing and logs that it is paused, moves keep queuing,
-and every queued run waits until the variable is removed. To stop new runs
-for one workspace, its owner turns AI off under Workspace, Organization.
+**Kill switch.** Set `FLOWLINE_AGENTS_PAUSED=1` in the program's environment and
+start it again: the coding lane claims nothing, moves keep queuing, and every
+queued run waits until the variable is removed. To stop new runs for one
+workspace, its owner removes the key in Settings › AI, which cancels what runs.
 
 ## Changing a running deployment
 
 | Change | How |
 | --- | --- |
-| An environment variable | `jachammer env add KEY=VALUE`, then `jachammer redeploy --prod` |
-| Code | Merge to the environment's branch, then `jachammer deploy --prod` from it |
-| Roll back | `jachammer rollback --list`, then `jachammer rollback <commit>` (a redeploy of an earlier version, not an instant traffic switch) |
-| Restart pods | `jachammer redeploy --prod` |
+| An environment variable | Change it in the cluster's Secret, then restart the pods: a pod reads its environment once, at start |
+| Code | Merge to the environment's branch, then deploy from it (`jac scale deploy main.jac`) |
+| Roll back | Deploy the earlier commit again (a redeploy of an earlier version, not an instant traffic switch) |
+| Restart pods | `kubectl rollout restart deployment <name>` |
 
-A redeploy restarts pods and reseeds the bundle. During the rollout the old
+A deploy restarts pods and reseeds the bundle. During the rollout the old
 pods keep answering some requests for a few minutes, so check a new build with
 a cache-busting query string.
 
@@ -146,7 +145,8 @@ them through its own class registry. Treat a pin bump as a data migration:
    card, drain GitHub). A page returning `200` proves nothing: a store written
    by a different build can let login succeed while every walker fails with
    `unregistered class Root`.
-3. Only then deploy production, and keep `jachammer rollback` ready.
+3. Only then deploy production, and keep the earlier commit ready to deploy
+   again.
 
 ## Troubleshooting
 
@@ -154,7 +154,7 @@ them through its own class registry. Treat a pin bump as a data migration:
 | --- | --- |
 | The GitHub page shows a reconnect banner | A GitHub call returned 401 or 404 and marked the connection invalid. Reconnect from that banner. |
 | GitHub changes stopped arriving | The delivery log: `401` (secret mismatch), `415` (content type), `unknown_installation` (reconnect the workspace), or no deliveries at all (webhook URL). |
-| The assistant is "not available" | `flowline.assistant` in the logs. |
+| The chat stays on "Starting the agent" | `flowline.chat` in the logs, and [Run a sandbox host](../get-started/sandbox-host.md#look-after-it). |
 | `500` `EXECUTION_ERROR` from a walker | An uncaught exception, with its traceback in the server log; usually a name missing from an import. `jac check` does not catch those, so reproduce with the API gate locally. |
-| High replica count with low traffic | Memory requests versus idle usage (`jachammer top`). |
+| High replica count with low traffic | Memory requests versus idle usage (`kubectl top pods`). |
 | `503 transport_error` | A call outlasting the gateway's forward timeout. |

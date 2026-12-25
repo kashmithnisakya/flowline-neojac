@@ -1,3 +1,5 @@
+"""The Overview page: a sentence of what needs someone, four figures, the worklist beside throughput, then History."""
+
 import from "@jac/runtime" { useState }
 import from "react" { useEffect }
 
@@ -24,6 +26,5 @@ def localIso(d: any) -> str;
 def shiftDay(iso: str, delta: int) -> str;
 
 def mondayOf(iso: str) -> str;
-def lastOf(xs: list[any], n: int) -> list[any];
 
 def:pub page -> JsxPage;

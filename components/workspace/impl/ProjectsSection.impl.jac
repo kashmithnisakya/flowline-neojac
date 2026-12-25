@@ -16,11 +16,12 @@ impl normalizeRepoInput(raw: str) -> str {
 }
 
 impl ProjectsSection(
-    members: list[MemberView] = [],
     projects: list[Project] = [],
     repos: list[RepoView] = [],
     loading: bool = False,
     onChanged: Callable[[], any] = None,
+    askNew: bool = False,
+    onAsked: Callable[[], any] = None,
 ) -> JsxElement {
     has dialogOpen: bool = False,
         editingId: str = "",
@@ -31,6 +32,29 @@ impl ProjectsSection(
         archiveName: str = "",
         busy: bool = False,
         saving: bool = False;
+
+    useEffect(
+        lambda -> any {
+            timer: any = 0;
+            if askNew {
+                timer = window.setTimeout(
+                    lambda {
+                        openCreate();
+                        if onAsked {
+                            onAsked();
+                        }
+                    },
+                    0,
+                );
+            }
+            return lambda {
+                if timer {
+                    window.clearTimeout(timer);
+                }
+            };
+        },
+        [askNew],
+    );
 
     async def refresh {
         forgetWorkspace();
@@ -44,6 +68,18 @@ impl ProjectsSection(
             await refresh();
         } except Exception as e {
             toast.error("Could not remove that repository");
+        }
+    }
+    async def makeMain(repoId: str) {
+        try {
+            result = await (root spawn SetMainRepo(project_id=editingId, repo_id=repoId));
+            answer: any = result.reports[0] if result.reports else None;
+            if not answer or not answer["ok"] {
+                toast.error("Could not make that the main repository");
+            }
+            await refresh();
+        } except Exception as e {
+            toast.error("Could not make that the main repository");
         }
     }
     async def saveProject {
@@ -110,6 +146,7 @@ impl ProjectsSection(
     }
 
     active = [p for p in projects if p.active];
+    edited = [p for p in projects if editingId and jid(p) == editingId];
     openCounts: dict[str, int] = {};
     for p in projects {
         openCounts[jid(p)] = p.task_total - p.done_total;
@@ -142,7 +179,6 @@ impl ProjectsSection(
         return <ProjectTable
             projects={[]}
             repos={[]}
-            members={[]}
             openCounts={{}}
             countsReady={False}
             onEdit={openEdit}
@@ -154,18 +190,14 @@ impl ProjectsSection(
     return <SectionPanel
         section="projects"
         title="Projects"
-        count={"" if loading else str(len(active))}
+        help="Every task belongs to one project. The board and the roadmap show one at a time."
         flush={True}
-        actions={<Button size="sm" variant="outline" onClick={openCreate}><IconPlus />
-                New project
-            </Button>}
     >
         <Reveal ready={not loading} frame={loadFrame()}>
             <div key="rows">
                 <ProjectTable
                     projects={active}
                     repos={repos}
-                    members={members}
                     openCounts={openCounts}
                     countsReady={not loading}
                     onEdit={openEdit}
@@ -174,6 +206,7 @@ impl ProjectsSection(
                 />
             </div>
         </Reveal>
+        <AddRow label="New project" onAdd={openCreate} />
         <ProjectDialog
             open={dialogOpen}
             editing={bool(editingId)}
@@ -187,6 +220,8 @@ impl ProjectsSection(
             repos={[r for r in repos if editingId and r.project_id == editingId]}
             repoDraft={fRepoDraft}
             onRepoDraft={lambda (v: str) { fRepoDraft = v; }}
+            mainRepo={edited[0].main_repo if len(edited) > 0 else ""}
+            onMainRepo={makeMain}
             onRemoveRepo={removeRepo}
         />
         <ConfirmDialog

@@ -17,7 +17,7 @@ its page falls on, not the whole range, and `total` comes from the days' counts.
 or inverted range, or a workspace with no log, reports an empty page.
 
 `task_id` (optional) keeps only that task's entries before paging, in one
-read across the range's days, and `total` and `has_more` count that task alone. The task sheet's **Travel so far** reads
+read across the range's days, and `total` and `has_more` count that task alone. The task sheet's **Travel** reads
 a task's history this way. An empty `task_id` returns every entry.
 
 ```bash
@@ -32,10 +32,10 @@ curl -X POST $API/services.log.log/ListLogEntries -H "Authorization: Bearer $TOK
     "rows": [
       {
         "__jid": "<entry-id>", "date": "2026-09-14", "at": "2026-09-14T09:41:07.512004Z",
-        "activity": "Moved to Review & merge · Priya Raman", "task_id": "<task-id>",
+        "activity": "Moved to In review · Product Engineer", "task_id": "<task-id>",
         "task_title": "Write the migration plan", "category": "Docs", "repo": "",
         "issue_link": "", "pr_link": "https://github.com/acme/docs/pull/42",
-        "status": "Review", "notes": "", "member_name": "Priya Raman",
+        "status": "Review", "notes": "",
         "tags": "backend", "project_name": "Docs site"
       }
     ],
@@ -44,6 +44,6 @@ curl -X POST $API/services.log.log/ListLogEntries -H "Authorization: Bearer $TOK
 ]
 ```
 
-The Overview's log numbers (entries per week, per weekday and per person)
+The Overview's log numbers (entries per week and per weekday)
 come from `logs` inside [`OverviewSnapshot`](insights.md#overviewsnapshot),
 which reads the days' tallies rather than the entries.

@@ -1,8 +1,7 @@
 # Check, format-check and build the app with the neojac release pinned below,
-# then boot the built program and drive it over HTTP and in a real browser:
-# once on the standard store (a SQLite file) and once on Postgres, through the
-# place in deploy/postgres. Format with the same release this job installs:
-# the formatter's output is the release's.
+# then boot the built program and drive it over HTTP and in a real browser,
+# on Postgres: jac.toml names the Postgres store plugin. Format with the same
+# release this job installs: the formatter's output is the release's.
 name: CI
 
 on:
@@ -18,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NEOJAC_VERSION: "0.5.9"
+  NEOJAC_VERSION: "0.6.13"
 
 jobs:
   check:
@@ -36,29 +35,46 @@ jobs:
       - name: neojac --version
         run: neojac --version
 
-      # The PyPI packages jac.toml lists: the check resolves imports in them.
+      # The PyPI packages jac.toml lists (the check resolves imports in them)
+      # and the Postgres store plugin, a git package.
       - name: neojac install
         run: neojac install
 
       - name: Check (neojac check flowline)
         run: neojac check flowline
 
+      # The program that runs inside a sandbox shares no module with the app.
+      - name: Check (neojac check bridge)
+        if: ${{ !cancelled() }}
+        run: neojac check bridge
+
       # Still runs when the check fails, so one run reports both.
       - name: Format check (neojac fmt --check)
         if: ${{ !cancelled() }}
         run: neojac fmt --check .
 
+      # A type size off the scale in our own sources (#86). Plain Python.
+      - name: Scale check (tests/smoke/scale_check.py)
+        if: ${{ !cancelled() }}
+        run: python3 tests/smoke/scale_check.py
+
+      # With no CPython beside it, so the sandbox's image needs no runtime.
+      - name: The bridge builds to one file (neojac build bridge)
+        if: ${{ !cancelled() }}
+        run: neojac build bridge && test -f dist/bridge-linux-x86_64
+
+      # What a sandbox may reach, and whole runs against tests/smoke/fake_agent.py.
+      - name: Bridge tests (neojac test bridge)
+        if: ${{ !cancelled() }}
+        run: neojac test bridge
+
   # Does the app come up and answer? Builds the native program and its pages,
-  # starts it beside a GitHub stand-in, and runs the four API gates and the
-  # browser gate against it.
+  # starts it beside a GitHub stand-in, and runs the API gates and the browser
+  # gate against it.
   serve:
-    name: app builds / API gates / browser (${{ matrix.store }})
+    name: app builds / API gates / browser
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        store: [sqlite, postgres]
     services:
       postgres:
         image: postgres:17
@@ -85,26 +101,21 @@ jobs:
       - name: neojac install
         run: neojac install
 
-      - name: Build (the standard store)
-        if: matrix.store == 'sqlite'
-        run: neojac build flowline
-
-      # The place names the Postgres store plugin as a git package. Its own
-      # install puts the package under deploy/postgres/eco, and a build of
-      # the project for the place looks under the project's eco, so it is
-      # copied there.
-      - name: Build (the Postgres place)
-        if: matrix.store == 'postgres'
+      # jac.toml names the Postgres store plugin, which the install above
+      # fetched into eco/jac, so the program keeps its graph in the service
+      # container's database.
+      - name: Build
         run: |
-          (cd deploy/postgres && neojac install)
-          mkdir -p eco
-          cp -R deploy/postgres/eco/jac eco/jac
-          neojac build flowline --place deploy/postgres
+          neojac build flowline
           {
             echo "DATABASE_URL=postgresql://flowline:ci-postgres@127.0.0.1:5432/flowline"
             # The service container speaks no TLS.
             echo "JAC_STORE_TLS=off"
           } >> "$GITHUB_ENV"
+
+      # The program a coding run's sandbox starts, for the coding run gate.
+      - name: Build the bridge
+        run: neojac build bridge
 
       # A local GitHub stand-in so the connect round trip, the poll and the
       # webhook receiver run with no credentials. The App JWT needs a real
@@ -127,20 +138,16 @@ jobs:
             # Below the workspaces the gate binds, so a pass really caps and
             # the gate sees the next pass carry the rest.
             echo "FLOWLINE_SYNC_MAX_WORKSPACES=2"
-            # The AI runner: the fixed fake review instead of a model, a pass
-            # every 5 s, retries 2 s apart and a claim that lapses in 8 s, so
-            # the agents gate sees its retries in a minute.
-            echo "FLOWLINE_FAKE_LLM=1"
-            echo "FLOWLINE_AI_INTERVAL_SECONDS=5"
-            echo "FLOWLINE_AI_BACKOFF_SECONDS=2"
-            echo "FLOWLINE_AI_LEASE_SECONDS=8"
+            # A coding run whose sandbox was lost is tried again 2 s later, so
+            # the ACP gate sees its retries in a minute.
+            echo "FLOWLINE_RUN_BACKOFF_SECONDS=2"
             # Seals the model keys the agents gate saves.
             echo "FLOWLINE_SECRETS_KEY=ci-secrets-key"
-            # /metrics answers basic auth with this password; the agents gate
+            # /metrics answers basic auth with this password; the ACP gate
             # reads the AI counters there.
             echo "GRAFANA_ADMIN_PASSWORD=ci-grafana"
-            # The agents gate kills the server mid review and starts it again
-            # with this.
+            # The ACP gate starts the server again with a sandbox host, then
+            # puts the plain one back, with this.
             echo "FLOWLINE_GATE_RESTART=bash tests/smoke/serve.sh"
           } >> "$GITHUB_ENV"
 
@@ -156,22 +163,32 @@ jobs:
       - name: Automation gate (entry rules, label, merge and review triggers, PR linking)
         run: python3 tests/smoke/automation_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
-      - name: Agents gate (AI responsibilities queued on a move, the runner, a server killed mid review)
+      - name: Agents gate (the AI switch, agents and keys, review agents gone, the run API's refusals)
         run: python3 tests/smoke/agents_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
+
+      - name: MCP gate (access tokens, both protocol shapes, every tool, a read-only token, two workspaces kept apart)
+        run: python3 tests/smoke/mcp_gate.py http://127.0.0.1:8000
+
+      # The other gates need a server that runs no coding agents, so this one
+      # starts it again with a stand-in sandbox, then puts the plain one back.
+      - name: Coding run gate (whole runs with a scripted agent, asks answered yes, no and never, cancels, a killed sandbox, a pull request, limits, a chat)
+        env:
+          FLOWLINE_BRIDGE: ${{ github.workspace }}/dist/bridge-linux-x86_64
+        run: python3 tests/smoke/acp_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
       - name: Install Playwright
         run: |
           python3 -m pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
 
-      - name: Browser gate (sign up, setup, board, flow line, roadmap, overview, AI, Ask, GitHub install once)
+      - name: Browser gate (sign up, setup, board, flow line, roadmap, overview, AI, the chat, an MCP token, GitHub install once)
         run: python3 tests/smoke/browser_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
       - name: Failure screenshot
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
-          name: browser-gate-failure-${{ matrix.store }}
+          name: browser-gate-failure
           path: browser_gate_failure.png
           if-no-files-found: ignore
 

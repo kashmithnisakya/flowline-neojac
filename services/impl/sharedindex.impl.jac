@@ -303,26 +303,38 @@ impl drop_repo_lists(repo_id: str) {
     }
 }
 
-impl note_queued(root_jid: str, stamp: str) {
+impl queued_rows(root_jid: str, lane: str) -> list[QueuedWorkspace] {
     wanted = root_jid;
-    box = ai_queue_box();
-    held = [box --> [?:QueuedWorkspace, root_jid == wanted]];
+    return [
+        q
+        for q in [ai_queue_box() --> [?:QueuedWorkspace, root_jid == wanted]]
+        if q.lane == lane
+    ];
+}
+
+impl note_queued(root_jid: str, stamp: str, lane: str = "") {
+    held = queued_rows(root_jid, lane);
     if held {
         held[0].queued_at = stamp;
     } else {
-        box ++> QueuedWorkspace(root_jid=root_jid, queued_at=stamp);
+        ai_queue_box() ++> QueuedWorkspace(root_jid=root_jid, queued_at=stamp, lane=lane);
     }
 }
 
-impl queued_workspaces(limit: int) -> list[str] {
-    ids = [q.root_jid for q in [ai_queue_box() --> [?:QueuedWorkspace]]];
-    ids.sort();
-    return ids[:limit];
+impl queued_workspaces(limit: int, lane: str = "") -> list[str] {
+    rows = [q for q in [ai_queue_box() --> [?:QueuedWorkspace]] if q.lane == lane];
+    rows.sort(key=lambda (q: QueuedWorkspace) { q.served_at + " " + q.root_jid });
+    return [q.root_jid for q in rows[:limit]];
 }
 
-impl drop_queued(root_jid: str) {
-    wanted = root_jid;
-    for held in [ai_queue_box() --> [?:QueuedWorkspace, root_jid == wanted]] {
+impl note_served(root_jid: str, lane: str, stamp: str) {
+    for held in queued_rows(root_jid, lane) {
+        held.served_at = stamp;
+    }
+}
+
+impl drop_queued(root_jid: str, lane: str = "") {
+    for held in queued_rows(root_jid, lane) {
         del held;
     }
 }
@@ -355,4 +367,73 @@ impl release_lease(key: str, owner: str) {
         }
     }
     keep_now();
+}
+
+impl access_tokens_box -> AccessTokens {
+    found = [root.shared --> [?:AccessTokens]];
+    if found {
+        found.sort(key=lambda (b: AccessTokens) -> str { jid(b) });
+        return found[0];
+    }
+    fresh = AccessTokens();
+    root.shared ++> fresh;
+    return fresh;
+}
+
+impl find_access_token(digest: str) -> AccessToken | None {
+    if not digest {
+        return None;
+    }
+    wanted = digest;
+    found = [access_tokens_box() --> [?:AccessToken, digest == wanted]];
+    return found[0] if found else None;
+}
+
+impl access_tokens_of(root_jid: str) -> list[AccessToken] {
+    if not root_jid {
+        return [];
+    }
+    wanted = root_jid;
+    held = [access_tokens_box() --> [?:AccessToken, root_jid == wanted]];
+    held.sort(key=lambda (t: AccessToken) -> str { jid(t) });
+    held.sort(key=lambda (t: AccessToken) -> str { t.created_at });
+    return held;
+}
+
+impl run_tokens_box -> RunTokens {
+    found = [root.shared --> [?:RunTokens]];
+    if found {
+        found.sort(key=lambda (b: RunTokens) -> str { jid(b) });
+        return found[0];
+    }
+    fresh = RunTokens();
+    root.shared ++> fresh;
+    return fresh;
+}
+
+impl find_run_token(digest: str) -> RunToken | None {
+    if not digest {
+        return None;
+    }
+    wanted = digest;
+    found = [run_tokens_box() --> [?:RunToken, digest == wanted]];
+    return found[0] if found and found[0].expires_at > utc_stamp() else None;
+}
+
+impl stretch_run_tokens(run_jid: str, expires_at: str) {
+    wanted = run_jid;
+    for held in [run_tokens_box() --> [?:RunToken, run_jid == wanted]] {
+        if held.expires_at < expires_at {
+            held.expires_at = expires_at;
+        }
+    }
+}
+
+impl void_run_tokens(run_jid: str) {
+    now = utc_stamp();
+    for held in [run_tokens_box() --> [?:RunToken]] {
+        if held.run_jid == run_jid or held.expires_at <= now {
+            del held;
+        }
+    }
 }

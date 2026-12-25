@@ -42,7 +42,7 @@ hide:
     ---
 
     One program beside Postgres, configured by environment variables, and
-    the notes from the earlier jachammer deployment.
+    the notes from the earlier jaclang deployment.
 
     [:octicons-arrow-right-24: Deploy](deploy/index.md)
 
@@ -50,9 +50,9 @@ hide:
 
 ## What flowline does
 
-Most tools hand every team the same stages. In flowline a team draws the
-steps it really uses, connects them however work moves (loops and branches
-included), and **the board becomes those steps**: one project's work, stacked
+In flowline a workspace runs on one flow line, the steps a software team's
+work really takes (loops and branches included), and **the board becomes
+those steps**: one project's work, stacked
 step by step down the page. Every move lands in the task's activity log, so
 the standup note is already there. Dated tasks are followed on a roadmap.
 
@@ -60,18 +60,19 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 
 <div class="grid cards fl-features" markdown>
 
--   :material-transit-connection-variant:{ .lg } **A flow line per organization**
+-   :material-transit-connection-variant:{ .lg } **One flow line, set by Flowline**
 
-    Start from Simple, the Software team template or a blank canvas. Each
-    step carries a *kind* (start, active, handoff, blocked, done) behind the
-    name you chose, so renaming a step never changes how anything behaves.
+    Every workspace runs on the Software team line: seven steps from a new
+    GitHub issue to Done, with a role on each. Each step carries a *kind*
+    (start, active, handoff, blocked, done) behind its name, and the app
+    keys behaviour on the kind.
 
     [:octicons-arrow-right-24: Flow lines](concepts/flow-lines.md)
 
 -   :material-notebook-edit-outline:{ .lg } **Task events write the log**
 
     Creating a task and every move land in the log with timestamps, issue and
-    PR links and who was involved. A task's sheet shows its travel so far, and
+    PR links and the role that owns the step. A task's sheet shows its travel, and
     the Overview counts the week.
 
     [:octicons-arrow-right-24: The activity log](concepts/activity-log.md)
@@ -83,12 +84,12 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 
     [:octicons-arrow-right-24: GitHub sync](concepts/github-sync.md)
 
--   :material-creation-outline:{ .lg } **An assistant that stays grounded**
+-   :material-creation-outline:{ .lg } **A chat that reads your work**
 
-    It reads a deterministic snapshot of the workspace, writes the standup
-    note, answers questions, and proposes changes a person confirms.
+    Claude, in a sandbox, reads the workspace through Flowline's own
+    tools, answers questions and writes the standup note. It changes nothing.
 
-    [:octicons-arrow-right-24: Assistant](api/assistant.md)
+    [:octicons-arrow-right-24: Chat](api/chat.md)
 
 </div>
 
@@ -96,8 +97,7 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 
 flowline is one Jac project, built by neojac into one program. That program
 serves the React client and the walker API, and keeps a graph per account in
-its store: a SQLite file by default, Postgres when it is built for the
-Postgres place.
+its store, Postgres: `jac.toml` names the Postgres store plugin.
 
 ```mermaid
 flowchart LR
@@ -112,13 +112,14 @@ flowchart LR
         hook["/webhook/GithubEvent<br/><small>signature-checked</small>"]
     end
 
-    llm["Model via by llm()"]
+    box["Sandbox<br/><small>coding runs, the chat</small>"]
     db[("Store<br/><small>a graph per account</small>")]
 
     ui -- "session token" --> api
     ui -- "login" --> auth
     gh -- "deliveries" --> hook
-    api -- "snapshot" --> llm
+    api -- "starts" --> box
+    box -- "run API, /mcp" --> api
     api --> db
     auth --> db
     hook -- "queue" --> db

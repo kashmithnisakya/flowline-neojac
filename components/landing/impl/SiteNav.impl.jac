@@ -1,10 +1,16 @@
 impl SiteNav(loggedIn: bool) -> JsxElement {
     has menuOpen: bool = False;
 
+    href = "/board" if loggedIn else "/login?mode=signup";
+    full = "Go to your board" if loggedIn else "Create your workspace";
+    short = "Go to your board" if loggedIn else "Create workspace";
     return <header>
         <div className="lp-wrap flex items-center gap-6 py-4">
             <a href="/" aria-label="Flowline home" className="shrink-0 rounded-sm"><Wordmark /></a>
-            <nav aria-label="Page sections" className="hidden items-center gap-5 text-sm md:flex">
+            <nav
+                aria-label="Page sections"
+                className="hidden items-center gap-5 text-reading md:flex"
+            >
                 {
                     for s in SECTIONS {
                         <a key={s[1]} href={s[1]} className={NAV_LINK}>{s[0]}</a>
@@ -16,31 +22,24 @@ impl SiteNav(loggedIn: bool) -> JsxElement {
             </nav>
             <div className="ml-auto flex items-center gap-2">
                 {
-                    if loggedIn {
-                        <Button key="app" asChild={True} className="text-[13px]">
-                            <a href="/board">Go to your board</a>
-                        </Button>
-                    } else {
+                    if not loggedIn {
                         <Button
                             key="signin"
                             asChild={True}
                             variant="ghost"
-                            className="hidden text-[13px] md:inline-flex"
+                            className="hidden text-ui md:inline-flex"
                         ><a href="/login">Sign in</a></Button>
                     }
                 }
-                {
-                    if not loggedIn {
-                        <Button key="signup" asChild={True} className="text-[13px]">
-                            <a href="/login?mode=signup">
-                                <span className="sm:hidden">Create workspace</span>
-                                <span className="hidden sm:inline">
-                                    Create your workspace
-                                </span>
-                            </a>
-                        </Button>
-                    }
-                }
+                <Button asChild={True} variant="ghost" className="text-ui md:hidden">
+                    <a href={href}>
+                        <span className="sm:hidden">{short}</span>
+                        <span className="hidden sm:inline">{full}</span>
+                    </a>
+                </Button>
+                <Button asChild={True} className="hidden text-ui md:inline-flex">
+                    <a href={href}>{full}</a>
+                </Button>
                 <Button
                     variant="ghost"
                     size="icon"

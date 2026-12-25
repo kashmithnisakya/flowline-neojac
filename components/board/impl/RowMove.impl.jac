@@ -19,11 +19,18 @@ impl RowMove(
     route: dict[str, any],
     onMove: Callable[[TaskRow, str], any],
 ) -> JsxElement {
+    has fromArrow: bool = False;
+
+    name = "Move " + task.title;
+
     def refocus {
-        tid = task.id;
+        spot = ('[data-task-row="' + task.id + '"] .row-move')
+            if fromArrow
+            else ('[data-task-open="' + task.id + '"]');
+        fromArrow = False;
         window.setTimeout(
             lambda {
-                el: any = document.querySelector('[data-task-row="' + tid + '"]');
+                el: any = document.querySelector(spot);
                 if el {
                     el.focus({"preventScroll": True});
                 }
@@ -43,21 +50,23 @@ impl RowMove(
             steps={route["steps"]}
             onPick={lambda (k: str) { onMove(task, k) }}
             triggerClass={TRIGGER}
+            triggerLabel={name}
             align="end"
             onClosed={refocus}
         />;
     }
     return <button
         type="button"
-        tabIndex={-1}
+        tabIndex={0}
         aria-haspopup="menu"
         aria-expanded="false"
-        aria-label="Move to another step"
+        aria-label={name}
+        title={keyHint("Move to another step", "M")}
         className={TRIGGER}
         onClick={lambda (e: MouseEvent) {
             e.stopPropagation();
+            fromArrow = True;
             launch(onOpenChange(True));
         }}
-        onKeyDown={lambda (e: KeyboardEvent) { e.stopPropagation(); }}
     ><Arrow /></button>;
 }

@@ -1,3 +1,5 @@
+"""Settings › GitHub: the App installation, the repositories it reads and their automations."""
+
 import from "sonner" { toast }
 import from "react" { useEffect }
 
@@ -8,6 +10,7 @@ def shortStamp(iso: str) -> str;
 
 def minutesSince(iso: str) -> float;
 def timeAgo(iso: str) -> str;
+def repoRows(raw: any) -> list[GhRepoRow];
 def:pub GithubSection(
     openNonce: int = 0, syncKey: int = 0, onChanged: Callable[[], any] = None
 ) -> JsxElement;

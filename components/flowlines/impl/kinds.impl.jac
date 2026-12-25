@@ -43,8 +43,24 @@ impl nodeCount(step: StepView) -> str {
             if step.kind == "done"
             else str(n) + (" task" if n == 1 else " tasks")
     );
-    rules = ruleWords(step);
-    return said + ", " + rules if rules else said;
+    return said;
+}
+
+impl stationMeta(step: StepView) -> str {
+    if step.kind == "done" {
+        return nodeCount(step);
+    }
+    return ownerWord(step.owner) + " · " + str(step.task_count);
+}
+
+impl sentence(text: str) -> str {
+    said = text.strip() if text else "";
+    if not said {
+        return "";
+    }
+    said = said[0].upper() + said[1:];
+    last = said[len(said) - 1];
+    return said if last in [".", "?", "!"] else said + ".";
 }
 
 impl moveRefusal(steps: list[StepView], stepId: str, fromStep: str, due: str, pr: str) -> str {
@@ -58,7 +74,7 @@ impl moveRefusal(steps: list[StepView], stepId: str, fromStep: str, due: str, pr
         if s.needs_due_date and not due {
             return s.name + " needs a due date";
         }
-        if s.needs_pr and not pr.strip() {
+        if s.needs_pr and not is_pr_link(pr) {
             return s.name + " needs a linked PR";
         }
     }

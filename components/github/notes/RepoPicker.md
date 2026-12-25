@@ -9,3 +9,7 @@ visible, marked.
 
 GitHub hands installations their repos 100 at a time; past the first
 hundred the list ends in a row that asks for the next page.
+
+The name filter narrows the rows already loaded as it is typed (the name
+holds the text, case ignored), with no request: the page loads the list
+whole, and a later page is filtered the same way when it lands.

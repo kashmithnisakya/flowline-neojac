@@ -1,32 +1,3 @@
-def formOf(s: StepView) -> dict[str, str] {
-    return {"name": s.name, "kind": s.kind, "color": s.color, "owner": s.owner, "blurb": s.blurb};
-}
-
-def contentBounds(steps: list[StepView], live: dict[str, list[float]]) -> list[float] {
-    minX = 0.0;
-    minY = 0.0;
-    maxX = 0.0;
-    maxY = 0.0;
-    first = True;
-    for s in steps {
-        pos: list[float] = stepXY(s, live);
-        if first or pos[0] < minX {
-            minX = pos[0];
-        }
-        if first or pos[1] < minY {
-            minY = pos[1];
-        }
-        if first or pos[0] + NODE_W > maxX {
-            maxX = pos[0] + NODE_W;
-        }
-        if first or pos[1] + NODE_H > maxY {
-            maxY = pos[1] + NODE_H;
-        }
-        first = False;
-    }
-    return [minX, minY, maxX, maxY];
-}
-
 def laneTotal(
     steps: list[StepView],
     pose: dict[str, list[float]],
@@ -88,32 +59,15 @@ impl page -> JsxPage {
     has steps: list[StepView] = [],
         projects: list[Project] = cachedProjects(),
         roleRows: list[RoleView] = [],
-        roleMembers: list[MemberView] = [],
         lineView: str = "flow",
         projectId: str = currentProject(),
         pickedRef: Ref[str] = Ref(currentProject()),
         loading: bool = True,
         failed: bool = False,
+        failKind: str = "server",
         retrying: bool = False,
-        editing: bool = False,
-        scratch: bool = False,
-        applying: str = "",
         lineName: str = "Flow line",
-        renaming: bool = False,
-        nameDraft: str = "",
-        selectedId: str = "",
-        connectFrom: str = "",
-        selectedEdge: str = "",
-        edgeForm: dict[str, str] = {},
-        form: dict[str, str] = BLANK_STEP,
-        saving: bool = False,
-        confirmDelete: bool = False,
-        confirmWipe: bool = False,
-        wipeForTemplate: bool = False,
-        wiping: bool = False,
-        creatingStep: bool = False,
-        live: dict[str, list[float]] = {},
-        dragId: str = "",
+        seeding: bool = False,
         peekId: str = "",
         peekTasks: list[TaskRow] = [],
         peekLoading: bool = False,
@@ -125,29 +79,26 @@ impl page -> JsxPage {
         taskOpen: bool = False,
         editTaskId: str = "",
         taskForm: dict[str, str] = BLANK_TASK,
-        taskAssignees: list[str] = [],
         taskSaving: bool = False,
         zoom: float = 1.0,
         panX: float = 0.0,
         panY: float = 0.0,
         boxW: float = 0.0,
         boxH: float = 0.0,
+        rowW: float = 0.0,
         narrow: bool = False,
         phoneView: str = "list",
         stepTitles: dict[str, list[str]] = {},
-        busyRef: Ref[any] = Ref(),
         viewportRef: Ref[any] = Ref(),
+        rowRef: Ref[any] = Ref(),
         zoomRef: Ref[any] = Ref(),
         panRef: Ref[any] = Ref(),
         fittedRef: Ref[any] = Ref(),
-        dragRef: Ref[any] = Ref(),
-        wireRef: Ref[any] = Ref(),
         gestureRef: Ref[any] = Ref(),
         pointersRef: Ref[any] = Ref(),
         spaceRef: Ref[any] = Ref(),
         swallowRef: Ref[any] = Ref(),
         stepsRef: Ref[any] = Ref(),
-        liveRef: Ref[any] = Ref(),
         canvasRef: Ref[any] = Ref(),
         layoutRef: Ref[any] = Ref(),
         laneFitRef: Ref[any] = Ref(),
@@ -155,11 +106,6 @@ impl page -> JsxPage {
         refitRef: Ref[any] = Ref();
 
     async can with entry {
-        w: any = window;
-        params: any = new(w.URLSearchParams, w.location.search);
-        if params.get("start") == "blank" {
-            startScratch();
-        }
         await boot();
     }
     useLayoutEffect(
@@ -167,7 +113,24 @@ impl page -> JsxPage {
             measureBox();
             fitZoom();
         },
-        [len(steps), editing, lineView, boxW, boxH, narrow, phoneView, loading],
+        [len(steps), lineView, boxW, boxH, narrow, phoneView, loading],
+    );
+    useEffect(
+        lambda -> any {
+            w: any = window;
+            paneEl: any = viewportRef.current;
+            paneWatch: any = None;
+            if paneEl and w.ResizeObserver {
+                paneWatch = new(w.ResizeObserver, lambda { measureBox(); });
+                paneWatch.observe(paneEl);
+            }
+            return lambda {
+                if paneWatch {
+                    paneWatch.disconnect();
+                }
+            };
+        },
+        [loading, narrow, phoneView, len(steps) == 0],
     );
     useEffect(
         lambda -> any {
@@ -227,7 +190,7 @@ impl page -> JsxPage {
                 }
             };
         },
-        [loading, editing, narrow, phoneView, len(steps) == 0],
+        [loading, narrow, phoneView, len(steps) == 0],
     );
     useEffect(
         lambda -> any {
@@ -278,7 +241,6 @@ impl page -> JsxPage {
         rows: list[Project] = ws["projects"];
         projects = rows;
         roleRows = ws["roles"];
-        roleMembers = ws["members"];
         if ws["ok"] and ws["flow_name"] {
             lineName = ws["flow_name"];
         }
@@ -293,6 +255,7 @@ impl page -> JsxPage {
             failed = False;
         } except Exception as e {
             failed = True;
+            failKind = failureOf(e);
             if len(steps) > 0 {
                 toast.error("Failed to load your flow line");
             }
@@ -306,6 +269,26 @@ impl page -> JsxPage {
         retrying = True;
         await boot();
         retrying = False;
+    }
+    async def seedLine {
+        if seeding {
+            return;
+        }
+        seeding = True;
+        pid = projectId;
+        try {
+            result = await (root spawn SeedWorkspace());
+            fresh: list[StepView] = result.reports[0] if result.reports else [];
+            if len(fresh) > 0 {
+                forgetWorkspace();
+                await reload(pid);
+            } else {
+                toast.error("The flow line could not be set up");
+            }
+        } except Exception as e {
+            toast.error("Failed to set up the flow line");
+        }
+        seeding = False;
     }
     async def adoptProject(v: str) {
         if v == pickedRef.current {
@@ -411,7 +394,7 @@ impl page -> JsxPage {
     }
     def revealStep(stepId: str) {
         view: any = viewportRef.current;
-        if not view or narrow {
+        if not view or narrow or docksPanel() {
             return;
         }
         rects = drawnRects();
@@ -419,7 +402,7 @@ impl page -> JsxPage {
             return;
         }
         r = rects[stepId];
-        lanes = lineView == "lanes" and not editing;
+        lanes = lineView == "lanes";
         pan: list[float] = panRef.current or [panX, panY];
         nx = pan[0];
         right = float(view.clientWidth) - PANEL_W - 28.0;
@@ -460,10 +443,8 @@ impl page -> JsxPage {
             "notes": "",
             "issue": peekTask.issue_link,
             "pr": peekTask.pr_link,
-            "reviewer": peekTask.reviewer_id or "none",
             "review_due": peekTask.review_due,
         };
-        taskAssignees = peekTask.assignee_ids;
         taskOpen = True;
     }
     def replacePeekRow(view: TaskView) {
@@ -482,13 +463,6 @@ impl page -> JsxPage {
         updated[key] = value;
         taskForm = updated;
     }
-    def toggleTaskAssignee(memberId: str) {
-        if memberId in taskAssignees {
-            taskAssignees = [a for a in taskAssignees if a != memberId];
-        } else {
-            taskAssignees = taskAssignees + [memberId];
-        }
-    }
     async def saveTask {
         title = taskForm["title"].strip();
         if not title or not editTaskId {
@@ -500,7 +474,6 @@ impl page -> JsxPage {
             return;
         }
         taskSaving = True;
-        reviewer = taskForm["reviewer"] if taskForm["reviewer"] != "none" else "";
         landing = taskForm["status"];
         fromStep = peekId;
         landedName = stepName(landing);
@@ -512,25 +485,6 @@ impl page -> JsxPage {
             return;
         }
         try {
-            if project {
-                added = 0;
-                for aid in taskAssignees {
-                    onProject = False;
-                    for m in roleMembers {
-                        if m.id == aid and project in m.project_ids {
-                            onProject = True;
-                        }
-                    }
-                    if not onProject {
-                        await (root spawn AssignToProject(member_id=aid, project_id=project));
-                        added = added + 1;
-                        forgetWorkspace();
-                    }
-                }
-                if added > 0 {
-                    toast.success("Added " + str(added) + " assignee(s) to the project");
-                }
-            }
             saved = await (
                 root spawn UpdateTask(
                     task_id=editTaskId,
@@ -546,13 +500,12 @@ impl page -> JsxPage {
                     notes=taskForm["notes"],
                     issue_link=taskForm["issue"].strip(),
                     pr_link=taskForm["pr"].strip(),
-                    reviewer_id=reviewer,
                     review_due=taskForm["review_due"],
-                    assignee_ids=taskAssignees,
                     project_id=project,
                 )
             );
             taskOpen = False;
+            recountProjects();
             await reload(pid);
             await refreshPeek(fromStep, pid);
             if len(saved.reports or []) > 0 and saved.reports[0].refused {
@@ -575,6 +528,7 @@ impl page -> JsxPage {
         try {
             await (root spawn DeleteTask(task_id=editTaskId));
             taskOpen = False;
+            recountProjects();
             await reload(pid);
             await refreshPeek(fromStep, pid);
         } except Exception as e {
@@ -603,397 +557,15 @@ impl page -> JsxPage {
         lineView = chosen;
         localStorage.setItem("flowline_wf_view", chosen);
     }
-    def switchMode(v: str) {
-        if v == "edit" {
-            if not editing {
-                peekId = "";
-                peekTasks = [];
-                editing = True;
-            }
-            return;
-        }
-        finishEditing();
-    }
-    def finishEditing {
-        editing = False;
-        renaming = False;
-        connectFrom = "";
-        selectedId = "";
-        selectedEdge = "";
-        confirmDelete = False;
-        creatingStep = False;
-    }
     def lanePlan -> dict[str, any] {
-        if (lineView != "lanes" or editing or len(steps) == 0 or (narrow and phoneView == "list")) {
+        if lineView != "lanes" or len(steps) == 0 or (narrow and phoneView == "list") {
             return {"positions": {}, "lanes": [], "laneOf": {}, "colOf": {}};
         }
         hint = float(laneFitRef.current) if laneFitRef.current else 0.0;
-        return laneLayout(steps, roleRows, roleMembers, boxW, boxH, laneLabelW() + 40.0, hint);
+        return laneLayout(steps, roleRows, boxW, boxH, laneLabelW() + 40.0, hint);
     }
     def laneLabelW -> float {
         return LANE_LABEL_NARROW if narrow else LANE_LABEL_W;
-    }
-    async def pickTemplate(key: str) {
-        applying = key;
-        try {
-            result = await (root spawn ApplyTemplate(template_key=key));
-            fresh = result.reports[0] if result.reports else [];
-            if len(fresh) > 0 {
-                forgetWorkspace();
-                steps = fresh;
-                editing = True;
-                toast.success("Your flow line is in. Drag anything to make it yours.");
-            } else {
-                toast.error("That template could not be applied");
-            }
-        } except Exception as e {
-            toast.error("Failed to set up the flow line");
-        }
-        applying = "";
-    }
-    def startScratch {
-        scratch = True;
-        editing = True;
-    }
-    def startRename {
-        nameDraft = lineName;
-        renaming = True;
-    }
-    async def saveRename {
-        value = nameDraft.strip();
-        renaming = False;
-        if not value or value == lineName {
-            return;
-        }
-        try {
-            result = await (root spawn RenameFlowLine(name=value));
-            payload = result.reports[0] if result.reports else None;
-            if payload and payload["name"] {
-                forgetWorkspace();
-                lineName = payload["name"];
-            }
-        } except Exception as e {
-            toast.error("Failed to rename the flow line");
-        }
-    }
-    def addStep {
-        creatingStep = True;
-        selectedId = "";
-        selectedEdge = "";
-        confirmDelete = False;
-        form = {"name": "", "kind": "active", "color": "indigo", "owner": "", "blurb": ""};
-    }
-    async def commitName {
-        name = (form["name"] or "").strip();
-        if not name {
-            return;
-        }
-        if busyRef.current {
-            return;
-        }
-        busyRef.current = True;
-        if creatingStep {
-            ny = 40.0;
-            for s in steps {
-                if s.y + 124.0 > ny {
-                    ny = s.y + 124.0;
-                }
-            }
-            saving = True;
-            try {
-                result = await (
-                    root spawn SaveStep(
-                        name=name,
-                        kind=form["kind"] or "active",
-                        color=form["color"] or "",
-                        owner=form["owner"] or "",
-                        blurb=form["blurb"] or "",
-                        x=40.0,
-                        y=ny,
-                    )
-                );
-                made = result.reports[0] if result.reports else None;
-                forgetWorkspace();
-                await reload(projectId);
-                creatingStep = False;
-                if made {
-                    selectedId = made.id;
-                    form = formOf(made);
-                }
-            } except Exception as e {
-                toast.error("Failed to add the step");
-            }
-            saving = False;
-            busyRef.current = False;
-            return;
-        }
-        if not selectedId {
-            busyRef.current = False;
-            return;
-        }
-        savedStep = [s for s in steps if s.id == selectedId];
-        owner = (form["owner"] or "").strip();
-        blurb = (form["blurb"] or "").strip();
-        if (
-            len(savedStep) > 0
-            and savedStep[0].name == name
-            and savedStep[0].owner == owner
-            and savedStep[0].blurb == blurb
-        ) {
-            busyRef.current = False;
-            return;
-        }
-        saving = True;
-        try {
-            await (
-                root spawn SaveStep(
-                    step_id=selectedId, name=name, owner=owner or " ", blurb=blurb or " "
-                )
-            );
-            forgetWorkspace();
-            await reload(projectId);
-        } except Exception as e {
-            toast.error("Failed to update the step");
-        }
-        saving = False;
-        busyRef.current = False;
-    }
-    async def commitField(key: str, value: str) {
-        if not selectedId {
-            return;
-        }
-        try {
-            if key == "kind" {
-                await (root spawn SaveStep(step_id=selectedId, kind=value));
-            } elif key == "color" {
-                await (root spawn SaveStep(step_id=selectedId, color=value));
-            } elif key == "owner" {
-                await (
-                    root spawn SaveStep(step_id=selectedId, owner=value if value.strip() else " ")
-                );
-            }
-            forgetWorkspace();
-            await reload(projectId);
-        } except Exception as e {
-            toast.error("Failed to update the step");
-        }
-    }
-    async def deleteStep {
-        if not selectedId {
-            return;
-        }
-        if not confirmDelete {
-            confirmDelete = True;
-            return;
-        }
-        saving = True;
-        gone = selectedId;
-        try {
-            result = await (root spawn DeleteStep(step_id=gone));
-            payload = result.reports[0] if result.reports else None;
-            if payload and not payload["ok"] {
-                confirmDelete = False;
-                saving = False;
-                toast.error(payload["message"] or "That step cannot be deleted.");
-                return;
-            }
-            forgetWorkspace();
-            selectedId = "";
-            selectedEdge = "";
-            confirmDelete = False;
-            if connectFrom == gone {
-                connectFrom = "";
-            }
-            await reload(projectId);
-            toast.success("Step deleted");
-        } except Exception as e {
-            toast.error("Failed to delete the step");
-        }
-        saving = False;
-    }
-    async def deleteFlowLine {
-        wiping = True;
-        try {
-            result = await (root spawn DeleteFlowLine());
-            payload = result.reports[0] if result.reports else None;
-            if not payload or not payload["ok"] {
-                toast.error("The flow line could not be deleted");
-                wiping = False;
-                return;
-            }
-            forgetWorkspace();
-            steps = [];
-            scratch = False;
-            editing = False;
-            renaming = False;
-            creatingStep = False;
-            selectedId = "";
-            selectedEdge = "";
-            connectFrom = "";
-            confirmDelete = False;
-            peekId = "";
-            confirmWipe = False;
-            await reload(projectId);
-            toast.success("Flow line deleted. Pick a template or start from scratch.");
-        } except Exception as e {
-            toast.error("Failed to delete the flow line");
-        }
-        wiping = False;
-    }
-    async def linkSteps(fromId: str, toId: str) {
-        try {
-            result = await (root spawn LinkTransition(from_id=fromId, to_id=toId));
-            payload = result.reports[0] if result.reports else None;
-            if payload and payload["ok"] {
-                forgetWorkspace();
-                await reload(projectId);
-                if not payload["duplicate"] {
-                    toast.success(
-                        "Connected",
-                        {
-                            "action": {
-                                "label": "Undo",
-                                "onClick": lambda { deleteEdge(fromId, toId) },
-                            },
-                        },
-                    );
-                }
-            } elif payload {
-                toast.error(payload["message"] or "That transition is not allowed.");
-            }
-        } except Exception as e {
-            toast.error("Could not connect those steps");
-        }
-    }
-    async def deleteEdge(fromId: str, toId: str) {
-        selectedEdge = "";
-        try {
-            await (root spawn UnlinkTransition(from_id=fromId, to_id=toId));
-            forgetWorkspace();
-            await reload(projectId);
-        } except Exception as e {
-            toast.error("Could not remove that transition");
-        }
-    }
-    def selectEdge(key: str, fields: dict[str, str]) {
-        selectedEdge = key;
-        edgeForm = fields;
-    }
-    def editEdge(key: str, value: str) {
-        drafted = {**edgeForm};
-        drafted[key] = value;
-        edgeForm = drafted;
-    }
-    async def commitEdge(fromId: str, toId: str, fields: dict[str, str]) {
-        try {
-            result = await (
-                root spawn LabelTransition(
-                    from_id=fromId,
-                    to_id=toId,
-                    label=fields["label"] or "",
-                    carries=fields["carries"] or "",
-                    trigger=fields["trigger"] or "",
-                    github_label=fields["github_label"] or "",
-                    keep_label=fields["keep_label"] == "yes",
-                )
-            );
-            payload = result.reports[0] if result.reports else None;
-            if payload and payload["ok"] {
-                forgetWorkspace();
-                selectedEdge = "";
-                edgeForm = {};
-                await reload(projectId);
-                toast.success(
-                    "Arrow cleared"
-                        if not payload["label"]
-                            and not payload["carries"]
-                            and not payload["trigger"]
-                            and not payload["github_label"]
-                        else "Arrow saved",
-                );
-            } elif payload and payload["message"] {
-                toast.error(payload["message"]);
-            } else {
-                toast.error("Could not update that transition");
-            }
-        } except Exception as e {
-            toast.error("Could not update that transition");
-        }
-    }
-    async def commitRule(key: str, on: bool) {
-        savedStep = [s for s in steps if s.id == selectedId];
-        if len(savedStep) == 0 {
-            return;
-        }
-        due = on if key == "needs_due_date" else savedStep[0].needs_due_date;
-        pr = on if key == "needs_pr" else savedStep[0].needs_pr;
-        try {
-            await (root spawn SetStepRules(step_id=selectedId, needs_due_date=due, needs_pr=pr));
-            forgetWorkspace();
-            await reload(projectId);
-        } except Exception as e {
-            toast.error("Failed to update the step");
-        }
-    }
-    async def selectStep(stepId: str) {
-        if swallowed() {
-            return;
-        }
-        if connectFrom and connectFrom != stepId {
-            source = connectFrom;
-            connectFrom = "";
-            await linkSteps(source, stepId);
-            return;
-        }
-        selectedId = stepId;
-        selectedEdge = "";
-        confirmDelete = False;
-        creatingStep = False;
-        chosenStep = [s for s in steps if s.id == stepId];
-        if len(chosenStep) > 0 {
-            form = formOf(chosenStep[0]);
-        }
-    }
-    async def editStep(stepId: str) {
-        switchMode("edit");
-        await selectStep(stepId);
-    }
-    def openTemplates {
-        if len(steps) == 0 {
-            scratch = False;
-            finishEditing();
-            return;
-        }
-        wipeForTemplate = True;
-        confirmWipe = True;
-    }
-    def askWipe {
-        wipeForTemplate = False;
-        confirmWipe = True;
-    }
-    def armConnect {
-        if selectedId {
-            connectFrom = selectedId;
-            selectedEdge = "";
-        }
-    }
-    def clearCanvas {
-        if swallowed() {
-            return;
-        }
-        connectFrom = "";
-        selectedEdge = "";
-        selectedId = "";
-        confirmDelete = False;
-        creatingStep = False;
-    }
-    async def setField(key: str, value: str) {
-        updated = {**form};
-        updated[key] = value;
-        form = updated;
-        if key == "kind" or key == "color" or key == "owner" {
-            await commitField(key, value);
-        }
     }
     def zoomStep(dirn: int) {
         view: any = viewportRef.current;
@@ -1011,7 +583,10 @@ impl page -> JsxPage {
         zoomTo(1.0, float(view.clientWidth) / 2.0, float(view.clientHeight) / 2.0);
     }
     def zoomTo(z: float, sx: float, sy: float) {
-        lanes = lineView == "lanes" and not editing;
+        lanes = lineView == "lanes";
+        if not lanes {
+            return;
+        }
         target = clampZoom(z);
         if lanes and target < LANE_ZOOM_MIN {
             target = LANE_ZOOM_MIN;
@@ -1060,7 +635,7 @@ impl page -> JsxPage {
         ny = y;
         if view {
             z = float(zoomRef.current) if zoomRef.current else zoom;
-            lanes = lineView == "lanes" and not editing;
+            lanes = lineView == "lanes";
             box = contentBox(z);
             laid: any = layoutRef.current;
             mL = 0.0;
@@ -1116,7 +691,7 @@ impl page -> JsxPage {
         return want;
     }
     def contentBox(z: float) -> list[float] {
-        lanes = lineView == "lanes" and not editing;
+        lanes = lineView == "lanes";
         bands: list[dict[str, any]] = lanePlan()["lanes"] if lanes else [];
         rects = panRects(z);
         x0 = 0.0;
@@ -1156,28 +731,21 @@ impl page -> JsxPage {
     }
     def panRects(z: float) -> dict[str, list[float]] {
         laid: any = layoutRef.current;
+        if lineView != "lanes" {
+            return laid["rects"] if laid else {};
+        }
         need: dict[str, float] = {};
-        if laid {
-            need = laid["needLow"] if detailOf(z) == "low" else laid["needMid"];
+        if laid and "needLow" in laid {
+            need = laid["needLow"] if detailOf(z) == "low" else laid["needLane"];
         }
-        if lineView == "lanes" and not editing {
-            if laid and detailOf(z) != "low" {
-                need = laid["needLane"];
-            }
-            plan = lanePlan();
-            return laneRects(
-                steps, plan["positions"], plan["colOf"], z, stepTitles, need, laneLabelW() + 16.0
-            )["rects"];
-        }
-        return nodeRects(steps, live, z, stepTitles, 0.0, NODE_H, need);
+        plan = lanePlan();
+        return laneRects(
+            steps, plan["positions"], plan["colOf"], z, stepTitles, need, laneLabelW() + 16.0
+        )["rects"];
     }
     def drawnRects -> dict[str, list[float]] {
         laid: any = layoutRef.current;
-        if laid {
-            return laid["rects"];
-        }
-        z = float(zoomRef.current) if zoomRef.current else zoom;
-        return nodeRects(stepsRef.current or [], liveRef.current or {}, z, stepTitles, 0.0, NODE_H);
+        return laid["rects"] if laid else {};
     }
     def measureBox {
         view: any = viewportRef.current;
@@ -1192,6 +760,11 @@ impl page -> JsxPage {
         }
         if h != boxH {
             boxH = h;
+        }
+        rowEl: any = rowRef.current;
+        rowNow = float(rowEl.clientWidth) if rowEl else 0.0;
+        if rowNow != rowW {
+            rowW = rowNow;
         }
         if resized and fittedRef.current {
             panNow: list[float] = panRef.current or [panX, panY];
@@ -1208,12 +781,12 @@ impl page -> JsxPage {
             panY = 0.0;
             return;
         }
-        lanes = lineView == "lanes" and not editing;
+        lanes = lineView == "lanes";
         w = float(view.clientWidth);
         h = float(view.clientHeight);
         laid: any = layoutRef.current;
         if lanes {
-            natural = laneLayout(steps, roleRows, roleMembers);
+            natural = laneLayout(steps, roleRows);
             low: dict[str, float] = laid["needLow"] if laid else {};
             mid: dict[str, float] = laid["needLane"] if laid else {};
             zw = laneWidthZoom(
@@ -1243,52 +816,31 @@ impl page -> JsxPage {
             panY = 0.0;
             lastFitRef.current = [best, 0.0, 0.0];
         } else {
-            bounds = contentBounds(steps, live);
-            spanW = bounds[2] - bounds[0];
-            spanH = bounds[3] - bounds[1];
-            mL = 0.0;
-            mT = 0.0;
-            mR = 0.0;
-            mB = 0.0;
-            if laid {
-                nb: list[float] = laid["nodes"];
-                eb: list[float] = laid["extent"];
-                mL = nb[0] - eb[0];
-                mT = nb[1] - eb[1];
-                mR = eb[2] - nb[2];
-                mB = eb[3] - nb[3];
-            }
-            availW = w - 48.0 - mL - mR;
-            availH = h - 48.0 - mT - mB;
-            if spanW <= 0.0 or spanH <= 0.0 or availW <= 0.0 or availH <= 0.0 {
-                return;
-            }
-            byW = availW / spanW;
-            byH = availH / spanH;
-            best = clampZoom(byW if byW < byH else byH);
-            if best > 1.0 {
-                best = 1.0;
-            }
-            for _ in range(3) {
-                drawn = contentBox(best);
-                overW = (drawn[2] - drawn[0]) / (w - 48.0 - mL - mR);
-                overH = (drawn[3] - drawn[1]) / (h - 48.0 - mT - mB);
-                over = overW if overW > overH else overH;
-                if over > 1.0 {
-                    best = clampZoom(best / over);
+            eb: list[float] = laid["extent"] if laid and "extent" in laid else [0.0, 0.0, 0.0, 0.0];
+            spanW = eb[2] - eb[0];
+            spanH = eb[3] - eb[1];
+            px = (w - spanW) / 2.0 - eb[0];
+            if spanW + 2.0 * FIT_PAD > w {
+                px = FIT_PAD - eb[0];
+                laidRects: dict[str, list[float]] = laid["rects"] if laid else {};
+                if peekId and peekId in laidRects {
+                    pr = laidRects[peekId];
+                    px = w / 2.0 - pr[0] - pr[2] / 2.0;
+                    if px > FIT_PAD - eb[0] {
+                        px = FIT_PAD - eb[0];
+                    }
+                    if px < w - FIT_PAD - eb[2] {
+                        px = w - FIT_PAD - eb[2];
+                    }
                 }
             }
-            zoomRef.current = best;
-            zoom = best;
-            box = contentBox(best);
-            cw = box[2] - box[0] + mL + mR;
-            ch = box[3] - box[1] + mT + mB;
-            px = (w - cw) / 2.0 - box[0] + mL if cw <= w - 24.0 else 12.0 - box[0] + mL;
-            py = (h - ch) / 2.0 - box[1] + mT if ch <= h - 24.0 else 12.0 - box[1] + mT;
+            py = (h - spanH) / 2.0 - eb[1] if spanH + 2.0 * FIT_PAD <= h else FIT_PAD - eb[1];
+            zoomRef.current = 1.0;
+            zoom = 1.0;
             panRef.current = [px, py];
             panX = px;
             panY = py;
-            lastFitRef.current = [best, px, py];
+            lastFitRef.current = [1.0, px, py];
         }
         fittedRef.current = True;
         if not refitRef.current {
@@ -1300,6 +852,9 @@ impl page -> JsxPage {
                 },
             );
         }
+    }
+    def docksPanel -> bool {
+        return not narrow and rowW - DOCK_W >= DOCK_ROOM;
     }
     def refitIfUntouched {
         last: any = lastFitRef.current;
@@ -1321,6 +876,9 @@ impl page -> JsxPage {
         unit = 16.0 if e.deltaMode == 1 else 1.0;
         dx = float(e.deltaX) * unit;
         dy = float(e.deltaY) * unit;
+        if (e.ctrlKey or e.metaKey) and lineView != "lanes" {
+            return;
+        }
         if e.ctrlKey or e.metaKey {
             step = 0.0 - dy * 0.01;
             if step > 0.5 {
@@ -1333,7 +891,7 @@ impl page -> JsxPage {
             zoomTo(z1 * (2.0 ** step), sx, sy);
             return;
         }
-        if e.shiftKey and dx == 0.0 {
+        if (e.shiftKey or lineView != "lanes") and dx == 0.0 {
             dx = dy;
             dy = 0.0;
         }
@@ -1384,26 +942,6 @@ impl page -> JsxPage {
         swallowRef.current = 0;
         return float(new(Date).getTime()) - float(stamp) < 500.0;
     }
-    def pointerXY(e: any) -> list[float] {
-        surface: any = canvasRef.current;
-        if not surface or not surface.getBoundingClientRect {
-            return [-1.0, -1.0];
-        }
-        box: any = surface.getBoundingClientRect();
-        scale = float(zoomRef.current) if zoomRef.current else 1.0;
-        return [
-            (float(e.clientX) - float(box.left)) / scale,
-            (float(e.clientY) - float(box.top)) / scale,
-        ];
-    }
-    def surfaceXY(e: any) -> list[float] {
-        surface: any = canvasRef.current;
-        if not surface or not surface.getBoundingClientRect {
-            return [-99999.0, -99999.0];
-        }
-        box: any = surface.getBoundingClientRect();
-        return [float(e.clientX) - float(box.left), float(e.clientY) - float(box.top)];
-    }
     def beginDrag(e: any) {
         target: any = e.target;
         if target and target.closest and target.closest("[data-panel], input, textarea, a") {
@@ -1421,10 +959,6 @@ impl page -> JsxPage {
             a = pts[0];
             b = pts[1];
             d = ((a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])) ** 0.5;
-            dragRef.current = None;
-            wireRef.current = None;
-            live = {};
-            dragId = "";
             gestureRef.current = {
                 "kind": "pinch",
                 "d0": d if d > 1.0 else 1.0,
@@ -1442,46 +976,6 @@ impl page -> JsxPage {
         };
         if e.button == 1 or spaceRef.current {
             e.preventDefault();
-            gestureRef.current = panStart;
-            return;
-        }
-        if editing {
-            if connectFrom {
-                return;
-            }
-            pos = surfaceXY(e);
-            hit = hitRect(stepsRef.current or [], drawnRects(), pos[0], pos[1]);
-            if "id" in hit {
-                e.preventDefault();
-                found = [s for s in (stepsRef.current or []) if s.id == hit["id"]];
-                if len(found) == 0 {
-                    return;
-                }
-                step = found[0];
-                if hit["onEdge"] {
-                    wireRef.current = step.id;
-                    connectFrom = step.id;
-                    selectedId = step.id;
-                    selectedEdge = "";
-                    confirmDelete = False;
-                    creatingStep = False;
-                    form = formOf(step);
-                    return;
-                }
-                world = pointerXY(e);
-                atPos = stepXY(step, liveRef.current or {});
-                dragRef.current = {
-                    "id": step.id,
-                    "px": world[0],
-                    "py": world[1],
-                    "x": atPos[0],
-                    "y": atPos[1],
-                    "lx": atPos[0],
-                    "ly": atPos[1],
-                    "moved": False,
-                };
-                return;
-            }
         }
         gestureRef.current = panStart;
     }
@@ -1520,52 +1014,9 @@ impl page -> JsxPage {
                 surface.style.cursor = "grabbing";
             }
             applyPan(float(g["px"]) + dx, float(g["py"]) + dy);
-            return;
         }
-        drag: any = dragRef.current;
-        if editing and surface {
-            if drag {
-                surface.style.cursor = "grabbing";
-            } elif wireRef.current or connectFrom {
-                surface.style.cursor = "crosshair";
-            } else {
-                probe = surfaceXY(e);
-                over = hitRect(stepsRef.current or [], drawnRects(), probe[0], probe[1]);
-                if "id" in over {
-                    surface.style.cursor = "crosshair" if over["onEdge"] else "grab";
-                } else {
-                    surface.style.cursor = "";
-                }
-            }
-        }
-        if not drag {
-            return;
-        }
-        pos = pointerXY(e);
-        nx = drag["x"] + (pos[0] - drag["px"]);
-        ny = drag["y"] + (pos[1] - drag["py"]);
-        if nx < 0.0 {
-            nx = 0.0;
-        }
-        if ny < 0.0 {
-            ny = 0.0;
-        }
-        if not drag["moved"] and (abs(nx - drag["x"]) > 3.0 or abs(ny - drag["y"]) > 3.0) {
-            drag["moved"] = True;
-            dragId = drag["id"];
-            try {
-                surface.setPointerCapture(e.pointerId);
-            } except Exception as err {
-                drag["moved"] = True;
-            }
-        }
-        drag["lx"] = nx;
-        drag["ly"] = ny;
-        updated = {**live};
-        updated[drag["id"]] = [nx, ny];
-        live = updated;
     }
-    async def endDrag(e: any) {
+    def endDrag(e: any) {
         remaining: list[list[float]] = [];
         for p in (pointersRef.current or []) {
             if p[0] != float(e.pointerId) {
@@ -1590,69 +1041,25 @@ impl page -> JsxPage {
             if g["moved"] {
                 swallowRef.current = new(Date).getTime();
             }
-            return;
         }
-        wiring: any = wireRef.current;
-        if wiring {
-            wireRef.current = None;
-            pos = surfaceXY(e);
-            hit = hitRect(stepsRef.current or [], drawnRects(), pos[0], pos[1]);
-            landed = str(hit["id"]) if "id" in hit else "";
-            swallowRef.current = new(Date).getTime();
-            if not landed or landed == wiring {
-                return;
-            }
-            connectFrom = "";
-            await linkSteps(wiring, landed);
-            return;
-        }
-        drag: any = dragRef.current;
-        if not drag {
-            return;
-        }
-        dragRef.current = None;
-        dragId = "";
-        if not drag["moved"] {
-            live = {};
-            return;
-        }
-        swallowRef.current = new(Date).getTime();
-        nx = float(drag["lx"]);
-        ny = float(drag["ly"]);
-        try {
-            await (root spawn MoveStep(step_id=drag["id"], x=nx, y=ny));
-            forgetWorkspace();
-            await reload(projectId);
-        } except Exception as err {
-            toast.error("Failed to save the position");
-        }
-        live = {};
     }
 
     peekRef.current = peekId;
     stepsRef.current = steps;
-    liveRef.current = live;
     if zoomRef.current is None {
         zoomRef.current = zoom;
     }
 
     peeked = [s for s in steps if s.id == peekId];
     activeProjects = [p for p in projects if p.active];
-    activeMembers = [m for m in roleMembers if m.active];
-    ownerOptions: list[str] = [];
-    for rr in roleRows {
-        ownerOptions.append(rr.name);
-    }
-    showList = narrow and phoneView == "list" and not editing;
-    laneMode = lineView == "lanes" and not editing;
+    showList = narrow and phoneView == "list";
+    laneMode = lineView == "lanes";
     plan: dict[str, any] = lanePlan();
     lanePose: dict[str, list[float]] = plan["positions"];
     laneBands: list[dict[str, any]] = plan["lanes"];
     laneOfStep: dict[str, str] = plan["laneOf"] if "laneOf" in plan else {};
     laneColOf: dict[str, int] = plan["colOf"] if "colOf" in plan else {};
-    listPlan: dict[str, any] = laneLayout(steps, roleRows, roleMembers)
-        if showList
-        else {"colOf": {}};
+    listPlan: dict[str, any] = laneLayout(steps, roleRows) if showList else {"colOf": {}};
     listCols: dict[str, int] = listPlan["colOf"];
     ownerNames: list[str] = [];
     for s in steps {
@@ -1661,21 +1068,11 @@ impl page -> JsxPage {
             ownerNames.append(owner);
         }
     }
-    roleList: list[dict[str, any]] = [];
+    rolesOwning = 0;
     for rr in roleRows {
-        held: list[str] = [];
-        for m in roleMembers {
-            if m.active and rr.name in m.roles {
-                held.append(m.name);
-            }
+        if rr.name in ownerNames {
+            rolesOwning = rolesOwning + 1;
         }
-        roleList.append({
-            "id": rr.id,
-            "name": rr.name,
-            "dot": DOT_FILL[colorKey(rr.color or "slate")],
-            "holders": ", ".join(held) if len(held) > 0 else "No one yet",
-            "none": len(held) == 0,
-        });
     }
 
     projectName = "";
@@ -1711,10 +1108,6 @@ impl page -> JsxPage {
     for s in steps {
         byId[s.id] = s;
     }
-    picked = [s for s in steps if s.id == selectedId];
-    sourced = [s for s in steps if s.id == connectFrom];
-    connectTitle = sourced[0].name if len(sourced) > 0 else "";
-
     linkCount = 0;
     startCount = 0;
     doneCount = 0;
@@ -1748,25 +1141,13 @@ impl page -> JsxPage {
         }
     }
 
-    stepNoun = "step" if len(steps) == 1 else "steps";
-    linkNoun = "arrow" if linkCount == 1 else "arrows";
-    wipeSummary = (
-        str(len(steps))
-        + " "
-        + stepNoun
-        + " and "
-        + str(linkCount)
-        + " "
-        + linkNoun
-        + " will be removed."
-    );
     issues: list[str] = [];
     if len(steps) > 0 {
         if startCount == 0 {
-            issues.append("No start step yet. Mark where new work lands.");
+            issues.append("No start step, so new work has nowhere to land.");
         }
         if doneCount == 0 {
-            issues.append("No done step yet. Every flow line needs somewhere to finish.");
+            issues.append("No done step, so work has nowhere to finish.");
         }
         if startCount > 0 {
             seen: dict[str, bool] = {};
@@ -1839,22 +1220,20 @@ impl page -> JsxPage {
     }
 
     showFailed = not loading and failed and len(steps) == 0;
-    showPicker = not loading and not failed and len(steps) == 0 and not scratch;
+    showEmpty = not loading and not failed and len(steps) == 0;
+    peekBeside = docksPanel();
     canvasH = "max(20rem, calc(100dvh - 17rem))"
         if narrow
         else "max(24rem, calc(100dvh - 12.75rem))";
 
     def toolbarRow(pending: bool) -> JsxElement {
         return <FlowToolbar
-            editing={editing and not pending}
             narrow={narrow}
             showList={showList}
             phoneView={phoneView}
             lineView={lineView}
             zoom={zoom}
             pending={pending}
-            busy={saving or creatingStep}
-            onMode={switchMode}
             onPhoneView={lambda (v: str) { phoneView = v; }}
             onView={switchView}
             onZoom={zoomStep}
@@ -1863,10 +1242,6 @@ impl page -> JsxPage {
                 fittedRef.current = False;
                 fitZoom();
             }}
-            onTemplates={openTemplates}
-            onAdd={addStep}
-            onRename={startRename}
-            onWipe={askWipe}
         />;
     }
 
@@ -1878,28 +1253,19 @@ impl page -> JsxPage {
     }
 
     return <div className="flex w-full min-w-0 flex-col gap-3">
-        <ProjectHead
-            projects={activeProjects}
-            project={projectId}
-            view="flowline"
-            actions={None if showFailed or showPicker else <FlowTitle lineName={lineName} steps={len(steps)} transitions={linkCount} roles={len(ownerNames)} renaming={renaming} nameDraft={nameDraft} pending={loading} onDraft={lambda (v: str) { nameDraft = v; }} onRename={saveRename} />}
-        />
+        <ProjectHead projects={activeProjects} project={projectId} view="flowline" />
         <Reveal ready={not loading} frame={loadFrame()} className="min-w-0">
             {
                 if showFailed {
                     <LoadFailed
                         key="failed"
                         title="Could not load the flow line"
+                        kind={failKind}
                         onRetry={retryLoad}
                         retrying={retrying}
                     />
-                } elif showPicker {
-                    <TemplatePicker
-                        key="picker"
-                        applying={applying}
-                        onPick={pickTemplate}
-                        onScratch={startScratch}
-                    />
+                } elif showEmpty {
+                    <EmptyFlowLine key="empty" busy={seeding} onSeed={seedLine} />
                 } else {
                     <div key="line" className="flex min-w-0 flex-col gap-3">
                         {toolbarRow(False)}
@@ -1917,6 +1283,7 @@ impl page -> JsxPage {
                                 } else {
                                     <div
                                         key="canvasrow"
+                                        ref={rowRef}
                                         className="flex min-w-0 flex-col sm:flex-row"
                                     >
                                         <div
@@ -1930,73 +1297,51 @@ impl page -> JsxPage {
                                                 onPointerUp={endDrag}
                                                 onPointerCancel={endDrag}
                                             >
-                                                <FlowCanvas
-                                                    steps={steps}
-                                                    live={lanePose if laneMode else live}
-                                                    lanes={laneBands if laneMode else []}
-                                                    laneOf={laneOfStep}
-                                                    laneCols={laneColOf}
-                                                    laneLabelW={laneLabelW()}
-                                                    selectedId={selectedId if editing else peekId}
-                                                    connectFrom={connectFrom if editing else ""}
-                                                    selectedEdge={selectedEdge if editing else ""}
-                                                    zoom={zoom}
-                                                    panX={panX}
-                                                    panY={panY}
-                                                    editing={editing}
-                                                    dragId={dragId}
-                                                    stepTitles={stepTitles}
-                                                    canvasRef={canvasRef}
-                                                    layoutRef={layoutRef}
-                                                    viewportRef={viewportRef}
-                                                    onSelect={selectStep if editing else peekStep}
-                                                    edgeForm={edgeForm}
-                                                    onSelectEdge={selectEdge}
-                                                    onEdgeField={editEdge}
-                                                    onSaveEdge={commitEdge}
-                                                    onDeleteEdge={deleteEdge}
-                                                    onCanvasClick={clearCanvas if editing else closePeek}
-                                                    onAddStep={lambda {
-                                                        editing = True;
-                                                        addStep();
-                                                    }}
-                                                />
+                                                {
+                                                    if laneMode {
+                                                        <FlowCanvas
+                                                            key="lanes"
+                                                            steps={steps}
+                                                            live={lanePose}
+                                                            lanes={laneBands}
+                                                            laneOf={laneOfStep}
+                                                            laneCols={laneColOf}
+                                                            laneLabelW={laneLabelW()}
+                                                            selectedId={peekId}
+                                                            zoom={zoom}
+                                                            panX={panX}
+                                                            panY={panY}
+                                                            stepTitles={stepTitles}
+                                                            canvasRef={canvasRef}
+                                                            layoutRef={layoutRef}
+                                                            viewportRef={viewportRef}
+                                                            onSelect={peekStep}
+                                                            onCanvasClick={closePeek}
+                                                        />
+                                                    } else {
+                                                        <FlowLine
+                                                            key="line"
+                                                            steps={steps}
+                                                            order={colKeys}
+                                                            selectedId={peekId}
+                                                            panX={panX}
+                                                            panY={panY}
+                                                            room={boxW - 2.0 * FIT_PAD}
+                                                            frameW={boxW}
+                                                            canvasRef={canvasRef}
+                                                            layoutRef={layoutRef}
+                                                            viewportRef={viewportRef}
+                                                            onSelect={peekStep}
+                                                            onCanvasClick={closePeek}
+                                                        />
+                                                    }
+                                                }
                                             </div>
                                             {
-                                                if editing and connectFrom {
-                                                    <div
-                                                        key="connecting"
-                                                        className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-center px-3 pt-3"
-                                                    >
-                                                        <div
-                                                            className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border bg-popover px-4 py-2 shadow-md"
-                                                        >
-                                                            <p className="text-[13px] text-pretty">
-                                                                <span className="font-semibold">
-                                                                    {"Connecting from "
-                                                                        + connectTitle
-                                                                        + "."}
-                                                                </span>
-                                                                <span
-                                                                    className="text-text-secondary"
-                                                                >
-                                                                    {" Click the step work moves "
-                                                                        "to. Going back is fine."}
-                                                                </span>
-                                                            </p>
-                                                            <Button
-                                                                size="sm"
-                                                                variant="ghost"
-                                                                onClick={lambda { connectFrom = ""; }}
-                                                            >
-                                                        Cancel
-                                                    </Button>
-                                                        </div>
-                                                    </div>
-                                                }
-                                            }
-                                            {
-                                                if not editing and not narrow and len(peeked) > 0 {
+                                                if not narrow
+                                                    and not peekBeside
+                                                    and len(peeked) > 0
+                                                {
                                                     <div
                                                         key="peekdock"
                                                         className="absolute inset-y-0 right-0 z-40 flex w-[27.5rem] max-w-full flex-col overflow-hidden border-l shadow-lg"
@@ -2013,7 +1358,6 @@ impl page -> JsxPage {
                                                             onMore={morePeek}
                                                             scope={peekScope}
                                                             onOpenTask={openTask}
-                                                            onEdit={lambda { editStep(peeked[0].id) }}
                                                             onClose={closePeek}
                                                         />
                                                     </div>
@@ -2021,80 +1365,54 @@ impl page -> JsxPage {
                                             }
                                         </div>
                                         {
-                                            if editing {
+                                            if peekBeside and len(peeked) > 0 {
                                                 <div
-                                                    key="inspector"
-                                                    className="flex min-h-0 min-w-0 flex-col border-t bg-card sm:w-96 sm:shrink-0 sm:border-t-0 sm:border-l"
-                                                    style={{"maxHeight": "none" if narrow else canvasH}}
+                                                    key="peekside"
+                                                    data-dock="step"
+                                                    className="flex min-h-0 w-96 shrink-0 flex-col overflow-hidden border-l"
+                                                    style={{"height": canvasH}}
                                                 >
-                                                    {
-                                                        if creatingStep {
-                                                            <NewStepForm
-                                                                key="create"
-                                                                name={form["name"] or ""}
-                                                                saving={saving}
-                                                                onName={lambda (v: str) { setField("name", v) }}
-                                                                onCommit={commitName}
-                                                                onCancel={lambda { creatingStep = False; }}
-                                                            />
-                                                        } elif len(picked) > 0 {
-                                                            <StepInspector
-                                                                key={picked[0].id}
-                                                                step={picked[0]}
-                                                                place={placeOf[picked[0].id] if picked[0].id in placeOf else ""}
-                                                                steps={steps}
-                                                                form={form}
-                                                                roleOptions={ownerOptions}
-                                                                connecting={bool(connectFrom)}
-                                                                saving={saving}
-                                                                confirmingDelete={confirmDelete}
-                                                                onField={setField}
-                                                                onNameCommit={commitName}
-                                                                onConnect={armConnect}
-                                                                onCancelConnect={lambda { connectFrom = ""; }}
-                                                                onDelete={deleteStep}
-                                                                onUnlink={deleteEdge}
-                                                                onRule={commitRule}
-                                                                onClose={clearCanvas}
-                                                            />
-                                                        } else {
-                                                            <EditGuide
-                                                                key="howto"
-                                                                issues={issues}
-                                                            />
-                                                        }
-                                                    }
+                                                    <StepTasksPanel
+                                                        className="h-full"
+                                                        step={peeked[0]}
+                                                        place={placeOf[peeked[0].id] if peeked[0].id in placeOf else ""}
+                                                        tasks={peekTasks}
+                                                        loading={peekLoading}
+                                                        total={peekTotal}
+                                                        hasMore={peekMore}
+                                                        loadingMore={peekLoadingMore}
+                                                        onMore={morePeek}
+                                                        scope={peekScope}
+                                                        onOpenTask={openTask}
+                                                        onClose={closePeek}
+                                                    />
                                                 </div>
                                             }
                                         }
                                     </div>
                                 }
                             }
-                            {
-                                if not showList {
-                                    <FlowKey
-                                        key="legend"
-                                        usedKinds={usedKinds}
-                                        showBack={hasBack or editing}
-                                        issues={[] if editing else issues}
-                                        roles={roleList}
-                                    />
-                                }
-                            }
+                            <FlowKey
+                                usedKinds={usedKinds}
+                                showBack={hasBack}
+                                issues={issues}
+                                factsOnly={showList}
+                                facts={<FlowFacts lineName={lineName} steps={len(steps)} transitions={linkCount} roles={rolesOwning} roleTotal={len(roleRows)} />}
+                            />
                         </div>
                     </div>
                 }
             }
         </Reveal>
         <Sheet
-            open={narrow and not editing and len(peeked) > 0}
+            open={narrow and len(peeked) > 0}
             onOpenChange={lambda (o: bool) {
                 if not o {
                     closePeek();
                 }
             }}
         >
-            <SheetContent side="bottom" className="max-h-[85dvh] gap-0 p-0">
+            <SheetContent side="bottom" showCloseButton={False} className="max-h-[85dvh] gap-0 p-0">
                 <SheetTitle className="sr-only">
                     {peeked[0].name if len(peeked) > 0 else "Step"}
                 </SheetTitle>
@@ -2113,31 +1431,20 @@ impl page -> JsxPage {
                             total={peekTotal}
                             hasMore={peekMore}
                             loadingMore={peekLoadingMore}
-                            closable={False}
                             onMore={morePeek}
                             scope={peekScope}
                             onOpenTask={openTask}
-                            onEdit={lambda { editStep(peeked[0].id) }}
                             onClose={closePeek}
                         />
                     }
                 }
             </SheetContent>
         </Sheet>
-        <WipeDialog
-            open={confirmWipe}
-            summary={wipeSummary}
-            wiping={wiping}
-            forTemplate={wipeForTemplate}
-            onCancel={lambda { confirmWipe = False; }}
-            onConfirm={deleteFlowLine}
-        />
         <TaskDialog
             open={taskOpen}
             editing={True}
             form={taskForm}
             projects={activeProjects}
-            members={activeMembers}
             saving={taskSaving}
             onField={setTaskField}
             onOpenChange={lambda (o: bool) { taskOpen = o; }}
@@ -2147,8 +1454,6 @@ impl page -> JsxPage {
             columnKeys={colKeys}
             columnLabels={colLabels}
             handoffKeys={handoffKeys}
-            assignees={taskAssignees}
-            onToggleAssignee={toggleTaskAssignee}
             steps={steps}
             roles={roleRows}
             taskId={editTaskId}

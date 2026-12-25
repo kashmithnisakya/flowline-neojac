@@ -1,3 +1,5 @@
+"""The project walkers: list, save and archive a workspace's projects."""
+
 def read_projects(box: Projects) -> list[Project];
 
 walker:prot ListProjects {
@@ -28,20 +30,8 @@ walker:prot ArchiveProject(find_project) {
     can archive with Project entry;
 }
 
-walker:prot AssignToProject {
-    has member_id: str,
-        project_id: str;
+walker:prot SetMainRepo(find_project) {
+    has repo_id: str = "";
 
-    can start with Root entry;
-
-    can assign with Member entry;
-}
-
-walker:prot UnassignFromProject {
-    has member_id: str,
-        project_id: str;
-
-    can start with Root entry;
-
-    can unassign with Member entry;
+    can choose with Project entry;
 }

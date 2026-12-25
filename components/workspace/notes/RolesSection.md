@@ -1,34 +1,10 @@
 # RolesSection
 
-Roles: the link between people and the flow line. Each row says who holds
-the role (assigned right here), which steps name it as their owner and what AI
-it has (the AI page edits that), and renames or deletes it from its own menu.
-The lists are the page's; a write here refetches through the page's own loader.
+Roles, read only (#193): each role and the steps of the flow line that name it
+as owner, under a "Set by Flowline" chip. Flowline seeds the four roles with
+the flow line (`SeedWorkspace`), and nothing on this page adds, renames or
+deletes one. An older workspace keeps the roles it made, listed the same way.
 
-Implementations for the Roles section.
-
-## RolesSection
-
-The add row is open while this is set, with its own drafts.
-
-Name of the role being renamed in place, with the drafts the inputs
-bind to. Empty means nothing is being edited.
-
-Managed roles first, in their stored order, then any free-text role
-still held by someone. One list drives the rows.
-
-## RolesSection.refresh
-
-After a write here: drop the cached view and let the page reload its
-lists, so the section and the page never disagree.
-
-## RolesSection.addRole
-
-SaveRole is get-or-create by name, so adding a duplicate is a
-harmless no-op rather than a second row. touch_blurb only when
-something was typed, or re-adding a name would blank its wording.
-
-## RolesSection.setHolders
-
-Only the people whose membership of this role changed are written, and
-each one keeps every other role they hold.
+The rows are the roles the page loaded, in their stored order, with no
+holders: who holds a role left with the People section. The agent each role
+gets is item 6's column (#196), so the help says nothing of agents yet.

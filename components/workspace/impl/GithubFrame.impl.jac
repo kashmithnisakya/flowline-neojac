@@ -9,6 +9,11 @@ impl wasConnected -> bool {
 impl GithubFrame -> JsxElement {
     if wasConnected() {
         return <div aria-busy="true">
+            <div className="flex min-h-11 items-center gap-3 border-b px-4 py-2">
+                <Skeleton className="size-5 shrink-0 rounded-full" />
+                <Skeleton className="h-3.5 w-28" />
+                <Skeleton className="ml-auto h-8 w-24 rounded-md" />
+            </div>
             {
                 for i in [0, 1] {
                     <div
@@ -32,7 +37,7 @@ impl GithubFrame -> JsxElement {
         <div
             className="surface grid gap-8 p-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-0 md:p-0"
         >
-            <div className="flex flex-col items-start gap-4 md:p-7">
+            <div className="flex flex-col items-start gap-4 md:p-6">
                 <Skeleton className="size-7 rounded-full" />
                 <div className="flex h-[30px] items-center">
                     <Skeleton className="h-5 w-72 max-w-full" />
@@ -42,9 +47,9 @@ impl GithubFrame -> JsxElement {
                     <Skeleton className="h-3.5 w-56 max-w-full" />
                     <Skeleton className="h-3.5 w-72 max-w-full" />
                 </div>
-                <Skeleton className="h-9 w-36 rounded-md" />
+                <Skeleton className="h-8 w-36 rounded-md" />
             </div>
-            <div className="border-t pt-6 md:border-t-0 md:border-l md:p-7">
+            <div className="border-t pt-6 md:border-t-0 md:border-l md:p-6">
                 <Skeleton className="h-3.5 w-44" />
                 <div className="mt-2 flex flex-col">
                     {
