@@ -2635,6 +2635,19 @@ def workspace_sections_once(page) -> None:
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
 
+    # #33: Ctrl+A in the palette was said to move the caret to the start on
+    # Linux. Nothing of ours takes the key; this holds the browser's own select all.
+    step("palette: Ctrl+A (⌘A on a Mac) selects what was typed, and the next keys replace it")
+    page.keyboard.press("ControlOrMeta+k")
+    expect(box).to_be_focused()
+    box.press_sequentially("pay")
+    page.keyboard.press("ControlOrMeta+a")
+    assert box.evaluate("el => [el.selectionStart, el.selectionEnd]") == [0, 3], "Ctrl+A did not select the typed text"
+    box.press_sequentially("theme")
+    expect(box).to_have_value("theme")
+    page.keyboard.press("Escape")
+    expect(box).to_be_hidden()
+
     step("settings: the workspace menu holds the email, Settings ⌘,, Appearance and Sign out, and no account card is left")
     expect(page.locator("aside[aria-label=Navigation]").get_by_role("button", name="Sign out")).to_have_count(0)
     page.locator("aside[aria-label=Navigation]").get_by_role("button", name=re.compile("^Workspace menu")).click()
