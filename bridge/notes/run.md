@@ -149,7 +149,8 @@ base...HEAD` is the pull request's change within the 50 commits cloned.
 
 The push's ask, with the whole diff as far as `diff_bytes` lets it go. Its options are
 the bridge's own, not the agent's, so Codex's work is held here too. A binary file says
-its size.
+its size. A follow-up's title and its yes name the pull request its commit goes onto
+(`ONTO_OPTIONS`); the ids are the same, so nothing else tells them apart.
 
 ## Run.ship
 

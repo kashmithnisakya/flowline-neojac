@@ -606,6 +606,14 @@ setup writes. The app asks for no personal name and tracks no people
   takes a pull request, after `refusal`, with `land_on_step(..., quiet=True)` (the
   tick never calls GitHub), or leaves it where a person put it. A run on a task's open
   pull request carries its `pr_number` and checks out `refs/pull/<n>/head`.
+  **A run on Building on a pull request Flowline opened is a follow-up** (#121, items
+  24 and 25): `follow_up_of` numbers it when it is queued, `claim_run` gives it the pull
+  request's own branch (`pull_branch`) and `push`, `start_run` adds the review to its
+  prompt (`review_notes` in `services/github/util`: writers only, no bots, 8,000
+  characters), and its push links at once (`link_pull`, "pushed to"), so the task goes
+  back to In review with one more commit and no second pull request. A person's move
+  back counts as a review's. Past `RUN_LIMITS["rounds"]` (3) no run is queued
+  (`rounds_used`). A pull request someone else opened still gets nothing pushed.
   **An ask that needs a person makes the run wait** (#229): the bridge sends it with
   every sync (`Line.ask`, one at a time, the agent's once options only), the sync's
   `keep_ask` stores it and turns the run `waiting` until `ask_until`
@@ -1607,7 +1615,8 @@ answered cancelled, nobody answering and a retry that asks again, a sandbox kill
 it waits, and an edit off Building refused with nobody asked), the push (a person's no,
 Codex's change held there too, a cancel at the push, a yes that pushes and opens the pull
 request, which is linked and moves the task to In review, whose run reads its head, then
-back on Building a run on that head that opens no second one; a task a person moved
+a review on GitHub asking for changes and the follow-up it sends back, told the review and adding a
+commit to the same pull request, a person's move back as a follow-up too, and no fourth; a task a person moved
 first, a reply GitHub lost, and a push GitHub refuses), then a chat: two messages in one session, its read-only token, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
 a workspace and the newest 20 kept; then the repository token: a private repository

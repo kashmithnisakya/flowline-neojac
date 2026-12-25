@@ -124,7 +124,9 @@ impl open_on_thread(name: str, ask: dict[str, any]) {
     }
 }
 
-impl link_pull(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str) {
+impl link_pull(
+    holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str, verb: str = "opened"
+) {
     number = int(news["number"]);
     t.pr_link = str(news.get("url") or "");
     t.pr_number = number;
@@ -137,7 +139,9 @@ impl link_pull(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: 
     }
     what = "AI coding run · "
         + files_changed(run.result.files)
-        + " · opened PR "
+        + " · "
+        + verb
+        + " PR "
         + run.pr_repo
         + " #"
         + str(number);

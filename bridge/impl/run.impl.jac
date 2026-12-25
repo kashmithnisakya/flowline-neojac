@@ -361,13 +361,18 @@ impl Run.pr_line -> str {
 
 impl Run.hold(diff: str, sizes: dict[str, int] = {}) -> str {
     branch = str(self.job["repo"]["branch"]);
+    follow = int(self.job["repo"].get("pr_number") or 0)
+        if int(self.job["repo"].get("follow_up") or 0) > 0
+        else 0;
     most = int(self.job["limits"].get("diff_bytes") or DIFF_CHARS);
     return await self.wait_for({
         "ref": "push",
         "tool": "push",
-        "title": f"Push {changed_files(self.files)} to {branch} and open a pull request",
+        "title": f"Push {changed_files(self.files)} to {branch} and open a pull request"
+            if not follow
+            else f"Push {changed_files(self.files)} to {branch}, onto pull request #{follow}",
         "body": shown_diff(self.relay.hide(diff), most, sizes),
-        "options": PUSH_OPTIONS,
+        "options": ONTO_OPTIONS if follow else PUSH_OPTIONS,
     });
 }
 

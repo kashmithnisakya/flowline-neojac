@@ -50,6 +50,26 @@ never uses them would read it on every move.
 
 ## open_pull_of
 
-The task's open pull request in this repository, or 0. A run on one works on its head,
-and an edit run on one pushes nothing: answering a review on the same branch is #121.
+The task's open pull request in this repository, or 0. A run on one works on its head.
+An edit run on one pushes only as a follow-up, onto a pull request Flowline opened.
 `pr_state` empty counts as open, since a pasted link carries no state.
+
+## BRANCH_PREFIX
+
+The start of every branch a run pushes. A pull request on another branch is not
+Flowline's, so no follow-up pushes onto it.
+
+## pull_branch
+
+The branch a run of this task pushed and opened pull request `number` from, or "".
+
+## follow_up_of
+
+Which follow-up a run queued now would be (#121): 0 off an edit step or on a pull request
+Flowline did not open, else one more than the most a run on it has been. Every queued
+round counts, cancelled or failed too, so a person who keeps moving the task back reaches
+the cap as a review would.
+
+## rounds_used
+
+The log's words when `RUN_LIMITS["rounds"]` follow-ups are used up.

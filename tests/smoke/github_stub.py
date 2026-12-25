@@ -32,7 +32,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 STATE = {"installations": [], "repos": {}, "next_number": 1000, "calls": [], "labels": {},
          "pulls": {}, "faults": [], "reviews": [], "contents": {}, "private": [], "minted": [],
-         "repo_tokens": {}, "git_auth": [], "pushes": []}
+         "repo_tokens": {}, "git_auth": [], "pushes": [], "said": []}
 MINTS = itertools.count(1)
 NOT_GRANTED = "The permissions requested are not granted to this installation."
 NOT_IN_IT = "There is at least one repository that does not exist or is not accessible to the parent installation."
@@ -281,6 +281,12 @@ class Handler(BaseHTTPRequestHandler):
             fault = self._fault("GET", url.path)
             if fault:
                 return self._send(fault["status"], {"message": "stub fault"})
+            # What people said on a pull request: its reviews, and its comments on lines.
+            m = re.fullmatch(r"/repos/([^/]+/[^/]+)/pulls/(\d+)/(reviews|comments)", url.path)
+            if m:
+                rows = [s for s in STATE["said"] if s["repo"] == m.group(1)
+                        and s["number"] == int(m.group(2)) and ("path" in s) == (m.group(3) == "comments")]
+                return self._send(200, [{k: v for k, v in s.items() if k not in ("repo", "number")} for s in rows])
             # A pull request and its changed files, from the gate's "pulls".
             m = re.fullmatch(r"/repos/([^/]+/[^/]+)/pulls/(\d+)", url.path)
             if m:
@@ -365,6 +371,7 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["pulls"] = {}
                 STATE["faults"] = []
                 STATE["reviews"] = []
+                STATE["said"] = []
                 STATE["contents"] = {str(k): v for k, v in (body.get("contents") or {}).items()}
                 STATE["private"] = []
                 STATE["minted"] = []
@@ -373,6 +380,20 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["pushes"] = []
                 return self._send(200, {"ok": True})
             # {"installation": 4949, "contents": "read"}: what it has accepted from now on.
+            # A person's review or line comment, as GitHub keeps it: {"repo", "number", "login",
+            # "association", "body", and "state" for a review or "path" and "line" for a comment}.
+            if url.path == "/_stub/said":
+                when = f"2026-12-25T00:00:{len(STATE['said']):02d}Z"
+                row = {"repo": body["repo"], "number": int(body["number"]), "body": body["body"],
+                       "user": {"login": body["login"], "type": body.get("type", "User")},
+                       "author_association": body["association"]}
+                if "path" in body:
+                    row.update({"path": body["path"], "line": body["line"], "position": body.get("position", 1),
+                                "created_at": when})
+                else:
+                    row.update({"state": body["state"], "submitted_at": when})
+                STATE["said"].append(row)
+                return self._send(201, {"ok": True})
             if url.path == "/_stub/contents":
                 STATE["contents"][str(body["installation"])] = body["contents"]
                 return self._send(200, {"ok": True})

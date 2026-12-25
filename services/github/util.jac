@@ -14,6 +14,8 @@ import from urllib.parse { quote }
 glob log: logging.Logger = logging.getLogger("flowline.github"),
      GITHUB_API: str = os.environ.get("GITHUB_API_BASE") or "https://api.github.com",
      GITHUB_WEB: str = os.environ.get("GITHUB_WEB_BASE") or "https://github.com",
+     REVIEW_CHARS: int = 8000,
+     WRITERS: list[str] = ["OWNER", "MEMBER", "COLLABORATOR"],
      TOKEN_CACHE: dict[str, dict[str, any]] = {},
      BOT_IDS: dict[str, int] = {},
      SYNC_LEASE: str = "sync:",
@@ -43,6 +45,8 @@ def forget_installation(installation_id: int);
 
 def bot_login -> str;
 def bot_author(installation_id: int) -> dict[str, str];
+def review_notes(installation_id: int, full_name: str, number: int) -> dict[str, any];
+def note_line(row: dict[str, any], inline: bool) -> str;
 def open_pull(
     installation_id: int, full_name: str, head: str, base: str, title: str, body: str, label: str
 ) -> dict[str, any];

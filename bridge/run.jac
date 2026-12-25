@@ -19,6 +19,10 @@ glob OPEN_SECONDS: float = 180.0,
          {"id": "push", "name": "Push and open a pull request", "kind": "allow_once"},
          {"id": "keep", "name": "Do not push", "kind": "reject_once"},
      ],
+     ONTO_OPTIONS: list[dict[str, str]] = [
+         {"id": "push", "name": "Push onto the pull request", "kind": "allow_once"},
+         {"id": "keep", "name": "Do not push", "kind": "reject_once"},
+     ],
      HOLDS_SECRET: str = "The change holds a secret of this run's, so nothing was pushed.",
      LIMIT_STOPS: list[str] = ["time_limit", "step_limit", "cost_limit"];
 

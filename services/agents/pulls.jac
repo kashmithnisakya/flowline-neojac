@@ -20,4 +20,6 @@ def pr_arrows(holder: Root, step_id: str) -> list[list[any]];
 def pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any];
 def ask_pull(name: str, ask: dict[str, any]);
 def open_on_thread(name: str, ask: dict[str, any]);
-def link_pull(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str);
+def link_pull(
+    holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str, verb: str = "opened"
+);

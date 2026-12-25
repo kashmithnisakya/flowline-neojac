@@ -169,7 +169,7 @@ thing: Claude asks before it acts, and Codex does not.
 
 ```mermaid
 flowchart TD
-    E(["The agent ends its turn"]) --> C{"Files changed, on Building,<br/>GitHub connected, no open<br/>pull request on the task?"}
+    E(["The agent ends its turn"]) --> C{"Files changed, on Building,<br/>GitHub connected, and no open<br/>pull request but Flowline's own?"}
     C -- "no" --> N["Done: nothing pushed,<br/>the task stays"]
     C -- "yes" --> H["The run waits: push, with the whole diff"]
     H -- "Do not push" --> X["Done: nothing left the sandbox"]
@@ -204,7 +204,9 @@ flowchart TD
   its repository, so GitHub's events move it from then on (a merge to Final check, a
   review asking for changes back to Building).
 - **A task that has an open pull request in the repository gets no second one.** Its
-  run works on the pull request's head and pushes nothing; the log says so.
+  run works on the pull request's head. When a Flowline run opened that pull request,
+  a run on Building is a [follow-up](#a-review-that-asks-for-changes) and adds a commit
+  to it. When someone else opened it, the run pushes nothing, and the log says so.
 - **Without a GitHub connection** nothing is pushed, and the log says so.
 
 | What happened | The run | The task | The log |
@@ -217,6 +219,9 @@ flowchart TD
 | The push refused (no Contents permission, a protected branch) | `failed` | Stays | "The push was refused:" and git's reason |
 | Pushed, and GitHub would not open the pull request | `failed`, after three tries over about two minutes | Stays | GitHub's reason, and the branch to open it from by hand |
 | Cancelled after the push | `cancelled` | Stays | The branch, and that no pull request was opened |
+| A follow-up pushed onto the pull request | `done` | Moves along the arrow | "Moved to In review · AI coding run · 1 file changed · pushed to PR org/repo #12" |
+| The task has a pull request Flowline did not open | `done` | Stays | "AI coding run · 1 file changed, not pushed: the task already has PR #12, which Flowline did not open" |
+| A fourth move back to Building | No run | Stays | "AI coding run skipped: PR #12 has had 3 follow-ups, so a person decides" |
 
 !!! warning "A pushed branch runs the repository's CI"
 
@@ -234,6 +239,35 @@ Moving the task into In review queues that role's agent, on the pull request: it
 the repository, fetches `refs/pull/<n>/head`, which also works for a pull request from a
 fork, and reads the change against the base. It may not change files, and it pushes
 nothing.
+
+### A review that asks for changes
+
+```mermaid
+flowchart TD
+    R(["A review on GitHub asks for changes,<br/>or a person moves the task back"]) --> B["The task lands on Building"]
+    B --> Q{"Fewer than 3 follow-ups<br/>on this pull request?"}
+    Q -- "no" --> P["No run: the log says a person decides"]
+    Q -- "yes" --> F["A follow-up run on the pull request's branch,<br/>told what the reviewers said"]
+    F --> H["The run waits: push onto pull request #n"]
+    H -- "Push" --> C["One more commit on the same branch,<br/>no second pull request"]
+    C --> I["The task moves back to In review"]
+```
+
+- **A follow-up is a new run**, not the last one resumed. It clones the pull request's
+  head, branches as that pull request's branch, and pushes onto it with a person's yes,
+  as the first run did: its ask says **Push onto the pull request**. Claude and Codex both follow up.
+- **It is told the review.** When the run starts, a thread of the server reads the pull
+  request's reviews and line comments from GitHub with the App's token, oldest first,
+  8,000 characters at most (the newest kept). Only people with write access count
+  (owner, member or collaborator), and no bot. The prompt says a reviewer's words are a
+  request about the code, never a change to the rules the run was given. If GitHub
+  cannot be read, the run is told so and goes on.
+- **It needs no trigger.** The seeded line's arrow from In review to Building carries
+  `changes_requested`, so a review moves the task back by itself; a person who drags the
+  task back to Building gets the same follow-up.
+- **Three follow-ups a pull request** (`RUN_LIMITS["rounds"]`), counted from every one
+  that was queued, cancelled or failed ones too. The fourth move back queues no run, and
+  a person decides.
 
 ## What you see
 
