@@ -82,6 +82,7 @@ MODULES = {
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
+    "SetMoveInfo": "services.tasks.tasks",
     "RemoveRepo": "services.roster.roster",
     "SaveAgent": "services.agents.crew",
     "UseAgent": "services.agents.crew",
@@ -592,6 +593,7 @@ def run(page, tag: str) -> list[str]:
     dashed_edges_once(page)
     github_install_once(page)
     sheet_server_once(page)
+    sheet_review_by_once(page)
     filter_sets_once(page)
     filter_panel_once(page)
     ai_run_once(page)
@@ -2791,6 +2793,33 @@ def sheet_server_once(page) -> None:
     page.keyboard.press("Escape")
     api(page, "DeleteTask", {"task_id": made["id"]})
     api(page, "RemoveRepo", {"repo_id": repo["id"]})
+
+
+def sheet_review_by_once(page) -> None:
+    # #42: the sheet showed Review by on every step the move dialog asks a hand-off
+    # for (blocked ones too) and wherever a date was set, so it followed a task off review.
+    step("sheet: Review by shows on a hand-off step only, not after the task leaves it")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+    line = {s["name"]: s["id"] for s in api(page, "GetFlowLine", {"with_counts": False})}
+    title = f"Review by {uuid.uuid4().hex[:6]}"
+    made = api(page, "CreateTask", {"title": title, "project_id": pid, "step_id": line["Building"]})
+    api(page, "SetMoveInfo", {"task_id": made["id"], "review_due": (date.today() + timedelta(days=3)).isoformat(),
+                              "pr_link": "https://github.com/ci-org/sheet-repo/pull/7", "note": ""})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    pane = page.locator("[data-task-sheet]")
+
+    def review_rows(on: str) -> int:
+        api(page, "MoveTask", {"task_id": made["id"], "step_id": line[on]})
+        page.goto(f"{BASE}/board?task={made['id']}")
+        expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
+        expect(pane.get_by_text(on, exact=True).first).to_be_visible()
+        return pane.get_by_text("Review by", exact=True).count()
+
+    seen = {on: review_rows(on) for on in ("In review", "Building")}
+    assert seen == {"In review": 1, "Building": 0}, f"Review by rows by step: {seen}"
+    page.keyboard.press("Escape")
+    api(page, "DeleteTask", {"task_id": made["id"]})
 
 
 def board_columns(page) -> dict:
