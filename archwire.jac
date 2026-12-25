@@ -606,7 +606,7 @@ graph import {
     components.common.CommandPalette ++> components.chrome.SidebarLink { PageIcon }
     components.chrome.SidebarLink ++> components.chrome.SidebarProjects { ITEM, ITEM_ON, ITEM_OFF }
     components.common.CommandPalette ++> components.chrome.SidebarProjects { PageIcon }
-    components.common.ProjectDot ++> components.chrome.SidebarProjects { projectDot }
+    components.common.ProjectDot ++> components.chrome.SidebarProjects { projectDot, projectTone }
     lib.filters ++> components.chrome.SidebarProjects { defaultProject }
     lib.project ++> components.chrome.SidebarProjects { currentProject, pickProject }
     lib.workspace ++> components.chrome.SidebarProjects { cachedProjects }
@@ -676,11 +676,13 @@ graph import {
     lib.run ++> components.common.LoadFailed { launch }
     lib.session ++> components.common.LoadFailed { forgetMe, checkSession }
     lib.utils ++> components.common.Markdown { cn }
+    lib.workspace ++> components.common.ProjectDot { cachedProjects }
+    models ++> components.common.ProjectDot { Project }
     components.common.ProjectLine ++> components.common.ProjectHead { ProjectLine }
     components.chat.ChatButton ++> components.common.ProjectHead { ChatButton }
     models ++> components.common.ProjectHead { Project }
     components.common.Chevron ++> components.common.ProjectLine { Chevron }
-    components.common.ProjectDot ++> components.common.ProjectLine { ProjectDot }
+    components.common.ProjectDot ++> components.common.ProjectLine { ProjectDot, projectTone }
     components.ui.dropdown_menu ++> components.common.ProjectLine {
         DropdownMenu,
         DropdownMenuTrigger,

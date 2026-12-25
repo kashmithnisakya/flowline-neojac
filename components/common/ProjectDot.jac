@@ -11,5 +11,6 @@ glob DOTS: list[str] = [
     "bg-project-8",
 ];
 def:pub projectDot(i: int) -> str;
+def:pub projectTone(projects: list[Project], id: str) -> int;
 
 def:pub ProjectDot(i: int = 0, className: str = "") -> JsxElement;

@@ -1,12 +1,11 @@
 impl ProjectLine(projects: list[Project], project: str) -> JsxElement {
     name = "";
-    at = 0;
-    for (i, p) in enumerate(projects) {
+    for p in projects {
         if jid(p) == project {
             name = p.name;
-            at = i;
         }
     }
+    at = projectTone(projects, project);
     if len(projects) < 2 {
         return <h1 className="page-title flex min-w-0 items-center gap-2">
             <ProjectDot i={at} />

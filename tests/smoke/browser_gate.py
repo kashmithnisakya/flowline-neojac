@@ -4549,6 +4549,29 @@ def second_project_once(page) -> None:
     expect(page.locator("[data-first-task]")).to_contain_text("No tasks in Second project yet")
     page.set_viewport_size({"width": 1280, "height": 900})
 
+    # #15: a project's colour was its place in the list by name, so a new project
+    # that sorts first took the first colour and moved every other one along.
+    step("projects: a new project takes the next colour, and the others keep theirs")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Second project")
+    before = project_tones(page)
+    api(page, "SaveProject", {"name": "Alpha project"})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Second project")
+    expect(page.locator("aside").get_by_text("Alpha project", exact=True)).to_be_visible()
+    after = project_tones(page)
+    kept = {name: after.get(name) for name in before}
+    assert kept == before and after.get("Alpha project") not in before.values(), f"colours {before} became {after}"
+    title = page.evaluate("""() => (document.querySelector('h1 [class*="bg-project-"]') || {}).className || ''""")
+    assert after["Second project"] in title, f"the title's dot is {title!r}, the sidebar's {after['Second project']}"
+
+
+def project_tones(page) -> dict:
+    """The sidebar's projects by name, each with its colour class."""
+    return page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('aside a, aside button')]
+        .map(e => [e.innerText.split('\\n')[0].trim(), (e.querySelector('[class*="bg-project-"]') || {}).className || ''])
+        .filter(([name, tone]) => tone).map(([name, tone]) => [name, tone.match(/bg-project-\\d/)[0]]))""")
+
 
 def main() -> int:
     tag = uuid.uuid4().hex[:8]
