@@ -762,6 +762,21 @@ def token_suite(a, b, run, tid, mate):
     wg.TOKEN = a.session
     check("mcp: another workspace's task is not there", mg.tool(agent, "get_task", {"task_id": foreign})
           == (True, "No task with that id in this workspace."))
+    other = wg.project()
+    hidden = walker("CreateTask", {"title": "In another project", "project_id": other, "step_id": a.back})["id"]
+    own = walker("GetTask", {"task_id": tid}).get("project_id")
+    reads = [mg.tool(agent, n, args) for n, args in (
+        ("get_task", {"task_id": hidden}), ("list_tasks", {"project_id": other}),
+        ("get_board", {"project_id": other}), ("get_flow_line", {"project_id": other}))]
+    check("mcp: another project's task, list, board and flow line are refused",
+          [r[0] for r in reads] == [True] * 4 and all("only its own task's project" in r[1] for r in reads), reads)
+    seen = [mg.tool(agent, n, args) for n, args in (
+        ("get_workspace", {}), ("list_tasks", {"scope": "all"}), ("get_task", {"task_id": mate}))]
+    check("  its workspace lists its own project alone, and its lists and tasks are that project's",
+          not any(r[0] for r in seen) and [p["id"] for p in seen[0][1].get("projects", [])] == [own]
+          and seen[0][1].get("default_project_id") == own
+          and {t["project_id"] for t in seen[1][1].get("tasks", [])} == {own}
+          and (seen[2][1].get("task") or {}).get("id") == mate, seen)
 
     asked = walker("CancelRun", {"run_id": run["id"]})
     check("cancel: a running run is asked to stop", (asked.get("run") or {}).get("status") == "running"

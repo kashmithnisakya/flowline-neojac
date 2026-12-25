@@ -45,7 +45,7 @@ make or copy: the server puts it in the run's sandbox when the run starts.
 
 | | An access token | A run's token |
 | --- | --- | --- |
-| Reads | The whole workspace | The whole workspace |
+| Reads | The whole workspace | Its task's project: `get_workspace` lists that project alone, a list, the board and the flow line are that project's, and another project's task, list, board or flow line is refused |
 | Writes | Any task, with a `write` token | The run's own task: `update_task`, `add_checklist_item`, `set_checklist_item` |
 | `create_task`, `move_task` | With a `write` token | Not listed, and refused |
 | Works until | It is revoked | The run ends or is cancelled |

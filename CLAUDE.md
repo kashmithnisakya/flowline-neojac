@@ -622,8 +622,10 @@ setup writes. The app asks for no personal name and tracks no people
   calls back with one of two tokens (`services/agents/runtokens`, `RunToken` rows under
   `root.shared`): `read_run_token(token, scope)` takes the scope the route needs.
   `make_run_tokens` deletes the run's old pair first. The agent's one opens `/mcp`
-  (`caller_of` in `services/mcp/server`): every reading tool, and the writing tools on
-  the run's own task only, without `NOT_IN_A_RUN`. **Coding runs have a lane of
+  (`caller_of` in `services/mcp/server`): the reading tools on its task's project only
+  (`run_reads`, `only_own`: `get_workspace` lists that project alone, another project
+  is refused), and the writing tools on the run's own task only, without `NOT_IN_A_RUN`.
+  The chat's token reads the whole workspace. **Coding runs have a lane of
   their own**, `services/agents/coding`: a `@schedule` function, with
   its own rows in the queue (`QueuedWorkspace.lane`) and no lease (the store refuses the
   second of two claims). A tick (`tend`) settles a stored result, loses a run whose
