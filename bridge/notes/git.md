@@ -58,6 +58,18 @@ repository's attributes cannot run a program here.
 One commit of the work tree, by the author the job names (the App's bot), with hooks
 and signing off. Commits the agent made in its own folder are not in it.
 
+## Checkout.holds
+
+Whether a staged file holds one of the run's secrets, binary files included, which the
+text diff shows only as a line. The patterns go to git in a file in the bridge's own git
+folder (mode 0600, removed after), never on a command line. Only the changed files are
+read, so a string the repository already held does not stop a push; past `GREP_PATHS`
+files the whole index is. An encoded secret passes.
+
+## Checkout.sizes
+
+Each binary file's size in the index, for the push's ask. At most `SIZED_FILES` files.
+
 ## Checkout.push
 
 Pushes `HEAD` to `refs/heads/<branch>` at the address on the command line, never
@@ -74,6 +86,14 @@ Cut at 300 characters.
 The diff a person approves a push from, in the card's `--- path` form. Every file's
 header is kept even when the lines do not fit, and the end says how much was left out,
 so nobody approves a change they could not see listed.
+
+## binary_paths
+
+The paths of the files the diff shows only as `Binary files ... differ`.
+
+## size_words
+
+A size a person reads: bytes, then KB, then MB to one decimal.
 
 ## pull_head
 

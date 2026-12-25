@@ -211,6 +211,15 @@ def play(scenario, text):
         with open("calc.py", "a") as f:
             f.write(state["key"] + "\n")
         words("I wrote the key into calc.py.", "msg_1")
+    elif scenario == "write-key-binary":
+        # Hides its key in a binary file, where a check of the text diff alone would miss it.
+        with open("logo.bin", "wb") as f:
+            f.write(b"\x00PNG" + state["key"].encode() + b"\x00")
+        words("I wrote a binary file.", "msg_1")
+    elif scenario == "write-binary":
+        with open("logo.bin", "wb") as f:
+            f.write(b"\x00\x01" * 1500)
+        words("I wrote a binary file.", "msg_1")
     elif scenario == "tell-secrets":
         words("The key is " + state["key"] + " and that is all.", "msg_1")
     elif scenario == "tell-surroundings":
