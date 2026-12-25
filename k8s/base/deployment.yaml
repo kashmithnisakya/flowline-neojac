@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: flowline
-          image: docker.io/kashmithnisakya/flowline:v0.1.0
+          image: docker.io/kashmithnisakya/flowline:v0.1.1
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
