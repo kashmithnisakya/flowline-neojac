@@ -67,7 +67,8 @@ machine. A server without one has no coding agents and no chat.
 
     A start never pulls an image, so it has to be on the machine. Build it
     again when you update Flowline: one from before Codex was offered fails every
-    run on Codex.
+    run on Codex, and one from before Claude's key moved to the bridge (S11) fails
+    every run and chat on Claude, since its bridge starts Claude with no key.
 
 3.  **Set the variables** and start the server again.
 
