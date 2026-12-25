@@ -40,6 +40,7 @@ takes into a prompt.
 | Sandbox host | Docker Engine 29, rootful, in a Linux VM (Ubuntu 26.04, kernel 7.0, aarch64) |
 | Server | Flowline on another machine, with `FLOWLINE_SANDBOX=docker` on the VM's Docker |
 | Agent in the checks | A scripted agent in Claude's place, running each check as the agent user. No model. |
+| GitHub | A real GitHub App on a private test repository, for the token rows of section 4 |
 | Decided | 25 December 2026, by the maintainer. One reader: a second one was waived. |
 
 The server ran beside the VM, not on it, so `host.docker.internal` was not where Flowline
@@ -109,7 +110,9 @@ The checklist of item 23, by hand:
 | The agent's reads of another project | Refused since S2 (answered before) |
 | Both tokens after a cancel and the tick that settles it | `401` |
 | Where each secret is | The job file (the bridge's, 0400) and the agent's environment (the model key). Not in `docker inspect`, either container's log, or the server's log. |
-| The GitHub token | Read in the code, not tried against the real App: one repository and Contents only, held by the bridge, given to git through its environment. A write token can push any branch of that repository. Branch protection on the base branch is what stops that if the bridge were taken. |
+| The GitHub token, minted as a run's is, against a real App on a private test repository | Its own repository and Contents alone (and Metadata, read). Issues, pull requests, and a write to another repository of the installation: `403`. Reads of another repository answer only where it is public. A read token writes nothing (`403`). After its revoke, `401`. |
+| Who can use it | The bridge alone: it gives it to git through its environment, and the agent cannot reach `github.com` (S1) |
+| A write token on the base branch | Allowed: it can write any branch of its repository. The bridge pushes `flowline/` branches only, so it matters only if the bridge were taken. Branch protection on the base branch stops it. |
 
 ### 5. Settings planted in a repository: not run yet
 
@@ -191,11 +194,11 @@ The same words as [Tenancy and security](security.md#a-skill-file-is-words-not-p
 - Claude's key is in its environment, so the model can read it (S11).
 - No disk limit: give Docker a disk of its own (S3).
 - The switch is the whole server's (S9).
+- A run's write token can push any branch of its repository: protect the base branch.
 
 ## What is left
 
 - Sections 5 and 7: a run with each agent on a repository with planted settings, and the
   chat, with real Claude and Codex on a key with a low limit.
-- The GitHub token tried against the real App: another repository, the base branch, the issues.
 - Then the warning comes off [Run a sandbox host](../get-started/sandbox-host.md) and
   `FLOWLINE_SANDBOX` goes into `.env.example`.
