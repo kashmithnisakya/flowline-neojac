@@ -32,7 +32,10 @@ graph import {
 
     bridge.acp ++> bridge.run { Agent, AgentFailed }
     bridge.egress ++> bridge.main { keep_door }
+    bridge.egress ++> bridge.model { pipe }
+    bridge.git ++> bridge.model { PROXY_USER }
     bridge.git ++> bridge.run { Checkout, GitFailed, binary_paths, clone, shown_diff, surroundings }
+    bridge.model ++> bridge.run { DOOR_HOST, Door, made_door, made_stand_in }
     bridge.policy ++> bridge.run {
         NO_ONCE,
         SAID_NO,
@@ -1605,7 +1608,7 @@ graph import {
     services.agents.crew ++> services.flowlines.flowlines { role_agents }
     services.agents.sandbox ++> services.agents.crew { acp_agent }
     constants ++> services.agents.sandbox { ACP_AGENTS, RUN_LIMITS }
-    services.agents.keys ++> services.agents.sandbox { provider_info }
+    services.agents.keys ++> services.agents.sandbox { model_base }
     services.github.util ++> services.agents.sandbox { GITHUB_WEB }
     models ++> services.agents.events {
         AgentRun,
@@ -1775,6 +1778,7 @@ graph import {
     }
     services.agents.crew ++> services.agents.coding { runner_problem, skill_of }
     services.agents.keys ++> services.agents.coding {
+        model_base,
         provider_credentials,
         tokens_left,
         note_tokens,

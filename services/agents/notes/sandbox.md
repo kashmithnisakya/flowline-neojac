@@ -95,7 +95,8 @@ The three addresses a sandbox may call: Flowline, which comes first since it
 alone may be private, GitHub and the agent's model provider. Empty when one is
 missing, and then nothing starts. GitHub carries the digest of the job's
 `repo.proxy_key` (`#<sha256>`), so only who holds the key reaches it: the bridge's
-git, never the agent, which shares the sandbox's network.
+git, never the agent, which shares the sandbox's network. So does the model's address
+when the job lends the agent its key, since then only the bridge's door calls it.
 
 ## docker_start
 

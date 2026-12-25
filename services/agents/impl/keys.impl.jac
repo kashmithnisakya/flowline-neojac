@@ -11,6 +11,11 @@ impl provider_info(key: str) -> dict[str, any] {
     return {};
 }
 
+impl model_base(provider: str) -> str {
+    asked = os.environ.get("FLOWLINE_" + provider.upper() + "_BASE", "").strip().rstrip("/");
+    return asked or str(provider_info(provider).get("base") or "");
+}
+
 impl secrets_ready -> bool {
     return bool(os.environ.get("FLOWLINE_SECRETS_KEY", "").strip());
 }

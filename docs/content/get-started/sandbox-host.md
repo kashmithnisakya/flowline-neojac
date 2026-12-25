@@ -144,7 +144,7 @@ cannot report as the bridge, or read what the bridge holds.
 | Capabilities | All dropped but four, which start the bridge as its own user and the agent as the other |
 | Open ports, mounted folders | None. The Docker socket is not in it. |
 | Server secrets | None: not the database's address, `FLOWLINE_SECRETS_KEY` or the GitHub App's key |
-| The workspace's model key | With the coding agent, which calls the model itself: in Claude's environment, or handed to Codex as it signs in |
+| The workspace's model key | Claude's stays with the bridge, which puts it on each of Claude's model calls: Claude holds a stand-in that works only through the bridge. Codex is handed its key as it signs in |
 
 ## What a sandbox may reach
 
@@ -155,7 +155,7 @@ runs on and its private network included.
 | --- | --- |
 | Flowline's own | The bridge's reports and the agent's `/mcp` calls. The only one that may be a private address. |
 | `github.com` | The bridge's git alone: the clone and the push. Each sandbox has a key of its own, in the job only the bridge can read, and the proxy holds only its digest. The agent is refused (`407`) |
-| The model provider's, `api.anthropic.com` for Claude or `api.openai.com` for Codex | The agent's model calls. A run reaches its own agent's only. |
+| The model provider's, `api.anthropic.com` for Claude or `api.openai.com` for Codex | The model calls. A run reaches its own agent's only. Claude's go through the bridge, which holds the key the proxy asks for, so Claude itself is refused (`407`); Codex calls OpenAI itself |
 
 A package registry is not among them, so nothing can be installed during a run.
 

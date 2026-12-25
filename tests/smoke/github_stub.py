@@ -32,7 +32,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 STATE = {"installations": [], "repos": {}, "next_number": 1000, "calls": [], "labels": {},
          "pulls": {}, "faults": [], "reviews": [], "contents": {}, "private": [], "minted": [],
-         "repo_tokens": {}, "git_auth": [], "pushes": [], "said": []}
+         "repo_tokens": {}, "git_auth": [], "pushes": [], "said": [], "model_keys": []}
 MINTS = itertools.count(1)
 NOT_GRANTED = "The permissions requested are not granted to this installation."
 NOT_IN_IT = "There is at least one repository that does not exist or is not accessible to the parent installation."
@@ -358,6 +358,14 @@ class Handler(BaseHTTPRequestHandler):
         if ".git/" in url.path:
             return self._git(url)
         body = self._body()
+        if url.path == "/v1/messages":
+            # The model, for a run's door: the key that reached it, and the trouble a refused one is.
+            key = self.headers.get("x-api-key") or ""
+            with LOCK:
+                STATE["model_keys"].append(key)
+            if not key or "refused" in key:
+                return self._send(401, {"type": "error", "error": {"type": "authentication_error"}})
+            return self._send(200, {"id": "msg_stub", "type": "message", "content": []})
         with LOCK:
             STATE["calls"].append(("POST", url.path, self._token()))
             if url.path == "/_stub/reset":
