@@ -24,6 +24,42 @@ impl open_pull_of(t: Task, full_name: str) -> int {
     return 0;
 }
 
+impl pull_branch(holder: Root, t: Task, number: int, full_name: str) -> str {
+    for r in runs_of_task(holder, jid(t)) {
+        came: RunResult = r.result;
+        if r.pr_number == number
+            and r.pr_repo == full_name
+            and came.push == "pushed"
+            and came.branch.startswith(BRANCH_PREFIX)
+        {
+            return came.branch;
+        }
+    }
+    return "";
+}
+
+impl follow_up_of(
+    holder: Root, t: Task, number: int, full_name: str, step_id: str, a: Agent
+) -> int {
+    if number <= 0
+        or not edits_on(holder, step_id, a)
+        or not pull_branch(holder, t, number, full_name)
+    {
+        return 0;
+    }
+    most = 0;
+    for r in runs_of_task(holder, jid(t)) {
+        if r.pr_number == number and r.pr_repo == full_name and r.follow_up > most {
+            most = r.follow_up;
+        }
+    }
+    return most + 1;
+}
+
+impl rounds_used(number: int, used: int) -> str {
+    return "PR #" + str(number) + " has had " + str(used) + " follow-ups, so a person decides";
+}
+
 impl edits_on(holder: Root, step_id: str, a: Agent) -> bool {
     landed = resolve(step_id) if step_id else None;
     if not isinstance(landed, WorkflowStep)
@@ -90,11 +126,16 @@ impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str 
         if not why and used >= AGENT_LIMITS["daily_runs"] {
             why = "daily AI budget reached";
         }
+        repo = run_repo(holder, t, a) if not why else "";
+        number = open_pull_of(t, repo);
+        follow = follow_up_of(holder, t, number, repo, jid(step), a) if repo else 0;
+        if follow > RUN_LIMITS["rounds"] {
+            why = rounds_used(number, follow - 1);
+        }
         if why {
             skipped[why] = skipped.get(why, []) + [name];
             continue;
         }
-        repo = run_repo(holder, t, a);
         run = box ++> AgentRun(
             task_id=jid(t),
             responsibility_id=jid(a),
@@ -103,7 +144,8 @@ impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str 
             run_key=agent_run_key(jid(t), jid(a), "queued:" + stamp),
             status="queued",
             pr_repo=repo,
-            pr_number=open_pull_of(t, repo),
+            pr_number=number,
+            follow_up=follow,
             model=a.model,
             queued_at=stamp,
             next_try_at=stamp,

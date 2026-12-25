@@ -252,6 +252,66 @@ impl bot_author(installation_id: int) -> dict[str, str] {
     };
 }
 
+impl review_notes(installation_id: int, full_name: str, number: int) -> dict[str, any] {
+    token = installation_token(installation_id);
+    if not token {
+        return {"ok": False, "text": ""};
+    }
+    path = "/repos/" + full_name + "/pulls/" + str(number);
+    reviews = gh_request(token, "GET", path + "/reviews", {"per_page": 100});
+    inline = gh_request(token, "GET", path + "/comments", {"per_page": 100});
+    if not reviews["ok"] or not inline["ok"] {
+        return {"ok": False, "text": ""};
+    }
+    rows: list[list[str]] = [];
+    for (found, on_code) in [(reviews.get("data"), False), (inline.get("data"), True)] {
+        for row in found if isinstance(found, list) else [] {
+            said = note_line(row, on_code) if isinstance(row, dict) else "";
+            if said {
+                rows.append([str(row.get("submitted_at") or row.get("created_at") or ""), said]);
+            }
+        }
+    }
+    kept: list[str] = [];
+    size = 0;
+    for row in sorted(rows, reverse=True) {
+        if size + len(row[1]) > REVIEW_CHARS {
+            break;
+        }
+        kept.insert(0, row[1]);
+        size = size + len(row[1]);
+    }
+    return {"ok": True, "text": "\n\n---\n\n".join(kept)};
+}
+
+impl note_line(row: dict[str, any], inline: bool) -> str {
+    who: any = row.get("user");
+    login = str(who.get("login") or "") if isinstance(who, dict) else "";
+    body = str(row.get("body") or "").strip();
+    if not body
+        or str(row.get("author_association") or "") not in WRITERS
+        or (isinstance(who, dict) and who.get("type") == "Bot")
+    {
+        return "";
+    }
+    if not inline {
+        state = str(row.get("state") or "").replace("_", " ").lower();
+        return "A review (" + state + ") by " + login + ":\n\n" + body;
+    }
+    if row.get("position") is None {
+        return "";
+    }
+    line = row.get("line") or row.get("original_line") or "";
+    return "On "
+        + str(row.get("path") or "")
+        + " line "
+        + str(line)
+        + ", "
+        + login
+        + ":\n\n"
+        + body;
+}
+
 impl open_pull(
     installation_id: int, full_name: str, head: str, base: str, title: str, body: str, label: str
 ) -> dict[str, any] {

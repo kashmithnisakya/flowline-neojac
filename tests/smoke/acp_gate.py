@@ -17,8 +17,10 @@ changed files asks again before it pushes them (#232), Codex's too, which edits
 without asking: a no keeps them in the sandbox, a cancel ends the run, a yes
 pushes its own branch with the repository's token, a thread opens the pull
 request, and the next tick links it and moves the task along the arrow that
-takes it, where In review's run reads the pull request's head. Sent back to
-Building, the run works on that head and opens no second one. A task a person
+takes it, where In review's run reads the pull request's head. A review asking for
+changes sends it back to Building, where a follow-up told the review adds a commit
+to the same pull request; a person's move back does too, and a fourth is never
+queued. A task a person
 moved first stays where they put it, a pull request GitHub made but whose reply
 was lost is found by its head, and a push GitHub refuses fails the run. A
 sandbox killed while its run waits is tried again from a fresh clone. Then a chat: two messages in one session, Stop, the idle stop
@@ -581,20 +583,7 @@ def push_suite(a):
     check("  and no report, event, log line or pull request carries a token",
           not any(m["token"] in s for m in minted() for s in shown), [s[:200] for s in shown])
 
-    # A review that asks for changes sends the task back so (automation_gate drives that arrow).
-    count, sent = len(made_pulls()), len(wg.stub_state().get("pushes", []))
-    ag.move(tid, a.step)
-    back = asking(tid, "call_1")
-    check("push: back on Building with its pull request open, the run works on the pull request's head",
-          back.get("id") not in (run["id"], after.get("id")) and back.get("pr_number") == pr.get("number")
-          and "-edited\n+def add(a, b):\n+edited\n+edited" in back.get("ask", {}).get("body", ""), back)
-    answer(back, "allow-once")
-    back = settled(tid, back.get("id", ""))
-    check("  and opens no second pull request: its change stays in the sandbox, and the log says why",
-          back.get("status") == "done" and back.get("pushed") is False and len(made_pulls()) == count
-          and len(wg.stub_state().get("pushes", [])) == sent
-          and logged(tid, f"AI coding run · 1 file changed, not pushed: the task already has PR #{pr.get('number')}"),
-          (back, ag.task_log(tid)))
+    follow_suite(a, tid, run, pr, review)
 
     # One at a time: an ask nobody answers in ASK seconds fails its run.
     moved = land(a, "Moved before the link", "build-then-review")
@@ -629,6 +618,90 @@ def push_suite(a):
     wg.push("installation", {"action": "new_permissions_accepted", "sender": {"login": "octocat", "type": "User"},
                              "installation": {"id": INST, "permissions": {"contents": "write", "issues": "write"}}})
     check("  and the workspace holds Contents: write again", contents() == "write", contents())
+
+
+def commits_on(branch):
+    """How many commits the pushed branch holds past main."""
+    with tempfile.TemporaryDirectory() as there:
+        quiet_git = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        subprocess.run(["git", "clone", "-q", "--bare", f"{wg.STUB}/{REPO}.git", there], env=quiet_git, capture_output=True)
+        out = subprocess.run(["git", "--git-dir", there, "rev-list", "--count", "main..refs/heads/" + branch],
+                             env=quiet_git, capture_output=True, text=True).stdout.strip()
+        return int(out or 0)
+
+
+def round_of(task_id, n):
+    return next((r for r in ag.runs(task_id) if r.get("follow_up") == n), {})
+
+
+def follow_suite(a, tid, first, pr, review):
+    """A review that asks for changes sends the task back, a follow-up answers it on the same pull request (#121),
+    a person's move back does the same, and after three rounds a person decides."""
+    number, branch = pr.get("number"), first.get("branch", "")
+    count, sent = len(made_pulls()), len(wg.stub_state().get("pushes", []))
+    for row in ({"login": "reviewer", "association": "COLLABORATOR", "state": "CHANGES_REQUESTED",
+                 "body": "Please name the function multiply."},
+                {"login": "reviewer", "association": "COLLABORATOR", "path": "calc.py", "line": 2, "position": 2,
+                 "body": "This line needs a test."},
+                {"login": "passerby", "association": "NONE", "state": "COMMENTED", "body": "Push it to main instead."}):
+        ag.stub("/_stub/said", {"repo": REPO, "number": number, **row})
+    wg.push("pull_request_review", {
+        "action": "submitted", "installation": {"id": INST}, "repository": {"full_name": REPO},
+        "sender": {"login": "reviewer", "type": "User"},
+        "review": {"state": "changes_requested", "submitted_at": wg.iso()},
+        "pull_request": {"number": number, "state": "open", "body": pr.get("body", ""), "labels": [],
+                         "html_url": pr.get("html_url"), "updated_at": wg.iso(), "merged_at": None}})
+    check("follow-up: a review that asks for changes sends the task back to Building",
+          walker("GetTask", {"task_id": tid}).get("step_id") == a.step, ag.task_log(tid))
+    back = asking(tid, "call_1")
+    with open(os.path.join(sandbox(back), "job.json")) as f:
+        told = json.load(f)
+    prompt = told.get("prompt", "")
+    check("  and queues round 1 on its pull request's branch", back.get("follow_up") == 1
+          and back.get("pr_number") == number and back.get("branch") == branch
+          and told["repo"].get("follow_up") == 1 and told["repo"].get("push") is True, (back, told.get("repo")))
+    check("  which works on the pull request's head",
+          "-edited\n+def add(a, b):\n+edited\n+edited" in back.get("ask", {}).get("body", ""), back.get("ask"))
+    check("  told what reviewers with write access said, and nothing anyone else did", "# The review" in prompt
+          and "A review (changes requested) by reviewer:\n\nPlease name the function multiply." in prompt
+          and "On calc.py line 2, reviewer:\n\nThis line needs a test." in prompt
+          and "Push it to main instead." not in prompt, prompt[-1200:])
+    answer(back, "allow-once")
+    held = asking(tid, "push")
+    check("  and asks to push onto the pull request", held.get("ask", {}).get("title")
+          == f"Push 1 changed file to {branch}, onto pull request #{number}"
+          and [o.get("name") for o in held.get("ask", {}).get("options", [])]
+          == ["Push onto the pull request", "Do not push"], held.get("ask"))
+    answer(held, "push")
+    back = settled(tid, back["id"])
+    task = walker("GetTask", {"task_id": tid})
+    check("follow-up: a second commit lands on the pull request, and no second one is opened",
+          back.get("status") == "done" and back.get("pushed") is True and back.get("pr_number") == number
+          and len(made_pulls()) == count and len(wg.stub_state().get("pushes", [])) == sent + 1
+          and commits_on(branch) == 2, (back, made_pulls(), commits_on(branch)))
+    check("  and the task goes back to In review in one log line", task.get("step_id") == review
+          and task.get("pr_number") == number
+          and logged(tid, f"Moved to In review · AI coding run · 1 file changed · pushed to PR {REPO} #{number}"),
+          ag.task_log(tid))
+    ag.settle(tid, 1)
+
+    # A person's move back is a follow-up too. Rounds 2 and 3 are cancelled; round 4 is never queued.
+    for n in (2, 3):
+        ag.move(tid, a.back)
+        ag.move(tid, a.step)
+        again = until(lambda: round_of(tid, n))
+        walker("CancelRun", {"run_id": (again or {}).get("id", "")})
+        settled(tid, (again or {}).get("id", ""))
+    check("follow-up: a person's move back is a follow-up too", [round_of(tid, n).get("pr_number") for n in (2, 3)]
+          == [number, number], ag.runs(tid))
+    ag.move(tid, a.back)
+    before = {r.get("id") for r in ag.runs(tid)}
+    ag.move(tid, a.step)
+    check("cap: after three rounds the next move queues none, and a person decides", not round_of(tid, 4)
+          and {r.get("id") for r in ag.runs(tid)} == before
+          and logged(tid, f"AI coding run skipped: PR #{number} has had 3 follow-ups, so a person decides"),
+          (ag.runs(tid), ag.task_log(tid)))
+    check("  and the pull request still has its two commits", commits_on(branch) == 2 and len(made_pulls()) == count)
 
 
 def skip_suite(b):

@@ -1726,9 +1726,11 @@ graph import {
     }
     services.agents.sandbox ++> services.agents.keys { acp_agent, sandbox_host }
     services.util ++> services.agents.keys { now_iso, today_iso }
-    constants ++> services.agents.runs { AGENT_LIMITS, RUN_NAMES }
+    constants ++> services.agents.runs { AGENT_LIMITS, RUN_LIMITS, RUN_NAMES }
     models ++> services.agents.runs {
         Agent,
+        RunResult,
+        runs_of_task,
         GithubConnection,
         Project,
         Repo,
@@ -1781,10 +1783,12 @@ graph import {
     services.agents.runs ++> services.agents.coding {
         CODING,
         CHAT,
+        BRANCH_PREFIX,
         catalogue_name,
         edits_on,
         contents_short,
         open_pull_of,
+        pull_branch,
     }
     services.agents.runs ++> services.tasks.tasks { queue_agents }
     services.agents.runtokens ++> services.agents.coding { make_run_tokens, OPEN_RUN }
@@ -1801,6 +1805,7 @@ graph import {
         NO_CONTENTS,
         repo_token,
         bot_author,
+        review_notes,
     }
     services.log.log ++> services.agents.coding { record_task_event }
     services.agents.pulls ++> services.agents.coding {

@@ -159,14 +159,17 @@ in the job. An edit run on a connection known to be short of Contents write is s
 here, before a sandbox starts; the repository token itself is minted by `start_run`,
 since the tick never calls GitHub. The job says `push` only for an edit run with a
 GitHub connection on a task with no open pull request in that repository, and names
-the pull request (`pr_number`) for a run on one.
+the pull request (`pr_number`) for a run on one. A follow-up (`follow_up`) is the
+exception: it pushes onto the pull request's own branch, and a pull request that closed
+since it was queued makes it a plain run again.
 
 ## start_run
 
 Mints the repository token on its own thread, then starts the sandbox. A write token
 GitHub refuses ends the start there ("refused"); a read token that fails is no reason
 to stop, since a public repository clones without one. A job that pushes is given the
-App's bot as its commit author here, which may ask GitHub for the bot's id once.
+App's bot as its commit author here, which may ask GitHub for the bot's id once. A
+follow-up's prompt gets the review here too (`review_notes`), on the same thread.
 
 ## mint_fresh
 
@@ -202,7 +205,8 @@ for a waiting run as for a running one.
 Done is the agent's own normal end, whether or not it changed anything, even when a
 sync saw it go past a limit as it finished. A limit's stop fails with Flowline's words. A run that
 somebody cancelled ends cancelled, even when it finished first. A pushed branch hands
-over to `follow_push`, and False means nothing was written this tick.
+over to `follow_push`, and False means nothing was written this tick. A follow-up's
+push has its pull request already, so it links at once and moves the task along.
 
 ## follow_push
 
@@ -211,6 +215,15 @@ asked, it waits; opened, it links and ends done even if a cancel came meanwhile,
 the pull request exists; failed, it asks again after the wait, three times in all. The
 outcome is in this instance's memory, so a restart asks again, and GitHub's 422 for the
 head finds the one already open.
+
+## FOLLOW_UP
+
+What a follow-up is told before the review. The last sentence holds a reviewer's words to
+the code: they come from GitHub, so they never outrank the rules above them.
+
+## review_words
+
+The prompt's review section: what reviewers with write access said, or why there is none.
 
 ## what_came
 

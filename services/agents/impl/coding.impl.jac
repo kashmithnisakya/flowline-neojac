@@ -65,6 +65,17 @@ impl edits_here(holder: Root, run: AgentRun, a: Agent) -> bool {
     return edits_on(holder, run.step_id, a);
 }
 
+impl review_words(said: dict[str, any], number: int) -> str {
+    head = "# The review\n\n" + FOLLOW_UP.replace("{number}", str(number));
+    if not said.get("ok") {
+        return head + " What the reviewers said could not be read from GitHub.";
+    }
+    if not said.get("text") {
+        return head + " GitHub holds no comment from a reviewer with write access.";
+    }
+    return head + " What reviewers with write access said, oldest first:\n\n" + str(said["text"]);
+}
+
 impl coding_prompt(t: Task, a: Agent, run: AgentRun, edit: bool) -> str {
     parts = [
         "You are in a checkout of " + run.pr_repo + ", the current folder.",
@@ -225,6 +236,10 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         end_run(holder, run, "skipped", NO_CONTENTS, now);
         return {};
     }
+    if run.pr_number > 0 and open_pull_of(t, run.pr_repo) != run.pr_number {
+        (run.pr_number, run.follow_up) = (0, 0);
+    }
+    onto = pull_branch(holder, t, run.pr_number, run.pr_repo) if run.follow_up > 0 and edit else "";
     prompt = coding_prompt(t, a, run, edit);
     path: list[str] = acp_agent(a.runner).get("budget_path") or [];
     cents = COST_CENTS if path else 0;
@@ -244,10 +259,12 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     run.may_edit = edit;
     (run.tokens_in, run.tokens_out, run.cost_usd) = (0, 0, 0.0);
     (run.agent, run.model) = (a.runner, a.model);
-    run.branch = "flowline/task-"
-        + hashlib.sha256(jid(run).encode()).hexdigest()[:8]
-        + "-"
-        + str(run.attempts);
+    run.branch = onto
+        or BRANCH_PREFIX
+            + "task-"
+            + hashlib.sha256(jid(run).encode()).hexdigest()[:8]
+            + "-"
+            + str(run.attempts);
     return {
         "run": jid(run),
         "attempt": run.attempts,
@@ -262,9 +279,10 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
             "base": run.base,
             "branch": run.branch,
             "pr_number": run.pr_number,
+            "follow_up": run.follow_up if onto else 0,
             "push": edit
                 and "open_pr" in a.tools
-                and open_pull_of(t, run.pr_repo) == 0
+                and (open_pull_of(t, run.pr_repo) == 0 or onto != "")
                 and bool(token_ask(holder, run.pr_repo, True)),
             "message": t.title[:200] + "\n\n" + COMMIT_NOTE,
         },
@@ -301,6 +319,16 @@ impl start_run(name: str, job: dict[str, any], ask: dict[str, any]) {
         } else {
             news = {"contents": str(got["contents"])};
         }
+    }
+    if ask and int(job["repo"].get("follow_up") or 0) > 0 {
+        number = int(job["repo"]["pr_number"]);
+        said: dict[str, any] = {"ok": False, "text": ""};
+        try {
+            said = review_notes(int(ask["installation"]), str(ask["repo"]), number);
+        } except Exception as e {
+            log.warning("review of " + name + " raised " + type(e).__name__);
+        }
+        job["prompt"] = str(job["prompt"]) + "\n\n" + review_words(said, number);
     }
     up = "";
     try {
@@ -387,7 +415,10 @@ impl what_came(holder: Root, run: AgentRun) -> str {
         return what;
     }
     if run.pr_number > 0 {
-        return what + ", not pushed: the task already has PR #" + str(run.pr_number);
+        return what
+            + ", not pushed: the task already has PR #"
+            + str(run.pr_number)
+            + ", which Flowline did not open";
     }
     if not token_ask(holder, run.pr_repo, True) {
         return what + ", not pushed: GitHub is not connected";
@@ -405,6 +436,13 @@ impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
     run.head_sha = came.head_sha;
     if run.cancel or came.stop == "cancelled" {
         pushed = " The branch " + came.branch + " was pushed, and no pull request was opened.";
+        if run.follow_up > 0 {
+            pushed = " The branch "
+                + came.branch
+                + " was pushed onto PR #"
+                + str(run.pr_number)
+                + ".";
+        }
         end_run(
             holder, run, "cancelled", "Cancelled." + (pushed if came.push == "pushed" else ""), now
         );
@@ -425,6 +463,10 @@ impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
     }
     end_run(holder, run, "done", "", now);
     t = resolve(run.task_id);
+    if came.push == "pushed" and run.follow_up > 0 and isinstance(t, Task) and owned(holder, t) {
+        link_pull(holder, run, t, {"number": run.pr_number, "url": t.pr_link}, now, "pushed to");
+        return True;
+    }
     if isinstance(t, Task) and owned(holder, t) {
         record_task_event(
             holder, t, "AI " + catalogue_name(run.key).lower() + " · " + what_came(holder, run), now

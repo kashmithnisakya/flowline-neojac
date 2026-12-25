@@ -181,6 +181,24 @@ Is this installation one the calling GitHub user can actually see?
 Installation ids are small integers, so without this a victim's workspace
 could be bound to an attacker's installation. {} on any failure = refuse.
 
+## REVIEW_CHARS
+
+How much of a pull request's review a follow-up is told, the newest kept.
+
+## WRITERS
+
+The GitHub associations whose review a follow-up is told: people who can push.
+
+## review_notes
+
+A pull request's reviews and line comments, oldest first, with the installation's token
+on the caller's thread. `ok` False when GitHub could not be read, so the prompt says so.
+
+## note_line
+
+One review or comment as the prompt shows it, or "" for one from someone without write
+access, a bot, an empty body or a line comment on code that has since moved.
+
 ## sync_issue_state
 
 Keep the linked issue's state with its card, for repos that opted in:

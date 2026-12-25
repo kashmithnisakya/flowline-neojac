@@ -380,6 +380,11 @@ Seconds the run waited on a person, left out of its time limit (`watch_run`).
 Whether this attempt may change its checkout (`edits_here` when it is claimed), kept so the
 task sheet can say it: "It cannot change files" is true only off Building.
 
+## AgentRun.follow_up
+
+Which follow-up on its pull request this run is (#121): 0 for a first run, else 1 to
+`RUN_LIMITS["rounds"]`, set when it is queued.
+
 ## AgentRun.seq
 
 The highest event number stored. It never goes back: a new attempt numbers its
