@@ -754,6 +754,40 @@ impl run_tool(holder: Root, name: str, args: dict[str, any]) -> dict[str, any] {
     return failed(UNAVAILABLE);
 }
 
+impl run_project(holder: Root, run_task: str) -> str {
+    w = holder spawn GetTask(task_id=run_task);
+    return str(w.reports[0].project_id) if w.reports else "";
+}
+
+impl run_reads(name: str, args: dict[str, any], scope: str) -> str {
+    if not scope {
+        return NO_TASK;
+    }
+    if name in BY_PROJECT {
+        asked = str(args.get("project_id") or "");
+        if asked and asked != scope {
+            return OWN_PROJECT + scope + ".";
+        }
+        args["project_id"] = scope;
+    }
+    return "";
+}
+
+impl only_own(name: str, out: dict[str, any], scope: str) -> dict[str, any] {
+    if not out.get("ok") {
+        return out;
+    }
+    data = out["data"];
+    if name == "get_task" and data["task"].get("project_id") != scope {
+        return failed(OWN_PROJECT + scope + ".");
+    }
+    if name == "get_workspace" {
+        data["projects"] = [p for p in data["projects"] if p["id"] == scope];
+        data["default_project_id"] = scope;
+    }
+    return out;
+}
+
 impl call_tool(
     holder: Root, name: str, args: dict[str, any], may_write: bool, run_task: str
 ) -> dict[str, any] {
@@ -778,7 +812,15 @@ impl call_tool(
         return run_tool(holder, name, args);
     }
     try {
-        return run_tool(holder, name, args);
+        scope = run_project(holder, run_task) if run_task else "";
+        if run_task {
+            refused = run_reads(name, args, scope);
+            if refused {
+                return failed(refused);
+            }
+        }
+        out = run_tool(holder, name, args);
+        return only_own(name, out, scope) if scope else out;
     } except Exception as e {
         tool_log.warning("mcp: " + name + " raised " + type(e).__name__ + ": " + str(e));
         return failed(UNAVAILABLE);

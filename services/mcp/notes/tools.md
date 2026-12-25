@@ -65,8 +65,23 @@ queue another run, hand the task to someone or close its issue on GitHub.
 
 ## call_tool
 
-A run (`run_task`) reads the whole workspace and writes to its own task only. The
+A run (`run_task`) reads its task's project and writes to its own task only. The
 id is compared as it was sent, so any other spelling of it is refused.
+
+## run_project
+
+The project a run's task is in now, read through `GetTask` on every call, so a task
+moved to another project takes the run's reads with it. Empty once the task is gone.
+
+## run_reads
+
+Holds a run's read to its project before the tool runs: an empty `project_id` becomes
+the run's (the default project may be another), any other is refused.
+
+## only_own
+
+Holds a run's read to its project after the tool runs: `get_task` of another project's
+task is refused, and `get_workspace` lists the run's project alone.
 
 One call. An unknown tool is the protocol's error, so it is marked `unknown`
 for the endpoint; everything else a tool can say is a result. A tool that

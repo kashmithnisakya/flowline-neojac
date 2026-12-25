@@ -141,7 +141,8 @@ thing: Claude asks before it acts, and Codex does not.
 | It wants to | What happens |
 | --- | --- |
 | Read the files in its checkout | Allowed. It has the repository's recent history too (50 commits). |
-| Read the workspace's tasks, board and flow line | Allowed, through Flowline's [MCP endpoint](../api/mcp.md#a-coding-runs-token) |
+| Read its task's project: the tasks, the board and the flow line | Allowed, through Flowline's [MCP endpoint](../api/mcp.md#a-coding-runs-token) |
+| Read another project's tasks, board or flow line | Refused by Flowline. The workspace it is shown lists its own project alone. |
 | Change its **own** task's fields, notes or checklist | Allowed, through the same endpoint. As in the app, this writes no line in the activity log; the run's steps show it. |
 | Create a task, move one, or change another task | Refused by Flowline |
 | Change a file of its checkout, on Building | Claude asks first and the run waits for a person's answer ([`AnswerPermission`](../api/agents.md#answerpermission)), 30 minutes at most. A yes lets that one edit through, a no keeps it out and the agent goes on. Codex changes it without asking. Nothing under `.git`. What it changed is pushed only as [the pull request](#the-pull-request) says. |

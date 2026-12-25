@@ -141,8 +141,9 @@ impl instructions(run_task: str) -> str {
     return "Flowline is the task tracker this run's task comes from. The task's id is "
         + run_task
         + ": get_task reads it, with its notes and its checklist, as it is now. The other tools "
-        + "that read cover the whole workspace. The tools that write take this task's id only, and "
-        + "none of them moves it to another step. Tick a checklist item only once its work is done.";
+        + "that read cover this task's project only. The tools that write take this task's id "
+        + "only, and none of them moves it to another step. Tick a checklist item only once its "
+        + "work is done.";
 }
 
 impl discovered(run_task: str) -> dict[str, any] {

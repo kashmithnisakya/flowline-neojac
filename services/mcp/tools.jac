@@ -10,6 +10,8 @@ glob tool_log: logging.Logger = logging.getLogger("flowline.mcp"),
      READ_ONLY: str = "This access token is read only. A workspace owner can make a read and write "
          "token under Workspace, MCP.",
      NOT_IN_A_RUN: list[str] = ["create_task", "move_task"],
+     BY_PROJECT: list[str] = ["get_flow_line", "get_board", "list_tasks"],
+     OWN_PROJECT: str = "This run may read only its own task's project, ",
      BOARD_LIMIT: int = 200,
      BOARD_MAX: int = 500,
      PAGE_SIZE: int = 50,
@@ -42,6 +44,9 @@ def tool_move_task(holder: Root, args: dict[str, any]) -> dict[str, any];
 def tool_add_checklist_item(holder: Root, args: dict[str, any]) -> dict[str, any];
 def tool_set_checklist_item(holder: Root, args: dict[str, any]) -> dict[str, any];
 def run_tool(holder: Root, name: str, args: dict[str, any]) -> dict[str, any];
+def run_project(holder: Root, run_task: str) -> str;
+def run_reads(name: str, args: dict[str, any], scope: str) -> str;
+def only_own(name: str, out: dict[str, any], scope: str) -> dict[str, any];
 def call_tool(
     holder: Root, name: str, args: dict[str, any], may_write: bool, run_task: str
 ) -> dict[str, any];
