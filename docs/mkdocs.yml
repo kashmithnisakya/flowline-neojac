@@ -178,6 +178,7 @@ nav:
       - Tenancy and security: concepts/security.md
       - GitHub sync: concepts/github-sync.md
       - Coding runs: concepts/coding-runs.md
+      - The sandbox's security review: concepts/sandbox-review.md
   - API reference:
       - api/index.md
       - Authentication: api/authentication.md
