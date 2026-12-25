@@ -216,6 +216,7 @@ impl docker_ready -> bool {
 impl docker_steps(name: str, reach: list[str]) -> list[list[str]] {
     image = os.environ.get("FLOWLINE_SANDBOX_IMAGE", "").strip() or "flowline-bridge";
     door = name + "-egress";
+    out = name + "-out";
     label = "--label=flowline.sandbox=" + name;
     memory = str(RUN_LIMITS["memory_mb"]) + "m";
     proxy = "http://egress:3128";
@@ -228,12 +229,13 @@ impl docker_steps(name: str, reach: list[str]) -> list[list[str]] {
             label,
             name,
         ],
+        ["network", "create", label, out],
         [
             "create",
             "--name=" + door,
             label,
             *HARDENED,
-            "--network=bridge",
+            "--network=" + out,
             "--add-host=host.docker.internal:host-gateway",
             "--user=65534:65534",
             "--read-only",
@@ -303,7 +305,7 @@ impl docker_stop(name: str) {
     with tidying {
         for step in [
             ["rm", "--force", "--volumes", name, name + "-egress"],
-            ["network", "rm", name],
+            ["network", "rm", name, name + "-out"],
         ] {
             done = docker(step);
             why = str(done["why"]);
