@@ -248,6 +248,15 @@ def tools_suite(token, pid):
           not bad and dated.get("step") == "Ready" and dated.get("due_date") == "2027-01-15" and dated.get("priority") == "High"
           and dated.get("tags") == ["api"] and "assignee_ids" not in dated and dated.get("estimate") == 3
           and dated.get("notes") == "First line\n\nMore.", made)
+    rid = walker("AddRepo", {"full_name": "mcp-org/issues-repo", "project_id": pid}).get("id", "")
+    walker("SetRepoAutoIssue", {"repo_id": rid, "enabled": True})
+    bad, made = tool(token, "create_task", {"title": "Wants an issue"})
+    kept = made.get("task") or {} if not bad else {}
+    check("create_task with no session still makes the task when its issue cannot open, and says why",
+          not bad and kept.get("id") and "github_issue" not in kept
+          and "GitHub is not connected." in made.get("note", ""), made)
+    walker("RemoveRepo", {"repo_id": rid})
+    walker("DeleteTask", {"task_id": kept.get("id", "")})
     for args, what in (({"title": " "}, "a blank title"), ({"title": "x", "due_date": "next week"}, "a date that is none"),
                        ({"title": "x", "priority": "Urgent"}, "an unknown priority"), ({"title": "x", "colour": "red"}, "an unknown argument"),
                        ({"title": "x", "assignee_ids": ["someone"]}, "a person to assign"), ({"title": 7}, "a title that is no string"),

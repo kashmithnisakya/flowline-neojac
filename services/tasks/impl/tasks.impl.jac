@@ -653,7 +653,10 @@ impl CreateTask.create with Project entry {
     note_category(holder, fresh.category);
     added = chosen.name if isinstance(chosen, WorkflowStep) else shown_step(holder, col);
     record_task_event(holder, fresh, "Added to " + added, stamp);
-    report fresh.to_view();
+    note = open_new_task_issue(holder, here, fresh, stamp);
+    view = fresh.to_view();
+    view.issue_note = note;
+    report view;
     disengage;
 }
 

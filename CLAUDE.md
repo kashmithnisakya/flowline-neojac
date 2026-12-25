@@ -863,7 +863,11 @@ it as new. Both run in `MoveTask`, `UpdateTask` and the trigger moves
 (`landing_tail`), ride on the move's own log line, and never block it; the
 receiver drops the App's echo by sender login. An issue reopened on GitHub
 does not move its task, a label removed there moves nothing, and titles and
-assignees are never written back.
+assignees are never written back. A third rides on `CreateTask` (#221,
+`open_new_task_issue`, `auto_issue`, one repo a project): a new task opens an
+issue as Create issue does (`open_task_issue`), holding the workspace's sync
+lease so the schedule cannot import it as a second task, and never blocks the
+create: what failed comes back as `TaskView.issue_note`.
 
 **No walker a page load calls reaches GitHub.** The poll is
 `sync_connected_workspaces` in `services/github/schedule.jac`, a plain `def`

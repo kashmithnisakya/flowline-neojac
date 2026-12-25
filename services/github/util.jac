@@ -19,10 +19,13 @@ glob log: logging.Logger = logging.getLogger("flowline.github"),
      TOKEN_CACHE: dict[str, dict[str, any]] = {},
      BOT_IDS: dict[str, int] = {},
      SYNC_LEASE: str = "sync:",
+     MANUAL_OWNER: str = "manual",
      NO_CONTENTS: str = "GitHub has not been given the Contents permission.",
      NO_APP: str = "GitHub is not set up on this server.",
      NO_ANSWER: str = "GitHub did not give a token for the repository.",
-     APP_GONE: str = "The GitHub App is no longer installed where this workspace connected it.";
+     APP_GONE: str = "The GitHub App is no longer installed where this workspace connected it.",
+     ISSUE_LEASE_SECONDS: int = 30,
+     SYNC_BUSY: str = "A GitHub sync was running.";
 
 def app_id -> str;
 
@@ -69,6 +72,8 @@ def gh_request(
 def exchange_code(code: str) -> str;
 def user_owns_installation(user_token: str, installation_id: int) -> dict[str, any];
 def sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str;
+def open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[str, any];
+def open_new_task_issue(holder: Root, project: Project, t: Task, stamp: str) -> str;
 def repo_policy(holder: Root, full_name: str, policy: str) -> bool;
 def write_access(holder: Root) -> list[any];
 def write_failed(c: any, result: dict[str, any], what: str);

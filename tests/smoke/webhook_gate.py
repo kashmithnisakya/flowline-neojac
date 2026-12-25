@@ -608,6 +608,78 @@ def main() -> int:
         "repos": {r: list(items.values()) for r, items in (saved.get("repos") or {}).items()},
     }, auth=False)
 
+    # ---------------------------------------------------------- a new task opens its issue (#221)
+    print("== new task's issue (A)")
+    saved = stub_state()
+    ISSUES = f"/repos/{REPO}/issues"
+
+    def opened():
+        return [c for c in stub_calls(INST_A2) if c == ("POST", ISSUES)]
+
+    def make(title, **extra):
+        return walker("CreateTask", dict({"title": title, "project_id": pid_a}, **extra))
+
+    def titled(title):
+        return [r for r in tasks_all() if r.get("title") == title]
+
+    plain = make("Plain new task")
+    check("switch off: a new task opens no issue", plain.get("id") and not opened() and plain.get("issue_note") == "" and plain.get("gh_issue_number") == 0, (plain, opened()))
+    r = walker("CreateIssueFromTask", {"task_id": plain.get("id", ""), "repo_id": rid_a})
+    made = (r.get("task") or {}).get("gh_issue_number", 0)
+    check("Create issue on it opens one and links it", r.get("ok") and made > 0 and len(opened()) == 1, (r, opened()))
+    r = walker("CreateIssueFromTask", {"task_id": plain.get("id", ""), "repo_id": rid_a})
+    check("  a second press is refused and opens none", r.get("error") == "already_linked" and len(opened()) == 1, (r, opened()))
+    r = walker("SetRepoAutoIssue", {"repo_id": rid_b, "enabled": True})
+    check("another workspace's repo cannot be switched on", r.get("ok") is False and r.get("error") == "not_found", r)
+    r = walker("SetRepoAutoIssue", {"repo_id": rid_a, "enabled": True})
+    check("the repo opts into an issue for each new task, and opens none for the tasks it has",
+          r.get("ok") and (r.get("repo") or {}).get("auto_issue") is True and r.get("turned_off") == []
+          and repo_flag(REPO, "auto_issue") is True and len(opened()) == 1, (r, opened()))
+    rep, dr = push("issues", envelope("opened", inst=INST_A2, issue=issue(777301, "open", iso(0), title="Imported with the switch on")))
+    check("  an issue imported as a task opens no second one", dr.get("added") == 1 and len(opened()) == 1, (dr, opened()))
+    auto = make("Auto issue probe", notes="Some notes")
+    st = (stub_state().get("repos", {}).get(REPO, {}) or {}).get(str(auto.get("gh_issue_number", 0)), {})
+    check("a new task opens one issue and comes back linked",
+          len(opened()) == 2 and auto.get("gh_issue_number", 0) > made and auto.get("gh_repo") == REPO
+          and auto.get("issue_link", "").endswith(f"/issues/{auto.get('gh_issue_number')}") and auto.get("issue_note") == "", (auto, opened()))
+    check("  the issue carries the title and the notes", st.get("title") == "Auto issue probe" and st.get("body", "").startswith("Some notes\n\n---\nTracked in Flowline."), st)
+    lines = [x.get("activity", "") for x in log_rows() if x.get("task_title") == "Auto issue probe"]
+    check("  the log says so beside the add", any(a.startswith("Added to") for a in lines) and f"Opened GitHub issue {REPO} #{auto.get('gh_issue_number')}" in lines, lines)
+    s = walker("SyncGithub", {"full": True})
+    check("a full sync files the new issues as no second task", s.get("ok") and len(titled("Auto issue probe")) == 1 and len(titled("Plain new task")) == 1, (s, len(titled("Auto issue probe"))))
+    after_manual = make("After a manual sync")
+    check("  a task made while the manual sync's lease holds still opens its issue", after_manual.get("gh_issue_number", 0) > 0 and len(opened()) == 3, (after_manual, opened()))
+    pasted = make("Pasted link", issue_link=f"https://github.com/{REPO}/issues/1")
+    done = make("Made done", status="Done")
+    check("a pasted issue link and a task made Done open none", pasted.get("id") and done.get("id") and len(opened()) == 3, (pasted.get("issue_note"), done.get("status"), opened()))
+    req(STUB, "POST", "/_stub/fault", {"method": "POST", "path": ISSUES, "status": 502, "times": 1}, auth=False)
+    failed = make("GitHub down probe")
+    check("GitHub failing still makes the task, with a note that says why",
+          failed.get("id") and failed.get("gh_issue_number") == 0 and "GitHub answered 502." in failed.get("issue_note", "")
+          and len(titled("GitHub down probe")) == 1 and len(opened()) == 4, (failed, opened()))
+    r = walker("CreateIssueFromTask", {"task_id": failed.get("id", ""), "repo_id": rid_a})
+    check("  and Create issue opens it afterwards", r.get("ok") and (r.get("task") or {}).get("gh_issue_number", 0) > 0 and len(opened()) == 5, (r, opened()))
+    OTHER, THIRD = "ci-org/other-repo", "ci-org/third-repo"
+    rid_o = walker("AddRepo", {"full_name": OTHER, "project_id": pid_a}).get("id", "")
+    r = walker("SetRepoAutoIssue", {"repo_id": rid_o, "enabled": True})
+    check("a second repo turned on in the project turns the first off", r.get("ok") and r.get("turned_off") == [REPO] and repo_flag(REPO, "auto_issue") is False and repo_flag(OTHER, "auto_issue") is True, r)
+    walker("SetRepoAutoIssue", {"repo_id": rid_a, "enabled": True})
+    second = walker("SaveProject", {"name": "Second project"})
+    pid_2 = second.get("id") or second.get("__jid") or ""
+    rid_t = walker("AddRepo", {"full_name": THIRD, "project_id": pid_2}).get("id", "")
+    walker("SetRepoAutoIssue", {"repo_id": rid_t, "enabled": True})
+    moved = walker("AddRepo", {"full_name": THIRD, "project_id": pid_a})
+    check("a repo moved into a project that has one stops opening issues", moved.get("auto_issue") is False and repo_flag(REPO, "auto_issue") is True and repo_flag(OTHER, "auto_issue") is False, (moved, repo_flag(REPO, "auto_issue")))
+    for rid in (rid_o, rid_t):
+        walker("RemoveRepo", {"repo_id": rid})
+    walker("SetRepoAutoIssue", {"repo_id": rid_a, "enabled": False})
+    off = make("Switched off again")
+    check("switched off, a new task opens none again", off.get("id") and off.get("gh_issue_number") == 0 and len(opened()) == 5, (off, opened()))
+    req(STUB, "POST", "/_stub/reset", {
+        "installations": saved.get("installations", []),
+        "repos": {r: list(items.values()) for r, items in (saved.get("repos") or {}).items()},
+    }, auth=False)
+
     # ---------------------------------------------------------- workspace D never saw a delivery
     print("== workspace D")
     login("d")
@@ -624,10 +696,12 @@ def main() -> int:
     print("== installation lifecycle (D)")
     walker("SetRepoAutoDone", {"repo_id": rid_d, "enabled": True})
     walker("SetRepoAutoClose", {"repo_id": rid_d, "enabled": True})
+    walker("SetRepoAutoIssue", {"repo_id": rid_d, "enabled": True})
     check("repo starts with auto-sync and auto-done on", repo_flags(REPO) == (True, True) and repo_flag(REPO, "auto_close") is True, repo_flags(REPO))
     rep, dr = push("installation_repositories", envelope("removed", inst=INST_D, repositories_removed=[{"full_name": REPO}, {"full_name": "someone/else"}]))
     check("installation_repositories.removed turns auto-sync and auto-done off", dr.get("applied") == 1 and repo_flags(REPO) == (False, False), (dr, repo_flags(REPO)))
     check("  and close-on-done off with them", repo_flag(REPO, "auto_close") is False, repo_flag(REPO, "auto_close"))
+    check("  and an issue for each new task off too", repo_flag(REPO, "auto_issue") is False, repo_flag(REPO, "auto_issue"))
     req(STUB, "POST", "/_stub/reset", {
         "installations": [INST_A, INST_B, INST_A2, INST_D],
         "repos": {REPO: [

@@ -624,7 +624,12 @@ impl tool_create_task(holder: Root, args: dict[str, any]) -> dict[str, any] {
     if not w.reports {
         return failed(UNAVAILABLE);
     }
-    return done({"task": task_detail(w.reports[0], step_names(holder))});
+    made = w.reports[0];
+    out: dict[str, any] = {"task": task_detail(made, step_names(holder))};
+    if made.issue_note {
+        out["note"] = made.issue_note;
+    }
+    return done(out);
 }
 
 impl tool_update_task(holder: Root, args: dict[str, any]) -> dict[str, any] {

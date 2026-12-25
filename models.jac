@@ -87,7 +87,8 @@ node Repo {
         issue_cursor: str = "",
         auto_done: bool = False,
         auto_close: bool = False,
-        label_sync: bool = False;
+        label_sync: bool = False,
+        auto_issue: bool = False;
 }
 
 node Task {
@@ -414,7 +415,8 @@ obj TaskView(TaskRow) {
         gh_assignees: list[str] = [],
         pr_review_state: str = "",
         checklist: list[CheckItem] = [],
-        refused: str = "";
+        refused: str = "",
+        issue_note: str = "";
 }
 
 obj WeeklyHistory {
@@ -474,7 +476,8 @@ obj RepoView {
         auto_sync: bool = False,
         auto_done: bool = False,
         auto_close: bool = False,
-        label_sync: bool = False;
+        label_sync: bool = False,
+        auto_issue: bool = False;
 }
 
 obj RoleView {

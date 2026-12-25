@@ -4,6 +4,7 @@ impl RepoAutomation(
     onDone: Callable[[bool], any],
     onClose: Callable[[bool], any],
     onLabels: Callable[[bool], any],
+    onIssue: Callable[[bool], any],
 ) -> JsxElement {
     where = repo.project_name or "its project";
     return <div className="surface">
@@ -39,6 +40,14 @@ impl RepoAutomation(
             detail="Crossing an arrow with a GitHub label adds it to the issue or its pull request, and moving on takes it off unless the arrow keeps it. Turning this on creates the labels in the repository. Off by default."
             checked={repo.label_sync}
             onChange={onLabels}
+            writes={True}
+        />
+        <AutomationRow
+            id="auto-issue"
+            title={"Create a GitHub issue for each new task in " + where}
+            detail="The issue takes the task's title and notes, so in a public repository anyone can read them. One repository a project can have this on. Off by default."
+            checked={repo.auto_issue}
+            onChange={onIssue}
             writes={True}
         />
     </div>;

@@ -90,6 +90,7 @@ MODULES = {
     "RemoveProviderKey": "services.agents.keys",
     "SaveProject": "services.projects.projects",
     "SetChecklistItem": "services.tasks.tasks",
+    "SetRepoAutoIssue": "services.github.github",
     "StartGithubInstall": "services.github.github",
     "SyncGithub": "services.github.github",
     "UpdateTask": "services.tasks.tasks",
@@ -594,6 +595,7 @@ def run(page, tag: str) -> list[str]:
     dashed_edges_once(page)
     github_install_once(page)
     sheet_server_once(page)
+    auto_issue_once(page)
     sheet_review_by_once(page)
     undo_place_once(page)
     filter_sets_once(page)
@@ -2807,6 +2809,53 @@ def sheet_server_once(page) -> None:
     assert seen == {"priority": "High", "due_date": due.isoformat(), "issue_link": link}, f"after a Save the task is {seen}"
     page.keyboard.press("Escape")
     api(page, "DeleteTask", {"task_id": made["id"]})
+    api(page, "RemoveRepo", {"repo_id": repo["id"]})
+
+
+def auto_issue_once(page) -> None:
+    # #221: a repo's Create issues switch opens an issue for each task made in its
+    # project, and a task GitHub refuses one for is still made, with a toast saying so.
+    step("github: Create issues in Settings opens an issue for a task made on the board, and says when it cannot")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    pid = page.evaluate("localStorage.getItem('flowline_project') || ''")
+    assert pid, "the board stored no project"
+    full = "ci-org/auto-repo"
+    repo = api(page, "AddRepo", {"full_name": full, "project_id": pid})
+    window = settings_at(page, "github")
+    switch = window.get_by_role("switch", name=f"Create issues for {full}", exact=True)
+    expect(switch).to_have_attribute("aria-checked", "false")
+    with page.expect_response("**/SetRepoAutoIssue"):
+        switch.click()
+    expect(page.locator("[data-sonner-toast]").filter(has_text="will open a GitHub issue here")).to_be_visible()
+    expect(switch).to_have_attribute("aria-checked", "true")
+
+    def make(title: str) -> dict:
+        page.goto(f"{BASE}/board?new=1")
+        creator = page.locator("[data-new-task]")
+        creator.locator("[data-task-title]").click()
+        creator.locator("[data-task-title]").press_sequentially(title)
+        with page.expect_response("**/CreateTask"):
+            creator.get_by_role("button", name="Create task", exact=True).click()
+        expect(creator).to_be_hidden()
+        rows = api(page, "ListTasks", {"scope": "all", "q": title}).get("rows", [])
+        assert len(rows) == 1, f"{title!r} made {len(rows)} tasks"
+        return api(page, "GetTask", {"task_id": rows[0]["id"]})
+
+    linked = make(f"Auto issue {uuid.uuid4().hex[:6]}")
+    assert linked.get("gh_repo") == full and re.search(r"/issues/\d+$", linked.get("issue_link", "")), \
+        f"the new task is linked to {linked.get('gh_repo')!r} {linked.get('issue_link')!r}"
+    body = json.dumps({"method": "POST", "path": f"/repos/{full}/issues", "status": 502, "times": 1}).encode()
+    with urllib.request.urlopen(urllib.request.Request(f"{STUB}/_stub/fault", data=body, method="POST",
+                                                       headers={"Content-Type": "application/json"}), timeout=30) as resp:
+        assert resp.status == 200, f"stub fault {resp.status}"
+    plain = make(f"No issue {uuid.uuid4().hex[:6]}")
+    assert plain.get("gh_issue_number") == 0 and not plain.get("issue_link"), f"GitHub failed, yet the task is {plain}"
+    expect(page.locator("[data-sonner-toast]").filter(
+        has_text="The task was made without its GitHub issue. GitHub answered 502.")).to_be_visible()
+    api(page, "SetRepoAutoIssue", {"repo_id": repo["id"], "enabled": False})
+    for t in (linked, plain):
+        api(page, "DeleteTask", {"task_id": t["id"]})
     api(page, "RemoveRepo", {"repo_id": repo["id"]})
 
 

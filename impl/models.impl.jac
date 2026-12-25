@@ -320,6 +320,7 @@ impl repo_view(r: Repo) -> RepoView {
         auto_done=r.auto_done,
         auto_close=r.auto_close,
         label_sync=r.label_sync,
+        auto_issue=r.auto_issue,
     );
 }
 
