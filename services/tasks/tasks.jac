@@ -1,6 +1,7 @@
 """The task walkers: list, count, create, update, move and delete a task, its checklist, and the moves a trigger makes."""
 
 def status_for_step(holder: Root, step_id: str) -> str;
+def shown_step(holder: Root, status: str) -> str;
 def owner_tail(holder: Root, step_id: str) -> str;
 def landing_tail(
     holder: Root, t: Task, was: str, from_step: str, moved_by: str, quiet: bool = False

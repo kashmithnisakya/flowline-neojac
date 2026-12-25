@@ -390,6 +390,15 @@ def log_wording_check(project_id, steps, tag):
     rows = report("ListLogEntries", {"task_id": task.get("id", ""), "from_date": (today - timedelta(days=1)).isoformat(),
                                      "to_date": (today + timedelta(days=1)).isoformat()}).get("rows", [])
     check("log: a new task is added to its step by name", [r.get("activity") for r in rows] == ["Added to Building"], rows)
+    # A task with no step, moved by its status alone, is logged on the step the board
+    # shows it on, never on the status behind it (#43: "Moved to In Progress").
+    loose = report("CreateTask", {"title": f"Log wording loose {tag}", "project_id": project_id})
+    moved = report("MoveTask", {"task_id": loose.get("id", ""), "status": "In Progress"})
+    rows = report("ListLogEntries", {"task_id": loose.get("id", ""), "from_date": (today - timedelta(days=1)).isoformat(),
+                                     "to_date": (today + timedelta(days=1)).isoformat()}).get("rows", [])
+    said = sorted(str(r.get("activity") or "").split(" · ")[0] for r in rows)
+    check("log: a task with no step is named by the step the board shows it on",
+          not moved.get("step_id") and said == ["Added to Incoming", "Moved to Building"], f"{moved.get('step_id')!r} {said}")
 
 
 def log_pages(body):
