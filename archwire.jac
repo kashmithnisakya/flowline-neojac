@@ -417,7 +417,7 @@ graph import {
     }
     lib.dates ++> components.board.TaskDialog { todayIso, daysUntil }
     lib.run ++> components.board.TaskDialog { launch }
-    constants ++> components.board.TaskDialog { BAD_PR, is_pr_link }
+    constants ++> components.board.TaskDialog { BAD_PR, is_pr_link, STATUS_KIND }
     models ++> components.board.TaskDialog {
         Project,
         RepoView,
@@ -606,7 +606,7 @@ graph import {
     components.common.CommandPalette ++> components.chrome.SidebarLink { PageIcon }
     components.chrome.SidebarLink ++> components.chrome.SidebarProjects { ITEM, ITEM_ON, ITEM_OFF }
     components.common.CommandPalette ++> components.chrome.SidebarProjects { PageIcon }
-    components.common.ProjectDot ++> components.chrome.SidebarProjects { projectDot }
+    components.common.ProjectDot ++> components.chrome.SidebarProjects { projectDot, projectTone }
     lib.filters ++> components.chrome.SidebarProjects { defaultProject }
     lib.project ++> components.chrome.SidebarProjects { currentProject, pickProject }
     lib.workspace ++> components.chrome.SidebarProjects { cachedProjects }
@@ -676,11 +676,13 @@ graph import {
     lib.run ++> components.common.LoadFailed { launch }
     lib.session ++> components.common.LoadFailed { forgetMe, checkSession }
     lib.utils ++> components.common.Markdown { cn }
+    lib.workspace ++> components.common.ProjectDot { cachedProjects }
+    models ++> components.common.ProjectDot { Project }
     components.common.ProjectLine ++> components.common.ProjectHead { ProjectLine }
     components.chat.ChatButton ++> components.common.ProjectHead { ChatButton }
     models ++> components.common.ProjectHead { Project }
     components.common.Chevron ++> components.common.ProjectLine { Chevron }
-    components.common.ProjectDot ++> components.common.ProjectLine { ProjectDot }
+    components.common.ProjectDot ++> components.common.ProjectLine { ProjectDot, projectTone }
     components.ui.dropdown_menu ++> components.common.ProjectLine {
         DropdownMenu,
         DropdownMenuTrigger,
@@ -1148,6 +1150,7 @@ graph import {
         SetRepoAutoSync,
         SetRepoAutoDone,
         SetRepoAutoClose,
+        SetRepoAutoIssue,
         SetRepoLabelSync,
         SyncGithub,
     }
@@ -1960,6 +1963,7 @@ graph import {
         steps_of,
     }
     services.github.util ++> services.github.github {
+        MANUAL_OWNER,
         contents_of,
         missing_config,
         install_url,
@@ -1974,6 +1978,7 @@ graph import {
         acquire_sync_lease,
         sync_step_labels,
         ensure_repo_labels,
+        open_task_issue,
         log,
     }
     services.log.log ++> services.github.github { record_task_event, log_imports }
@@ -2016,8 +2021,17 @@ graph import {
         workspace_root,
     }
     services.util ++> services.github.schedule { minutes_since }
-    models ++> services.github.util { valid_full_name, Task, Repo, GithubConnection, steps_of }
-    services.sharedindex ++> services.github.util { acquire_lease, release_lease }
+    models ++> services.github.util {
+        valid_full_name,
+        Task,
+        Repo,
+        GithubConnection,
+        steps_of,
+        Project,
+        HasRepo,
+    }
+    services.log.log ++> services.github.util { record_task_event }
+    services.sharedindex ++> services.github.util { acquire_lease, release_lease, lease_holder }
     services.util ++> services.github.util { ensure_arrows }
     models ++> services.insights.insights {
         Project,
@@ -2211,7 +2225,11 @@ graph import {
         week_start,
         CheckItem,
     }
-    services.github.util ++> services.tasks.tasks { sync_issue_state, sync_step_labels }
+    services.github.util ++> services.tasks.tasks {
+        sync_issue_state,
+        sync_step_labels,
+        open_new_task_issue,
+    }
     services.log.log ++> services.tasks.tasks { record_task_event, sync_task_links }
     services.tasks.history ++> services.tasks.tasks {
         HistoryBase,

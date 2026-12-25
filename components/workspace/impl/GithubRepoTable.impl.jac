@@ -6,13 +6,13 @@ impl GithubRepoTable(
     onDone: Callable[[str, bool], any],
     onClose: Callable[[str, bool], any],
     onLabels: Callable[[str, bool], any],
+    onIssue: Callable[[str, bool], any],
 ) -> JsxElement {
     return <div>
         <div className="overflow-x-auto">
-            <div className="min-w-[680px]">
-                <div className={REPO_COLS + " min-h-8 border-b text-meta text-text-tertiary"}>
+            <div className="min-w-[600px]">
+                <div className={REPO_COLS + " min-h-8 border-b py-1 text-meta text-text-tertiary"}>
                     <span>Repository</span>
-                    <span>Project</span>
                     {
                         for col in HEADS {
                             <span key={col[0]} className="text-center" title={col[1]}>
@@ -31,6 +31,7 @@ impl GithubRepoTable(
                             onDone={onDone}
                             onClose={onClose}
                             onLabels={onLabels}
+                            onIssue={onIssue}
                         />
                     }
                 }
@@ -41,7 +42,7 @@ impl GithubRepoTable(
                     Add repository
                 </Button>
             <p className="meta min-w-0 flex-1 basis-[240px]">
-                    Done closes and Sync labels write to GitHub. Open a repository for what each switch does.
+                    Done closes, Sync labels and Create issues write to GitHub. Open a repository for what each switch does.
                 </p>
             <button
                 type="button"

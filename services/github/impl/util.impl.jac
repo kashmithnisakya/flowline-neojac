@@ -557,6 +557,98 @@ impl sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str {
     return ("closed " if closed else "reopened ") + where;
 }
 
+impl open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[str, any] {
+    if t.gh_issue_number != 0 {
+        return {
+            "ok": False,
+            "error": "already_linked",
+            "message": "This task already has a GitHub issue.",
+        };
+    }
+    conns = [holder --> [?:GithubConnection]];
+    c = conns[0] if conns else None;
+    token = "";
+    if isinstance(c, GithubConnection) and c.installation_id != 0 {
+        token = installation_token(c.installation_id);
+    }
+    if not token {
+        return {"ok": False, "error": "not_connected", "message": "Connect the GitHub App first."};
+    }
+    body = (t.notes + "\n\n---\nTracked in Flowline.") if t.notes else "Tracked in Flowline.";
+    result = gh_request(
+        token, "POST", "/repos/" + full_name + "/issues", {}, {"title": t.title, "body": body}
+    );
+    if not result["ok"] {
+        if result.get("error") == "unauthorized" or result.get("error") == "not_found" {
+            c.status = "invalid";
+        }
+        return result;
+    }
+    item = result["data"];
+    if not isinstance(item, dict) {
+        return {"ok": False, "error": "invalid", "message": "GitHub did not return the new issue."};
+    }
+    t.gh_repo = full_name;
+    t.gh_issue_number = int(item.get("number") or 0);
+    t.gh_issue_state = str(item.get("state") or "open");
+    t.gh_synced_at = stamp;
+    t.issue_link = str(item.get("html_url") or "");
+    t.updated_at = stamp;
+    record_task_event(
+        holder, t, "Opened GitHub issue " + full_name + " #" + str(t.gh_issue_number), stamp
+    );
+    return {"ok": True};
+}
+
+impl open_new_task_issue(holder: Root, project: Project, t: Task, stamp: str) -> str {
+    if t.gh_issue_number != 0 or t.issue_link.strip() or t.status == "Done" {
+        return "";
+    }
+    names = [
+        r.full_name
+        for r in [project ->:HasRepo:->]
+        if r.auto_issue and valid_full_name(r.full_name)
+    ];
+    if not names {
+        return "";
+    }
+    names.sort();
+    where = jid(holder);
+    owner = "issue:" + lease_owner() + ":" + jid(t);
+    held = False;
+    why = "";
+    try {
+        held = acquire_sync_lease(where, owner, ISSUE_LEASE_SECONDS);
+        if held or lease_holder(SYNC_LEASE + where) == MANUAL_OWNER {
+            outcome = open_task_issue(holder, t, names[0], stamp);
+            answered = int(outcome.get("status") or 0);
+            if outcome["ok"] {
+                why = "";
+            } elif outcome.get("error") == "not_connected" {
+                why = "GitHub is not connected.";
+            } elif answered > 0 {
+                why = "GitHub answered " + str(answered) + ".";
+            } else {
+                why = str(outcome.get("message") or "GitHub could not be reached.");
+            }
+            release_sync_lease(where, owner);
+        } else {
+            why = SYNC_BUSY;
+        }
+    } except Exception as e {
+        why = "GitHub could not be reached.";
+        log.warning("new task's issue for " + names[0] + " failed: " + str(e));
+        if held {
+            release_sync_lease(where, owner);
+        }
+    }
+    if not why {
+        return "";
+    }
+    log.warning("new task's issue not opened in " + names[0] + ": " + why);
+    return "The task was made without its GitHub issue. " + why + " Open the task to create it.";
+}
+
 impl repo_policy(holder: Root, full_name: str, policy: str) -> bool {
     for r in [holder --> [?:Repo]] {
         if r.full_name == full_name {

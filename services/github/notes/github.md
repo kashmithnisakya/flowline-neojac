@@ -272,8 +272,9 @@ A list, not an Optional: the checker does not narrow through `if`.
 
 ## CreateIssueFromTask.repo_id
 
-Open a GitHub issue for this task. The one and only write to GitHub,
-and one-way: later task edits never touch the issue.
+Open a GitHub issue for this task, through `open_task_issue`, which a new
+task in a project whose repo has `auto_issue` on also takes (#221). One-way:
+later task edits never touch the title or the notes there.
 
 ## CreateIssueFromTask.push
 
@@ -303,6 +304,12 @@ the repo, coloured like their steps; `labels` says how many were new.
 Per-repo policy, the reverse of auto_done and off by default: a card
 landing on Done closes its GitHub issue and one leaving Done reopens it.
 The receiver drops the App's own echo, so neither is applied twice.
+
+## SetRepoAutoIssue.repo_id
+
+Per-repo policy, off by default: a task made in the repo's project opens an
+issue here (#221). One repo a project: turning it on turns the project's
+others off, named in `turned_off`.
 
 ## SyncContext
 

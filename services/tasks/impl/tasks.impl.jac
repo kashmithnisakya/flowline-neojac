@@ -6,6 +6,19 @@ impl status_for_step(holder: Root, step_id: str) -> str {
     return KIND_STATUS[step.kind] if step.kind in KIND_STATUS else "In Progress";
 }
 
+impl shown_step(holder: Root, status: str) -> str {
+    order = steps_of(holder);
+    order.sort(key=lambda (s: WorkflowStep) { s.sort_order });
+    order.sort(key=lambda (s: WorkflowStep) { s.x });
+    kind = STATUS_KIND[status] if status in STATUS_KIND else "active";
+    for s in order {
+        if s.kind == kind {
+            return s.name;
+        }
+    }
+    return order[0].name if order else status;
+}
+
 impl owner_tail(holder: Root, step_id: str) -> str {
     step = resolve(step_id) if step_id else None;
     if not isinstance(step, WorkflowStep) or not owned(holder, step) {
@@ -638,13 +651,12 @@ impl CreateTask.create with Project entry {
     fresh.keep_keys();
     count_task(here, fresh, 1);
     note_category(holder, fresh.category);
-    record_task_event(
-        holder,
-        fresh,
-        "Added to " + (chosen.name if isinstance(chosen, WorkflowStep) else col),
-        stamp,
-    );
-    report fresh.to_view();
+    added = chosen.name if isinstance(chosen, WorkflowStep) else shown_step(holder, col);
+    record_task_event(holder, fresh, "Added to " + added, stamp);
+    note = open_new_task_issue(holder, here, fresh, stamp);
+    view = fresh.to_view();
+    view.issue_note = note;
+    report view;
     disengage;
 }
 
@@ -706,7 +718,10 @@ impl UpdateTask.apply with Task entry {
     }
     if moved {
         now_on = resolve(here.step_id) if here.step_id else None;
-        line = "Moved to " + (now_on.name if isinstance(now_on, WorkflowStep) else here.status);
+        named = now_on.name
+            if isinstance(now_on, WorkflowStep)
+            else shown_step(holder, here.status);
+        line = "Moved to " + named;
         if here.step_id != was_step {
             line = line + owner_tail(holder, here.step_id);
         }
@@ -856,6 +871,7 @@ impl MoveTask.move with Task entry {
     } else {
         reorder = positioned and not here.step_id and landing == here.status;
         here.step_id = "";
+        label = shown_step(holder, landing);
     }
     was = here.status;
     here.set_status(landing, now_iso());

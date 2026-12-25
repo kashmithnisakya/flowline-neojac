@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: flowline
-          image: docker.io/kashmithnisakya/flowline:latest
+          image: docker.io/kashmithnisakya/flowline:v0.1.1
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -71,7 +71,7 @@ spec:
             periodSeconds: 20
             timeoutSeconds: 5
             failureThreshold: 3
-          # About 90 MiB with a small workspace (v0.1.0-rc.1); the limit leaves room for a large
+          # About 85 MiB with a small workspace (v0.1.0); the limit leaves room for a large
           # one and the GitHub sync.
           resources:
             requests:

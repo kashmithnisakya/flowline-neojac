@@ -111,7 +111,7 @@ event's own time.
 | `sub_issues` | Links or unlinks a child task's parent and refreshes the parent's done/total counts. |
 | `installation` deleted, suspended, unsuspended | Marks the connection invalid (and unbinds it on delete) or valid again. |
 | `installation` new_permissions_accepted, and any other that carries the installation's permissions | Records what it holds for Contents (`GithubConnection.contents`), which decides whether a [coding run](coding-runs.md#the-clone) that may change files runs. |
-| `installation_repositories` removed | Turns off `auto_sync`, `auto_done` and `auto_close` for those repos. Tasks and links stay. |
+| `installation_repositories` removed | Turns off `auto_sync`, `auto_done`, `auto_close` and `auto_issue` for those repos. Tasks and links stay. |
 
 !!! note "What does not sync"
 
@@ -178,10 +178,11 @@ Each flag is a switch in the repository's automation panel in Workspace's GitHub
 | `auto_done` | Move a card to Done when its issue closes or its pull request merges | off | A closed issue, or a merged PR on a card In Progress or in Review, moves the card to the done step. |
 | `auto_close` | Close the issue when its card moves to Done | off | A card landing on Done closes its GitHub issue; a card leaving Done reopens it. |
 | `label_sync` | Add the flow line's labels as work moves | off | A move writes the crossed arrow's GitHub label and takes the left step's unkept labels off. Turning it on creates the labels in the repo. |
+| `auto_issue` | Create a GitHub issue for each new task in *project* | off | A task made in the project opens an issue in this repo with its title and notes. One repo a project can have it on. |
 
 ## Writing back to GitHub
 
-flowline writes to GitHub in exactly three cases:
+flowline writes to GitHub in exactly four cases:
 
 1. **Opening an issue from a task** (`CreateIssueFromTask`), an explicit action.
 2. **Keeping an issue's state with its card**, only on repos with
@@ -196,6 +197,15 @@ flowline writes to GitHub in exactly three cases:
    [Flow lines](flow-lines.md#automation)). The task's own copy of its labels
    moves with each write, so the next poll does not read Flowline's label as
    new and fire a trigger on it.
+4. **Opening an issue for each new task**, only for a project with an
+   `auto_issue` repo, inside `CreateTask` (the board, the MCP `create_task`
+   tool). The issue is the same as case 1 makes: the task's title, its notes
+   and a "Tracked in Flowline." footer. In a public repository anyone can read
+   them. A task made with an issue link, or made straight into Done, opens
+   none. If GitHub fails, the task is still made, without its issue, and the
+   reply says why (`issue_note`); Create issue on the task opens it later.
+   While the scheduled sync is running in the workspace the issue is not
+   opened either, so the sync cannot import it as a second task.
 
 GitHub then sends a delivery for each write, sent by `<slug>[bot]`, and the
 receiver drops it as an `echo`, so the card is not moved or logged twice. An

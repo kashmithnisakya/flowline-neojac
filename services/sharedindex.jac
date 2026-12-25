@@ -123,3 +123,4 @@ def void_run_tokens(run_jid: str);
 def stretch_run_tokens(run_jid: str, expires_at: str);
 def acquire_lease(key: str, ttl_seconds: int, owner: str) -> bool;
 def release_lease(key: str, owner: str);
+def lease_holder(key: str) -> str;

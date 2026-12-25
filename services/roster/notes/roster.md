@@ -15,7 +15,8 @@ renames, deletes or adds one. A step's `owner` holds the role's NAME.
 Creates (or reuses) the repo node under root and points the given
 project at it. A project is required: the sync files every issue it
 finds under the repo's project, and a task always has one. Re-adding
-with another project moves the repo there.
+with another project moves the repo there. Moved into a project whose
+other repo opens issues for new tasks, it stops doing so (`auto_issue`).
 
 ## AddRepo.add
 

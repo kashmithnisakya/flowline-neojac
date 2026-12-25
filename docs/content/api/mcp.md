@@ -131,7 +131,7 @@ follows a move.
 | `get_board` | read | [`BoardSnapshot`](board.md) | One project's working set grouped by step |
 | `list_tasks` | read | [`ListTasks`](tasks.md) | A page of tasks by scope, title search, project, step, priority, category or tag |
 | `get_task` | read | [`GetTask`](tasks.md) | One task with its notes and checklist items |
-| `create_task` | write | [`CreateTask`](tasks.md) | The new task. No project means the default one, no step the first |
+| `create_task` | write | [`CreateTask`](tasks.md) | The new task. No project means the default one, no step the first. A `note` says why its GitHub issue was not opened, where the project opens one for each new task |
 | `update_task` | write | [`UpdateTask`](tasks.md) | The task after the change. Only the fields given change |
 | `move_task` | write | [`MoveTask`](tasks.md) | The task on its new step, or why the step refused it |
 | `add_checklist_item` | write | [`AddChecklistItem`](tasks.md) | The task with the new item |

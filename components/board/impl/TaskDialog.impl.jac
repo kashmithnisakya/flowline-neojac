@@ -285,7 +285,10 @@ impl TaskDialog(
             whereLine = whereLine + " · " + hereOwner;
         }
     }
-    showReviewBy = hereKey in handoffKeys or bool(form["review_due"]);
+    hereKind = hereStep[0].kind
+        if len(hereStep) > 0
+        else (STATUS_KIND[hereKey] if hereKey in STATUS_KIND else "");
+    showReviewBy = hereKey in handoffKeys and hereKind == "handoff";
     hereDone = len(hereStep) > 0 and hereStep[0].kind == "done";
     lateBy = 0
         if hereDone or len(form["due_date"]) < 10

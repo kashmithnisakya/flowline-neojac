@@ -82,6 +82,7 @@ MODULES = {
     "ListRoles": "services.roster.roster",
     "ListTasks": "services.tasks.tasks",
     "MoveTask": "services.tasks.tasks",
+    "SetMoveInfo": "services.tasks.tasks",
     "RemoveRepo": "services.roster.roster",
     "SaveAgent": "services.agents.crew",
     "UseAgent": "services.agents.crew",
@@ -89,6 +90,7 @@ MODULES = {
     "RemoveProviderKey": "services.agents.keys",
     "SaveProject": "services.projects.projects",
     "SetChecklistItem": "services.tasks.tasks",
+    "SetRepoAutoIssue": "services.github.github",
     "StartGithubInstall": "services.github.github",
     "SyncGithub": "services.github.github",
     "UpdateTask": "services.tasks.tasks",
@@ -556,6 +558,7 @@ def run(page, tag: str) -> list[str]:
     page.get_by_role("menuitem").filter(has_text=FIRST).first.click()
 
     delete_task_once(page, tag, title)
+    new_task_still_once(page)
     sidebar_count_once(page, title)
     sheet_move_key_once(page, title)
     keyboard_sheet_once(page, title)
@@ -592,6 +595,9 @@ def run(page, tag: str) -> list[str]:
     dashed_edges_once(page)
     github_install_once(page)
     sheet_server_once(page)
+    auto_issue_once(page)
+    sheet_review_by_once(page)
+    undo_place_once(page)
     filter_sets_once(page)
     filter_panel_once(page)
     ai_run_once(page)
@@ -2635,6 +2641,19 @@ def workspace_sections_once(page) -> None:
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
 
+    # #33: Ctrl+A in the palette was said to move the caret to the start on
+    # Linux. Nothing of ours takes the key; this holds the browser's own select all.
+    step("palette: Ctrl+A (⌘A on a Mac) selects what was typed, and the next keys replace it")
+    page.keyboard.press("ControlOrMeta+k")
+    expect(box).to_be_focused()
+    box.press_sequentially("pay")
+    page.keyboard.press("ControlOrMeta+a")
+    assert box.evaluate("el => [el.selectionStart, el.selectionEnd]") == [0, 3], "Ctrl+A did not select the typed text"
+    box.press_sequentially("theme")
+    expect(box).to_have_value("theme")
+    page.keyboard.press("Escape")
+    expect(box).to_be_hidden()
+
     step("settings: the workspace menu holds the email, Settings ⌘,, Appearance and Sign out, and no account card is left")
     expect(page.locator("aside[aria-label=Navigation]").get_by_role("button", name="Sign out")).to_have_count(0)
     page.locator("aside[aria-label=Navigation]").get_by_role("button", name=re.compile("^Workspace menu")).click()
@@ -2793,6 +2812,80 @@ def sheet_server_once(page) -> None:
     api(page, "RemoveRepo", {"repo_id": repo["id"]})
 
 
+def auto_issue_once(page) -> None:
+    # #221: a repo's Create issues switch opens an issue for each task made in its
+    # project, and a task GitHub refuses one for is still made, with a toast saying so.
+    step("github: Create issues in Settings opens an issue for a task made on the board, and says when it cannot")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    pid = page.evaluate("localStorage.getItem('flowline_project') || ''")
+    assert pid, "the board stored no project"
+    full = "ci-org/auto-repo"
+    repo = api(page, "AddRepo", {"full_name": full, "project_id": pid})
+    window = settings_at(page, "github")
+    switch = window.get_by_role("switch", name=f"Create issues for {full}", exact=True)
+    expect(switch).to_have_attribute("aria-checked", "false")
+    with page.expect_response("**/SetRepoAutoIssue"):
+        switch.click()
+    expect(page.locator("[data-sonner-toast]").filter(has_text="will open a GitHub issue here")).to_be_visible()
+    expect(switch).to_have_attribute("aria-checked", "true")
+
+    def make(title: str) -> dict:
+        page.goto(f"{BASE}/board?new=1")
+        creator = page.locator("[data-new-task]")
+        creator.locator("[data-task-title]").click()
+        creator.locator("[data-task-title]").press_sequentially(title)
+        with page.expect_response("**/CreateTask"):
+            creator.get_by_role("button", name="Create task", exact=True).click()
+        expect(creator).to_be_hidden()
+        rows = api(page, "ListTasks", {"scope": "all", "q": title}).get("rows", [])
+        assert len(rows) == 1, f"{title!r} made {len(rows)} tasks"
+        return api(page, "GetTask", {"task_id": rows[0]["id"]})
+
+    linked = make(f"Auto issue {uuid.uuid4().hex[:6]}")
+    assert linked.get("gh_repo") == full and re.search(r"/issues/\d+$", linked.get("issue_link", "")), \
+        f"the new task is linked to {linked.get('gh_repo')!r} {linked.get('issue_link')!r}"
+    body = json.dumps({"method": "POST", "path": f"/repos/{full}/issues", "status": 502, "times": 1}).encode()
+    with urllib.request.urlopen(urllib.request.Request(f"{STUB}/_stub/fault", data=body, method="POST",
+                                                       headers={"Content-Type": "application/json"}), timeout=30) as resp:
+        assert resp.status == 200, f"stub fault {resp.status}"
+    plain = make(f"No issue {uuid.uuid4().hex[:6]}")
+    assert plain.get("gh_issue_number") == 0 and not plain.get("issue_link"), f"GitHub failed, yet the task is {plain}"
+    expect(page.locator("[data-sonner-toast]").filter(
+        has_text="The task was made without its GitHub issue. GitHub answered 502.")).to_be_visible()
+    api(page, "SetRepoAutoIssue", {"repo_id": repo["id"], "enabled": False})
+    for t in (linked, plain):
+        api(page, "DeleteTask", {"task_id": t["id"]})
+    api(page, "RemoveRepo", {"repo_id": repo["id"]})
+
+
+def sheet_review_by_once(page) -> None:
+    # #42: the sheet showed Review by on every step the move dialog asks a hand-off
+    # for (blocked ones too) and wherever a date was set, so it followed a task off review.
+    step("sheet: Review by shows on a hand-off step only, not after the task leaves it")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+    line = {s["name"]: s["id"] for s in api(page, "GetFlowLine", {"with_counts": False})}
+    title = f"Review by {uuid.uuid4().hex[:6]}"
+    made = api(page, "CreateTask", {"title": title, "project_id": pid, "step_id": line["Building"]})
+    api(page, "SetMoveInfo", {"task_id": made["id"], "review_due": (date.today() + timedelta(days=3)).isoformat(),
+                              "pr_link": "https://github.com/ci-org/sheet-repo/pull/7", "note": ""})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    pane = page.locator("[data-task-sheet]")
+
+    def review_rows(on: str) -> int:
+        api(page, "MoveTask", {"task_id": made["id"], "step_id": line[on]})
+        page.goto(f"{BASE}/board?task={made['id']}")
+        expect(pane.get_by_label("Title", exact=True)).to_have_value(title)
+        expect(pane.get_by_text(on, exact=True).first).to_be_visible()
+        return pane.get_by_text("Review by", exact=True).count()
+
+    seen = {on: review_rows(on) for on in ("In review", "Building")}
+    assert seen == {"In review": 1, "Building": 0}, f"Review by rows by step: {seen}"
+    page.keyboard.press("Escape")
+    api(page, "DeleteTask", {"task_id": made["id"]})
+
+
 def board_columns(page) -> dict:
     """The board's data columns on screen, by label: how far the first row's
     cell sits from its head (0 when they line up, None for a hidden cell)."""
@@ -2925,6 +3018,51 @@ def scroll_strips_once(page) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def new_task_still_once(page) -> None:
+    # #10: a pick changed a chip's width, so More slid along the row (34 px at
+    # 1440) or wrapped, and the field under the pointer moved. Every chip a pick
+    # changes keeps one width, and nothing in the dialog moves.
+    step("new task: picking a step, a date and a priority moves no chip, More or field, on a desktop and a phone")
+    places = """() => {
+        const d = document.querySelector('[data-new-task]');
+        const at = el => { const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top)]; };
+        const more = [...d.querySelectorAll('button[aria-expanded]')].find(b => /^(More|Less)$/.test(b.innerText.trim()));
+        const date = [...d.querySelectorAll('button')].find(b => /^(Due date|\\w{3}, \\w{3} \\d+)$/.test(b.innerText.trim()));
+        return {more: at(more), date: at(date), category: at(d.querySelector('#task-category')),
+                ...Object.fromEntries(['Project', 'Step', 'Priority'].map(n => [n, at(d.querySelector(`[aria-label=${n}]`))]))};
+    }"""
+    for width, height in ((1280, 900), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(f"{BASE}/board?new=1")
+        dialog = page.locator("[data-new-task]")
+        expect(dialog).to_be_visible()
+        dialog.get_by_role("button", name="More", exact=True).click()
+        expect(dialog.locator("#task-category")).to_be_visible()
+        page.wait_for_timeout(300)
+        was = page.evaluate(places)
+        moved = {}
+
+        def check(what: str) -> None:
+            page.wait_for_timeout(250)
+            now = page.evaluate(places)
+            moved.update({f"{what}: {k}": [was[k], v] for k, v in now.items() if v != was[k]})
+
+        dialog.get_by_role("combobox", name="Step").click()
+        page.get_by_role("option", name=HANDOFF).click()
+        check("step")
+        dialog.get_by_role("button", name="Due date").click()
+        page.locator("[data-radix-popper-content-wrapper] button[type=button]").get_by_text("28", exact=True).last.click()
+        check("date")
+        for pick in ("Medium", "High", "Low"):
+            dialog.get_by_role("combobox", name="Priority").click()
+            page.get_by_role("option", name=pick, exact=True).click()
+            check(pick)
+        assert not moved, f"at {width} px a pick moved what is beside it (was, now): {moved}"
+        dialog.get_by_role("button", name="Cancel", exact=True).click()
+        expect(dialog).to_be_hidden()
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def drop_on(page, title: str, label: str) -> None:
     """Drag the row with this title onto the step with this name, through the
     drag events the board listens to."""
@@ -3007,6 +3145,34 @@ def move_motion_once(page, title: str) -> None:
     page.locator("[data-sonner-toast]").filter(has_text="Moved to Done").get_by_role("button", name="Undo").click()
     expect(page.locator(f"[data-step][aria-label='{FIRST}']").get_by_role("button", name=title, exact=True)).to_be_visible()
     expect(page.locator(f"[data-step][aria-label='{WORK}']")).to_have_attribute("data-fold", "true")
+
+
+def undo_place_once(page) -> None:
+    # #11: Undo put a task back on its step at the step's end, so the next load
+    # showed the middle one last. It goes back beside the row it was next to.
+    step("board: Undo puts a moved task back where it was in its step, and a reload keeps it there")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+    line = {s["name"]: s["id"] for s in api(page, "GetFlowLine", {"with_counts": False})}
+    tag = uuid.uuid4().hex[:6]
+    for n in (1, 2, 3):
+        api(page, "CreateTask", {"title": f"Undo place {tag} {n}", "project_id": pid, "step_id": line["Design"]})
+    rows = page.locator(".board-rows [data-step][aria-label='Design'] [data-task-open]").filter(has_text=tag)
+    moved = lambda r: called(r.url, "MoveTask")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    expect(rows).to_have_count(3)
+    was = rows.all_inner_texts()
+    with page.expect_response(moved):
+        drop_on(page, was[1], WORK)
+    expect(rows).to_have_count(2)
+    with page.expect_response(moved):
+        page.locator("[data-sonner-toast]").filter(has_text=f"Moved to {WORK}").get_by_role("button", name="Undo").click()
+    expect(rows).to_have_count(3)
+    assert rows.all_inner_texts() == was, f"after Undo the step's rows are {rows.all_inner_texts()}, they were {was}"
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    expect(rows).to_have_count(3)
+    assert rows.all_inner_texts() == was, f"after Undo and a reload the rows are {rows.all_inner_texts()}, they were {was}"
 
 
 def sheet_place(page) -> dict:
@@ -4519,6 +4685,29 @@ def second_project_once(page) -> None:
     expect(bar.get_by_role("button", name="Project: Second project. Change project", exact=True)).to_be_visible()
     expect(page.locator("[data-first-task]")).to_contain_text("No tasks in Second project yet")
     page.set_viewport_size({"width": 1280, "height": 900})
+
+    # #15: a project's colour was its place in the list by name, so a new project
+    # that sorts first took the first colour and moved every other one along.
+    step("projects: a new project takes the next colour, and the others keep theirs")
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Second project")
+    before = project_tones(page)
+    api(page, "SaveProject", {"name": "Alpha project"})
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Second project")
+    expect(page.locator("aside").get_by_text("Alpha project", exact=True)).to_be_visible()
+    after = project_tones(page)
+    kept = {name: after.get(name) for name in before}
+    assert kept == before and after.get("Alpha project") not in before.values(), f"colours {before} became {after}"
+    title = page.evaluate("""() => (document.querySelector('h1 [class*="bg-project-"]') || {}).className || ''""")
+    assert after["Second project"] in title, f"the title's dot is {title!r}, the sidebar's {after['Second project']}"
+
+
+def project_tones(page) -> dict:
+    """The sidebar's projects by name, each with its colour class."""
+    return page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('aside a, aside button')]
+        .map(e => [e.innerText.split('\\n')[0].trim(), (e.querySelector('[class*="bg-project-"]') || {}).className || ''])
+        .filter(([name, tone]) => tone).map(([name, tone]) => [name, tone.match(/bg-project-\\d/)[0]]))""")
 
 
 def main() -> int:

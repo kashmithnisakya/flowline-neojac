@@ -9,6 +9,13 @@ the app keeps reading `status` and never has to know about steps.
 
 ---------------------------------------------------------------- checklist
 
+## shown_step
+
+The name of the step the board shows a task with no step on: the first
+step of its status's kind in the board's order, else the first step, and
+the status only with no flow line. A log line names it, never the status
+behind it (#43: a move by status alone wrote "Moved to In Progress").
+
 ## owner_tail
 
 The log names the role that owns the step a task lands on (" · Architect"),
@@ -217,6 +224,9 @@ A step's entry rule holds from the first write: a new task has no
 PR, so a step that needs one is never where work starts.
 
 The end of the column: its top card, one bounded query.
+
+The issue for a repo with `auto_issue` comes last, after the task and its
+log line: the lease it takes commits them before GitHub is called (#221).
 
 ## find_task.task_id
 
