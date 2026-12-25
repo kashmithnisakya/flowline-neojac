@@ -19,8 +19,10 @@ with a "**2026-09-15:**" stamp in front.
 
 ## stepChip
 
-The pill a row shows: the task's own step, else the first step of its
-status's kind by the legacy status (a task need not have a step).
+The pill a row shows: the step the board shows the task on. Its own step,
+else the first step of its status's kind in the board's order (x, then
+`sort_order`), else the first step; the status only with no flow line, so
+no row names a step the line does not have (#43).
 
 ## workRow
 

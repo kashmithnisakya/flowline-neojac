@@ -9,6 +9,13 @@ the app keeps reading `status` and never has to know about steps.
 
 ---------------------------------------------------------------- checklist
 
+## shown_step
+
+The name of the step the board shows a task with no step on: the first
+step of its status's kind in the board's order, else the first step, and
+the status only with no flow line. A log line names it, never the status
+behind it (#43: a move by status alone wrote "Moved to In Progress").
+
 ## owner_tail
 
 The log names the role that owns the step a task lands on (" · Architect"),

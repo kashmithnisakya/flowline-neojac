@@ -51,12 +51,20 @@ impl countAll(xs: list[int]) -> int {
 }
 
 impl stepChip(steps: list[StepView], stepId: str, status: str) -> dict[str, str] {
-    for s in steps {
-        if stepId and s.id == stepId {
-            return {"name": s.name, "color": s.color, "kind": s.kind};
-        }
-    }
     kind = STATUS_KIND[status] if status in STATUS_KIND else "active";
+    ordered = [s for s in steps];
+    ordered.sort(key=lambda (s: StepView) { s.sort_order });
+    ordered.sort(key=lambda (s: StepView) { s.x });
+    picked = [s for s in ordered if stepId and s.id == stepId];
+    if len(picked) == 0 {
+        picked = [s for s in ordered if s.kind == kind];
+    }
+    if len(picked) == 0 {
+        picked = ordered;
+    }
+    if len(picked) > 0 {
+        return {"name": picked[0].name, "color": picked[0].color, "kind": picked[0].kind};
+    }
     return {"name": status or "Open", "color": KIND_COLORS[kind], "kind": kind};
 }
 

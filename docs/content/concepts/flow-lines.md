@@ -198,7 +198,8 @@ GitHub`), and a GitHub error never blocks the move.
 
 ## Where a task sits on the board
 
-Tasks written before flow lines existed, and tasks whose step was deleted,
+Tasks written before flow lines existed, tasks whose step was deleted, and
+tasks moved by their status alone (`MoveTask` with no `step_id`, as Ask once did)
 carry an empty `step_id`. Both fallbacks below are load-bearing.
 
 1. **`step_id` names an existing step:** the task sits on that step.
@@ -208,6 +209,10 @@ carry an empty `step_id`. Both fallbacks below are load-bearing.
    and the board draws it in its first step group.
 4. **No flow line at all:** the board falls back to the legacy `STATUSES` as
    groups, and a task's `status` is its group.
+
+The log and the Overview name such a task by the step the board shows it on
+(`Moved to Building`, a `Building` chip), never by the status behind it, so
+no page names a step the line does not have (#43).
 
 !!! info "First, by which order?"
 
