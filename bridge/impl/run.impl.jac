@@ -5,7 +5,14 @@ impl say(text: str) {
 impl secrets_of(job: dict[str, any]) -> list[str] {
     agent: dict[str, any] = job["agent"];
     key = (agent.get("sign_in") or {}).get("key");
-    held = [*job["tokens"].values(), *agent["env"].values(), key, job["repo"].get("clone_token")];
+    repo = job["repo"];
+    held = [
+        *job["tokens"].values(),
+        *agent["env"].values(),
+        key,
+        repo.get("clone_token"),
+        repo.get("proxy_key"),
+    ];
     return [str(s) for s in held if s and len(str(s)) >= SECRET_CHARS];
 }
 

@@ -8,6 +8,7 @@ import shlex;
 import shutil;
 import signal;
 import hashlib;
+import secrets;
 import logging;
 import tarfile;
 import tempfile;
@@ -16,6 +17,7 @@ import subprocess;
 import from urllib.parse { urlsplit }
 
 glob SANDBOX_HOSTS: list[str] = ["fake", "docker"],
+     PROXY_KEY_BYTES: int = 24,
      BRIDGE_USER: int = 10001,
      DOCKER_OLDEST: int = 28,
      DOCKER_SECONDS: int = 60,

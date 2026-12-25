@@ -682,7 +682,9 @@ setup writes. The app asks for no personal name and tracks no people
   beside it: `neojac build bridge --target linux-x86_64` (or `linux-aarch64`), then
   `docker build -t flowline-bridge -f bridge/Dockerfile dist`; the fake host runs the
   one `FLOWLINE_BRIDGE` names. A container reaches only what `way_out` names, through
-  `bridge/egress`; a new address goes there. It calls back to `own_address()`:
+  `bridge/egress`; a new address goes there. GitHub is the bridge's git alone: the job's
+  `repo.proxy_key` (made per sandbox by `docker_start`) goes to git through `proxied`,
+  and the proxy, given only its digest, answers the agent `407`. It calls back to `own_address()`:
   `JAC_AUTH_ORIGIN`, else the listen address, which on Linux must be one Docker's bridge
   network reaches. `bridge/run` is one run: clone (`git`),
   one agent over the Agent Client Protocol (`acp`, written by hand), its updates as

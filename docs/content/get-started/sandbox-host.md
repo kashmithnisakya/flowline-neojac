@@ -123,7 +123,7 @@ flowchart LR
     end
     box --> proxy
     proxy -- "the run's second network" --> flowline["Flowline"]
-    proxy --> github["GitHub"]
+    proxy -- "the bridge's git alone" --> github["GitHub"]
     proxy --> model["Model provider"]
 ```
 
@@ -149,7 +149,7 @@ runs on and its private network included.
 | Address | For |
 | --- | --- |
 | Flowline's own | The bridge's reports and the agent's `/mcp` calls. The only one that may be a private address. |
-| `github.com` | Cloning the repository |
+| `github.com` | The bridge's git alone: the clone and the push. Each sandbox has a key of its own, in the job only the bridge can read, and the proxy holds only its digest. The agent is refused (`407`) |
 | The model provider's, `api.anthropic.com` for Claude or `api.openai.com` for Codex | The agent's model calls. A run reaches its own agent's only. |
 
 A package registry is not among them, so nothing can be installed during a run.

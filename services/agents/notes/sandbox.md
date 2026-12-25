@@ -93,7 +93,14 @@ listen where Docker's bridge network reaches it, not on 127.0.0.1 alone.
 
 The three addresses a sandbox may call: Flowline, which comes first since it
 alone may be private, GitHub and the agent's model provider. Empty when one is
-missing, and then nothing starts.
+missing, and then nothing starts. GitHub carries the digest of the job's
+`repo.proxy_key` (`#<sha256>`), so only who holds the key reaches it: the bridge's
+git, never the agent, which shares the sandbox's network.
+
+## docker_start
+
+Makes the sandbox's proxy key, a new one each time, into the job it copies in. The
+fake host has no proxy, so its jobs carry none.
 
 ## docker_steps
 

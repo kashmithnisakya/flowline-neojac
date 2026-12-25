@@ -7,6 +7,7 @@ import from asyncio.subprocess { DEVNULL, PIPE }
 import from urllib.parse { urlsplit }
 
 glob CLONE_SECONDS: float = 900.0,
+     PROXY_USER: str = "flowline",
      SHUT: int = 0o027,
      OPEN: int = 0o007,
      GIT_SECONDS: float = 120.0,
@@ -47,6 +48,7 @@ obj Part {
 obj Checkout {
     has work: str,
         kept: str,
+        proxy_key: str = "",
         base: str = "",
         head: str = "";
 
@@ -61,6 +63,8 @@ obj Checkout {
 
 def surroundings -> dict[str, str];
 def login(url: str) -> list[str];
+def proxied(key: str) -> dict[str, str];
+def reach_env(token: str, key: str) -> dict[str, str];
 async def git(
     args: list[str],
     more: dict[str, str] = {},
