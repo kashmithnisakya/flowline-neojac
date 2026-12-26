@@ -10,7 +10,7 @@ impl ConnectCard(
             <h2 className="font-display text-page leading-snug font-bold">
                     Keep the board in step with GitHub
                 </h2>
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-reading">
+            <ul className="flex list-disc flex-col gap-2 pl-6 text-reading">
                 <li>Import a repository's issues as tasks in a project.</li>
                 <li>Link a card to its issue or pull request.</li>
                 <li>

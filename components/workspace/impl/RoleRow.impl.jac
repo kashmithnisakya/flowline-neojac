@@ -32,7 +32,7 @@ impl RoleRow(role: RoleView, steps: list[StepView]) -> JsxElement {
                     <Link
                         key="agent"
                         to="/ai?tab=agents"
-                        className="inline-flex items-center gap-1.5 hover:underline"
+                        className="inline-flex items-center gap-2 hover:underline"
                     ><AiMark />{"Agent on" if role.agent_on else "Not started"}</Link>
                 } else {
                     <span key="none" className="text-muted-foreground">No agent</span>

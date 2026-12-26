@@ -4,7 +4,7 @@ impl McpTokenRow(token: AccessTokenView, onRevoke: Callable[[AccessTokenView], a
         used = "last used " + prettyDay(token.last_used_at);
     }
     return <li
-        className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 not-first:border-t"
+        className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 not-first:border-t"
     >
         <div className="min-w-0 flex-1 basis-[220px]">
             <p className="truncate text-ui font-medium">{token.name}</p>

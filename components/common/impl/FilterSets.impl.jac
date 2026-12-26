@@ -247,7 +247,7 @@ impl FilterSetMenu(
                         for s in sets {
                             <DropdownMenuRadioItem key={s.id} value={s.id} className="items-start">
                                 <span className="flex min-w-0 flex-col gap-0.5">
-                                    <span className="flex min-w-0 items-center gap-1.5">
+                                    <span className="flex min-w-0 items-center gap-2">
                                         <span className="truncate">{s.name}</span>
                                         {
                                             if edited and s.id == activeId {
@@ -311,7 +311,7 @@ impl FilterSetMenu(
             </DropdownMenuContent>
         </DropdownMenu>
         <Dialog open={bool(naming)} onOpenChange={closeNaming}>
-            <DialogContent className="bg-card p-5 sm:max-w-md">
+            <DialogContent className="bg-card p-4 sm:max-w-md">
                 <form className="grid gap-4" onSubmit={submit}>
                     <DialogHeader>
                         <DialogTitle className="section-title">
@@ -321,7 +321,7 @@ impl FilterSetMenu(
                             {namingNote}
                         </DialogDescription>
                     </DialogHeader>
-                    <label className="grid gap-1.5">
+                    <label className="grid gap-2">
                         <span className="text-ui font-semibold">Name</span>
                         <Input
                             autoFocus={True}

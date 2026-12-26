@@ -34,6 +34,7 @@ obj Run {
         relay: Relay,
         line: Line,
         agent: Agent | None = None,
+        door: Door | None = None,
         checkout: Checkout | None = None,
         stopping: bool = False,
         one_ask: asyncio.Lock = asyncio.Lock(),

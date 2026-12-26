@@ -38,7 +38,7 @@ impl FlowSkeleton(canvasH: str, showKey: bool = True) -> JsxElement {
                         for i in range(4) {
                             <span
                                 key={"k" + str(i)}
-                                className="inline-flex h-[18px] items-center gap-1.5"
+                                className="inline-flex h-[18px] items-center gap-2"
                             >
                                 <Skeleton className="size-3.5 rounded-full" />
                                 <Skeleton className="h-3 w-12" />

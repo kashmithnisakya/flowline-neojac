@@ -69,8 +69,10 @@ that writes code (read_repo plus edit_repo) runs: the review duties and tools we
 with the review runner (#195).
 
 The coding agents a sandbox can start, each over the Agent Client Protocol:
-the command, the provider whose key it runs on and how it gets that key: from the
-variable `key_env`, or over the protocol with the method `sign_in`. A row is added once
+the command, the provider whose key it runs on and how it gets that key: over the protocol
+with the method `sign_in`, or for a row with `base_env` never at all: the agent reads a
+stand-in from `key_env` and calls the bridge's door at the address in `base_env`, which puts
+the key on as `key_header` (S11). A row is added once
 the agent has run with no person and no
 terminal, and the picker lists the rows, so it offers only what runs. --hide-claude-auth
 keeps Claude on that key, never on a Claude login.

@@ -18,6 +18,7 @@ glob log: logging.Logger = logging.getLogger("flowline.keys"),
 def refusal(error: str, message: str) -> dict[str, any];
 
 def provider_info(key: str) -> dict[str, any];
+def model_base(provider: str) -> str;
 
 def secrets_ready -> bool;
 

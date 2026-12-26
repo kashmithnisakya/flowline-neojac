@@ -929,7 +929,7 @@ impl GithubSection(
                                 All repositories
                             </Button>
                         </div>
-                        <div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+                        <div className="grid items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
                             <RepoRail
                                 repos={repos}
                                 selected={repoId}

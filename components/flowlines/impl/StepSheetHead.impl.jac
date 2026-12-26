@@ -1,7 +1,7 @@
 impl StepSheetHead(
     step: StepView, place: str = "", closable: bool = True, onClose: Callable[[], any] = None
 ) -> JsxElement {
-    return <div className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 pl-5">
+    return <div className="flex min-h-12 shrink-0 items-center gap-2 border-b pr-3 pl-4">
         <StepIcon color={colorKey(step.color)} kind={step.kind} />
         <h2 className="section-title min-w-0 truncate">{step.name}</h2>
         {

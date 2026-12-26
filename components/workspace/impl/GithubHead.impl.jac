@@ -17,7 +17,7 @@ impl GithubConnNote(
             if liveNow {
                 <span
                     key="live"
-                    className="flex items-center gap-1.5 text-meta text-success"
+                    className="flex items-center gap-1 text-meta text-success"
                     title={stamps}
                 >
                     <span

@@ -10,12 +10,14 @@ The job, as `claim` hands it over: `attempt`, `seq` (the run's highest stored
 event), `flowline`, `tokens` (`bridge`, `agent`), `repo` (`full_name`,
 `clone_url`, `clone_token`, `fresh_seconds`, `base`, `branch`; an empty `base` is the
 default branch, and `clone_token`, GitHub's token for that repository alone, is empty
-without a GitHub connection), `agent` (`command`, `env`, `open_env`, `sign_in`, `ask_mode`, `session_meta`),
+without a GitHub connection), `agent` (`command`, `env`, `open_env`, `sign_in`, `lend`, `ask_mode`, `session_meta`),
 `prompt`, `policy` (`edit`, `mode`, `commands`) and `limits` (`minutes` and `ask_minutes`, which
 may be fractions, `diff_bytes`, `events`, and `steps` and `cost_cents`, where 0 or none is no
 limit). Every value in `env` is a
 secret, and so is the `key` of `sign_in` (`method`, `key`); `open_env` is for what is not,
-such as the model's name. A chat's job has
+such as the model's name. `lend` (`key`, `to`, `header`, `key_env`, `base_env`) is a key the
+agent never holds: the bridge opens `bridge/model`'s door with it and gives the agent a
+stand-in in `key_env` and the door's address in `base_env`. A chat's job has
 `chat` (`took`, `preface`, `idle_minutes`), `turn_minutes` in `limits`, tokens
 `bridge` and `chat`, and an empty `repo` unless it reads the repository.
 
@@ -70,8 +72,9 @@ Whether the clone is one the agent may write (`bridge/git`).
 ## Run.made_agent
 
 `setpriv` makes the agent another user with no capabilities, so it cannot read the
-job, the bridge's memory or its git folder. Its environment is built here: Claude's key is
-in it, Codex signs in with its own (`Agent.open`), and nothing of the bridge's is.
+job, the bridge's memory or its git folder. Its environment is built here: Claude gets a
+stand-in key and the door's address, with `NO_PROXY` so it reaches the door straight,
+Codex signs in with its own key (`Agent.open`), and nothing of the bridge's is.
 
 ## Run.count_tokens
 
@@ -79,7 +82,8 @@ What the model read counts the cached tokens too. A chat's turns add up.
 
 ## Run.open_agent
 
-Start the agent and open its session, in the mode its row names.
+Open the model's door when the job lends a key, once, then start the agent and open its
+session, in the mode its row names.
 
 ## Run.drive
 
@@ -129,7 +133,12 @@ reaching it is no error: the next message starts another.
 ## secrets_of
 
 What is taken out of every text that leaves, in case the agent repeats its key. It
-finds a secret as it is written, not one that was changed first.
+finds a secret as it is written, not one that was changed first. A lent key's stand-in
+counts too, though it works only through this sandbox's door.
+
+## made_run
+
+Makes the stand-in for a lent key before anything reads the job's secrets.
 
 ## carry_out
 

@@ -599,7 +599,7 @@ impl TaskDialog(
                                             for p in PRIORITIES {
                                                 <SelectItem key={p} value={p}>
                                                     <span
-                                                        className="inline-flex items-center gap-1.5"
+                                                        className="inline-flex items-center gap-2"
                                                     >
                                                         {
                                                             if p == "High" {
