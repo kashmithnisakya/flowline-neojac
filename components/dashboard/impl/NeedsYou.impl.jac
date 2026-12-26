@@ -1,6 +1,6 @@
 impl Placeholder(rows: int) -> JsxElement {
     return <div>
-        <div className="px-4 pt-2.5 pb-1"><Skeleton className="h-3 w-20" /></div>
+        <div className="px-4 pt-3 pb-1"><Skeleton className="h-3 w-20" /></div>
         {
             for i in range(rows) {
                 <div

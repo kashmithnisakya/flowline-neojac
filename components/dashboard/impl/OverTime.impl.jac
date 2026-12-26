@@ -21,7 +21,7 @@ impl OverTime(
     done = fromWeek(history.done if history else [], start);
     filled = total(scope) > 0;
     return <section
-        className="min-w-0 space-y-3 border-t border-border-subtle pt-5"
+        className="min-w-0 space-y-3 border-t border-border-subtle pt-6"
         aria-labelledby="over-time"
     >
         <div className="flex flex-wrap items-center gap-2">

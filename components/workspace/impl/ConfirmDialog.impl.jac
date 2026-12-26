@@ -8,7 +8,7 @@ impl ConfirmDialog(
     onOpenChange: Callable[[bool], any],
 ) -> JsxElement {
     return <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="bg-card p-5 sm:max-w-md" showCloseButton={False}>
+        <DialogContent className="bg-card p-4 sm:max-w-md" showCloseButton={False}>
             <DialogHeader>
                 <DialogTitle className="section-title">{title}</DialogTitle>
                 <DialogDescription className="leading-relaxed">{body}</DialogDescription>

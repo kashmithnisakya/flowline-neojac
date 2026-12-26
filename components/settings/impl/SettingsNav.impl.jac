@@ -15,7 +15,7 @@ impl SettingsNav(
             {
                 for g in SETTINGS_GROUPS {
                     <section key={g[0]} aria-label={g[1]}>
-                        <h3 className="px-4 pb-1.5 text-meta font-medium text-text-tertiary">
+                        <h3 className="px-4 pb-2 text-meta font-medium text-text-tertiary">
                             {g[1]}
                         </h3>
                         <div className="surface divide-y bg-bg-elevated">

@@ -7,7 +7,7 @@ impl SetupBar(orgName: str, onSignOut: Callable[[], any]) -> JsxElement {
             </span>
             <button
                 type="button"
-                className="ml-auto inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-ui font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="ml-auto inline-flex h-8 items-center gap-2 rounded-md px-3 text-ui font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={onSignOut}
             ><PageIcon name="signout" />
                     Sign out

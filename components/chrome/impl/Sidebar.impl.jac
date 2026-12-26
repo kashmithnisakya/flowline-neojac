@@ -26,7 +26,7 @@ impl Sidebar(
             type="button"
             title={keyHint("Search or jump", "mod+K")}
             onClick={onSearch}
-            className="mt-2 mb-3 flex h-7 items-center gap-2.5 rounded-md px-2 text-ui text-text-tertiary transition-colors hover:bg-bg-hover hover:text-text-primary"
+            className="mt-2 mb-3 flex h-7 items-center gap-2 rounded-md px-2 text-ui text-text-tertiary transition-colors hover:bg-bg-hover hover:text-text-primary"
         >
             <PageIcon name="search" />
             <span className="flex-1 text-left">Search</span>

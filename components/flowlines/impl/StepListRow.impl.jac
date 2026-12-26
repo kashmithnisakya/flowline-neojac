@@ -11,7 +11,7 @@ impl StepListRow(
         <button
             type="button"
             aria-current={"true" if selected else None}
-            className={"flex w-full flex-col items-start gap-1.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-accent" + (" bg-accent" if selected else "")}
+            className={"flex w-full flex-col items-start gap-1 rounded-xl px-3 py-3 text-left transition-colors hover:bg-accent" + (" bg-accent" if selected else "")}
             onClick={lambda {
                 if onOpen {
                     launch(onOpen(step.id));
@@ -44,7 +44,7 @@ impl StepListRow(
             if len(outs) > 0 {
                 <ul
                     key="outs"
-                    className="flex flex-col gap-0.5 px-3 pb-2.5 pl-6 text-ui leading-5 text-muted-foreground"
+                    className="flex flex-col gap-0.5 px-3 pb-3 pl-6 text-ui leading-5 text-muted-foreground"
                 >
                     {
                         for o in outs {

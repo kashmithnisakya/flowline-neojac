@@ -1,10 +1,9 @@
 # The sizes to build with
 
 `styles/global.css` is the source of truth for colour, radius and the layout
-tokens. The type and control tables are what the code holds (#86, #88). The
-spacing table below is the audit's target (#68): the code still holds more
-values than it, and #87 moves it over behind a ratchet. Use a value from these
-tables. Never add a value that is on none.
+tokens. The type, spacing and control tables are what the code holds (#86,
+#87, #88); fourteen element sizes sit off the spacing table, listed under it.
+Use a value from these tables. Never add a value that is on none.
 
 ## Type
 
@@ -46,15 +45,29 @@ tables. Never add a value that is on none.
   and padding class off these steps in our own sources and fails when the count
   is above `SPACE_BASELINE` in that file. A change that folds some lowers the
   number in the same commit. `--space 6,10` lists the uses of a step.
-- **What is left**: 6 px (87 uses), 10 px (46) and 20 px (26). Fold 6 into 4
-  (an icon to its label) or 8, 10 into 8 or 12, 20 into 16 or 24, a screen at a
-  time, with pictures: a gap is only right beside its neighbours.
+- **One pair, one gap (#87).** The rhythm values (6, 10 and 20 px) were
+  folded by what they sit between, so a pair reads the same on every screen:
+
+  | Between | Gap |
+  | --- | --- |
+  | A status mark (check, lock, clock, alert) and meta text | 4 |
+  | A step's icon, a legend's key or a 14 px icon and its label | 8, as in `StepHeader` |
+  | A label and the field under it | 8 |
+  | A menu item's text and its edges | the registry's: `py-1`, the content `p-1` |
+  | A segment's label and its edges | 12 (`px-3`) |
+  | A row of text and its edges | 12, or the row's `min-h` |
+  | A dialog's or a sheet's edge and its content | 16, the registry dialog's `p-4` and the task sheet's `px-4` |
+  | Groups in a panel, a section under a rule | 24 |
+
 - **2 px is kept, for an inset inside a control**: a segmented control's
   padding around its segments, two lines of one label, a chip's top and bottom.
   It is not a gap between things, and the ratchet does not count it.
-- **The other thirteen are not rhythm.** Most are another element's size: the
-  room a field keeps for its button (`pr-11`), a line set under a row's title
-  (`pl-10`). Four are the visitor pages' wide gutters. They are counted and stay.
+- **The fourteen left are not rhythm.** Each is another element's size: the
+  room a field keeps for its button (`pr-11`, `pr-14`), a line set under a row's
+  title (`pl-10`, `max-lg:pl-7`), a flow line node's 8 px less its 1 px border
+  (`py-[7px]`, `NODE_PAD_Y`), or the landing page's wide gutters
+  (`lg:px-10` to `2xl:px-20`, the hero's `gap-10`) and 64 px sections. They are
+  counted and stay; anything new is on the scale.
 
 ## Controls and radius (in the code today)
 

@@ -134,7 +134,7 @@ impl page -> JsxPage {
                         onFailure={lambda (msg: str) { error = msg; }}
                     />
                     <form onSubmit={submit} noValidate={True} className="grid gap-4">
-                        <div className="grid gap-1.5">
+                        <div className="grid gap-2">
                             <Label htmlFor="auth-email" className="text-ui font-medium">
                                 Email
                             </Label>

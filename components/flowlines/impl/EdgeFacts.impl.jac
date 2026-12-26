@@ -1,5 +1,5 @@
 impl EdgeFacts(route: str = "", label: str = "", carries: str = "", moves: str = "") -> JsxElement {
-    return <div className="flex flex-col gap-1.5">
+    return <div className="flex flex-col gap-2">
         <p className="text-meta text-text-secondary">{route}</p>
         {
             if label {

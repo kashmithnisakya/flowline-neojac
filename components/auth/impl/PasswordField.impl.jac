@@ -4,7 +4,7 @@ impl PasswordField(
     has reveal: bool = False;
 
     longEnough = len(value) >= minLength;
-    return <div className="grid gap-1.5">
+    return <div className="grid gap-2">
         <Label htmlFor="auth-password" className="text-ui font-medium">
                 Password
             </Label>
@@ -40,7 +40,7 @@ impl PasswordField(
                 <p
                     key="rule"
                     id="auth-password-note"
-                    className={"flex items-center gap-1.5 text-meta " + ("text-success" if longEnough else "text-muted-foreground")}
+                    className={"flex items-center gap-1 text-meta " + ("text-success" if longEnough else "text-muted-foreground")}
                 ><RuleGlyph met={longEnough} />{"At least " + str(minLength) + " characters"}</p>
             }
         }

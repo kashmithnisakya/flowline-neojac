@@ -8,7 +8,7 @@ impl IssueMaker(
     onCreate: Callable[[], any],
 ) -> JsxElement {
     return <PropRow label="">
-        <div className="grid gap-1.5 px-2 pb-1 max-lg:pt-2">
+        <div className="grid gap-2 px-2 pb-1 max-lg:pt-2">
             {
                 if len(repos) > 1 {
                     <Select key="repopick" value={choice} onValueChange={onChoice}>

@@ -57,7 +57,7 @@ impl NewTaskDialog(
             <DialogDescription className="sr-only">
                     A title, and where the task lands.
                 </DialogDescription>
-            <div className="flex flex-col gap-2.5 px-5 pt-5 pb-4">
+            <div className="flex flex-col gap-3 p-4">
                 <input
                     data-task-title="true"
                     aria-label="Title"
@@ -101,7 +101,7 @@ impl NewTaskDialog(
                     }
                 }
             </div>
-            <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-t px-4 py-3">
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                     <label
                         className="mr-2 flex max-lg:min-h-11 items-center gap-2 text-meta text-text-tertiary"

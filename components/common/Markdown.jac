@@ -4,7 +4,7 @@ import from "react-markdown" { default as ReactMarkdown }
 import from "remark-gfm" { default as remarkGfm }
 
 glob PROSE: str = ("min-w-0 break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-1 "
-    "[&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 "
+    "[&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 "
     "[&_li]:my-0.5 [&_li_input]:mr-1.5 [&_li_input]:accent-primary [&_li:has(input)]:list-none "
     "[&_li:has(input)]:-ml-5 [&_h1]:mt-2 [&_h1]:mb-1 [&_h1]:text-section [&_h1]:font-semibold "
     "[&_h2]:mt-2 [&_h2]:mb-1 [&_h2]:text-reading [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 "
