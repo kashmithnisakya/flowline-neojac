@@ -171,7 +171,7 @@ impl page -> JsxPage {
                         kind={failed}
                         onRetry={retry}
                         retrying={retrying}
-                        outHref=""
+                        plain={True}
                     />
                 </div>
             } elif not ready {

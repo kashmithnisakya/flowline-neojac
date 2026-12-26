@@ -191,6 +191,8 @@ def setup_failed_once(page) -> None:
         page.goto(f"{BASE}/setup")
         expect(page.get_by_text("Could not load your workspace", exact=True)).to_be_visible()
         expect(page.locator("main input")).to_have_count(0)
+        # In setup's own card, not the red panel of a page that was working.
+        expect(page.locator("main [data-load-failed=plain] h1")).to_have_text("Could not load your workspace")
         page.unroute(f"**/{name}")
         page.get_by_role("button", name="Try again", exact=True).click()
         expect(page.locator("[data-setup-card]")).to_be_visible()
