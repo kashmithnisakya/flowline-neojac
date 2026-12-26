@@ -185,7 +185,7 @@ def play(scenario, text):
         step = (re.search(r"The task landed on the step (.+?)\.\n", text) or [None, ""])[1]
         todo = dict(re.findall(r"^- on ([^:\n]+): (\S+)$", text, re.M)).get(step, "")
         if todo == "needs_design-then-edit":
-            todo = "edit" if "# What Design said" in text else "needs_design"
+            todo = "needs_design" if "# What Ready said" in text else "edit"
         if todo == "changes-then-approve":
             todo = "changes" if open("calc.py").read().count("edited") < 2 else "approve"
         said = {"step": step, "todo": todo, "finish": "# How to finish" in text,
