@@ -31,7 +31,7 @@ impl RepoPicker(
                     value={query}
                     onChange={lambda (e: any) { onQuery(e.target.value) }}
                 />
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-2">
                     <Label htmlFor="repo-project">Issues land in</Label>
                     <Select value={projectId} onValueChange={onProject}>
                         <SelectTrigger id="repo-project" className="h-8 max-lg:min-h-11">
@@ -62,7 +62,7 @@ impl RepoPicker(
                                 for i in [0, 1, 2] {
                                     <div
                                         key={"sk-" + str(i)}
-                                        className="flex items-center gap-3 px-3 py-2.5"
+                                        className="flex items-center gap-3 px-3 py-3"
                                     >
                                         <Skeleton className="h-4 w-40 max-w-full" />
                                         <Skeleton className="ml-auto h-7 w-16 shrink-0" />
@@ -76,7 +76,7 @@ impl RepoPicker(
                                 if len(rows) == 0 {
                                     <div
                                         key="empty"
-                                        className="flex flex-col items-center gap-1.5 px-6 py-12 text-center"
+                                        className="flex flex-col items-center gap-2 px-6 py-12 text-center"
                                     >
                                         <p className="text-reading font-semibold">
                                         Nothing here to add
@@ -114,7 +114,7 @@ impl RepoPicker(
                                     for r in shown {
                                         <li
                                             key={r.full_name}
-                                            className="flex items-center gap-3 px-3 py-2.5"
+                                            className="flex items-center gap-3 px-3 py-3"
                                         >
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-2">
@@ -145,7 +145,7 @@ impl RepoPicker(
                                                 if r.attached {
                                                     <span
                                                         key="on"
-                                                        className="flex shrink-0 items-center gap-1.5 text-meta text-muted-foreground"
+                                                        className="flex shrink-0 items-center gap-1 text-meta text-muted-foreground"
                                                     ><IconCheck className="text-success" />
                                                 Added
                                             </span>

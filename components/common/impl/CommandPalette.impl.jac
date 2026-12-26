@@ -420,12 +420,12 @@ impl CommandPalette(
     }
 
     def rowClass(index: int) -> str {
-        base = "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left "
+        base = "flex h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left "
             "text-ui ";
         return base + ("bg-accent text-foreground" if index == cursor else "text-foreground");
     }
 
-    groupClass = "px-2.5 pt-2.5 pb-1 text-meta font-medium text-muted-foreground";
+    groupClass = "px-2 pt-2 pb-1 text-meta font-medium text-muted-foreground";
 
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
@@ -433,7 +433,7 @@ impl CommandPalette(
             showCloseButton={False}
         >
             <DialogTitle className="sr-only">Search or jump</DialogTitle>
-            <div className="flex items-center gap-2.5 border-b px-4">
+            <div className="flex items-center gap-2 border-b px-4">
                 <PageIcon name="search" className="text-muted-foreground" />
                 <input
                     autoFocus={True}
@@ -450,7 +450,7 @@ impl CommandPalette(
                 />
                 <span className="kbd hidden sm:inline-flex">Esc</span>
             </div>
-            <div className="min-h-0 overflow-y-auto p-1.5" role="listbox">
+            <div className="min-h-0 overflow-y-auto p-2" role="listbox">
                 {
                     if total == 0 {
                         <div
@@ -624,7 +624,7 @@ impl CommandPalette(
                     if len(q) >= 2 and total > 0 and nTasks == 0 {
                         <div
                             key="task-state"
-                            className="px-2.5 pt-2.5 pb-1 text-meta text-muted-foreground"
+                            className="px-2 pt-2 pb-1 text-meta text-muted-foreground"
                         >{"Searching tasks…" if searched != q else "No tasks match"}</div>
                     }
                 }
@@ -659,13 +659,13 @@ impl CommandPalette(
             <div
                 className="hidden items-center gap-3 border-t px-4 py-2 text-meta text-muted-foreground sm:flex"
             >
-                <span className="flex items-center gap-1.5"><span className="kbd">↑↓</span>
+                <span className="flex items-center gap-1"><span className="kbd">↑↓</span>
                         move
                     </span>
-                <span className="flex items-center gap-1.5"><span className="kbd">↵</span>
+                <span className="flex items-center gap-1"><span className="kbd">↵</span>
                         open
                     </span>
-                <span className="ml-auto flex items-center gap-1.5"><span className="kbd">
+                <span className="ml-auto flex items-center gap-1"><span className="kbd">
                         {mod + "K"}
                     </span>
                         anywhere

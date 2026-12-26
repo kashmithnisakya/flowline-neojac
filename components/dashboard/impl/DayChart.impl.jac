@@ -11,7 +11,7 @@ impl DayChart(days: list[dict[str, any]]) -> JsxElement {
     top = peak if peak > 0 else 1;
     return <div className="mt-4 flex flex-1 flex-col justify-end">
         <div
-            className="relative flex min-h-20 max-h-44 flex-1 gap-2 pt-5"
+            className="relative flex min-h-20 max-h-44 flex-1 gap-2 pt-6"
             onMouseLeave={lambda { hover = -1; }}
         >
             {

@@ -95,7 +95,7 @@ impl DatePicker(
             }
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-64 p-3 max-lg:w-[min(21rem,100vw)] max-lg:px-1">
-            <div className="mb-2 flex items-center justify-between max-lg:px-2.5">
+            <div className="mb-2 flex items-center justify-between max-lg:px-2">
                 <Button
                     variant="ghost"
                     size="icon-xs"

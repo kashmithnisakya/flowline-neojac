@@ -123,7 +123,7 @@ impl FilterBar(
             <BoardSearch query={query} onQuery={onQuery} className="h-11 min-w-0 flex-1" />
             <Button
                 variant="outline"
-                className="h-11 shrink-0 gap-1.5"
+                className="h-11 shrink-0 gap-2"
                 onClick={lambda { sheetOpen = True; }}
             >
                     Filters

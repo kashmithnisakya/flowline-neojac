@@ -9,7 +9,7 @@ impl ProjectHead(
 ) -> JsxElement {
     return <>
         <header
-            className={"project-head flex flex-wrap items-center gap-x-4 gap-y-2 max-lg:-mt-3 max-lg:gap-x-1" + ("" if lined else " border-b pb-2.5")}
+            className={"project-head flex flex-wrap items-center gap-x-4 gap-y-2 max-lg:-mt-2 max-lg:gap-x-1" + ("" if lined else " border-b pb-3")}
         >
             <div className="min-w-0 max-lg:hidden">
                 <ProjectLine projects={projects} project={project} />

@@ -13,7 +13,7 @@ impl NoFlowLine -> JsxElement {
                     </Button>
             </div>
         </div>
-        <div aria-hidden="true" className="flex max-w-3xl flex-col gap-5">
+        <div aria-hidden="true" className="flex max-w-3xl flex-col gap-4">
             {
                 for i in [0, 1, 2] {
                     <div key={"ghost" + str(i)} className="flex flex-col gap-2">

@@ -116,10 +116,18 @@ impl runner_setup(holder: Root, runner: str, model: str) -> dict[str, any] {
     }
     row = acp_agent(runner);
     name = model.split(":", 1)[1];
+    door = {
+        "key": creds["api_key"],
+        "to": model_base(str(row["provider"])),
+        "header": row["key_header"],
+        "key_env": row["key_env"],
+        "base_env": row["base_env"],
+    };
     return {
         "key": runner,
         "command": row["command"],
-        "env": {row["key_env"]: creds["api_key"]} if row["key_env"] else {},
+        "env": {row["key_env"]: creds["api_key"]} if row["key_env"] and not row["base_env"] else {},
+        "lend": door if row["base_env"] else {},
         "sign_in": {"method": row["sign_in"], "key": creds["api_key"]} if row["sign_in"] else {},
         "open_env": {row["model_env"]: row["model_value"].replace("{model}", name)} if name else {},
         "ask_mode": row["ask_mode"],

@@ -32,7 +32,7 @@ impl planWord(status: str) -> str {
 impl RunPlan(entries: list[PlanEntry], live: bool) -> JsxElement {
     finished = len([e for e in entries if e.status == "completed"]);
     shown = [e.status if live or e.status == "completed" else "pending" for e in entries];
-    return <section className="grid gap-1.5" aria-label="Plan" hidden={len(entries) == 0}>
+    return <section className="grid gap-2" aria-label="Plan" hidden={len(entries) == 0}>
         <div className="flex items-baseline justify-between gap-2">
             <h4 className="font-semibold">Plan</h4>
             <span className="num text-meta text-text-tertiary">

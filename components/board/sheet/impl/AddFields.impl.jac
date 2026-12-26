@@ -2,7 +2,7 @@ impl AddFields(labels: list[list[str]], onReveal: Callable[[str], any]) -> JsxEl
     if len(labels) == 0 {
         return <span hidden={True} />;
     }
-    return <div className="-ml-2 flex flex-wrap gap-1.5 max-lg:gap-y-4">
+    return <div className="-ml-2 flex flex-wrap gap-2 max-lg:gap-y-4">
         {
             for f in labels {
                 <button

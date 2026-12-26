@@ -3,7 +3,7 @@
 The workspace's own model accounts. Agents run on a key the workspace saves
 here, never on Flowline's. A key is sealed with FLOWLINE_SECRETS_KEY before it
 is stored, is never reported (only its last four characters are), and goes to
-a coding run's sandbox, where its agent signs in with it. One key a maker: Anthropic's
+a coding run's sandbox: Codex signs in with it, and Claude's stays with the bridge. One key a maker: Anthropic's
 for Claude, OpenAI's for Codex (#222). Also the daily token budget those runs share.
 
 A key is also what the agents run on or stop for (#222): `StartAgents` starts them, and
@@ -14,6 +14,11 @@ they stop once no role has a key left to run on. There is no other switch.
 What the bridge says when a provider refuses the key (`bridge/acp`). The two programs
 share no module, so the text is here again; the ACP gate runs a refused key through the
 built bridge, which fails if they part.
+
+## model_base
+
+Where a run reaches its provider's model. `FLOWLINE_ANTHROPIC_BASE` (or `_OPENAI_`) moves
+it, which the gates do to put a stub in its place.
 
 ## key_problem
 

@@ -21,7 +21,7 @@ impl StepTasksPanel(
         onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
     >
         <StepSheetHead step={step} place={place} closable={closable} onClose={onClose} />
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pt-4 pb-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-4 pb-6">
             {
                 if step.blurb {
                     <p key="blurb" className="text-ui text-text-secondary">

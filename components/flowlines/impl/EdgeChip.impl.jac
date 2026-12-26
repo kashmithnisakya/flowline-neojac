@@ -71,7 +71,7 @@ impl EdgeChip(
             sideOffset={6}
             collisionPadding={12}
             data-card="arrow"
-            className="w-auto max-w-64 gap-1.5 p-3"
+            className="w-auto max-w-64 gap-2 p-3"
             onOpenAutoFocus={lambda (e: any) { e.preventDefault(); }}
             onCloseAutoFocus={lambda (e: any) { e.preventDefault(); }}
             onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}

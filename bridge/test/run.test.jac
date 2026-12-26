@@ -1,9 +1,11 @@
+import hashlib;
 import shutil;
 import subprocess;
 import tempfile;
 import time;
 
 glob KEY: str = "sk-model-key-1234",
+     STAND_IN: str = "sk-ant-flowline-",
      CODEX: dict[str, any] = {
          "command": ["python3", os.path.abspath("tests/smoke/fake_agent.py"), "codex-acp"],
          "env": {},
@@ -39,7 +41,9 @@ obj Desk {
         asks: list[dict[str, any]] = [],
         seen_at: float = 0.0,
         fresh: str = "",
-        fresh_asks: int = 0;
+        fresh_asks: int = 0,
+        model_keys: list[str] = [],
+        model_heads: list[str] = [];
 
     def told(said: dict[str, any]) -> dict[str, any] | None {
         ask = said.get("ask");
@@ -98,17 +102,28 @@ obj Desk {
     async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
         head = (await reader.readuntil(b"\r\n\r\n")).decode();
         size = 0;
+        to_model = head.split(" ")[1].startswith("/v1/");
+        key = "";
         for row in head.split("\r\n") {
             if row.lower().startswith("content-length:") {
                 size = int(row.split(":")[1]);
             }
-            if row.lower().startswith("authorization:") {
+            if row.lower().startswith("authorization:") and not to_model {
                 self.bearers.add(row.split(" ")[-1]);
+            }
+            if row.lower().startswith("x-api-key:") {
+                key = row.split(":", 1)[1].strip();
             }
         }
         said: dict[str, any] = json.loads((await reader.readexactly(size)).decode());
-        status = self.refuse.pop(0) if self.refuse else 0;
+        status = self.refuse.pop(0) if self.refuse and not to_model else 0;
         body = "{}";
+        if to_model {
+            self.model_keys.append(key);
+            self.model_heads.append(head);
+            refused = not key or "refused" in key;
+            (status, body) = (401, "{}") if refused else (200, "{\"id\": \"msg_1\"}");
+        }
         if not status {
             (status, answer) = self.reply(head.split(" ")[1], said);
             body = json.dumps(answer);
@@ -138,6 +153,17 @@ obj Trial {
         took: float,
         pushed: str = "",
         leaked: bool = False;
+}
+
+def lent(key: str = KEY) -> dict[str, any] {
+    door: dict[str, any] = {
+        "key": key,
+        "to": "",
+        "header": "x-api-key",
+        "key_env": "ANTHROPIC_API_KEY",
+        "base_env": "ANTHROPIC_BASE_URL",
+    };
+    return {"env": {}, "lend": door};
 }
 
 def sh(folder: str, script: str) -> str {
@@ -231,6 +257,10 @@ async def play(
             "prompt": prompt,
             "limits": {"minutes": minutes, "ask_minutes": ask_minutes, **limits},
         };
+        lend: dict[str, any] = job["agent"].get("lend") or {};
+        if lend and not lend.get("to") {
+            lend["to"] = str(job["flowline"]) + "/v1";
+        }
         if policy {
             job["policy"] = policy;
         }
@@ -624,6 +654,70 @@ test "the agent gets its key and its own token, and neither is sent on" {
     assert seen["servers"][0]["url"].endswith("/mcp") and seen["servers"][0]["type"] == "http";
     assert seen["token"] == ["nekot_tnega_rlf reraeB"];
     assert "flr_bridge_token" not in t.shown and "flr_agent_token" not in t.shown;
+}
+
+test "a lent key reaches the model through the door, and the agent holds only a stand-in" {
+    t = asyncio.run(play("scenario: tell-surroundings", Desk(), lent()));
+    assert t.desk.results[0]["error"] == "";
+    seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
+    assert "ANTHROPIC_API_KEY" in seen["env"] and seen["base"].startswith("http://127.0.0.1:");
+    assert "NO_PROXY" in seen["env"] and seen["key"][1] == STAND_IN;
+    assert seen["key"][0] != hashlib.sha256(KEY.encode()).hexdigest();
+    assert t.desk.model_keys == [KEY];
+    head = t.desk.model_heads[0].lower();
+    assert "host: 127.0.0.1:" in head and "connection: close" in head;
+    t = asyncio.run(play("scenario: tell-secrets", Desk(), lent()));
+    assert "The key is [hidden]" in t.shown and STAND_IN not in t.shown and KEY not in t.shown;
+}
+
+test "a key the model refuses through the door is the same trouble as a missing key" {
+    t = asyncio.run(play("scenario: plan-and-read", Desk(), lent("sk-refused-1234")));
+    assert t.desk.results[0]["error"] == "The coding agent could not sign in. Check the model key.";
+    assert "sk-refused" not in t.shown;
+}
+
+async def through_door(desk: Desk, heads: list[str]) -> list[str] {
+    server = await asyncio.start_server(desk.serve, "127.0.0.1", 0);
+    to = "http://127.0.0.1:" + str(server.sockets[0].getsockname()[1]) + "/v1";
+    door = Door(to=to, key=KEY, header="x-api-key", stand_in=STAND_IN + "test");
+    port = int((await door.open()).rsplit(":", 1)[1]);
+    said: list[str] = [];
+    try {
+        for head in heads {
+            (back, out) = await asyncio.open_connection("127.0.0.1", port);
+            out.write((head + "\r\nContent-Length: 2\r\n\r\n{}").encode());
+            said.append((await back.read()).split(b"\r\n")[0].decode());
+            out.close();
+        }
+    } finally {
+        door.close();
+        server.close();
+    }
+    return said;
+}
+
+test "the door takes only its stand-in, only on the model's paths, and sends no other key on" {
+    desk = Desk();
+    mine = STAND_IN + "test";
+    said = asyncio.run(
+        through_door(
+            desk,
+            [
+                "POST /v1/messages HTTP/1.1\r\nx-api-key: "
+                    + mine
+                    + "\r\nAuthorization: Bearer theirs",
+                "POST /v1/messages HTTP/1.1\r\nx-api-key: sk-ant-theirs",
+                "POST /v1/messages?beta=true HTTP/1.1\r\nAuthorization: Bearer " + mine,
+                "GET /admin HTTP/1.1\r\nx-api-key: " + mine,
+                "nonsense",
+            ],
+        ),
+    );
+    assert said[0] == "HTTP/1.1 200 X" and said[2] == "HTTP/1.1 200 X";
+    assert said[1] == "HTTP/1.1 401 Unauthorized" and said[3] == "HTTP/1.1 403 Forbidden";
+    assert said[4] == "HTTP/1.1 400 Bad Request";
+    assert desk.model_keys == [KEY, KEY];
+    assert not [h for h in desk.model_heads if "theirs" in h or mine in h or "uthorization" in h];
 }
 
 test "a setting that is no secret reaches the agent and is not hidden" {

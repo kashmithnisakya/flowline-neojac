@@ -10,7 +10,7 @@ impl BurnUpChart(labels: list[str], scope: list[int], done: list[int]) -> JsxEle
     legend = <div className="flex items-center gap-4 text-meta text-muted-foreground">
         {
             for s in series {
-                <span key={s["label"]} className="inline-flex items-center gap-1.5">
+                <span key={s["label"]} className="inline-flex items-center gap-2">
                     <SeriesKey color={s["color"]} />
                     {s["label"]}
                 </span>

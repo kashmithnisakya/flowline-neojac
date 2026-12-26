@@ -37,7 +37,7 @@ impl GithubRepoTable(
                 }
             </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
             <Button size="sm" variant="outline" onClick={lambda { onAdd() }}><IconPlus />
                     Add repository
                 </Button>

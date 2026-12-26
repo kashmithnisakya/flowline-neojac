@@ -140,7 +140,7 @@ impl PrTable(
         <ul className="divide-y md:hidden">
             {
                 for r in rows {
-                    <li key={str(r.number)} className="flex items-start gap-3 px-3 py-2.5">
+                    <li key={str(r.number)} className="flex items-start gap-3 px-3 py-3">
                         <div className="min-w-0 flex-1">
                             <a
                                 href={r.html_url}

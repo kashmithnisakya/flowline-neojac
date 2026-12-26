@@ -51,7 +51,7 @@ impl PhoneHeader(
 
     return <header
         data-phone-bar="true"
-        className="sticky top-0 z-40 flex h-(--phone-bar) items-center border-b material pr-1.5 pl-4 sm:pr-4 sm:pl-6 lg:hidden"
+        className="sticky top-0 z-40 flex h-(--phone-bar) items-center border-b material pr-1 pl-4 sm:pr-4 sm:pl-6 lg:hidden"
     >
         <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
             {

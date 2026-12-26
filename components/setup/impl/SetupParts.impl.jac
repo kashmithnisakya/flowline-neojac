@@ -12,7 +12,7 @@ impl StepTitle(title: str, sub: str = "") -> JsxElement {
 }
 
 impl FieldError(id: str, message: str) -> JsxElement {
-    return <p id={id} className="flex items-center gap-1.5 text-meta text-destructive">
+    return <p id={id} className="flex items-center gap-1 text-meta text-destructive">
         <WarnIcon size={12} className="shrink-0" />
         {message}
     </p>;

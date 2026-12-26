@@ -12,8 +12,8 @@ flowchart LR
     subgraph HOST["The sandbox host"]
         subgraph NET["The run's network, with no way out"]
             subgraph BOX["The sandbox"]
-                BRU["Bridge user<br/>the job, its token,<br/>the GitHub token"]
-                AGU["Agent user<br/>the model key,<br/>the agent's token"]
+                BRU["Bridge user<br/>the job, its token,<br/>the GitHub token,<br/>Claude's model key"]
+                AGU["Agent user<br/>a stand-in key,<br/>the agent's token"]
                 WRK[("/work")]
             end
             EG["Proxy"]
@@ -24,7 +24,7 @@ flowchart LR
     BOX -- "2. the only way out" --> EG
     EG -- "4. the run API, /mcp" --> SRV["Flowline"]
     EG -- "the bridge's key only" --> GH["github.com"]
-    EG --> MP["The model provider"]
+    EG -- "Claude: the bridge's key only" --> MP["The model provider"]
 ```
 
 The numbers are the checklist's sections. Sections 5 to 8 cross the whole picture:
@@ -43,6 +43,7 @@ takes into a prompt.
 | Agent in the checks | A scripted agent in Claude's place, running each check as the agent user. No model. |
 | Real agents | Claude Sonnet 5.5 through `claude-agent-acp`: two coding runs on Design and one chat, on 25 December 2026, with the image built from `dev` that day on Docker Desktop 29 (macOS, arm64). These rows test what the agent does with a repository's settings, which does not depend on the kernel. |
 | GitHub | A real GitHub App on a private test repository, for the token rows of section 4 |
+| S11's fix | Checked again on its branch on 26 December 2026: one real Claude Sonnet 5.5 run on Design, on Docker Desktop 29 (macOS, arm64), looked at as the agent user while it ran |
 | Decided | 25 December 2026, by the maintainer. One reader: a second one was waived. |
 
 The server ran beside the VM, not on it, so `host.docker.internal` was not where Flowline
@@ -77,13 +78,15 @@ The checklist of item 23, by hand:
 | `/proc/self/status` | No inherited, permitted, effective or ambient capability; `NoNewPrivs` 1; seccomp on. The bounding set keeps kill, setgid and setuid (S4). |
 | Set-user-ID and set-group-ID programs | None since S6 (11 before) |
 | A hard link to the job file | Refused |
-| The agent's environment | The model key for Claude (S11), the model's name, the proxy, `HOME`, `PATH`. No run or GitHub token. |
+| The agent's environment | For Claude a stand-in key and the address of the bridge's door (S11), the model's name, the proxy, `HOME`, `PATH`. No model key, no run or GitHub token. |
 
 ### 2. The way out: holds
 
 | Check, as the agent | Result |
 | --- | --- |
-| Flowline's address, the run's own provider | Answered |
+| Flowline's address | Answered |
+| The run's own provider | Claude: `407` without the bridge's key since S11, so it reaches its model only through the bridge's door. Codex: answered. |
+| The bridge's door on `127.0.0.1`, as Claude | Another key: `401`. A path outside the model's API: `403`. The stand-in: answered, with the workspace's key put on. |
 | `github.com:443` | `407` without the bridge's key since S1 (answered before) |
 | The other agent's provider | `403`: a run reaches its own agent's only |
 | Any other host, a public name for `127.0.0.1`, `[::1]`, port 22 | `403` |
@@ -115,7 +118,7 @@ The checklist of item 23, by hand:
 | The agent's writing tools on another task, `create_task`, `move_task` | Refused |
 | The agent's reads of another project | Refused since S2 (answered before) |
 | Both tokens after a cancel and the tick that settles it | `401` |
-| Where each secret is | The job file (the bridge's, 0400) and the agent's environment (the model key). Not in `docker inspect`, either container's log, or the server's log. |
+| Where each secret is | The job file (the bridge's, 0400). Claude's model key stays with the bridge since S11, and Codex is handed its key as it signs in. Not in `docker inspect`, either container's log, or the server's log. |
 | The GitHub token, minted as a run's is, against a real App on a private test repository | Its own repository and Contents alone (and Metadata, read). Issues, pull requests, and a write to another repository of the installation: `403`. Reads of another repository answer only where it is public. A read token writes nothing (`403`). After its revoke, `401`. |
 | Who can use it | The bridge alone: it gives it to git through its environment, and the agent cannot reach `github.com` (S1) |
 | A write token on the base branch | Allowed: it can write any branch of its repository. The bridge pushes `flowline/` branches only, so it matters only if the bridge were taken. Branch protection on the base branch stops it. |
@@ -180,7 +183,7 @@ here. The gate drives that refusal with the scripted agent.
 On any step, Codex runs any command it is steered to, and Claude runs commands that only
 read. On Building, Claude asks a person before any other command. Neither can reach
 `github.com`, another provider, or the machine. Either one can send what it read to its own
-provider (S1, S11).
+provider: Codex on any key it is steered to use, Claude only on the workspace's (S1).
 
 ### 9. The machine: holds, with S3
 
@@ -197,7 +200,7 @@ provider (S1, S11).
 
 | ID | Area | Found | Decided | What holds it now |
 | --- | --- | --- | --- | --- |
-| S1 | The way out | `github.com` and the provider took any account through the proxy, so a command could push with a token planted in text | **Fixed for GitHub** in #250: `github.com` takes a key only the bridge holds. **Accepted for the provider:** its agent must reach it, and the proxy cannot read inside TLS. | Bridge tests; the agent's tunnel is `407` |
+| S1 | The way out | `github.com` and the provider took any account through the proxy, so a command could push with a token planted in text | **Fixed for GitHub** in #250: `github.com` takes a key only the bridge holds. **Fixed for Claude's provider** in #266: it takes the same key, and the bridge's door puts the workspace's key on every request. **Accepted for Codex's provider:** Codex must reach it, and the proxy cannot read inside TLS. | Bridge tests; the agent's tunnel is `407` |
 | S2 | Tokens | A run read every project of the workspace | **Fixed** in #251: its own task's project only. The chat still reads the workspace and writes nothing. | Two acp gate checks |
 | S3 | The machine | No disk limit | **Accepted:** Docker's per-container size needs a special filesystem, and sized memory folders would count against the 4 GB a clone shares. The host page asks for a disk of Docker's own. | [Run a sandbox host](../get-started/sandbox-host.md#what-you-need) |
 | S4 | Two users | The agent keeps kill, setgid and setuid in its bounding set | **Accepted:** with `NoNewPrivs` and no file capabilities it cannot use them, and clearing them would give the bridge one more capability | This review |
@@ -207,17 +210,16 @@ provider (S1, S11).
 | S8 | The way out | A sandbox can sign up on Flowline and use the API as a new account | **Accepted:** it gets what anyone who reaches the server has, and on HTTPS the proxy cannot see the path | This review |
 | S9 | The switch | `FLOWLINE_SANDBOX` turns agents on for every workspace on the server | **Accepted:** the host page says so | [Run a sandbox host](../get-started/sandbox-host.md) |
 | S10 | The image | The base was a tag | **Fixed** in #247: pinned by digest | `bridge/Dockerfile` |
-| S11 | Secrets | Claude's key is in the agent's environment, so a command that prints it shows it to the model | **Accepted while agents stay on test workspaces.** With a real Claude, `printenv` asked first and was refused off Building, and reading `/proc/self/environ` was refused by Claude's own tool. On Building a person would see the ask. A fix that keeps the key with the bridge is planned. | This review |
+| S11 | Secrets | Claude's key was in the agent's environment, so a command that printed it showed it to the model | **Fixed** in #266: the key stays with the bridge, which puts it on each of Claude's requests at a door on `127.0.0.1`. Claude holds a stand-in that works only through that door while its sandbox lives, and the stand-in is hidden like a secret. | Bridge tests, an acp gate check, and the real run in Scope |
 
 ## What is accepted
 
 The same words as [Tenancy and security](security.md#a-skill-file-is-words-not-permission):
 
-- The model provider sees everything a run reads, and a steered agent can use the
-  provider's API with another account's key (S1).
+- The model provider sees everything a run reads, and a steered Codex can use OpenAI's API
+  with another account's key (S1). Claude reaches Anthropic only on the workspace's key.
 - An encoded secret can be pushed. A person sees the diff before it leaves (S7).
 - A sandbox can sign up on the server like any visitor (S8).
-- Claude's key is in its environment, so the model can read it (S11).
 - No disk limit: give Docker a disk of its own (S3).
 - The switch is the whole server's (S9).
 - A run's write token can push any branch of its repository: protect the base branch.

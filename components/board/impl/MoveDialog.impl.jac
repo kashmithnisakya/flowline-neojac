@@ -37,7 +37,7 @@ impl MoveDialog(
                     <span
                         className={"mt-0.5 shrink-0 " + ("text-subtle" if isReview else "text-destructive")}
                     ><KindGlyph kind={"handoff" if isReview else "blocked"} size={16} /></span>
-                    <div className="grid gap-1.5 text-left">
+                    <div className="grid gap-2 text-left">
                         <DialogTitle>
                             {"Review handoff" if isReview else ("Moved to " + status)}
                         </DialogTitle>
@@ -51,7 +51,7 @@ impl MoveDialog(
                 {
                     if isReview {
                         <div key="review" className="grid gap-4">
-                            <div className="grid gap-1.5">
+                            <div className="grid gap-2">
                                 <Label>Review by</Label>
                                 <div>
                                     <DatePicker
@@ -60,7 +60,7 @@ impl MoveDialog(
                                     />
                                 </div>
                             </div>
-                            <div className="grid gap-1.5">
+                            <div className="grid gap-2">
                                 <Label>PR link</Label>
                                 <Input
                                     placeholder="https://github.com/..."
@@ -80,7 +80,7 @@ impl MoveDialog(
                             </div>
                         </div>
                     } else {
-                        <div key="note" className="grid gap-1.5">
+                        <div key="note" className="grid gap-2">
                             <Label>
                                 {"What is blocking it?"
                                     if status == "Blocked"

@@ -1,7 +1,7 @@
 impl StepTaskRow(task: TaskRow, today: str, onOpen: Callable[[str], any] = None) -> JsxElement {
     return <button
         type="button"
-        className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors duration-150 hover:bg-bg-hover focus-visible:bg-bg-hover"
+        className="-mx-2 flex min-h-9 w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 py-2 text-left transition-colors duration-150 hover:bg-bg-hover focus-visible:bg-bg-hover"
         onClick={lambda {
             if onOpen {
                 launch(onOpen(task.id));

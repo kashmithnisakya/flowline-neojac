@@ -43,7 +43,7 @@ impl WorkspaceMenu(
                 }
             }}
         >
-            <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
+            <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1">
                 <span className="truncate text-ui font-semibold">{name}</span>
                 <span className="truncate text-meta font-normal text-muted-foreground">
                     {account}
@@ -51,7 +51,7 @@ impl WorkspaceMenu(
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-                className="gap-2 px-2 py-1.5"
+                className="gap-2 px-2 py-1"
                 onSelect={lambda { asked.current = True; }}
             ><PageIcon name="settings" className="text-muted-foreground" />
                 Settings
@@ -61,7 +61,7 @@ impl WorkspaceMenu(
                     }
                 }</DropdownMenuItem>
             <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="gap-2 px-2 py-1.5"><PageIcon
+                <DropdownMenuSubTrigger className="gap-2 px-2 py-1"><PageIcon
                         name="theme"
                         className="text-muted-foreground"
                     />
@@ -74,7 +74,7 @@ impl WorkspaceMenu(
                                 <DropdownMenuRadioItem
                                     key={choice[0]}
                                     value={choice[0]}
-                                    className="px-2 py-1.5"
+                                    className="px-2 py-1"
                                 >{choice[1]}</DropdownMenuRadioItem>
                             }
                         }
@@ -83,7 +83,7 @@ impl WorkspaceMenu(
             </DropdownMenuSub>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-                className="gap-2 px-2 py-1.5"
+                className="gap-2 px-2 py-1"
                 onSelect={lambda { onSignOut() }}
             ><PageIcon
                     name="signout"

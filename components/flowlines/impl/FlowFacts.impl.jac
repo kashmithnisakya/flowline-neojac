@@ -25,7 +25,7 @@ impl FlowFacts(
         + ", "
         + rolesText(roles, roleTotal)
     );
-    return <span data-facts="" className="inline-flex min-w-0 items-center gap-1.5">
+    return <span data-facts="" className="inline-flex min-w-0 items-center gap-2">
         <span className="truncate font-medium text-text-secondary">{lineName}</span>
         <span className="whitespace-nowrap text-text-tertiary">{summary}</span>
     </span>;

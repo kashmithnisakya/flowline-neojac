@@ -9,7 +9,7 @@ impl SiteNav(loggedIn: bool) -> JsxElement {
             <a href="/" aria-label="Flowline home" className="shrink-0 rounded-sm"><Wordmark /></a>
             <nav
                 aria-label="Page sections"
-                className="hidden items-center gap-5 text-reading md:flex"
+                className="hidden items-center gap-6 text-reading md:flex"
             >
                 {
                     for s in SECTIONS {

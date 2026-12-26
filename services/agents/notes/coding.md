@@ -134,7 +134,9 @@ token says only "at least read", so it never lowers a stored "write".
 
 The job's `agent`, or an `error` a person can act on. The workspace's own key is
 opened here and goes into the job alone: never onto the run, never into a log.
-A chat takes its `agent` from here too.
+A chat takes its `agent` from here too. An agent whose row names a `base_env` (Claude)
+is lent its key (`lend`): the bridge holds it and the agent gets a stand-in. Codex
+signs in with it (`sign_in`).
 
 ## agent_setup
 

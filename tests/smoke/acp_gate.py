@@ -111,7 +111,8 @@ def with_host(**settings):
         os.chmod(program, 0o755)
     return {"FLOWLINE_SANDBOX": "fake", "TMPDIR": RIG, "PATH": folder + os.pathsep + os.environ["PATH"],
             "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), "FLOWLINE_RUN_ASK_SECONDS": str(ASK),
-            "FLOWLINE_REPO_TOKEN_SECONDS": str(FRESH), "FLOWLINE_SANDBOXES_AT_ONCE": "20", **settings}
+            "FLOWLINE_REPO_TOKEN_SECONDS": str(FRESH), "FLOWLINE_SANDBOXES_AT_ONCE": "20",
+            "FLOWLINE_ANTHROPIC_BASE": wg.STUB + "/v1", **settings}
 
 
 def sandbox(run, attempt=1):
@@ -366,9 +367,14 @@ def agent_suite(a):
                                          "maxBudgetUsd": 5}}}, said)
     check("agent: it asks before it acts", said.get("mode") == "default", said)
     names = said.get("env", [])
-    check("agent: it has the key and the model's name, and nothing of the server's",
-          {"ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"} <= set(names)
+    check("agent: it has a key and the model's name, and nothing of the server's",
+          {"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL"} <= set(names)
           and not [n for n in names if n.startswith(("FLOWLINE", "DATABASE", "GITHUB", "JAC_"))], names)
+    held, reached = said.get("key") or ["", ""], wg.stub_state().get("model_keys", [])
+    check("agent: its key is a stand-in, and the model gets the workspace's own key through the bridge",
+          held[1] == "sk-ant-flowline-" and held[0] != hashlib.sha256(KEY.encode()).hexdigest()
+          and str(said.get("base", "")).startswith("http://127.0.0.1:") and KEY in reached
+          and not [k for k in reached if k.startswith("sk-ant-flowline-")], (held, said.get("base"), len(reached)))
     run = ended(prompt)
     told_ = "\n".join(e["body"] for e in events(run) if e["kind"] == "message")
     parts = ["# The task\n\nRead me out", "# What to do\n\nThe task landed on the step Building.",

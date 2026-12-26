@@ -13,6 +13,7 @@ an "authenticate" call and never in the environment, a session needs that call f
 Codex's, a refused key is told at the first prompt in OpenAI's words, and its usage updates carry
 the last call's tokens and no cost, as codex-acp 2.16.1's do.
 """
+import hashlib
 import json
 import os
 import re
@@ -229,15 +230,31 @@ def play(scenario, text):
                           "work": [oct(os.stat(p).st_mode)[-3:] for p in (".", "calc.py") if os.path.exists(p)],
                           "git": [oct(os.stat(p).st_mode)[-3:] for p in (".git", ".git/config") if os.path.exists(p)],
                           # Backwards, since the bridge hides it when it stands as it is.
-                          "token": [h["value"][::-1] for m in state["servers"] for h in m["headers"]]}), "msg_1")
+                          "token": [h["value"][::-1] for m in state["servers"] for h in m["headers"]],
+                          "key": [hashlib.sha256(state["key"].encode()).hexdigest(), state["key"][:16]],
+                          "base": os.environ.get("ANTHROPIC_BASE_URL", "")}), "msg_1")
     else:
         words("No scenario named.", "msg_1")
     return "end_turn"
 
 
+def signed_in():
+    # Claude's key may be a stand-in for a door that adds the real one: ask the model through it.
+    base = os.environ.get("ANTHROPIC_BASE_URL", "")
+    if CODEX or not base:
+        return state["key"] != "" and "refused" not in state["key"]
+    asked = urllib.request.Request(base + "/v1/messages", data=b"{}", method="POST",
+                                   headers={"x-api-key": state["key"], "content-type": "application/json"})
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(asked, timeout=20):
+            return True
+    except OSError:
+        return False
+
+
 def prompt(message):
     text = message["params"]["prompt"][0]["text"]
-    if state["key"] == "" or "refused" in state["key"]:
+    if not signed_in():
         said = {"code": -32603, "message": "Internal error: unexpected status 401 Unauthorized: Incorrect API key"}
         send({"id": message["id"], "error": said if CODEX else {"code": -32000, "message": "Authentication required"}})
         return

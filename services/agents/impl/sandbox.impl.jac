@@ -163,7 +163,7 @@ impl seen_from_docker(url: str) -> str {
 
 impl way_out(job: dict[str, any]) -> list[str] {
     row = acp_agent(str(job["agent"]["key"]));
-    model = str(provider_info(row["provider"])["base"]) if row else "";
+    model = model_base(str(row["provider"])) if row else "";
     key = str((job.get("repo") or {}).get("proxy_key") or "");
     github = address_of(GITHUB_WEB);
     reach = [address_of(str(job["flowline"])), github, address_of(model)];
@@ -172,6 +172,9 @@ impl way_out(job: dict[str, any]) -> list[str] {
     }
     if key {
         reach[1] = github + "#" + hashlib.sha256(key.encode()).hexdigest();
+        if (job["agent"].get("lend") or {}).get("to") {
+            reach[2] = reach[2] + "#" + hashlib.sha256(key.encode()).hexdigest();
+        }
     }
     return reach;
 }

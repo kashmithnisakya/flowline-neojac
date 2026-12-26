@@ -694,7 +694,12 @@ setup writes. The app asks for no personal name and tracks no people
   one `FLOWLINE_BRIDGE` names. A container reaches only what `way_out` names, through
   `bridge/egress`; a new address goes there. GitHub is the bridge's git alone: the job's
   `repo.proxy_key` (made per sandbox by `docker_start`) goes to git through `proxied`,
-  and the proxy, given only its digest, answers the agent `407`. It calls back to `own_address()`:
+  and the proxy, given only its digest, answers the agent `407`. **Claude's model key is the
+  bridge's too** (S11, `bridge/model`): the job lends it (`agent.lend`, from `base_env` in
+  `ACP_AGENTS`), Claude gets a stand-in and `ANTHROPIC_BASE_URL` naming a door on 127.0.0.1
+  that puts the key on each request, and the model's address takes the proxy key as
+  GitHub's does, so Claude reaches it only through the door. `FLOWLINE_ANTHROPIC_BASE` moves
+  the model (the acp gate's stub). It calls back to `own_address()`:
   `JAC_AUTH_ORIGIN`, else the listen address, which on Linux must be one Docker's bridge
   network reaches. `bridge/run` is one run: clone (`git`),
   one agent over the Agent Client Protocol (`acp`, written by hand), its updates as

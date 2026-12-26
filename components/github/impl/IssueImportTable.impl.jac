@@ -148,7 +148,7 @@ impl IssueImportTable(
                 for r in rows {
                     <li
                         key={str(r.number)}
-                        className="flex items-start gap-3 max-lg:gap-4 px-3 py-2.5"
+                        className="flex items-start gap-3 max-lg:gap-4 px-3 py-3"
                     >
                         {
                             if r.already_imported {
@@ -213,7 +213,7 @@ impl IssueImportTable(
             if len(selected) > 0 {
                 <div
                     key="importbar"
-                    className="sticky bottom-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-card px-3 py-2.5"
+                    className="sticky bottom-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-card px-3 py-2"
                 >
                     <span className="text-ui font-semibold">
                         <span className="num">{str(len(selected))}</span>

@@ -17,7 +17,7 @@ impl GithubRepoRow(
     onLabels: Callable[[str, bool], any],
     onIssue: Callable[[str, bool], any],
 ) -> JsxElement {
-    return <div className={REPO_COLS + " min-h-11 border-b py-1.5"}>
+    return <div className={REPO_COLS + " min-h-11 border-b py-2"}>
         <div className="min-w-0">
             <button
                 type="button"
