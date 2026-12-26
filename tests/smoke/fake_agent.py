@@ -205,8 +205,11 @@ def play(scenario, text):
             return flowline("tools/call", {"name": name, "arguments": given})
         ready = next(s["id"] for s in call("get_flow_line")["structuredContent"]["steps"] if s["name"] == "Ready")
         made = call("create_task", title="Asked for in the chat")["structuredContent"]["task"]
+        # Ready takes no task without a due date, so the first move is refused.
+        first = call("move_task", task_id=made["id"], step_id=ready)
+        call("update_task", task_id=made["id"], due_date="2027-01-15")
         moved = call("move_task", task_id=made["id"], step_id=ready)
-        words("Moved: " + ("no" if moved.get("isError") else "yes") + ".", "msg_1")
+        words("First: " + ("no" if first.get("isError") else "yes") + ". Moved: " + ("no" if moved.get("isError") else "yes") + ".", "msg_1")
     elif scenario == "build-then-review" and "This run may change files" in text:
         words("I will add a line to calc.py.", "msg_1")
         edit("call_1", "calc.py")

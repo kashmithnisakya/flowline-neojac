@@ -163,7 +163,7 @@ impl changedTasks(rows: list[RunEventView]) -> bool {
     for r in rows {
         if r.kind == "step"
             and r.status == "completed"
-            and ("create_task" in r.title or "move_task" in r.title)
+            and ("create_task" in r.title or "update_task" in r.title or "move_task" in r.title)
         {
             return True;
         }

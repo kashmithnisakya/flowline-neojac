@@ -53,8 +53,9 @@ its sandbox is up, and carries its chat, which narrows what it may write (#277).
 
 ## tools_for
 
-A chat is offered the reading tools and `CHAT_WRITES`. The two stay listed between
-messages, since an agent reads the list once, when its session opens.
+A chat is offered the reading tools and `CHAT_WRITES`, `update_task` with `CHAT_FIELDS`
+alone: what an entry rule can ask for, since Ready takes no task without a due date and
+"move it to Ready" would otherwise end there. They stay listed between messages, since an agent reads the list once, when its session opens.
 
 ## chat_refusal
 

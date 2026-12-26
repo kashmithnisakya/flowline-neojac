@@ -197,7 +197,7 @@ nothing of it: see [the clone](../concepts/coding-runs.md#the-clone).
 | --- | --- | --- |
 | The bridge's | The bridge, which the coding agent cannot read | The run API |
 | The agent's | The coding agent | [`/mcp`](mcp.md#a-coding-runs-token), with the run's own task as the only one it may change |
-| A chat's | The chat's agent, in place of the agent's | [`/mcp`](mcp.md#a-chats-token): the reading tools, and creating or moving a task while it answers |
+| A chat's | The chat's agent, in place of the agent's | [`/mcp`](mcp.md#a-chats-token): the reading tools, and creating a task, moving it or setting its due date or pull request link while it answers |
 
 Neither opens what the other does, and neither opens a walker. Both are deleted
 when the run ends and when it is claimed again, and expire 15 minutes after the

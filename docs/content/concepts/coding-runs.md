@@ -452,7 +452,7 @@ sequenceDiagram
 | --- | --- | --- |
 | Starts on | A move onto its role's step, once the agents were started | A message, once a key is saved |
 | Prompt | One, at the start | One a message, in one session |
-| Flowline's tools | Reading, and three writes on its own task | Reading, and creating or moving a task while it answers a message |
+| Flowline's tools | Reading, and three writes on its own task | Reading, and creating a task, moving it or setting its due date or pull request link while it answers a message |
 | Repository | The task's, always | Only when "With the repository" is on for a new chat: the project's |
 | Ends | When the agent ends, at 30 minutes, or on Cancel | After 10 quiet minutes, or at 2 hours; Stop ends only the answer |
 

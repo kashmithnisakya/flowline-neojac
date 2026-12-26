@@ -10,9 +10,9 @@ takes it (runapi.jac), and the panel reads the events as they land. A chat is a
 ## CHAT_RULES
 
 What the agent is told before the first message of each sandbox. The chat's
-token opens the reading tools, `create_task` and `move_task` (#277), and the bridge
+token opens the reading tools and `CHAT_WRITES` (#277), and the bridge
 refuses every ask, so the rules say so rather than leave the agent to find out. A
-person's words are enough for either write. The rules are not what limits the
+person's words are enough for a write. The rules are not what limits the
 agent: `chat_refusal` in services/mcp/server is.
 
 ## chat_starting

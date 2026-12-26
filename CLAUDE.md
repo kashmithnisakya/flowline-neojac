@@ -665,7 +665,8 @@ setup writes. The app asks for no personal name and tracks no people
   `sandboxes_at_once` 3), handed to a waiting chat by `tend_chats` once the running one
   has answered everything; it keeps 20 chats (`forget_old_chats`). Its tokens are
   `bridge` and `chat`: the chat's `/mcp` caller reads, and writes with
-  `CHAT_WRITES` alone (`create_task`, `move_task`, #277), only while a message waits for its
+  `CHAT_WRITES` alone (`create_task`, `move_task`, `update_task` for `CHAT_FIELDS` only: the due date
+  and pull request link an entry rule asks for, #277), only while a message waits for its
   answer and Stop was not pressed (`chat_refusal` in `services/mcp/server`); the panel then
   sends `flowline:refresh`, which the board, flow line, roadmap and Overview reload on. The
   bridge takes each ask from the sync reply's `prompt`, sends `session/cancel` on

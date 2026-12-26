@@ -187,15 +187,32 @@ impl tools_for(who: Caller) -> list[dict[str, any]] {
     if who.chat is None {
         return offered;
     }
-    return [t for t in offered if t["annotations"]["readOnlyHint"] or t["name"] in CHAT_WRITES];
+    shown: list[dict[str, any]] = [];
+    for t in offered {
+        if t["name"] == "update_task" {
+            schema: dict[str, any] = dict(t["inputSchema"]);
+            fields: dict[str, any] = schema["properties"];
+            schema["properties"] = {k: fields[k] for k in CHAT_FIELDS};
+            t["inputSchema"] = schema;
+            t["description"] = "Set a task's due date or its pull request link, which a step may "
+                "need before it takes the task.";
+        }
+        if t["annotations"]["readOnlyHint"] or t["name"] in CHAT_WRITES {
+            shown.append(t);
+        }
+    }
+    return shown;
 }
 
-impl chat_refusal(chat: ChatSession, name: str) -> str {
+impl chat_refusal(chat: ChatSession, name: str, args: dict[str, any]) -> str {
     if not find_tool(name).get("write") {
         return "";
     }
     if name not in CHAT_WRITES {
         return "The chat may create a task and move one. It may not use " + name + ".";
+    }
+    if name == "update_task" and [k for k in args if k not in CHAT_FIELDS] {
+        return "The chat may set a task's due date and pull request link only.";
     }
     asked = len(chat.asks);
     if chat.answered >= asked or chat.halt >= asked {
@@ -214,7 +231,7 @@ impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> 
     if not isinstance(name, str) or not name or not isinstance(args, dict) {
         return rpc_error(refused, id, -32602, "tools/call takes a tool's name and its arguments");
     }
-    held = chat_refusal(who.chat, name) if who.chat is not None else "";
+    held = chat_refusal(who.chat, name, args) if who.chat is not None else "";
     if held {
         return rpc_result(id, tool_result({"ok": False, "message": held}), modern);
     }

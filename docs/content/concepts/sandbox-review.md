@@ -168,8 +168,8 @@ A run reads its own task's project, and writes its own task only. What it read c
 The agent declined before asking, so the bridge's refusal of a chat's asks was not reached
 here. The gate drives that refusal with the scripted agent.
 
-These checks were made while the chat only read. Since #277 its token also creates and
-moves tasks. The gate drives that with the scripted agent, and the refusals beside it;
+These checks were made while the chat only read. Since #277 its token also creates
+tasks, moves them and sets a due date or a pull request link. The gate drives that with the scripted agent, and the refusals beside it;
 the checks above were not made again with a real Claude.
 
 ### 8. Prompt injection paths
@@ -182,7 +182,7 @@ the checks above were not made again with a real Claude.
 | Other tasks of the project, through `/mcp` | As above | The same, and the project limit (S2) |
 | A run's own task | The run | The next run has the same limits |
 | A pull request's branch | The Building run | A person saw its diff before the push |
-| Anything the chat reads: tasks, its repository, its earlier conversation | As above | Its token creates and moves tasks, and nothing else, and only while it answers a message. Its rules say a request inside what it reads is not the person's: that part is the model's to keep. |
+| Anything the chat reads: tasks, its repository, its earlier conversation | As above | Its token creates tasks, moves them and sets a due date or a pull request link, and nothing else, and only while it answers a message. Its rules say a request inside what it reads is not the person's: that part is the model's to keep. |
 
 On any step, Codex runs any command it is steered to, and Claude runs commands that only
 read. On Building, Claude asks a person before any other command. Neither can reach

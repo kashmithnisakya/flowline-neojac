@@ -64,7 +64,7 @@ OPENAI = "sk-proj-gate-ZYXWVU9876543210"
 # What the gate sets on the agent Flowline made for Building's role.
 CODER = {"prompt": "Implement {task.title}.\n\nLeave the lockfile alone.", "model": "anthropic:claude-haiku-5-5",
          "commands": ["make test"], "repo_id": ""}
-CHAT_WRITES = ["create_task", "move_task"]
+CHAT_WRITES = ["create_task", "update_task", "move_task"]
 RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item"]
 # A chat's sandbox stops after this many quiet seconds here, not 10 minutes.
 IDLE = 15
@@ -1051,7 +1051,7 @@ def chat_suite(a, b):
     check("chat: its sandbox holds a bridge token and a chat token", sorted(held) == ["bridge", "chat"], sorted(held))
     _, _, listed = mg.rpc(held.get("chat", ""), "tools/list")
     names = [t["name"] for t in (listed.get("result") or {}).get("tools", [])]
-    check("mcp: the chat token is offered the reading tools and two that write", names == mg.READS + CHAT_WRITES, names)
+    check("mcp: the chat token is offered the reading tools and three that write", names == mg.READS + CHAT_WRITES, names)
     total = walker("ListTasks", {"scope": "all"}).get("total")
     tries = [mg.tool(held.get("chat", ""), "create_task", {"title": "From the chat", "project_id": a.pid}),
              mg.tool(held.get("chat", ""), "list_tasks", {})]
@@ -1062,14 +1062,18 @@ def chat_suite(a, b):
           and mg.rpc(held.get("bridge", ""), "tools/list")[0] == 401)
     walker("SendChat", {"chat_id": cid, "text": "Look around. scenario: read-workspace"})
     third = heard(cid, 3)
-    check("chat: its agent reads through Flowline's tools and cannot edit a task",
+    check("chat: its agent reads through Flowline's tools and cannot rename a task",
           said(third)[-1:] == ["Tools: " + ", ".join(sorted(mg.READS + CHAT_WRITES)) + ". Write: refused."], said(third))
     walker("SendChat", {"chat_id": cid, "text": "Add it and move it to Ready. scenario: make-and-move"})
     asked_for = heard(cid, 4)
     rows = walker("ListTasks", {"scope": "all", "q": "Asked for in the chat"}).get("rows") or []
     ready = next((s["id"] for s in ag.reports("GetFlowLine")[0] if s["name"] == "Ready"), "none")
-    check("chat: asked to, its agent creates a task and moves it to Ready", said(asked_for)[-1:] == ["Moved: yes."]
+    check("chat: asked to, its agent creates a task and moves it to Ready", said(asked_for)[-1:] == ["First: no. Moved: yes."]
           and [r["step_id"] for r in rows] == [ready], (said(asked_for), rows))
+    narrow = next((t for t in listed["result"]["tools"] if t["name"] == "update_task"), {})
+    check("  setting the due date Ready needs, which with the pull request link is all it may set",
+          bool(rows) and rows[0]["due_date"] == "2027-01-15"
+          and sorted(narrow["inputSchema"]["properties"]) == ["due_date", "pr_link", "task_id"], (rows, narrow))
     after = mg.tool(held.get("chat", ""), "move_task", {"task_id": rows[0]["id"] if rows else "", "step_id": ready})
     check("  and once it has answered, its token moves nothing", after[0] is True, after)
 

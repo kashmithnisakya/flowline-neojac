@@ -1445,7 +1445,7 @@ def agent_may(where) -> None:
         "Everyone who signs in to this workspace sees the change on the task, even someone who cannot open the "
         "repository.",
     ])
-    expect(where.get_by_text("The chat creates a task or moves one when you ask it to. It changes no file.", exact=True)).to_be_visible()
+    expect(where.get_by_text("The chat creates a task, moves one or sets its due date or pull request link when you ask it to. It changes no file.", exact=True)).to_be_visible()
 
 
 def ai_bar_once(page) -> None:
