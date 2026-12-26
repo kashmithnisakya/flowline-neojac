@@ -3356,6 +3356,40 @@ def ai_chip_catches_up(page, task_id: str) -> None:
     page.unroute_all(behavior="wait")
 
 
+def chat_box_once(panel, composer) -> None:
+    # #273: the message was a one-line field, so a long question scrolled out of
+    # sight, and the questions sat at the top of the panel, far from it.
+    step("chat: the box grows with its message, Shift+Enter starts a line, and the questions sit just above it")
+    box = panel.locator("[data-chat-box]")
+    send = panel.get_by_role("button", name="Send", exact=True)
+    composer.fill("")
+    expect(send).to_be_disabled()
+    muted = send.evaluate("e => getComputedStyle(e).backgroundColor")
+    last, top = panel.locator("[data-chat-suggest]").last.bounding_box(), box.bounding_box()
+    gap = top["y"] - last["y"] - last["height"]
+    assert 0 <= gap <= 48, f"the questions end {gap:.0f}px above the message box"
+    chip = panel.locator("[data-chat-repo]").bounding_box()
+    field = composer.bounding_box()
+    assert field["width"] >= top["width"] - 24 and chip["y"] >= field["y"] + field["height"], \
+        f"the chip at {chip} shares the row of the field at {field}"
+
+    composer.press_sequentially("What is late?")
+    expect(send).to_be_enabled()
+    page = panel.page
+    page.wait_for_function("([e, was]) => getComputedStyle(e).backgroundColor !== was", arg=[send.element_handle(), muted])
+    composer.press("Shift+Enter")
+    composer.press_sequentially("And why?")
+    expect(composer).to_have_value("What is late?\nAnd why?")
+    two = composer.bounding_box()["height"]
+    assert two >= field["height"] + 16, f"two lines are {two}px tall, one is {field['height']}px"
+    composer.fill("\n".join(f"line {n}" for n in range(30)))
+    tall = composer.evaluate("e => [e.clientHeight, e.scrollHeight, getComputedStyle(e).overflowY]")
+    assert tall[0] == 160 and tall[1] > 160 and tall[2] == "auto", f"thirty lines are drawn as {tall}"
+    composer.fill("")
+    page.wait_for_function("([e, h]) => Math.abs(e.getBoundingClientRect().height - h) < 1",
+                           arg=[composer.element_handle(), field["height"]])
+
+
 def chat_once(page) -> None:
     # The chat replaced Ask (#197). The gated server has no sandbox host, so the
     # chat's replies are this step's: StartChat and ListChatEvents are stood in
@@ -3411,8 +3445,8 @@ def chat_once(page) -> None:
     expect(composer).to_be_focused()
     # R22 of the polish audit: a new chat opens on three questions it answers, a
     # question fills the composer and sends nothing, the head names no model,
-    # and the repository is a chip in the composer's row.
-    expect(panel.locator("[data-chat-start]")).to_have_text(re.compile("^Ask about "))
+    # and the repository is a chip in the composer's box.
+    expect(panel.locator("[data-chat-start]")).to_have_text("Ask about your work")
     expect(panel.locator("[data-chat-suggest]")).to_have_text(
         ["What is late, and why?", "What waits on review?", "Write today's standup"])
     panel.locator("[data-chat-suggest]").last.click()
@@ -3426,6 +3460,8 @@ def chat_once(page) -> None:
     expect(repo).to_have_attribute("aria-pressed", "true")
     repo.click()
     expect(repo).to_have_attribute("aria-pressed", "false")
+    chat_box_once(panel, composer)
+    assert not started, f"a new line sent the message: {started}"
     side = panel.bounding_box()
     assert round(side["x"] + side["width"]) == 1280 and round(side["height"]) == 900, f"the docked chat is {side}"
 
@@ -3447,6 +3483,7 @@ def chat_once(page) -> None:
     expect(panel.locator("[data-chat-steps='1'] summary")).to_have_text("1 step")
     expect(panel.locator("[data-chat-repo]")).to_have_count(0)
     expect(composer).to_be_editable()
+    expect(composer).to_have_attribute("placeholder", "Ask a follow-up")
 
     step("chat: Close lets the Chat button go, the shortcut opens the same chat, and the button closes it")
     panel.get_by_role("button", name="Close the chat", exact=True).click()
