@@ -89,6 +89,7 @@ MODULES = {
     "SaveProviderKey": "services.agents.keys",
     "RemoveProviderKey": "services.agents.keys",
     "SaveProject": "services.projects.projects",
+    "SetOnItsOwn": "services.projects.projects",
     "SetChecklistItem": "services.tasks.tasks",
     "SetRepoAutoIssue": "services.github.github",
     "StartGithubInstall": "services.github.github",
