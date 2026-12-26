@@ -2,5 +2,6 @@
 
 import from "@jac/runtime" { navigate }
 def boardOrder(steps: list[dict[str, any]]) -> list[dict[str, any]];
+def templateSteps -> list[StepView];
 
 def:pub page -> JsxPage;

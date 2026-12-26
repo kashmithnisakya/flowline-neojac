@@ -1,11 +1,46 @@
 impl StepTitle(title: str, sub: str = "") -> JsxElement {
     return <div>
         <h1
-            className="text-display leading-[1.04] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere]"
+            className="text-page font-semibold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]"
         >{title}</h1>
         {
             if sub {
-                <p key="sub" className="mt-1.5 text-reading text-text-secondary">{sub}</p>
+                <p key="sub" className="mt-1 text-reading text-text-secondary">{sub}</p>
+            }
+        }
+    </div>;
+}
+
+impl SetupField(
+    id: str,
+    label: str,
+    value: str,
+    placeholder: str,
+    hint: str,
+    error: str,
+    onChange: Callable[[str], any],
+    autoComplete: str = "off",
+    first: bool = False,
+) -> JsxElement {
+    noteId = id + ("-error" if error else "-hint");
+    return <div className="grid gap-2">
+        <Label htmlFor={id} className="text-ui font-medium">{label}</Label>
+        <Input
+            id={id}
+            value={value}
+            autoComplete={autoComplete}
+            aria-invalid={error != ""}
+            aria-describedby={noteId}
+            onChange={lambda (e: any) { onChange(e.target.value) }}
+            placeholder={placeholder}
+            autoFocus={first}
+            className="h-10"
+        />
+        {
+            if error {
+                <FieldError key="error" id={noteId} message={error} />
+            } else {
+                <p key="hint" id={noteId} className="meta">{hint}</p>
             }
         }
     </div>;

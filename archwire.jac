@@ -1040,13 +1040,17 @@ graph import {
     lib.dates ++> components.roadmap.agenda { prettyDay, dueTone }
     models ++> components.roadmap.agenda { TaskRow }
     components.common.glyphs ++> components.setup.SetupCard { Spinner }
-    components.setup.SetupParts ++> components.setup.SetupCard { StepTitle, FieldError, SaveError }
+    components.setup.SetupParts ++> components.setup.SetupCard { StepTitle, SetupField, SaveError }
     components.setup.SetupSteps ++> components.setup.SetupCard { SetupSteps }
     components.ui.button ++> components.setup.SetupCard { Button }
-    components.ui.input ++> components.setup.SetupCard { Input }
-    components.ui.label ++> components.setup.SetupCard { Label }
+    models ++> components.setup.SetupCard { StepView }
     components.common.glyphs ++> components.setup.SetupParts { WarnIcon }
+    components.ui.input ++> components.setup.SetupParts { Input }
+    components.ui.label ++> components.setup.SetupParts { Label }
+    components.common.SetByFlowline ++> components.setup.SetupSteps { SetByFlowline }
     components.common.StepBadge ++> components.setup.SetupSteps { StepIcon }
+    components.flowlines.lineplan ++> components.setup.SetupSteps { sideHosts }
+    models ++> components.setup.SetupSteps { StepView }
     lib.utils ++> components.ui.badge { cn }
     lib.utils ++> components.ui.button { cn }
     lib.utils ++> components.ui.card { cn }
@@ -1534,11 +1538,14 @@ graph import {
     models ++> pages.roadmap { Project, TaskRow, TaskView, StepView, RoleView }
     services.roadmap.roadmap ++> pages.roadmap { RoadmapSnapshot }
     services.tasks.tasks ++> pages.roadmap { UpdateTask, DeleteTask }
+    components.common.LoadFailed ++> pages.setup { LoadFailed }
     components.setup.SetupCard ++> pages.setup { SetupCard }
     components.ui.skeleton ++> pages.setup { Skeleton }
     constants ++> pages.setup { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
+    lib.failure ++> pages.setup { failureOf }
     lib.session ++> pages.setup { fetchProfile, patchProfile }
     lib.workspace ++> pages.setup { forgetWorkspace }
+    models ++> pages.setup { StepView }
     services.flowlines.flowlines ++> pages.setup { GetFlowLine, SeedWorkspace }
     services.projects.projects ++> pages.setup { ListProjects, SaveProject }
     pages.overview ++> pages.workspace { page as OverviewPage }

@@ -5,76 +5,58 @@ impl SetupCard(
     projectError: str,
     saveError: str,
     busy: bool,
-    steps: list[dict[str, any]],
+    steps: list[StepView],
     onOrg: Callable[[str], any],
     onProject: Callable[[str], any],
     onSubmit: Callable[[any], any],
 ) -> JsxElement {
-    return <form
-        onSubmit={onSubmit}
-        noValidate={True}
+    return <div
         data-setup-card="true"
-        className="surface flex flex-col gap-6 rounded-xl p-4 sm:p-8"
+        className="surface grid grid-cols-1 overflow-hidden rounded-xl md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]"
     >
-        <StepTitle
-            title="Name your workspace"
-            sub="You run it. Flowline sets up its flow line and roles."
-        />
-        <div className="grid gap-2">
-            <Label htmlFor="setup-org" className={FIELD_LABEL}>Team or company</Label>
-            <Input
+        <form
+            onSubmit={onSubmit}
+            noValidate={True}
+            className="flex min-w-0 flex-col gap-6 p-4 sm:p-8"
+        >
+            <StepTitle
+                title="Name your workspace"
+                sub="Add a name and a first project. Flowline sets up the steps and roles."
+            />
+            <SetupField
                 id="setup-org"
+                label="Workspace name"
                 value={orgName}
-                autoComplete="organization"
-                aria-invalid={orgError != ""}
-                aria-describedby={"setup-org-error" if orgError else None}
-                onChange={lambda (e: any) { onOrg(e.target.value) }}
                 placeholder="Acme Robotics"
-                autoFocus={True}
-                className="h-10"
+                hint="Usually your team or company."
+                error={orgError}
+                autoComplete="organization"
+                first={True}
+                onChange={onOrg}
             />
-            {
-                if orgError {
-                    <FieldError key="org" id="setup-org-error" message={orgError} />
-                }
-            }
-        </div>
-        <div className="grid gap-2">
-            <Label htmlFor="setup-project" className={FIELD_LABEL}>First project</Label>
-            <Input
+            <SetupField
                 id="setup-project"
+                label="First project"
                 value={projectName}
-                aria-invalid={projectError != ""}
-                aria-describedby={"setup-project-error" if projectError else "setup-project-hint"}
-                onChange={lambda (e: any) { onProject(e.target.value) }}
                 placeholder="Website redesign"
-                className="h-10"
+                hint="You can add more projects later in Settings."
+                error={projectError}
+                onChange={onProject}
             />
             {
-                if projectError {
-                    <FieldError key="project" id="setup-project-error" message={projectError} />
-                } else {
-                    <p key="hint" id="setup-project-hint" className="meta">
-                        You can add more projects later from Workspace.
-                    </p>
+                if saveError {
+                    <SaveError key="err" message={saveError} />
                 }
             }
-        </div>
-        <SetupSteps steps={steps} />
-        {
-            if saveError {
-                <SaveError key="err" message={saveError} />
-            }
-        }
-        <div className="flex justify-end">
-            <Button type="submit" disabled={busy} className="h-10 px-4 font-semibold">
+            <Button type="submit" disabled={busy} className="h-10 w-full font-semibold">
                 {
                     if busy {
                         <Spinner key="sp" />
                     }
                 }
-                {"Setting up…" if busy else "Continue"}
+                {"Creating…" if busy else "Create workspace"}
             </Button>
-        </div>
-    </form>;
+        </form>
+        <SetupSteps steps={steps} />
+    </div>;
 }

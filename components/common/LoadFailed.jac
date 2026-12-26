@@ -12,6 +12,8 @@ def FailureActions(
     kind: str, onRetry: any, retrying: bool, outHref: str, outLabel: str
 ) -> JsxElement;
 
+def PlainFailed(title: str, kind: str, onRetry: any, retrying: bool, offline: bool) -> JsxElement;
+
 def:pub LoadFailed(
     title: str,
     kind: str = "server",
@@ -20,6 +22,7 @@ def:pub LoadFailed(
     retrying: bool = False,
     outHref: str = "/board",
     outLabel: str = "Open the board",
+    plain: bool = False,
 ) -> JsxElement;
 def:pub StaleDataStrip(
     since: str = "",

@@ -69,9 +69,11 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   empty page leads with one invitation (`FirstTask`) (#76).
 - **A short one-job form is one card in the middle of the page.** Centre it
   both ways from sm up (at the top of a phone, where the keyboard takes the
-  bottom half), size it to what goes in it (440 px for two names), and say in
+  bottom half), size it to what goes in it (sign-in is 440 px), and say in
   the card what the answers make, from real data, never sample text: setup
-  names the steps it will make (`SetupCard`) (#83, #191). Sign-in is one card
+  draws the flow line it will make beside its two fields, in one 840 px card,
+  and under them on a phone (`SetupCard`) (#83, #191, #270). A form that edits
+  what exists shows only once that was read: a failed read says so (#270). Sign-in is one card
   too, with what happens to the address in one line under its button, and its
   picture says what Flowline gives, seven steps it sets, never "draw your own"
   (#192, R8).

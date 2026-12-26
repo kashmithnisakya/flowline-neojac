@@ -141,8 +141,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        links only, and on a phone one filled button on the first screen and
        a phone's own picture of the board), read the sign-in page's one card
        and its seven solid steps, sign up,
-       finish setup's one centred card, which names the seven steps it
-       gives every workspace, land on the board
+       see setup say that a workspace could not be read, with no form,
+       finish setup's one centred card, which draws the seven steps it
+       gives every workspace with Design under Building, land on the board
        with the new-task dialog open, create a task from the board and see
        it survive a reload, see each step's header name the role that owns it
        ("Anyone" on a step anyone holds) and no Role column, the header's
