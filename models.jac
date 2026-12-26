@@ -71,6 +71,7 @@ node Project {
         active: bool = True,
         created_at: str = "",
         main_repo: str = "",
+        on_its_own: bool = False,
         task_total: int = 0,
         done_total: int = 0,
         seeded_done_total: int = 0,
@@ -245,6 +246,7 @@ node AgentRun {
         pr_number: int = 0,
         head_sha: str = "",
         verdict: str = "",
+        verdict_note: str = "",
         comments: int = 0,
         blocking: int = 0,
         summary: str = "",
@@ -346,7 +348,8 @@ node Roles {}
 node WorkflowSteps {
     has name: str = "Flow line",
         template_key: str = "",
-        arrows_at: str = "";
+        arrows_at: str = "",
+        verdicts_at: str = "";
 }
 
 node Logs {}
@@ -535,7 +538,8 @@ obj AgentRunView {
         pushed: bool = False,
         steps: int = 0,
         limits: RunLimits = RunLimits(),
-        waited: int = 0;
+        waited: int = 0,
+        verdict_note: str = "";
 }
 
 obj RunEventView {

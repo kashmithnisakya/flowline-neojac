@@ -23,6 +23,11 @@ the list: `make test; curl ...` starts with `make test`.
 Why an ask is an ask. A run puts it to a person (`Run.ask_person`), so these words are
 never on a step.
 
+## NOBODY
+
+Why an ask was refused at once: the job says `nobody` for a run on a project that runs on
+its own (#276), so nothing waits for a person and the agent goes on without the step.
+
 ## ONCE
 
 What a person is offered: Flowline never picks an "always" for anyone (`allowance`), so a
@@ -34,6 +39,11 @@ which ends the run (`Run.heard`).
 Every path is checked first, in every kind and every mode: outside the checkout (a link
 resolved) or under `.git` is rejected. A change that names no file is asked about, since
 nothing says where it lands.
+
+## unwatched
+
+An ask turned into a refusal when the job says nobody watches the run. Everything else
+stays as `decide` said.
 
 ## paths_of
 

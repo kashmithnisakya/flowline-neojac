@@ -248,7 +248,15 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         (run.pr_number, run.follow_up) = (0, 0);
     }
     onto = pull_branch(holder, t, run.pr_number, run.pr_repo) if run.follow_up > 0 and edit else "";
+    alone = on_its_own(holder, t);
     prompt = coding_prompt(t, a, run, edit);
+    if alone {
+        before = before_words(holder, run);
+        prompt = prompt
+            + ("\n\n" + before if before else "")
+            + "\n\n"
+            + finish_words(holder, run, edit);
+    }
     path: list[str] = acp_agent(a.runner).get("budget_path") or [];
     cents = COST_CENTS if path else 0;
     setup["session_meta"] = with_budget(setup["session_meta"], path, cents);
@@ -264,6 +272,7 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     run.ask = RunAsk();
     run.ask_until = "";
     run.waited = 0;
+    (run.verdict, run.verdict_note) = ("", "");
     run.may_edit = edit;
     (run.tokens_in, run.tokens_out, run.cost_usd) = (0, 0, 0.0);
     (run.agent, run.model) = (a.runner, a.model);
@@ -296,7 +305,12 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         },
         "agent": setup,
         "prompt": prompt,
-        "policy": {"edit": edit, "mode": a.mode, "commands": list(a.commands)},
+        "policy": {
+            "edit": edit,
+            "mode": "apply" if alone else a.mode,
+            "commands": list(a.commands),
+            "nobody": alone,
+        },
         "limits": {
             "minutes": RUN_SECONDS / 60,
             "ask_minutes": ASK_SECONDS / 60,
@@ -476,9 +490,10 @@ impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
         return True;
     }
     if isinstance(t, Task) and owned(holder, t) {
-        record_task_event(
-            holder, t, "AI " + catalogue_name(run.key).lower() + " · " + what_came(holder, run), now
-        );
+        what = "AI " + catalogue_name(run.key).lower() + " · " + what_came(holder, run);
+        if not follow_verdict(holder, run, t, what, now) {
+            record_task_event(holder, t, what, now);
+        }
     }
     return True;
 }

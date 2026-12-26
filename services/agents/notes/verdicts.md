@@ -1,0 +1,40 @@
+# verdicts
+
+## HOLD
+
+The verdict every step offers: the task stays where it is for a person. No arrow
+takes it, so a workspace's own line has it too.
+
+## ensure_verdicts
+
+Names the verdict on each arrow of a line seeded before verdicts (#276), by the names
+of the two steps it joins in `SETUP_TEMPLATE`. An arrow that matches none gets an empty
+verdict, so a line of its own behaves as before. Once per workspace
+(`WorkflowSteps.verdicts_at`); a line seeded since has them from `SeedWorkspace`.
+
+## step_verdicts
+
+The arrows out of a step that a verdict takes, as `[verdict, step, arrow]`.
+
+## give_verdict
+
+What finish_step keeps, on the run itself: one verdict a running run's step offers,
+and its comment. A second call replaces the first. On a project that does not run on
+its own it is kept and shown, and moves nothing.
+
+## finish_words
+
+The prompt's last section on a project that runs on its own: each verdict and where it
+takes the task. An edit run is told its change moves the task by itself, since its
+pull request does.
+
+## before_words
+
+The comment of the run before this one, when its verdict brought the task here: the
+review's points for a Building run sent back, the design for one after Design.
+
+## follow_verdict
+
+On a done run that pushed nothing: the move its verdict makes, through the arrow that
+takes it and the step's entry rules, quietly (the tick never calls GitHub). An arrow on
+a merge waits for the merge. Every other case keeps the task and says why in the log.
