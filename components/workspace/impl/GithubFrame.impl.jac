@@ -28,7 +28,7 @@ impl GithubFrame -> JsxElement {
                     </div>
                 }
             }
-            <div className="flex items-center px-4 py-2.5">
+            <div className="flex items-center px-4 py-2">
                 <Skeleton className="h-8 w-32 rounded-md" />
             </div>
         </div>;
@@ -42,7 +42,7 @@ impl GithubFrame -> JsxElement {
                 <div className="flex h-[30px] items-center">
                     <Skeleton className="h-5 w-72 max-w-full" />
                 </div>
-                <div className="flex w-full flex-col gap-2.5 pl-5">
+                <div className="flex w-full flex-col gap-4 pl-6">
                     <Skeleton className="h-3.5 w-64 max-w-full" />
                     <Skeleton className="h-3.5 w-56 max-w-full" />
                     <Skeleton className="h-3.5 w-72 max-w-full" />
@@ -56,7 +56,7 @@ impl GithubFrame -> JsxElement {
                         for i in [0, 1, 2] {
                             <div
                                 key={"perm" + str(i)}
-                                className="flex items-center border-b py-2.5 last:border-b-0"
+                                className="flex items-center border-b py-3 last:border-b-0"
                             ><Skeleton className={"h-3.5 " + ("w-3/4" if i else "w-2/3")} /></div>
                         }
                     }

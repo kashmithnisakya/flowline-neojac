@@ -239,7 +239,7 @@ impl layout -> JsxLayout {
                 onSignOut={logout}
             />
             <main
-                className="px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-6 lg:pt-4 lg:pb-12"
+                className="px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-6 lg:pb-12"
             >
                 <div
                     key={path}

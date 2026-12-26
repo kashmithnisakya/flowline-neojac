@@ -11,7 +11,7 @@ impl StepTaskList(
 ) -> JsxElement {
     moreText = "Show more (" + str(len(tasks)) + " of " + str(count) + ")";
     return <section aria-label="Tasks on this step" className="flex flex-col">
-        <div className="mb-1.5 flex items-baseline gap-1.5">
+        <div className="mb-1.5 flex items-baseline gap-2">
             <h3 className="text-ui font-semibold">Tasks</h3>
             <span className="meta min-w-0 truncate">{scope}</span>
             <span className="num ml-auto text-meta text-text-tertiary">
@@ -44,11 +44,11 @@ impl StepTaskList(
                     }
                     {
                         if hasMore or loadingMore {
-                            <li key="more" className="pt-1.5">
+                            <li key="more" className="pt-2">
                                 <button
                                     type="button"
                                     disabled={loadingMore}
-                                    className="num w-full rounded-md py-1.5 text-meta text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary disabled:opacity-60"
+                                    className="num w-full rounded-md h-7 text-meta text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary disabled:opacity-60"
                                     onClick={lambda {
                                         if onMore {
                                             launch(onMore());

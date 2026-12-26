@@ -9,7 +9,7 @@ impl SiteFooter -> JsxElement {
             </span>
             <nav
                 aria-label="Footer"
-                className="flex flex-wrap gap-x-5 gap-y-1 text-ui text-text-secondary sm:ml-auto"
+                className="flex flex-wrap gap-x-6 gap-y-1 text-ui text-text-secondary sm:ml-auto"
             >
                 <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className={FOOT_LINK}>
                         Docs

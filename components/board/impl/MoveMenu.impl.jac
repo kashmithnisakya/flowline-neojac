@@ -100,7 +100,7 @@ impl MoveMenu(
         isHere = key == current;
         return <DropdownMenuItem
             key={key}
-            className={"gap-2 px-2 py-1.5 text-ui" + (" text-subtle" if isHere else "")}
+            className={"gap-2 px-2 py-1 text-ui" + (" text-subtle" if isHere else "")}
             onSelect={lambda { pick(key); }}
         >
             <span className={"step-swatch " + swatchFor(color)} aria-hidden="true" />
@@ -173,7 +173,7 @@ impl MoveMenu(
         <DropdownMenuContent
             align={align}
             collisionPadding={16}
-            className="w-60 p-1.5"
+            className="w-60 p-1"
             onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
             onKeyDown={lambda (e: KeyboardEvent) {
                 e.stopPropagation();
@@ -203,7 +203,7 @@ impl MoveMenu(
         >
             {
                 if len(groups["next"]) > 0 {
-                    <DropdownMenuLabel key="hn" className="px-2 pt-1.5 pb-1 text-subtle">
+                    <DropdownMenuLabel key="hn" className="px-2 pt-2 pb-1 text-subtle">
                         Next on the route
                     </DropdownMenuLabel>
                 }

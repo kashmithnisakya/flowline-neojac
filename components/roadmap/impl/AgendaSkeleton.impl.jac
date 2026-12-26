@@ -30,7 +30,7 @@ impl AgendaSkeleton(fallback: int) -> JsxElement {
                         for i in range(n) {
                             <div
                                 key={"pr" + str(i)}
-                                className="flex h-16 items-start gap-2.5 border-b border-border-subtle px-3 py-2"
+                                className="flex h-16 items-start gap-2 border-b border-border-subtle px-3 py-2"
                             >
                                 <Skeleton className="mt-0.5 size-3.5 shrink-0 rounded-full" />
                                 <span className="flex min-w-0 flex-1 flex-col">

@@ -12,7 +12,7 @@ impl RoadmapAxis(fromDate: str, weeks: int, today: str) -> JsxElement {
                 for tick in ticks {
                     <div
                         key={isoOfDay(tick["day"])}
-                        className="relative flex shrink-0 items-center overflow-hidden border-l border-border-subtle px-1.5 num text-meta whitespace-nowrap text-text-tertiary"
+                        className="relative flex shrink-0 items-center overflow-hidden border-l border-border-subtle px-2 num text-meta whitespace-nowrap text-text-tertiary"
                         style={{"width": pct(tick["weeks"], weeks)}}
                     >
                         {

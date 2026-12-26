@@ -32,7 +32,7 @@ impl FlowKey(
                 <span key="key" className="contents">
                     {
                         for k in usedKinds {
-                            <span key={k} className="inline-flex items-center gap-1.5">
+                            <span key={k} className="inline-flex items-center gap-2">
                                 <KindGlyph
                                     kind={k}
                                     size={14}
@@ -42,10 +42,10 @@ impl FlowKey(
                             </span>
                         }
                     }
-                    <span className="inline-flex items-center gap-1.5"><Wire />Moves forward</span>
+                    <span className="inline-flex items-center gap-2"><Wire />Moves forward</span>
                     {
                         if showBack {
-                            <span key="back" className="inline-flex items-center gap-1.5"><Wire
+                            <span key="back" className="inline-flex items-center gap-2"><Wire
                                     soft={True}
                                 />Sends back or loops
                             </span>
@@ -58,7 +58,7 @@ impl FlowKey(
             if len(issues) > 0 {
                 <span
                     key="issues"
-                    className="inline-flex min-w-0 items-center gap-1.5 text-warning"
+                    className="inline-flex min-w-0 items-center gap-1 text-warning"
                     title={" ".join(issues)}
                 >
                     <WarnIcon size={14} className="shrink-0" />

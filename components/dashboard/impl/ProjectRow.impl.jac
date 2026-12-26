@@ -32,7 +32,7 @@ impl ProjectLegend -> JsxElement {
     return <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted-foreground">
         {
             for p in PARTS {
-                <span key={p[0]} className="inline-flex items-center gap-1.5">
+                <span key={p[0]} className="inline-flex items-center gap-2">
                     <span
                         className="inline-block size-2 rounded-full"
                         style={{"background": p[1]}}

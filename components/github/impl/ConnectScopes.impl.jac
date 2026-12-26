@@ -9,7 +9,7 @@ impl ConnectScopes(coding: bool) -> JsxElement {
                 for row in rows {
                     <li
                         key={row[1]}
-                        className="flex items-start gap-2.5 border-b py-2.5 text-ui last:border-b-0"
+                        className="flex items-start gap-2 border-b py-3 text-ui last:border-b-0"
                     >
                         {
                             if row[0] == "write" {

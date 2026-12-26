@@ -2,7 +2,7 @@ impl ReconnectBanner(busy: bool, onReconnect: Callable[[], any]) -> JsxElement {
     return <div
         className="surface flex flex-wrap items-center justify-between gap-3 border-warning/60 p-3"
     >
-        <div className="flex min-w-0 items-start gap-2.5">
+        <div className="flex min-w-0 items-start gap-2">
             <WarnIcon size={16} className="mt-0.5 shrink-0 text-warning" />
             <div className="min-w-0 space-y-0.5">
                 <div className="text-ui font-medium">

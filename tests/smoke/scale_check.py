@@ -10,8 +10,9 @@ styles/global.css that is not one of the six. A clamp() that starts at 34px or m
 display type, in a rule or in a class. components/ui/ is the registry's and is not read: the theme in
 styles/global.css puts its Tailwind names on the same scale.
 
-Space (#87): gap and padding step by 4, 8, 12, 16, 24, 32 and 48 px. The sources still hold other
-steps, so this is a ratchet: every gap-*, gap-x-*, gap-y-* and p*-* class off the scale is counted
+Space (#87): gap and padding step by 4, 8, 12, 16, 24, 32 and 48 px. Fourteen uses off it are
+other elements' sizes (.claude/skills/ui-change/scale.md), so this is a ratchet: every gap-*,
+gap-x-*, gap-y-* and p*-* class off the scale is counted
 (with its variants, a bracket px or rem value too, and the @apply lines of styles/global.css), and
 the check fails when the count is above SPACE_BASELINE. A fold lowers the number in the same
 change. 0 is no step, and 2 px is kept for an inset inside a control (a segmented track's padding,
@@ -31,7 +32,7 @@ SIZE_CLASS = re.compile(
 )
 FONT_SIZE = re.compile(r"font-size:\s*([^;]+);")
 SPACE_PX = (0, 2, 4, 8, 12, 16, 24, 32, 48)
-SPACE_BASELINE = 159
+SPACE_BASELINE = 14
 SPACE_CLASS = re.compile(
     r"(?<![\w\-/.\[])((?:[a-z0-9\-\[\]=&>_*.]+:)*(?:gap|gap-x|gap-y|p|px|py|pt|pb|pl|pr|ps|pe)-"
     r"(\d+(?:\.\d+)?|\[\d+(?:\.\d+)?(?:px|rem)\])!?)(?![\w\-/.%\]])"
