@@ -1432,7 +1432,7 @@ def flow_suite():
           and seen[1].get("verdicts") == ["needs_design", "hold"] and seen[4].get("verdicts")
           == ["changes", "approve", "hold"], [s.get("verdicts") for s in seen])
     check("  and what the step before said when its verdict brought the task here",
-          [s.get("before") for s in seen] == ["", "Ready", "", "Design", "", "In review", ""], seen)
+          [s.get("before") for s in seen] == ["", "Ready", "Building", "Design", "", "In review", ""], seen)
     pulls = made_pulls(rows[3].get("branch"))
     check("  both changes pushed with nobody asked, onto one pull request", rows[3].get("pushed") is True
           and rows[5].get("pushed") is True and rows[5].get("follow_up") == 1 and len(pulls) == 1
