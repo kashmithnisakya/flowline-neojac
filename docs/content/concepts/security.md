@@ -202,11 +202,11 @@ nothing an agent may do is decided there:
     or on Building a file it pushes, which a person sees in the diff first.
     The [sandbox's security review](sandbox-review.md) accepted these:
 
-    - The model provider sees everything a run reads, and a steered agent can
-      use the provider's API with another account's key.
+    - The model provider sees everything a run reads, and a steered Codex can
+      use OpenAI's API with another account's key. Claude reaches Anthropic only
+      through the bridge, on the workspace's own key.
     - An encoded secret can be pushed. A person sees the diff before it leaves.
     - A sandbox can sign up on the server like any visitor.
-    - Claude's key is in its environment, so the model can read it.
     - A sandbox has no disk limit, and the switch is the whole server's.
 
 ## GitHub credentials

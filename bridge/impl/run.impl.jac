@@ -5,11 +5,14 @@ impl say(text: str) {
 impl secrets_of(job: dict[str, any]) -> list[str] {
     agent: dict[str, any] = job["agent"];
     key = (agent.get("sign_in") or {}).get("key");
+    lend: dict[str, any] = agent.get("lend") or {};
     repo = job["repo"];
     held = [
         *job["tokens"].values(),
         *agent["env"].values(),
         key,
+        lend.get("key"),
+        lend.get("stand_in"),
         repo.get("clone_token"),
         repo.get("proxy_key"),
     ];
@@ -18,6 +21,10 @@ impl secrets_of(job: dict[str, any]) -> list[str] {
 
 impl made_run(job: dict[str, any], work: str, kept: str, agent_user: str) -> Run {
     folder = os.path.realpath(work);
+    lend: dict[str, any] = job["agent"].get("lend") or {};
+    if lend and not lend.get("stand_in") {
+        lend["stand_in"] = made_stand_in();
+    }
     return Run(
         job=job,
         work=folder,
@@ -228,6 +235,13 @@ impl Run.made_agent -> Agent {
     }
     open_env: dict[str, any] = row.get("open_env") or {};
     given = {str(k): str(v) for (k, v) in {**open_env, **row["env"]}.items()};
+    lend: dict[str, any] = row.get("lend") or {};
+    if lend and self.door is not None {
+        given[str(lend["key_env"])] = self.door.stand_in;
+        given[str(lend["base_env"])] = self.door.url;
+        given["NO_PROXY"] = DOOR_HOST;
+        given["no_proxy"] = DOOR_HOST;
+    }
     return Agent(
         command=command,
         env={**around, "LANG": "C.UTF-8", **given},
@@ -252,6 +266,11 @@ impl Run.count_tokens(done: dict[str, any]) {
 }
 
 impl Run.open_agent {
+    lend: dict[str, any] = self.job["agent"].get("lend") or {};
+    if lend and self.door is None {
+        self.door = made_door(lend, str(self.job["repo"].get("proxy_key") or ""));
+        await self.door.open();
+    }
     self.agent = self.made_agent();
     await self.agent.start();
     try {
@@ -511,6 +530,9 @@ impl Run.go -> int {
     }
     if self.agent is not None {
         await self.agent.end();
+    }
+    if self.door is not None {
+        self.door.close();
     }
     if stop == "end_turn" and not error and not self.ended() {
         error = await self.ship();
