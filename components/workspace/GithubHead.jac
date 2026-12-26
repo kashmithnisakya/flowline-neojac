@@ -1,4 +1,4 @@
-"""The GitHub group's first row while connected: the account, how live it is, and the actions on the connection."""
+"""The GitHub section's first card while connected: the account, how fresh it is, and the actions on it."""
 
 def:pub GithubConnNote(
     avatar: str, login: str, liveNow: bool, lastEventAgo: str, syncLine: str, stamps: str

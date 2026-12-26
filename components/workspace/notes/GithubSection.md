@@ -23,6 +23,11 @@ bounds each one by its own page and time budget.
 GitHub events arriving inside this window mean live updates are
 working; the same window the server uses to shorten its cooldown.
 
+## FIRST_SYNC_MINUTES
+
+A first sync takes up to two of the schedule's five-minute ticks: it leaves a
+workspace alone for one interval after it connects.
+
 ## shortStamp
 
 "2026-08-03T14:20:05" -> "2026-08-03 14:20". Empty in, empty out.
@@ -44,7 +49,7 @@ GitHub" over an empty list. Each row is built here instead.
 `syncKey` moves each time the page finishes a read, so a write made in another
 section reaches these lists; `onChanged` is the page's reload after a write here.
 
-The repository table is the section's resting view; a repository's
+The repository cards are the section's resting view; a repository's
 issue and pull request lists take over the panel while this is on.
 
 The committed search: set on an explicit action only (GitHub's
