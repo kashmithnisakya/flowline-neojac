@@ -626,6 +626,7 @@ def run(page, tag: str) -> list[str]:
     dashed_edges_once(page)
     github_install_once(page)
     sheet_server_once(page)
+    repo_cards_once(page)
     auto_issue_once(page)
     sheet_review_by_once(page)
     undo_place_once(page)
@@ -2752,7 +2753,7 @@ def github_install_once(page) -> None:
     expect(page.locator("[data-settings=window][data-section=github]")).to_be_visible()
     try:
         expect(page.get_by_text("@stub-org", exact=True)).to_be_visible()
-        expect(page.get_by_role("button", name="Disconnect", exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name="Sync now", exact=True)).to_be_visible()
     except AssertionError as exc:
         # The server's answer says which check the callback tripped.
         raise AssertionError(f"install did not finish; callback answers: {answers}") from exc
@@ -2843,10 +2844,63 @@ def sheet_server_once(page) -> None:
     api(page, "RemoveRepo", {"repo_id": repo["id"]})
 
 
+def repo_cards_once(page) -> None:
+    # #272: Import issues opened the first repository whichever was meant, what a
+    # switch does was a tooltip, and Disconnect was a full button beside Sync now.
+    step("github: Settings has a card a repository, its switches by the side they change, and Disconnect in a menu")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+    names = ["ci-org/first-repo", "ci-org/a-second-repository-with-a-long-name"]
+    made = [api(page, "AddRepo", {"full_name": n, "project_id": pid}) for n in names]
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    window = settings_at(page, "github")
+    cards = window.locator("[data-repo-card]")
+    expect(cards.first).to_be_visible()
+    folds = cards.evaluate_all("els => els.map(e => e.querySelector('[aria-expanded]').getAttribute('aria-expanded'))")
+    assert folds == ["true"] + ["false"] * (len(folds) - 1) and len(folds) >= 2, f"the cards open as {folds}"
+
+    card = window.locator(f'[data-repo-card="{names[1]}"]')
+    if card.get_by_role("button", expanded=False).count():
+        card.get_by_role("button", expanded=False).click()
+    expect(card).to_contain_text("0 of 2 into Flowline, 0 of 3 out to GitHub")
+    for group, count in (("Into Flowline", 2), ("Out to GitHub", 3)):
+        expect(card.get_by_role("group", name=re.compile(f"^{group}")).get_by_role("switch")).to_have_count(count)
+    flip = card.get_by_role("switch", name=f"Close finished issues for {names[1]}", exact=True)
+    with page.expect_response("**/SetRepoAutoClose"):
+        flip.click()
+    expect(flip).to_have_attribute("aria-checked", "true")
+    expect(card).to_contain_text("0 of 2 into Flowline, 1 of 3 out to GitHub")
+    kept = {r["full_name"]: r["auto_close"] for r in api(page, "ListRepos", {})}
+    assert kept[names[1]] and not kept[names[0]], f"Close finished issues was saved as {kept}"
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    over = page.evaluate("""() => [...document.querySelectorAll('[data-repo-card], [data-repo-card] *')]
+        .filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').length""")
+    wide = card.evaluate("e => Math.round(e.getBoundingClientRect().right)")
+    assert over == 0 and wide <= 390, f"on a phone {over} parts of a card are cut and it ends at {wide}px"
+    page.set_viewport_size({"width": 1440, "height": 900})
+
+    expect(window.get_by_role("button", name="Disconnect", exact=True)).to_have_count(0)
+    window.get_by_role("button", name="More for this connection", exact=True).click()
+    expect(page.get_by_role("menuitem", name="Re-sync history")).to_be_visible()
+    page.get_by_role("menuitem", name="Disconnect", exact=True).click()
+    ask = page.get_by_role("dialog", name="Disconnect GitHub?")
+    expect(ask).to_be_visible()
+    expect(page.get_by_role("menu")).to_have_count(0)
+    assert ask.evaluate("e => e.contains(document.activeElement)"), "the Disconnect question opened without the focus"
+    ask.get_by_role("button", name="Cancel", exact=True).click()
+    expect(ask).to_be_hidden()
+
+    card.get_by_role("button", name=f"Import issues from {names[1]}", exact=True).click()
+    expect(window.get_by_role("heading", name=names[1], exact=True)).to_be_visible()
+    for r in made:
+        api(page, "RemoveRepo", {"repo_id": r["id"]})
+
+
 def auto_issue_once(page) -> None:
-    # #221: a repo's Create issues switch opens an issue for each task made in its
+    # #221: a repo's switch opens an issue for each task made in its
     # project, and a task GitHub refuses one for is still made, with a toast saying so.
-    step("github: Create issues in Settings opens an issue for a task made on the board, and says when it cannot")
+    step("github: its Settings switch opens an issue for a task made on the board, and says when it cannot")
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
     pid = page.evaluate("localStorage.getItem('flowline_project') || ''")
@@ -2854,7 +2908,11 @@ def auto_issue_once(page) -> None:
     full = "ci-org/auto-repo"
     repo = api(page, "AddRepo", {"full_name": full, "project_id": pid})
     window = settings_at(page, "github")
-    switch = window.get_by_role("switch", name=f"Create issues for {full}", exact=True)
+    card = window.locator(f'[data-repo-card="{full}"]')
+    expect(card).to_be_visible()
+    if card.get_by_role("button", expanded=False).count():
+        card.get_by_role("button", expanded=False).click()
+    switch = card.get_by_role("switch", name=f"Create an issue for each new task for {full}", exact=True)
     expect(switch).to_have_attribute("aria-checked", "false")
     with page.expect_response("**/SetRepoAutoIssue"):
         switch.click()

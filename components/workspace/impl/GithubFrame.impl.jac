@@ -8,32 +8,34 @@ impl wasConnected -> bool {
 
 impl GithubFrame -> JsxElement {
     if wasConnected() {
-        return <div aria-busy="true">
-            <div className="flex min-h-11 items-center gap-3 border-b px-4 py-2">
-                <Skeleton className="size-5 shrink-0 rounded-full" />
-                <Skeleton className="h-3.5 w-28" />
+        return <div aria-busy="true" className="flex flex-col gap-3">
+            <div className="surface flex min-h-16 items-center gap-3 bg-bg-elevated px-4 py-3">
+                <Skeleton className="size-8 shrink-0 rounded-full" />
+                <div className="flex flex-col gap-2">
+                    <Skeleton className="h-3.5 w-28" />
+                    <Skeleton className="h-3 w-48" />
+                </div>
                 <Skeleton className="ml-auto h-8 w-24 rounded-md" />
             </div>
-            {
-                for i in [0, 1] {
-                    <div
-                        key={"row" + str(i)}
-                        className="flex min-h-11 items-center gap-4 border-b px-4 py-2"
-                    >
-                        <Skeleton className={"h-3.5 " + ("w-28" if i else "w-36")} />
-                        <Skeleton className="h-3 w-24" />
-                        <Skeleton className="ml-auto h-[18px] w-8 rounded-full" />
-                        <Skeleton className="h-[18px] w-8 rounded-full" />
-                        <Skeleton className="h-[18px] w-8 rounded-full" />
-                    </div>
-                }
-            }
-            <div className="flex items-center px-4 py-2">
-                <Skeleton className="h-8 w-32 rounded-md" />
+            <div className="surface bg-bg-elevated">
+                <div className="flex min-h-16 items-center gap-4 px-4 py-2">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="ml-auto h-8 w-28 rounded-md" />
+                </div>
+                <div className="flex flex-col gap-4 border-t p-4">
+                    {
+                        for i in [0, 1, 2] {
+                            <div key={"flip" + str(i)} className="flex items-center gap-4">
+                                <Skeleton className={"h-3.5 " + ("w-56" if i else "w-40")} />
+                                <Skeleton className="ml-auto h-[18px] w-8 rounded-full" />
+                            </div>
+                        }
+                    }
+                </div>
             </div>
         </div>;
     }
-    return <div aria-busy="true" className={FLUSH}>
+    return <div aria-busy="true" className={"surface bg-bg-elevated " + FLUSH}>
         <div
             className="surface grid gap-8 p-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-0 md:p-0"
         >

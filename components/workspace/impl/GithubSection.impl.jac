@@ -454,6 +454,21 @@ impl GithubSection(
         }
         attaching = "";
     }
+    def flipRepo(key: str, rid: str, enabled: bool) -> any {
+        if key == "auto_sync" {
+            return toggleAutoSync(rid, enabled);
+        }
+        if key == "auto_done" {
+            return toggleAutoDone(rid, enabled);
+        }
+        if key == "auto_close" {
+            return toggleAutoClose(rid, enabled);
+        }
+        if key == "label_sync" {
+            return toggleLabelSync(rid, enabled);
+        }
+        return toggleAutoIssue(rid, enabled);
+    }
     async def toggleAutoSync(rid: str, enabled: bool) {
         try {
             result = await (root spawn SetRepoAutoSync(repo_id=rid, enabled=enabled));
@@ -836,11 +851,26 @@ impl GithubSection(
             exactStamps = exactStamps + " · last event " + shortStamp(conn.webhook_seen_at);
         }
     }
-    syncLine = "The server syncs every five minutes";
-    if lastEventAgo and not liveNow {
-        syncLine = "Last GitHub event " + lastEventAgo;
+    syncLine = "Not synced yet";
+    if lastSyncAgo {
+        syncLine = "Synced "
+            + lastSyncAgo
+            + ". "
+            + (
+                ("Last GitHub event " + lastEventAgo)
+                    if lastEventAgo
+                    else "Syncs every five minutes"
+            )
+            + ".";
+    } elif conn and not invalid and minutesSince(conn.connected_at) < FIRST_SYNC_MINUTES {
+        syncLine = "Connected. First sync within ten minutes.";
     }
-    syncLine = syncLine + ((" · synced " + lastSyncAgo) if lastSyncAgo else " · not synced yet");
+    startStep = "";
+    for st in steps {
+        if st.kind == "start" and not startStep {
+            startStep = st.name;
+        }
+    }
     if connectedAgo {
         exactStamps = "Connected " + connectedAgo + " (" + exactStamps + ")";
     }
@@ -864,191 +894,195 @@ impl GithubSection(
     return <SectionPanel
         section="github"
         title="GitHub"
-        help="The repositories whose issues and pull requests the board follows."
+        apart={True}
+        help="Choose what each repository sends to Flowline, and what Flowline sends back."
     >
         {
             if invalid {
-                <div key="banner" className="px-4 pt-4">
+                <div key="banner">
                     <ReconnectBanner busy={starting} onReconnect={startInstall} />
                 </div>
             } elif contentsShort {
-                <div key="contents" className="px-4 pt-4">
-                    <ContentsNote contents={contentsShort} />
-                </div>
+                <div key="contents"><ContentsNote contents={contentsShort} /></div>
             }
         }
         <Reveal ready={not loading} frame={<GithubFrame />}>
-            {
-                if connected {
-                    <GithubConnBar
-                        key="conn"
-                        note={<GithubConnNote avatar={avatar} login={login} liveNow={liveNow} lastEventAgo={lastEventAgo} syncLine={syncLine} stamps={exactStamps} />}
-                        actions={<GithubConnActions syncing={syncing} onSync={syncNow} onResync={resyncAll} onDisconnect={lambda { confirmDisconnect = True; }} />}
-                    />
-                }
-            }
-            {
-                if not connected {
-                    <div key="connect" className={FLUSH}>
-                        <ConnectCard
-                            starting={starting}
-                            missing={configGaps}
-                            coding={sandboxReady}
-                            onInstall={startInstall}
+            <div className="flex flex-col gap-3">
+                {
+                    if connected {
+                        <GithubConnBar
+                            key="conn"
+                            note={<GithubConnNote avatar={avatar} login={login} liveNow={liveNow} lastEventAgo={lastEventAgo} syncLine={syncLine} stamps={exactStamps} />}
+                            actions={<GithubConnActions syncing={syncing} onSync={syncNow} onResync={resyncAll} onDisconnect={lambda { confirmDisconnect = True; }} />}
                         />
-                    </div>
-                } elif not listOpen {
-                    <div key="table">
-                        {
-                            if len(repos) == 0 {
-                                <GithubNoRepo key="none" onAdd={openPicker} />
-                            } else {
-                                <GithubRepoTable
-                                    key="rows"
-                                    repos={repos}
-                                    onOpen={openList}
-                                    onAdd={openPicker}
-                                    onSync={toggleAutoSync}
-                                    onDone={toggleAutoDone}
-                                    onClose={toggleAutoClose}
-                                    onLabels={toggleLabelSync}
-                                    onIssue={toggleAutoIssue}
-                                />
+                    }
+                }
+                {
+                    if not connected {
+                        <div key="connect" className={"surface bg-bg-elevated " + FLUSH}>
+                            <ConnectCard
+                                starting={starting}
+                                missing={configGaps}
+                                coding={sandboxReady}
+                                onInstall={startInstall}
+                            />
+                        </div>
+                    } elif not listOpen {
+                        <div key="table">
+                            {
+                                if len(repos) == 0 {
+                                    <div key="none" className="surface bg-bg-elevated">
+                                        <GithubNoRepo onAdd={openPicker} />
+                                    </div>
+                                } else {
+                                    <GithubRepoList
+                                        key="rows"
+                                        repos={repos}
+                                        startStep={startStep}
+                                        onOpen={openList}
+                                        onAdd={openPicker}
+                                        onFlip={flipRepo}
+                                    />
+                                }
                             }
-                        }
-                    </div>
-                } else {
-                    <div key="work" className="flex flex-col gap-3 p-4">
-                        <div>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="-ml-2 text-muted-foreground"
-                                onClick={closeList}
-                            ><Chevron facing="left" />
+                        </div>
+                    } else {
+                        <div key="work" className="surface flex flex-col gap-3 bg-bg-elevated p-4">
+                            <div>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="-ml-2 text-muted-foreground"
+                                    onClick={closeList}
+                                ><Chevron facing="left" />
                                 All repositories
                             </Button>
-                        </div>
-                        <div className="grid items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-                            <RepoRail
-                                repos={repos}
-                                selected={repoId}
-                                onSelect={selectRepo}
-                                onAdd={openPicker}
-                            />
-                            <div className="flex min-w-0 flex-col gap-4">
-                                {
-                                    if not repoId {
-                                        <div key="norepo" className="surface">
-                                            <GithubNoRepo onAdd={openPicker} />
-                                        </div>
-                                    } else {
-                                        <div key="repo" className="flex min-w-0 flex-col gap-4">
-                                            <div
-                                                className="flex flex-wrap items-center gap-x-3 gap-y-2"
-                                            >
-                                                <IconGithub size={18} className="shrink-0" />
-                                                <h3
-                                                    className="num min-w-0 truncate text-section font-semibold"
-                                                >{repoName}</h3>
-                                                <span className="text-meta text-muted-foreground">
-                                                    {("Issues land in " + repoProjectName)
-                                                        if repoProjectName
-                                                        else "No project picked for its issues"}
-                                                </span>
+                            </div>
+                            <div
+                                className="grid items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]"
+                            >
+                                <RepoRail
+                                    repos={repos}
+                                    selected={repoId}
+                                    onSelect={selectRepo}
+                                    onAdd={openPicker}
+                                />
+                                <div className="flex min-w-0 flex-col gap-4">
+                                    {
+                                        if not repoId {
+                                            <div key="norepo" className="surface">
+                                                <GithubNoRepo onAdd={openPicker} />
                                             </div>
-                                            {
-                                                for r in [x for x in repos if x.id == repoId] {
-                                                    <RepoAutomation
-                                                        key={r.id}
-                                                        repo={r}
-                                                        onSync={lambda (v: bool) { toggleAutoSync(r.id, v) }}
-                                                        onDone={lambda (v: bool) { toggleAutoDone(r.id, v) }}
-                                                        onClose={lambda (v: bool) { toggleAutoClose(r.id, v) }}
-                                                        onLabels={lambda (v: bool) { toggleLabelSync(r.id, v) }}
-                                                        onIssue={lambda (v: bool) { toggleAutoIssue(r.id, v) }}
-                                                    />
-                                                }
-                                            }
-                                            <div className="surface">
-                                                <GithubListBar
-                                                    tab={tab}
-                                                    state={issueState if tab == "issues" else prState}
-                                                    countNum={countNum}
-                                                    countWord={countWord}
-                                                    listAge={listAge}
-                                                    showAge={not searchQuery}
-                                                    refreshing={refreshing}
-                                                    refreshBusy={refreshing or issueLoading or prLoading}
-                                                    onTab={lambda (v: str) { tab = v; }}
-                                                    onState={lambda (v: str) {
-                                                        if tab == "issues" {
-                                                            issueState = v;
-                                                        } else {
-                                                            prState = v;
-                                                        }
-                                                    }}
-                                                    onRefresh={refreshList}
+                                        } else {
+                                            <div key="repo" className="flex min-w-0 flex-col gap-4">
+                                                <div
+                                                    className="flex flex-wrap items-center gap-x-3 gap-y-2"
                                                 >
-                                                    <GithubSearchBox
-                                                        label={"Search issues" if tab == "issues" else "Search pull requests"}
-                                                        draft={searchDraft}
-                                                        committed={searchQuery}
-                                                        onDraft={lambda (v: str) { searchDraft = v; }}
-                                                        onRun={runSearch}
-                                                        onClear={clearSearch}
-                                                    />
-                                                </GithubListBar>
+                                                    <IconGithub size={18} className="shrink-0" />
+                                                    <h3
+                                                        className="num min-w-0 truncate text-section font-semibold"
+                                                    >{repoName}</h3>
+                                                    <span
+                                                        className="text-meta text-muted-foreground"
+                                                    >
+                                                        {("Issues land in " + repoProjectName)
+                                                            if repoProjectName
+                                                            else "No project picked for its issues"}
+                                                    </span>
+                                                </div>
                                                 {
-                                                    if tab == "issues" {
-                                                        <IssueImportTable
-                                                            key="issues"
-                                                            rows={issues}
-                                                            loading={issueLoading}
-                                                            loadingMore={issueMore}
-                                                            hasMore={issueHasMore}
-                                                            state={issueState}
-                                                            selected={selected}
-                                                            projectName={repoProjectName}
-                                                            projects={[p for p in projects if p.active]}
-                                                            projectId={importProject}
-                                                            status={importStatus}
-                                                            steps={steps}
-                                                            stepId={importStep}
-                                                            query={searchQuery}
-                                                            importing={importing}
-                                                            onState={lambda (v: str) { issueState = v; }}
-                                                            onToggle={toggleIssue}
-                                                            onProject={lambda (v: str) { importProject = v; }}
-                                                            onStatus={lambda (v: str) { importStatus = v; }}
-                                                            onStep={lambda (v: str) { importStep = v; }}
-                                                            onImport={importSelected}
-                                                            onLoadMore={lambda { loadIssues(False, False) }}
-                                                            onClear={lambda { selected = []; }}
-                                                        />
-                                                    } else {
-                                                        <PrTable
-                                                            key="pulls"
-                                                            rows={pulls}
-                                                            loading={prLoading}
-                                                            loadingMore={prMore}
-                                                            hasMore={prHasMore}
-                                                            state={prState}
-                                                            query={searchQuery}
-                                                            onState={lambda (v: str) { prState = v; }}
-                                                            onLoadMore={lambda { loadPulls(False, False) }}
+                                                    for r in [x for x in repos if x.id == repoId] {
+                                                        <RepoAutomation
+                                                            key={r.id}
+                                                            repo={r}
+                                                            onSync={lambda (v: bool) { toggleAutoSync(r.id, v) }}
+                                                            onDone={lambda (v: bool) { toggleAutoDone(r.id, v) }}
+                                                            onClose={lambda (v: bool) { toggleAutoClose(r.id, v) }}
+                                                            onLabels={lambda (v: bool) { toggleLabelSync(r.id, v) }}
+                                                            onIssue={lambda (v: bool) { toggleAutoIssue(r.id, v) }}
                                                         />
                                                     }
                                                 }
+                                                <div className="surface">
+                                                    <GithubListBar
+                                                        tab={tab}
+                                                        state={issueState if tab == "issues" else prState}
+                                                        countNum={countNum}
+                                                        countWord={countWord}
+                                                        listAge={listAge}
+                                                        showAge={not searchQuery}
+                                                        refreshing={refreshing}
+                                                        refreshBusy={refreshing or issueLoading or prLoading}
+                                                        onTab={lambda (v: str) { tab = v; }}
+                                                        onState={lambda (v: str) {
+                                                            if tab == "issues" {
+                                                                issueState = v;
+                                                            } else {
+                                                                prState = v;
+                                                            }
+                                                        }}
+                                                        onRefresh={refreshList}
+                                                    >
+                                                        <GithubSearchBox
+                                                            label={"Search issues" if tab == "issues" else "Search pull requests"}
+                                                            draft={searchDraft}
+                                                            committed={searchQuery}
+                                                            onDraft={lambda (v: str) { searchDraft = v; }}
+                                                            onRun={runSearch}
+                                                            onClear={clearSearch}
+                                                        />
+                                                    </GithubListBar>
+                                                    {
+                                                        if tab == "issues" {
+                                                            <IssueImportTable
+                                                                key="issues"
+                                                                rows={issues}
+                                                                loading={issueLoading}
+                                                                loadingMore={issueMore}
+                                                                hasMore={issueHasMore}
+                                                                state={issueState}
+                                                                selected={selected}
+                                                                projectName={repoProjectName}
+                                                                projects={[p for p in projects if p.active]}
+                                                                projectId={importProject}
+                                                                status={importStatus}
+                                                                steps={steps}
+                                                                stepId={importStep}
+                                                                query={searchQuery}
+                                                                importing={importing}
+                                                                onState={lambda (v: str) { issueState = v; }}
+                                                                onToggle={toggleIssue}
+                                                                onProject={lambda (v: str) { importProject = v; }}
+                                                                onStatus={lambda (v: str) { importStatus = v; }}
+                                                                onStep={lambda (v: str) { importStep = v; }}
+                                                                onImport={importSelected}
+                                                                onLoadMore={lambda { loadIssues(False, False) }}
+                                                                onClear={lambda { selected = []; }}
+                                                            />
+                                                        } else {
+                                                            <PrTable
+                                                                key="pulls"
+                                                                rows={pulls}
+                                                                loading={prLoading}
+                                                                loadingMore={prMore}
+                                                                hasMore={prHasMore}
+                                                                state={prState}
+                                                                query={searchQuery}
+                                                                onState={lambda (v: str) { prState = v; }}
+                                                                onLoadMore={lambda { loadPulls(False, False) }}
+                                                            />
+                                                        }
+                                                    }
+                                                </div>
                                             </div>
-                                        </div>
+                                        }
                                     }
-                                }
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    }
                 }
-            }
+            </div>
         </Reveal>
         <RepoPicker
             open={pickerOpen}

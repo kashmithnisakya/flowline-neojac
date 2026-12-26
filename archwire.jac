@@ -1087,6 +1087,7 @@ graph import {
     lib.session ++> components.workspace.GithubFrame { GITHUB_KEY }
     components.ui.button ++> components.workspace.GithubHead { Button }
     components.workspace.icons ++> components.workspace.GithubHead { IconSync }
+    components.workspace.GithubMenu ++> components.workspace.GithubHead { GithubMenu }
     components.ui.select ++> components.workspace.GithubListBar {
         Select,
         SelectTrigger,
@@ -1094,17 +1095,25 @@ graph import {
         SelectContent,
         SelectItem,
     }
+    components.ui.button ++> components.workspace.GithubMenu { Button }
+    components.ui.dropdown_menu ++> components.workspace.GithubMenu {
+        DropdownMenu,
+        DropdownMenuTrigger,
+        DropdownMenuContent,
+        DropdownMenuItem,
+        DropdownMenuSeparator,
+    }
+    components.workspace.icons ++> components.workspace.GithubMenu { IconMore }
     components.ui.button ++> components.workspace.GithubNoRepo { Button }
     components.workspace.icons ++> components.workspace.GithubNoRepo { IconPlus }
-    components.ui.switch ++> components.workspace.GithubRepoRow { Switch }
-    models ++> components.workspace.GithubRepoRow { RepoView }
-    components.ui.button ++> components.workspace.GithubRepoTable { Button }
-    components.workspace.GithubRepoRow ++> components.workspace.GithubRepoTable {
-        GithubRepoRow,
-        REPO_COLS,
-    }
-    components.workspace.icons ++> components.workspace.GithubRepoTable { IconPlus }
-    models ++> components.workspace.GithubRepoTable { RepoView }
+    components.common.Chevron ++> components.workspace.GithubRepoCard { Chevron }
+    components.ui.button ++> components.workspace.GithubRepoCard { Button }
+    components.ui.switch ++> components.workspace.GithubRepoCard { Switch }
+    models ++> components.workspace.GithubRepoCard { RepoView }
+    components.ui.button ++> components.workspace.GithubRepoList { Button }
+    components.workspace.GithubRepoCard ++> components.workspace.GithubRepoList { GithubRepoCard }
+    components.workspace.icons ++> components.workspace.GithubRepoList { IconPlus }
+    models ++> components.workspace.GithubRepoList { RepoView }
     components.ui.input ++> components.workspace.GithubSearchBox { Input }
     components.workspace.icons ++> components.workspace.GithubSearchBox { IconSearch, IconX }
     lib.run ++> components.workspace.GithubSearchBox { launch }
@@ -1128,7 +1137,7 @@ graph import {
     }
     components.workspace.GithubListBar ++> components.workspace.GithubSection { GithubListBar }
     components.workspace.GithubNoRepo ++> components.workspace.GithubSection { GithubNoRepo }
-    components.workspace.GithubRepoTable ++> components.workspace.GithubSection { GithubRepoTable }
+    components.workspace.GithubRepoList ++> components.workspace.GithubSection { GithubRepoList }
     components.workspace.GithubSearchBox ++> components.workspace.GithubSection { GithubSearchBox }
     components.workspace.SectionPanel ++> components.workspace.GithubSection { SectionPanel, FLUSH }
     components.workspace.icons ++> components.workspace.GithubSection { IconGithub }

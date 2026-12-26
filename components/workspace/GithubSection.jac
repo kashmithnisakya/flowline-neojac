@@ -5,7 +5,8 @@ import from "react" { useEffect }
 
 glob INSTALL_ONCE: dict[str, any] = {"pending": None},
      SYNC_ROUNDS: int = 6,
-     LIVE_WINDOW_MINUTES: float = 60.0;
+     LIVE_WINDOW_MINUTES: float = 60.0,
+     FIRST_SYNC_MINUTES: float = 10.0;
 def shortStamp(iso: str) -> str;
 
 def minutesSince(iso: str) -> float;
