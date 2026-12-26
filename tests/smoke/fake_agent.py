@@ -197,8 +197,16 @@ def play(scenario, text):
     elif scenario == "read-workspace":
         said = flowline("tools/list", {})
         names = sorted(t["name"] for t in said["tools"])
-        done = flowline("tools/call", {"name": "create_task", "arguments": {"title": "From the chat"}})
+        done = flowline("tools/call", {"name": "update_task", "arguments": {"task_id": "x", "title": "Changed"}})
         words("Tools: " + ", ".join(names) + ". Write: " + ("refused" if done.get("isError") else "done") + ".", "msg_1")
+    elif scenario == "make-and-move":
+        # Makes a task, then moves it to Ready, as a person asked in one message.
+        def call(name, **given):
+            return flowline("tools/call", {"name": name, "arguments": given})
+        ready = next(s["id"] for s in call("get_flow_line")["structuredContent"]["steps"] if s["name"] == "Ready")
+        made = call("create_task", title="Asked for in the chat")["structuredContent"]["task"]
+        moved = call("move_task", task_id=made["id"], step_id=ready)
+        words("Moved: " + ("no" if moved.get("isError") else "yes") + ".", "msg_1")
     elif scenario == "build-then-review" and "This run may change files" in text:
         words("I will add a line to calc.py.", "msg_1")
         edit("call_1", "calc.py")

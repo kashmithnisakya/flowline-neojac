@@ -27,8 +27,7 @@ The bridge's own copy of the git folder, outside the checkout.
 
 ## Run.mcp_token
 
-The agent's token for `/mcp`: a run's "agent" one or a chat's "chat" one, which
-reads only.
+The agent's token for `/mcp`: a run's "agent" one or a chat's "chat" one.
 
 ## Run.servers
 
@@ -63,7 +62,7 @@ slow answer cannot use it up. Flowline's clock leaves the wait out too (`AgentRu
 
 ## Run.rules
 
-The job's `policy`, or none for a chat, which only reads whatever its job says.
+The job's `policy`, or none for a chat, whose files stay as they are whatever its job says.
 
 ## Run.may_edit
 

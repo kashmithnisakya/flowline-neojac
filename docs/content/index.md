@@ -87,7 +87,8 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 -   :material-creation-outline:{ .lg } **A chat that reads your work**
 
     Claude, in a sandbox, reads the workspace through Flowline's own
-    tools, answers questions and writes the standup note. It changes nothing.
+    tools, answers questions and writes the standup note. Ask, and it creates a
+    task or moves one.
 
     [:octicons-arrow-right-24: Chat](api/chat.md)
 

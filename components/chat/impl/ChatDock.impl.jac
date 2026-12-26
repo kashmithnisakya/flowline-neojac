@@ -51,6 +51,9 @@ impl ChatDock(
         page = await chatAfter(held["id"], held["seq"]);
         if page is not None and heldRef.current["id"] == page.chat.id {
             adopt(page.chat, page.rows, False);
+            if changedTasks(page.rows) {
+                tellTasksChanged();
+            }
         }
         tick = tick + 1;
     }

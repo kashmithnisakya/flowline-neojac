@@ -58,8 +58,11 @@ one is refused here.
 
 The agent behind the [chat](chat.md) calls this endpoint with a token of its
 own (`flr_...`), which the server puts in the chat's sandbox when its session
-starts. It is listed the reading tools only, and a writing tool is refused, so
-the chat changes nothing. It works until the chat's session ends: after 10 quiet
+starts. It is listed the reading tools, `create_task` and `move_task`, and every
+other writing tool is refused. The two write only while the chat answers a
+message: between messages, and once **Stop** is pressed, they are refused too.
+A move obeys the step's entry rules, and either has the effects it has on the
+board, a coding run or a GitHub issue included. The token works until the chat's session ends: after 10 quiet
 minutes, or 2 hours at most. The chat's bridge token is refused here too.
 
 ### Checks, in order
@@ -89,7 +92,8 @@ The `MCP-Protocol-Version` header picks the shape of the conversation.
 | `2025-11-25`, `2025-06-18`, `2025-03-26`, or none | The older handshake: `initialize`, then calls. No session id is issued, so the calls stand alone here too. An unknown method is a JSON-RPC error in a `200` | `initialize`, `tools/list`, `tools/call`, `ping` |
 
 `tools/list` is answered for the token: a `read` token is listed the five
-reading tools only, a run's token those and the three it may write with, and
+reading tools only, a run's token those and the three it may write with, a
+chat's token those and the two it may write with, and
 the 2026-07-28 result says `cacheScope: "private"` for that reason.
 
 === "2026-07-28"

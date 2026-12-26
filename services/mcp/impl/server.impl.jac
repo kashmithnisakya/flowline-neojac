@@ -14,7 +14,7 @@ impl caller_of(token: str) -> Caller | None {
         if chat is None or chat.cancel {
             return None;
         }
-        return Caller(holder=place, id=jid(talk), may_write=False);
+        return Caller(holder=place, id=jid(talk), may_write=True, chat=chat);
     }
     lent = read_run_token(token, "agent");
     holder = workspace_root(lent.root_jid) if lent is not None else None;
@@ -182,6 +182,28 @@ impl tool_result(outcome: dict[str, any]) -> dict[str, any] {
     };
 }
 
+impl tools_for(who: Caller) -> list[dict[str, any]] {
+    offered = listed_tools(who.may_write, who.run_task);
+    if who.chat is None {
+        return offered;
+    }
+    return [t for t in offered if t["annotations"]["readOnlyHint"] or t["name"] in CHAT_WRITES];
+}
+
+impl chat_refusal(chat: ChatSession, name: str) -> str {
+    if not find_tool(name).get("write") {
+        return "";
+    }
+    if name not in CHAT_WRITES {
+        return "The chat may create a task and move one. It may not use " + name + ".";
+    }
+    asked = len(chat.asks);
+    if chat.answered >= asked or chat.halt >= asked {
+        return "The chat may change tasks only while it answers a message.";
+    }
+    return "";
+}
+
 impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> Response {
     refused = 400 if modern else 200;
     name = params.get("name");
@@ -192,6 +214,10 @@ impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> 
     if not isinstance(name, str) or not name or not isinstance(args, dict) {
         return rpc_error(refused, id, -32602, "tools/call takes a tool's name and its arguments");
     }
+    held = chat_refusal(who.chat, name) if who.chat is not None else "";
+    if held {
+        return rpc_result(id, tool_result({"ok": False, "message": held}), modern);
+    }
     outcome = call_tool(who.holder, name, args, who.may_write, who.run_task);
     if outcome.get("unknown") {
         return rpc_error(refused, id, -32602, str(outcome.get("message") or ""));
@@ -201,7 +227,7 @@ impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> 
 
 impl dispatch(who: Caller, id: any, method: str, params: dict[str, any], modern: bool) -> Response {
     if method == "tools/list" {
-        said: dict[str, any] = {"tools": listed_tools(who.may_write, who.run_task)};
+        said: dict[str, any] = {"tools": tools_for(who)};
         if modern {
             said["ttlMs"] = LIST_TTL_MS;
             said["cacheScope"] = "private";

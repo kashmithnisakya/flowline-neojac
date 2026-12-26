@@ -1,7 +1,7 @@
 # chat
 
 The chat (#197): a person's conversation with the Claude Agent SDK, which runs in a
-sandbox like a coding run and reads the workspace through Flowline's tools. No
+sandbox like a coding run and reads the workspace, creates tasks and moves them through Flowline's tools. No
 request waits on the model: `SendChat` keeps the message, the bridge's next sync
 takes it (runapi.jac), and the panel reads the events as they land. A chat is a
 `ChatSession` under the `AgentRuns` box, beside the runs, and its events are
@@ -10,8 +10,10 @@ takes it (runapi.jac), and the panel reads the events as they land. A chat is a
 ## CHAT_RULES
 
 What the agent is told before the first message of each sandbox. The chat's
-token opens the reading tools only, and the bridge refuses every ask, so the
-rules say so rather than leave the agent to find out.
+token opens the reading tools, `create_task` and `move_task` (#277), and the bridge
+refuses every ask, so the rules say so rather than leave the agent to find out. A
+person's words are enough for either write. The rules are not what limits the
+agent: `chat_refusal` in services/mcp/server is.
 
 ## chat_starting
 
