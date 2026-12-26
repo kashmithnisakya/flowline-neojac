@@ -1,6 +1,4 @@
-"""Setup's one card: the workspace's name, its first project, and the flow line it will get."""
-
-glob FIELD_LABEL: str = "text-ui font-medium";
+"""Setup's one card: the workspace's name and its first project, beside the flow line it will get."""
 
 def:pub SetupCard(
     orgName: str,
@@ -9,7 +7,7 @@ def:pub SetupCard(
     projectError: str,
     saveError: str,
     busy: bool,
-    steps: list[dict[str, any]],
+    steps: list[StepView],
     onOrg: Callable[[str], any],
     onProject: Callable[[str], any],
     onSubmit: Callable[[any], any],

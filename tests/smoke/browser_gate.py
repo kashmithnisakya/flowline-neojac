@@ -175,21 +175,49 @@ FIRST, WORK, HANDOFF = "Incoming", "Building", "Final check"
 
 SETUP_ROOM = """() => {
     const box = e => { const b = e.getBoundingClientRect(); return {x: b.left, y: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height}; };
-    const go = [...document.querySelectorAll('main button')].filter(b => b.innerText.trim() === 'Continue')[0];
+    const go = [...document.querySelectorAll('main button')].filter(b => b.innerText.trim() === 'Create workspace')[0];
     const main = document.querySelector('main');
     return {card: box(document.querySelector('[data-setup-card]')), go: box(go), main: box(main),
             sideways: document.documentElement.scrollWidth - innerWidth, height: innerHeight};
 }"""
 
 
-def setup_card_once(page) -> None:
+def setup_failed_once(page) -> None:
+    # #270: a workspace that could not be read showed a blank form, where a
+    # submit would rename it and add a second project.
+    for name in ("ListProjects", "GetOrganization"):
+        step(f"setup: {name} fails, so it says so with no form, and Try again brings the form")
+        page.route(f"**/{name}", lambda route: route.fulfill(status=500, body="{}"))
+        page.goto(f"{BASE}/setup")
+        expect(page.get_by_text("Could not load your workspace", exact=True)).to_be_visible()
+        expect(page.locator("main input")).to_have_count(0)
+        page.unroute(f"**/{name}")
+        page.get_by_role("button", name="Try again", exact=True).click()
+        expect(page.locator("[data-setup-card]")).to_be_visible()
+
+
+def setup_card_once(page, email: str) -> None:
     # The client asked for setup in the middle of the page, with one flow line
     # and its roles given rather than chosen: one card, centred both ways from
     # sm up, that names the steps it will make in the board's order.
     step("setup: one card in the middle of the page, naming the steps it will make")
-    expect(page.locator("[data-setup-steps] [data-setup-step]")).to_have_text(FLOW)
+    expect(page.locator("[data-setup-steps] [data-setup-name]")).to_have_text(FLOW)
     expect(page.get_by_role("radio")).to_have_count(0)
     expect(page.get_by_placeholder("First name")).to_have_count(0)
+    # #270: Design is a side step of Building, each step names its role, the
+    # line says who set it, and nothing names a page that is gone.
+    expect(page.locator("[data-setup-host]")).to_have_attribute("data-setup-step", "Design")
+    expect(page.locator("[data-setup-host]")).to_have_attribute("data-setup-host", "Building")
+    expect(page.locator("[data-setup-owner]")).to_have_text([
+        "Anyone", "Product Engineer", "Model Pilot Engineer", "Architect", "Product Engineer",
+        "Model Oversight Engineer", "Model Oversight Engineer"])
+    rails = page.evaluate("""() => [...document.querySelectorAll('[data-setup-step]')].map(
+        s => [...s.querySelectorAll('[data-setup-rail]')].map(r => r.dataset.setupRail).join(' '))""")
+    assert rails == ["on", "on", "on", "on branch", "on", "on", ""], f"the line setup draws is {rails}"
+    card = page.locator("[data-setup-card]")
+    expect(card.locator("[data-set-by=flowline]")).to_be_visible()
+    expect(card).to_contain_text("You can add more projects later in Settings.")
+    expect(page.locator("[data-setup-account]")).to_have_text(email)
     for width, height in ((1280, 900), (1920, 1080)):
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_timeout(300)
@@ -197,10 +225,10 @@ def setup_card_once(page) -> None:
         card, main = room["card"], room["main"]
         across = (card["x"] + card["right"]) / 2 - (main["x"] + main["right"]) / 2
         down = (card["y"] + card["bottom"]) / 2 - (main["y"] + main["bottom"]) / 2
-        assert abs(across) <= 1 and abs(down) <= 40 and card["width"] <= 440, (
+        assert abs(across) <= 1 and abs(down) <= 40 and card["width"] <= 840, (
             f"at {width} px the card is {across:.0f} px across and {down:.0f} px down from the middle: {room}")
 
-    step("setup: on a phone the card fills the width, with Continue above the fold")
+    step("setup: on a phone the card fills the width, with Create workspace above the fold")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(300)
     room = page.evaluate(SETUP_ROOM)
@@ -235,10 +263,11 @@ def run(page, tag: str) -> list[str]:
 
     step("setup: workspace and first project, Enter submits and applies the flow line")
     settle(page, "/setup", "Name your workspace")
+    setup_failed_once(page)
     act(page, lambda: page.get_by_placeholder("Acme Robotics").fill("CI Org"))
     expect(page.get_by_text("Your name", exact=True)).to_have_count(0)
     page.get_by_placeholder("Website redesign").fill("CI Project")
-    setup_card_once(page)
+    setup_card_once(page, email)
     page.get_by_placeholder("Website redesign").press("Enter")
 
     step("board: opens with the create dialog on the flow line setup gave")

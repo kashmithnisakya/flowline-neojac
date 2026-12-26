@@ -12,8 +12,38 @@ impl boardOrder(steps: list[dict[str, any]]) -> list[dict[str, any]] {
     return ordered;
 }
 
+impl templateSteps -> list[StepView] {
+    found = [t for t in FLOW_LINE_TEMPLATES if t["key"] == SETUP_TEMPLATE];
+    if len(found) == 0 {
+        return [];
+    }
+    raw: list[dict[str, any]] = found[0]["steps"];
+    links: list[list[int]] = found[0]["links"];
+    views: list[StepView] = [];
+    for s in boardOrder(raw) {
+        name = str(s["name"]);
+        owner = str(s["owner"]);
+        views.append(
+            StepView(
+                id=name,
+                name=name,
+                kind=str(s["kind"]),
+                color=str(s["color"]),
+                x=float(s["x"]),
+                y=float(s["y"]),
+                sort_order=0.0,
+                owner="Anyone" if owner == "anyone" else owner,
+                next_ids=[str(raw[l[1]]["name"]) for l in links if str(raw[l[0]]["name"]) == name],
+            ),
+        );
+    }
+    return views;
+}
+
 impl page -> JsxPage {
     has ready: bool = False,
+        failed: str = "",
+        retrying: bool = False,
         orgName: str = "",
         savedOrg: str = "",
         projectName: str = "",
@@ -30,11 +60,16 @@ impl page -> JsxPage {
 
     async def boot {
         try {
+            projResult = await (root spawn ListProjects());
             profile = await fetchProfile();
+            if "org_name" not in profile {
+                failed = "server";
+                retrying = False;
+                return;
+            }
             existingOrg = str(profile["org_name"]) if profile["org_name"] else "";
             orgName = existingOrg;
             savedOrg = existingOrg;
-            projResult = await (root spawn ListProjects());
             existing = projResult.reports[0] if projResult.reports else [];
             if len(existing) > 0 {
                 first = existing[0];
@@ -51,9 +86,17 @@ impl page -> JsxPage {
                 }
             }
         } except Exception as e {
-            saveError = "";
+            failed = failureOf(e);
+            retrying = False;
+            return;
         }
+        failed = "";
+        retrying = False;
         ready = True;
+    }
+    async def retry {
+        retrying = True;
+        await boot();
     }
     async def submit(e: any) {
         e.preventDefault();
@@ -62,7 +105,7 @@ impl page -> JsxPage {
         }
         org = orgName.strip();
         project = projectName.strip();
-        orgProblem = "" if org else "Enter a team or company name.";
+        orgProblem = "" if org else "Enter a workspace name.";
         projectProblem = "" if project else "Name your first project, like Website redesign.";
         orgError = orgProblem;
         projectError = projectProblem;
@@ -116,22 +159,36 @@ impl page -> JsxPage {
         busy = False;
     }
 
-    template = [t for t in FLOW_LINE_TEMPLATES if t["key"] == SETUP_TEMPLATE];
-    steps = boardOrder(template[0]["steps"]) if len(template) > 0 else [];
+    steps = templateSteps();
     return <div
-        className="mx-auto flex w-full max-w-[440px] flex-col pb-12 sm:min-h-[calc(100dvh-8rem)] sm:justify-center"
+        className="mx-auto flex w-full max-w-[52.5rem] flex-col pb-12 sm:min-h-[calc(100dvh-8rem)] sm:justify-center"
     >
         {
-            if not ready {
+            if failed {
+                <div key="failed" className="mx-auto w-full max-w-[440px]">
+                    <LoadFailed
+                        title="Could not load your workspace"
+                        kind={failed}
+                        onRetry={retry}
+                        retrying={retrying}
+                        outHref=""
+                    />
+                </div>
+            } elif not ready {
                 <div
                     key="loading"
                     aria-busy="true"
-                    className="surface flex flex-col gap-6 rounded-xl p-4 sm:p-8"
+                    className="surface grid grid-cols-1 overflow-hidden rounded-xl md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]"
                 >
-                    <Skeleton className="h-8 w-72 max-w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-16 w-full" />
+                    <div className="flex flex-col gap-6 p-4 sm:p-8">
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-20 w-full" />
+                        <Skeleton className="h-20 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                    </div>
+                    <div className="border-t bg-muted p-4 sm:p-8 md:border-t-0 md:border-l">
+                        <Skeleton className="h-80 w-full" />
+                    </div>
                 </div>
             } else {
                 <SetupCard

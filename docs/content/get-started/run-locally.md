@@ -132,7 +132,7 @@ It never moves to another port by itself.
 2. **Name your workspace** and its first project, on one card. One account is
    one organization: everything it owns hangs under the account's own graph
    root, and every task belongs to a project.
-3. **Continue** gives the workspace the Software team flow line (Incoming,
+3. **Create workspace** gives the workspace the Software team flow line (Incoming,
    Ready, Building, Design, In review, Final check, Done) and its four roles,
    and opens the board with a new task ready to type (`/board?new=1`). There
    is nothing to choose: every workspace works the same steps. See

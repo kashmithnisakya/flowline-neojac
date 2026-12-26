@@ -1644,8 +1644,9 @@ questions saying Flowline sets the line, a dashed edge only on the chip of a row
 works, a footer of links only, no stand-in text, and on a phone one filled button on its
 first screen and a phone's own picture of the board),
 sign in on one card with its privacy line under the button and a picture of seven
-solid steps, sign up, finish setup's one centred card, which names the seven steps it gives
-every workspace (`SETUP_TEMPLATE`, the Software team), create a task
+solid steps, sign up, setup saying a workspace could not be read, with no form (#270), then its
+one centred card, which draws the seven steps it gives every workspace (`SETUP_TEMPLATE`, the
+Software team), Design under Building, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
 drop, a step's header naming its owner role ("Anyone" on a step anyone holds) and no
