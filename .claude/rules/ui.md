@@ -50,9 +50,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   and back to one host) hangs under its host (R18).
 - **Nothing ships as a stand-in**: no bracketed placeholder, no link to a page
   that does not exist, no copy for what is not built (#71).
-- **An empty start offers real next steps.** A fresh chat names the project it
-  asks about and offers three questions it can answer; a pick fills the composer
-  and sends nothing (`ChatLog`, R22). A placeholder under written text reads as
+- **An empty start offers real next steps.** A fresh chat offers three
+  questions it can answer, beside the box they fill (#273); a pick fills the
+  composer and sends nothing (`ChatLog`, R22). A placeholder under written text reads as
   content, so it shows only while the field is empty (R14).
 
 ## Use the room

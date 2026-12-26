@@ -170,6 +170,7 @@ graph import {
     components.ui.button ++> components.ai.RunList { Button }
     components.ui.skeleton ++> components.ai.RunList { Skeleton }
     models ++> components.ai.RunList { AgentRunLine }
+    components.board.sheet.GrowText ++> components.chat.ChatComposer { GrowText }
     components.ui.button ++> components.chat.ChatComposer { Button }
     lib.run ++> components.chat.ChatComposer { launch }
     components.chat.ChatComposer ++> components.chat.ChatDock { ChatComposer }

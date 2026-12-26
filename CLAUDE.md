@@ -1018,8 +1018,8 @@ File-based routing, one file a route, flat under `pages/`:
   The Overview has no standup button (#216): a fresh chat offers three questions
   (`SUGGESTIONS` in `ChatLog`, "Write today's standup" the last), each filling the
   composer and sending nothing, and its head names no model, which the history's
-  foot does (R22); the repository is a chip in the composer's row
-  (`data-chat-repo`). It polls `ListChatEvents` every 1.5s while a chat is open,
+  foot does (R22); the message box grows (`GrowText`, Shift+Enter for a new line, #273)
+  with the repository a chip under its text (`data-chat-repo`). It polls `ListChatEvents` every 1.5s while a chat is open,
   shows `Waiting` ("Starting the agent", then what it is doing, and Stop, which is
   `StopChat`), and keeps the open chat's id in this browser (`CHAT_KEY`, one of the
   session keys). Ask, its proposals, voice input and `services/assistant` went with
