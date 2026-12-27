@@ -89,6 +89,7 @@ MODULES = {
     "SaveProviderKey": "services.agents.keys",
     "RemoveProviderKey": "services.agents.keys",
     "SaveProject": "services.projects.projects",
+    "SetOnItsOwn": "services.projects.projects",
     "SetChecklistItem": "services.tasks.tasks",
     "SetRepoAutoIssue": "services.github.github",
     "StartGithubInstall": "services.github.github",
@@ -620,6 +621,7 @@ def run(page, tag: str) -> list[str]:
     agent_menus_once(page)
     choose_agent_once(page)
     main_repo_once(page)
+    on_its_own_once(page)
     agents_elsewhere_once(page)
     chat_once(page)
     mcp_token_once(page)
@@ -2093,6 +2095,32 @@ def main_repo_once(page) -> None:
             api(page, "RemoveRepo", {"repo_id": repo["id"]})
 
 
+def on_its_own_once(page) -> None:
+    # #276: a project's tasks flow on their own only once a person turns it on,
+    # in the project's dialog, saved the moment it is flipped.
+    step("settings: a project's Runs on its own switch starts off, saves at once, and stays")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+
+    def dialog():
+        window = settings_at(page, "projects")
+        window.get_by_role("button", name=re.compile("CI Project")).filter(visible=True).last.click()
+        page.get_by_role("menuitem", name="Edit", exact=True).click()
+        return page.locator("[role=dialog][data-state=open]:not([data-settings])")
+
+    shown = dialog()
+    expect(shown.locator("[data-on-its-own=off]")).to_be_visible()
+    with page.expect_response("**/SetOnItsOwn"):
+        shown.get_by_role("switch", name="Runs on its own").click()
+    expect(shown.locator("[data-on-its-own=on]")).to_be_visible()
+    close_over_settings(page)
+    page.keyboard.press("Escape")
+    expect(dialog().locator("[data-on-its-own=on]")).to_be_visible()
+    assert next(p for p in api(page, "ListProjects", {}) if p["__jid"] == pid)["on_its_own"] is True
+    close_over_settings(page)
+    page.keyboard.press("Escape")
+    api(page, "SetOnItsOwn", {"project_id": pid, "on_its_own": False})
+
+
 def agents_elsewhere_once(page) -> None:
     # #196: the agents show where their work does. The Workspace page's roles
     # each name their agent, and the Overview counts the week's runs by agent,
@@ -3400,7 +3428,8 @@ def ai_chip_catches_up(page, task_id: str) -> None:
         route.fulfill(response=answer, json=data)
 
     page.route("**/BoardSnapshot", behind)
-    page.route("**/ListRuns", answer_with([stood_run(task_id)]))
+    page.route("**/ListRuns", answer_with([stood_run(task_id, verdict="valid",
+                                                     verdict_note="Ready says **valid**.")]))
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
     row = page.locator(f"[data-task-row='{task_id}']")
@@ -3411,6 +3440,10 @@ def ai_chip_catches_up(page, task_id: str) -> None:
     runs = page.get_by_role("region", name="AI runs")
     expect(runs.get_by_role("button", name="Coding run")).to_contain_text("Done")
     expect(chip).to_have_count(0, timeout=15_000)
+    step("sheet: a coding run's card shows its verdict and the comment it gave, as Markdown (#276)")
+    verdict = runs.locator("[data-run-verdict=valid]")
+    expect(verdict).to_contain_text("Verdict valid")
+    expect(verdict.locator("strong")).to_have_text("valid")
     page.unroute_all(behavior="wait")
 
 

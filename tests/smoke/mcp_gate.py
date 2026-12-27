@@ -156,6 +156,9 @@ def protocol_suite(token):
     check("tools/list gives the ten tools, complete, cached privately",
           status == 200 and names == READS + WRITES and res.get("resultType") == "complete"
           and res.get("cacheScope") == "private" and isinstance(res.get("ttlMs"), int), (status, names, res.get("cacheScope")))
+    bad, why = tool(token, "finish_step", {"task_id": "x", "verdict": "valid", "comment": "No"})
+    check("  finish_step, a coding run's own, is not listed and is refused", "finish_step" not in names
+          and bad and why == "Only a coding run may use finish_step.", why)
     check("  each with a description, an object schema and annotations",
           all(t.get("description") and (t.get("inputSchema") or {}).get("type") == "object"
               and isinstance((t.get("annotations") or {}).get("readOnlyHint"), bool) for t in res.get("tools") or []))

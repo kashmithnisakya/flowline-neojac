@@ -76,3 +76,12 @@ impl SetMainRepo.choose with Project entry {
     report {"ok": True};
     disengage;
 }
+
+impl SetOnItsOwn.choose with Project entry {
+    if self.on_its_own {
+        ensure_verdicts(root);
+    }
+    here.on_its_own = self.on_its_own;
+    report {"ok": True, "on_its_own": here.on_its_own};
+    disengage;
+}

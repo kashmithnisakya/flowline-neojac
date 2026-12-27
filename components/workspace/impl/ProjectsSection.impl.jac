@@ -223,6 +223,9 @@ impl ProjectsSection(
             mainRepo={edited[0].main_repo if len(edited) > 0 else ""}
             onMainRepo={makeMain}
             onRemoveRepo={removeRepo}
+            projectId={editingId}
+            onItsOwn={edited[0].on_its_own if len(edited) > 0 else False}
+            onChanged={refresh}
         />
         <ConfirmDialog
             open={bool(archiveId)}

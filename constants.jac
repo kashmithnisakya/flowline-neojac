@@ -152,6 +152,16 @@ glob STATUSES: list[str] = [
                  "",
              ],
              "link_keep_labels": [True, False, False, False, False, False, False, False],
+             "link_verdicts": [
+                 "",
+                 "valid",
+                 "needs_design",
+                 "designed",
+                 "",
+                 "changes",
+                 "approve",
+                 "clean",
+             ],
          },
      ],
      AGENT_RUN_STATUSES: list[str] = [

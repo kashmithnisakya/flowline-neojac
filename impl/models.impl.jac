@@ -257,6 +257,7 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
         steps=r.steps,
         limits=r.limits,
         waited=r.waited,
+        verdict_note=r.verdict_note if r.kind else "",
     );
 }
 
