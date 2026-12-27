@@ -1447,7 +1447,7 @@ def agent_may(where) -> None:
         "Everyone who signs in to this workspace sees the change on the task, even someone who cannot open the "
         "repository.",
     ])
-    expect(where.get_by_text("The chat only reads: it changes no file and moves no task.", exact=True)).to_be_visible()
+    expect(where.get_by_text("The chat creates a task, moves one or sets its due date or pull request link when you ask it to. It changes no file.", exact=True)).to_be_visible()
 
 
 def ai_bar_once(page) -> None:
@@ -3576,17 +3576,34 @@ def chat_once(page) -> None:
     expect(composer).to_be_editable()
     expect(composer).to_have_attribute("placeholder", "Ask a follow-up")
 
+    step("chat: a task it makes or moves shows on the page beside it at once, and an old answer reloads nothing")
+    pid = page.evaluate("localStorage.getItem('flowline_project') || ''")
+    title = f"From the chat {uuid.uuid4().hex[:6]}"
+    made = api(page, "CreateTask", {"title": title, "project_id": pid})
+    expect(page.locator("[data-task-row]").filter(has_text=title)).to_have_count(0)
+    view["asks"].append({"n": 2, "text": "Add it", "at": stamp, "after": 3, "end": ""})
+    page.route("**/SendChat", stand_in(lambda fields: {"ok": True, "chat": dict(view)}))
+    composer.fill("Add it")
+    composer.press("Enter")
+    expect(waiting).to_contain_text("Answering")
+    rows.append(event(4, "step", tool="other", status="completed", title="mcp__flowline__create_task"))
+    expect(page.locator("[data-task-row]").filter(has_text=title)).to_be_visible(timeout=8000)
+    rows.append(event(5, "turn", ref="2", status="end_turn"))
+    view.update({"answered": 2, "seq": 5})
+    expect(waiting).to_have_count(0)
+    api(page, "DeleteTask", {"task_id": made["id"]})
+
     step("chat: Close lets the Chat button go, the shortcut opens the same chat, and the button closes it")
     panel.get_by_role("button", name="Close the chat", exact=True).click()
     expect(panel).to_have_count(0)
     expect(launcher).to_have_attribute("aria-pressed", "false")
     page.keyboard.press("ControlOrMeta+/")
-    expect(panel.locator("[data-chat-ask]")).to_have_text("What is stuck?")
+    expect(panel.locator("[data-chat-ask]").first).to_have_text("What is stuck?")
     expect(launcher).to_have_attribute("aria-pressed", "true")
     launcher.click()
     expect(panel).to_have_count(0)
     launcher.click()
-    expect(panel.locator("[data-chat-ask]")).to_have_text("What is stuck?")
+    expect(panel.locator("[data-chat-ask]").first).to_have_text("What is stuck?")
     panel.get_by_role("button", name="New", exact=True).click()
     expect(panel.locator("[data-chat-ask]")).to_have_count(0)
     page.keyboard.press("Escape")

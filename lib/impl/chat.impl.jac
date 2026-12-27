@@ -159,6 +159,24 @@ impl stopChat(chatId: str) -> ChatReply {
     }
 }
 
+impl changedTasks(rows: list[RunEventView]) -> bool {
+    for r in rows {
+        if r.kind == "step"
+            and r.status == "completed"
+            and ("create_task" in r.title or "update_task" in r.title or "move_task" in r.title)
+        {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl tellTasksChanged {
+    w: any = window;
+    w.dispatchEvent(new(w.CustomEvent, "flowline:refresh"));
+    recountProjects();
+}
+
 impl listChats -> list[ChatLine] {
     try {
         result = await (root spawn ListChats());

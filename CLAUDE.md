@@ -664,7 +664,11 @@ setup writes. The app asks for no personal name and tracks no people
   workspace has one chat sandbox (`RUN_LIMITS` `chat_sandboxes`, out of
   `sandboxes_at_once` 3), handed to a waiting chat by `tend_chats` once the running one
   has answered everything; it keeps 20 chats (`forget_old_chats`). Its tokens are
-  `bridge` and `chat`: the chat's `/mcp` caller reads only (`may_write=False`). The
+  `bridge` and `chat`: the chat's `/mcp` caller reads, and writes with
+  `CHAT_WRITES` alone (`create_task`, `move_task`, `update_task` for `CHAT_FIELDS` only: the due date
+  and pull request link an entry rule asks for, #277), only while a message waits for its
+  answer and Stop was not pressed (`chat_refusal` in `services/mcp/server`); the panel then
+  sends `flowline:refresh`, which the board, flow line, roadmap and Overview reload on. The
   bridge takes each ask from the sync reply's `prompt`, sends `session/cancel` on
   `halt` (`StopChat`), and stops itself after `chat_idle_minutes` (10;
   `FLOWLINE_CHAT_IDLE_SECONDS` for the gates); `chat_idle` ends one that did not, and a
@@ -1627,7 +1631,7 @@ Codex's change held there too, a cancel at the push, a yes that pushes and opens
 request, which is linked and moves the task to In review, whose run reads its head, then
 a review on GitHub asking for changes and the follow-up it sends back, told the review and adding a
 commit to the same pull request, a person's move back as a follow-up too, and no fourth; a task a person moved
-first, a reply GitHub lost, and a push GitHub refuses), then a chat: two messages in one session, its read-only token, Stop,
+first, a reply GitHub lost, and a push GitHub refuses), then a chat: two messages in one session, its token creating and moving a task and refused between messages, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
 a workspace and the newest 20 kept; then the repository token: a private repository
 cloned with a token for it alone, write or read, a fresh one past its age and none in any

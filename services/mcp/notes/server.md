@@ -49,8 +49,19 @@ access token. `access` is the row whose last use is kept; a run's token keeps no
 
 A run's token works while its run is open and nobody has cancelled it. The
 bridge's token is refused: it opens the run API only. A chat's token works while
-its sandbox is up, and reads only: `may_write` is off until phase 2 asks the
-person before a write (#120).
+its sandbox is up, and carries its chat, which narrows what it may write (#277).
+
+## tools_for
+
+A chat is offered the reading tools and `CHAT_WRITES`, `update_task` with `CHAT_FIELDS`
+alone: what an entry rule can ask for, since Ready takes no task without a due date and
+"move it to Ready" would otherwise end there. They stay listed between messages, since an agent reads the list once, when its session opens.
+
+## chat_refusal
+
+Why a chat may not make this call, or "". It writes with `CHAT_WRITES` alone, and only
+while a message waits for its answer and Stop was not pressed: whatever a sandbox does
+on its own between messages changes nothing.
 
 ## instructions
 

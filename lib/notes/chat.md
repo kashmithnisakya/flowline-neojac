@@ -41,3 +41,12 @@ else that fails says the chat is not available.
 ## chatAfter
 
 The chat and a page of its events after `after`, or None when it is gone.
+
+## changedTasks
+
+Whether these new events hold a task the chat made or moved (#277). A step is named by
+its tool, "mcp__flowline__move_task" from Claude.
+
+## tellTasksChanged
+
+The open page reads its tasks again, and the sidebar its counts.

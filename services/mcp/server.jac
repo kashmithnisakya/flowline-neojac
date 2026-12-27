@@ -16,6 +16,8 @@ glob log: logging.Logger = logging.getLogger("flowline.mcp"),
      MAX_BODY_BYTES: int = 1048576,
      CALLS_PER_MINUTE: int = 120,
      LIST_TTL_MS: int = 300000,
+     CHAT_WRITES: list[str] = ["create_task", "update_task", "move_task"],
+     CHAT_FIELDS: list[str] = ["task_id", "due_date", "pr_link"],
      INSTRUCTIONS: str = "Flowline is a team's flow line and task tracker. Call get_workspace "
          "first: it gives the projects and flow line steps, and the ids the other tools take. A "
          "task sits on one step of its project's flow line; move_task moves it and a step's entry "
@@ -27,7 +29,8 @@ obj Caller {
         may_write: bool,
         run_task: str = "",
         run_id: str = "",
-        access: AccessToken | None = None;
+        access: AccessToken | None = None,
+        chat: ChatSession | None = None;
 }
 
 def caller_of(token: str) -> Caller | None;
@@ -45,6 +48,8 @@ def instructions(run_task: str) -> str;
 def discovered(run_task: str) -> dict[str, any];
 def initialized(params: dict[str, any], run_task: str) -> dict[str, any];
 def tool_result(outcome: dict[str, any]) -> dict[str, any];
+def tools_for(who: Caller) -> list[dict[str, any]];
+def chat_refusal(chat: ChatSession, name: str, args: dict[str, any]) -> str;
 def answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> Response;
 def not_allowed -> Response;
 def dispatch(who: Caller, id: any, method: str, params: dict[str, any], modern: bool) -> Response;

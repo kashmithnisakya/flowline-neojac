@@ -64,6 +64,7 @@ OPENAI = "sk-proj-gate-ZYXWVU9876543210"
 # What the gate sets on the agent Flowline made for Building's role.
 CODER = {"prompt": "Implement {task.title}.\n\nLeave the lockfile alone.", "model": "anthropic:claude-haiku-5-5",
          "commands": ["make test"], "repo_id": ""}
+CHAT_WRITES = ["create_task", "update_task", "move_task"]
 RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item", "finish_step"]
 # A chat's sandbox stops after this many quiet seconds here, not 10 minutes.
 IDLE = 15
@@ -1050,27 +1051,44 @@ def chat_suite(a, b):
     check("chat: its sandbox holds a bridge token and a chat token", sorted(held) == ["bridge", "chat"], sorted(held))
     _, _, listed = mg.rpc(held.get("chat", ""), "tools/list")
     names = [t["name"] for t in (listed.get("result") or {}).get("tools", [])]
-    check("mcp: the chat token is offered the reading tools only", names == mg.READS, names)
+    check("mcp: the chat token is offered the reading tools and three that write", names == mg.READS + CHAT_WRITES, names)
     total = walker("ListTasks", {"scope": "all"}).get("total")
     tries = [mg.tool(held.get("chat", ""), "create_task", {"title": "From the chat", "project_id": a.pid}),
              mg.tool(held.get("chat", ""), "list_tasks", {})]
-    check("mcp: it reads, and a write is refused", tries[0][0] is True and tries[1][0] is False
+    check("mcp: it reads, and between messages a write is refused", tries[0][0] is True and tries[1][0] is False
           and walker("ListTasks", {"scope": "all"}).get("total") == total, tries)
     check("tokens: the chat's is refused on the run API and the bridge's on /mcp",
           run_api(held.get("chat", ""), "sync", {"attempt": 1})[0] == 401
           and mg.rpc(held.get("bridge", ""), "tools/list")[0] == 401)
     walker("SendChat", {"chat_id": cid, "text": "Look around. scenario: read-workspace"})
     third = heard(cid, 3)
-    check("chat: its agent reads through Flowline's tools and cannot write",
-          said(third)[-1:] == ["Tools: " + ", ".join(sorted(mg.READS)) + ". Write: refused."], said(third))
+    check("chat: its agent reads through Flowline's tools and cannot rename a task",
+          said(third)[-1:] == ["Tools: " + ", ".join(sorted(mg.READS + CHAT_WRITES)) + ". Write: refused."], said(third))
+    walker("SendChat", {"chat_id": cid, "text": "Add it and move it to Ready. scenario: make-and-move"})
+    asked_for = heard(cid, 4)
+    rows = walker("ListTasks", {"scope": "all", "q": "Asked for in the chat"}).get("rows") or []
+    ready = next((s["id"] for s in ag.reports("GetFlowLine")[0] if s["name"] == "Ready"), "none")
+    check("chat: asked to, its agent creates a task and moves it to Ready", said(asked_for)[-1:] == ["First: no. Moved: yes."]
+          and [r["step_id"] for r in rows] == [ready], (said(asked_for), rows))
+    narrow = next((t for t in listed["result"]["tools"] if t["name"] == "update_task"), {})
+    check("  setting the due date Ready needs, which with the pull request link is all it may set",
+          bool(rows) and rows[0]["due_date"] == "2027-01-15"
+          and sorted(narrow["inputSchema"]["properties"]) == ["due_date", "pr_link", "task_id"], (rows, narrow))
+    after = mg.tool(held.get("chat", ""), "move_task", {"task_id": rows[0]["id"] if rows else "", "step_id": ready})
+    check("  and once it has answered, its token moves nothing", after[0] is True, after)
 
     walker("SendChat", {"chat_id": cid, "text": "Take your time. scenario: never-finish"})
-    until(lambda: any(r["kind"] == "step" for r in chat_page(cid, third.get("last_seq", 0)).get("rows", [])))
+    until(lambda: any(r["kind"] == "step" for r in chat_page(cid, asked_for.get("last_seq", 0)).get("rows", [])))
     busy = walker("SendChat", {"chat_id": cid, "text": "Hello?"})
     check("chat: a message while it answers is refused", busy.get("error") == "busy", busy)
+    mine = {"task_id": rows[0]["id"] if rows else "", "step_id": ready}
+    live = mg.tool(held.get("chat", ""), "move_task", mine)
     walker("StopChat", {"chat_id": cid})
-    fourth = heard(cid, 4)
-    check("chat: Stop ends the answer and keeps the session", turns(fourth).get("4") == "cancelled"
+    late = mg.tool(held.get("chat", ""), "move_task", mine)
+    check("chat: its token moves a task while it answers, and not once Stop is pressed",
+          live[0] is False and late[0] is True, (live, late))
+    fourth = heard(cid, 5)
+    check("chat: Stop ends the answer and keeps the session", turns(fourth).get("5") == "cancelled"
           and chat_of(cid).get("status") == "running" and os.path.exists(sandbox(box, 1)), (turns(fourth), chat_of(cid)))
 
     wg.TOKEN = b.session
@@ -1085,7 +1103,7 @@ def chat_suite(a, b):
           chat_of(cid))
     check("  and its tokens with it", mg.rpc(held.get("chat", ""), "tools/list")[0] == 401)
     walker("SendChat", {"chat_id": cid, "text": "Still there? scenario: tell-prompt"})
-    fifth = heard(cid, 5)
+    fifth = heard(cid, 6)
     told = (said(fifth) or [""])[-1]
     check("idle: the next message starts a new session, told the conversation so far",
           "What is here?" in told and "Prompt 2 of this session." in told and told.rstrip().endswith("Still there? scenario: tell-prompt")

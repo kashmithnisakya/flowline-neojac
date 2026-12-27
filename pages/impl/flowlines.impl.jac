@@ -179,6 +179,14 @@ impl page -> JsxPage {
     );
     useEffect(
         lambda -> any {
+            onRefresh = lambda { launch(refreshLine()); };
+            window.addEventListener("flowline:refresh", onRefresh);
+            return lambda { window.removeEventListener("flowline:refresh", onRefresh); };
+        },
+        [projectId, peekId],
+    );
+    useEffect(
+        lambda -> any {
             view: any = viewportRef.current;
             handler: any = lambda (e: any) { onWheel(e); };
             if view {
@@ -517,6 +525,12 @@ impl page -> JsxPage {
             toast.error("Failed to save task");
         }
         taskSaving = False;
+    }
+    async def refreshLine {
+        await reload(projectId);
+        if peekId {
+            await refreshPeek(peekId, projectId);
+        }
     }
     async def deleteTask {
         if not editTaskId {

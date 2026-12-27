@@ -185,6 +185,8 @@ graph import {
         chatState,
         chatTurns,
         chatAfter,
+        changedTasks,
+        tellTasksChanged,
         keptChat,
         keepChat,
         startChat,
@@ -1278,6 +1280,7 @@ graph import {
     models ++> lib.agents { AgentView, AiKeys, ProviderView, StepView }
     services.agents.events ++> lib.runs { ListRunEvents }
     lib.runs ++> lib.chat { RunMoment, timeline }
+    lib.workspace ++> lib.chat { recountProjects }
     models ++> lib.chat { ChatAsk, ChatView, ChatLine, ChatPage, RunEventView }
     services.agents.chat ++> lib.chat { StartChat, SendChat, StopChat, ListChats, ListChatEvents }
     lib.auth ++> lib.session { jacIsLoggedIn, jacLogout, signedInName }
@@ -1417,7 +1420,7 @@ graph import {
     lib.failure ++> pages.flowlines { failureOf }
     lib.filters ++> pages.flowlines { defaultProject }
     lib.project ++> pages.flowlines { currentProject, pickProject }
-    lib.run ++> pages.flowlines { together }
+    lib.run ++> pages.flowlines { together, launch }
     lib.utils ++> pages.flowlines { fmtEstimate, parseEstimate }
     lib.workspace ++> pages.flowlines {
         loadWorkspace,
@@ -1552,6 +1555,7 @@ graph import {
     lib.filters ++> pages.roadmap { defaultProject }
     lib.project ++> pages.roadmap { currentProject }
     lib.utils ++> pages.roadmap { fmtEstimate, parseEstimate }
+    lib.run ++> pages.roadmap { launch }
     lib.workspace ++> pages.roadmap { loadWorkspace, cachedProjects, recountProjects }
     models ++> pages.roadmap { Project, TaskRow, TaskView, StepView, RoleView }
     services.roadmap.roadmap ++> pages.roadmap { RoadmapSnapshot }
@@ -2126,9 +2130,10 @@ graph import {
         note_entry,
     }
     services.util ++> services.log.log { today_iso, shift_day, page_bounds }
+    models ++> services.mcp.server { ChatSession }
     services.agents.runtokens ++> services.mcp.server { read_run_token, open_run, open_chat }
     services.mcp.tokens ++> services.mcp.server { read_token, touch_token }
-    services.mcp.tools ++> services.mcp.server { listed_tools, call_tool }
+    services.mcp.tools ++> services.mcp.server { listed_tools, call_tool, find_tool }
     services.sharedindex ++> services.mcp.server { AccessToken, workspace_root }
     models ++> services.mcp.tokens { AccessTokenView }
     services.agents.keys ++> services.mcp.tokens { refusal }

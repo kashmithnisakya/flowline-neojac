@@ -46,6 +46,14 @@ impl page -> JsxPage {
     );
     useEffect(
         lambda -> any {
+            onRefresh = lambda { launch(loadRoadmap()); };
+            window.addEventListener("flowline:refresh", onRefresh);
+            return lambda { window.removeEventListener("flowline:refresh", onRefresh); };
+        },
+        [fit, windowStart, windowWeeks, fProject],
+    );
+    useEffect(
+        lambda -> any {
             w: any = window;
             media: any = w.matchMedia("(max-width: 639px)");
             onChange: any = lambda (e: any) { narrow = bool(e.matches); };
