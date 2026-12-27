@@ -188,7 +188,11 @@ def play(scenario, text):
             todo = "needs_design" if "# What Ready said" in text else "edit"
         if todo == "changes-then-approve":
             todo = "changes" if open("calc.py").read().count("edited") < 2 else "approve"
+        if todo == "edit-then-clean":
+            todo = "edit" if "This run may change files" in text else "clean"
         said = {"step": step, "todo": todo, "finish": "# How to finish" in text,
+                "cleanup": "the task's one cleanup" in text,
+                "edited": open("calc.py").read().count("edited") if os.path.isfile("calc.py") else -1,
                 "before": (re.search(r"^# What (.+?) said$", text, re.M) or [None, ""])[1],
                 "before_note": (re.search(r"with this comment:\n\n(.+)$", text, re.M) or [None, ""])[1],
                 "verdicts": re.findall(r"^- `([a-z_]+)`:", text, re.M)}

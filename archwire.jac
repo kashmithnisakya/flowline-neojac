@@ -1766,6 +1766,8 @@ graph import {
         Agent,
         RunResult,
         runs_of_task,
+        steps_of,
+        on_its_own,
         GithubConnection,
         Project,
         Repo,
@@ -1916,7 +1918,12 @@ graph import {
     services.github.util ++> services.github.merge { gh_request }
     services.github.merge ++> services.agents.outbox { post_review, merge_step }
     services.agents.runs ++> services.agents.outbox { open_pull_of }
-    services.agents.runs ++> services.agents.verdicts { open_pull_of, pushed_head, rounds_over }
+    services.agents.runs ++> services.agents.verdicts {
+        open_pull_of,
+        pushed_head,
+        rounds_over,
+        after_merge,
+    }
     services.tasks.tasks ++> services.agents.outbox { land_on_step }
     services.util ++> services.agents.outbox { minutes_since, knob }
     constants ++> services.agents.outbox { RUN_LIMITS }

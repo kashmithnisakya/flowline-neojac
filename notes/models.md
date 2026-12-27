@@ -522,6 +522,11 @@ on the template: one with a `roles` list brings fixed roles.
 When ensure_arrows (services/util.jac) moved this flow line's arrows
 to the "github_label" key; "" means not yet.
 
+## WorkflowSteps.links_at
+
+When `ensure_verdicts` added the template's later arrows (`link_added`) to this
+flow line; a seed stamps it, since it makes them.
+
 ## AgentRuns
 
 The runs' box also keeps that a person agreed to the agents (`enabled`, since

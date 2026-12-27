@@ -23,20 +23,23 @@ impl pull_due(news: dict[str, any]) -> bool {
 impl pr_arrows(holder: Root, step_id: str) -> list[list[any]] {
     ensure_arrows(holder);
     from_step = resolve(step_id) if step_id else None;
-    found: list[list[any]] = [];
+    needing: list[list[any]] = [];
+    carrying: list[list[any]] = [];
     if not isinstance(from_step, WorkflowStep) or not owned(holder, from_step) {
-        return found;
+        return needing;
     }
     for tr in from_step.transitions {
         onto = resolve(str(tr.get("to") or ""));
-        if isinstance(onto, WorkflowStep)
-            and owned(holder, onto)
-            and (tr.get("carries", "") == "pr" or onto.needs_pr)
-        {
-            found.append([onto, tr]);
+        if not isinstance(onto, WorkflowStep) or not owned(holder, onto) {
+            continue;
+        }
+        if onto.needs_pr {
+            needing.append([onto, tr]);
+        } elif tr.get("carries", "") == "pr" {
+            carrying.append([onto, tr]);
         }
     }
-    return found;
+    return needing or carrying;
 }
 
 impl pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any] {
@@ -58,7 +61,11 @@ impl pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any] {
     {
         label = str(arrows[0][1].get("github_label", "")).strip();
     }
-    lines = ["A Flowline coding agent made this pull request for the task \"" + t.title + "\"."];
+    made = "made this pull request";
+    if t.pr_number > 0 and t.pr_state == "merged" and t.gh_repo == run.pr_repo {
+        made = "made this cleanup pull request, after #" + str(t.pr_number) + ",";
+    }
+    lines = ["A Flowline coding agent " + made + " for the task \"" + t.title + "\"."];
     if came.summary.strip() {
         lines.append(came.summary.strip()[:PULL_SUMMARY]);
     }

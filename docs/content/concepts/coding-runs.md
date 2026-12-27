@@ -120,7 +120,8 @@ checklist; the step it landed on and the role's
 [skill file](../api/ai-agents.md#the-skill-file); and last, the rule for this run:
 
 - **On Building** (on any line, a step with an arrow into a step that needs a pull
-  request), it may change files in the checkout, nothing under `.git`, and must not
+  request; on a project that runs on its own, Final check too, for its
+  [one cleanup](#final-checks-cleanup)), it may change files in the checkout, nothing under `.git`, and must not
   commit or push: the bridge commits what it leaves in the files. A step that is
   refused it describes instead of doing. It ends with what it changed and what is
   unclear, which becomes the pull request's description.
@@ -280,7 +281,9 @@ flowchart LR
     B -- "its change: the pull request" --> V[In review]
     V -- "changes" --> B
     V -- "approve: Flowline merges once its checks pass" --> F[Final check]
+    F -- "its one cleanup: a second pull request" --> V
     F -- "clean" --> X[Done]
+    X -. "summary" .-> X
 ```
 
 **Runs on its own** is a switch on a project (Settings, Projects, Edit), off until a
@@ -294,7 +297,7 @@ onto Ready goes on from step to step with nobody watching (#276).
 | Its change | Pushed with a person's yes | Pushed with no hold |
 | The run's end | Its summary | A verdict, through [`finish_step`](../api/mcp.md#tools), with a comment |
 | The task | Stays where it is | Moves along the arrow its verdict names |
-| GitHub | Nothing more | The verdict's comment on the issue (In review's as a review on the pull request), the move's labels, the merge, and the issue closed at Done |
+| GitHub | Nothing more | The verdict's comment on the issue (In review's as a review on the pull request), the move's labels, the merge, the issue closed at Done, and Done's summary |
 
 - **The verdicts are on the arrows.** Each arrow out of a step can name the verdict that
   takes it, and every step offers `hold`: the task stays for a person. The prompt's last
@@ -307,7 +310,7 @@ onto Ready goes on from step to step with nobody watching (#276).
   here: a Building run after Design is told the design, one sent back from In review the
   review's points.
 - **A Building run that changes files** needs no verdict: its pull request moves the task
-  to In review, as on any project.
+  to In review, as on any project. So does Final check's [one cleanup](#final-checks-cleanup).
 - **The verdict's comment goes on the task's issue**, or on its pull request when the
   task has no issue, from the App's bot account. In review's goes on the open pull
   request as a review, whatever its verdict: a comment review, since GitHub lets no App
@@ -366,6 +369,42 @@ Reading the checks takes the App's **Checks** and **Commit statuses** permission
 ([GitHub App](../get-started/github-app.md#checks-and-commit-statuses-read)). Without
 them Flowline has GitHub's summary alone: it waits while that says a check did not
 pass, and a branch rule's refusal for a required check waits as a running check would.
+
+### Final check's cleanup
+
+```mermaid
+flowchart LR
+    M["PR #1 merged"] --> F1["Final check<br/>may edit, once"]
+    F1 -- "a change" --> P2["PR #2, the cleanup<br/>from the merged branch"] --> V[In review]
+    V -- "approve" --> M2["PR #2 merged"] --> F2["Final check<br/>reads only"]
+    F1 -- "clean: nothing to clean" --> X[Done]
+    F2 -- "clean" --> X
+    X --> S["summary on the issue"]
+```
+
+| Final check's run | Its checkout | It may | It ends with |
+| --- | --- | --- | --- |
+| The first, after the task's pull request merged | The base branch, which holds the merge | Change files, once | A change, which is pushed and opened as a second pull request, or `clean` or `hold` with nothing changed |
+| Any later one | The base branch | Only read | `clean` or `hold` |
+
+- **The cleanup is a pull request like Building's**, from a `flowline/` branch of the
+  base branch, linked to the task in place of the first and named "a cleanup pull
+  request, after #N" in its description. It moves the task to In review ("polish
+  needed"), where it is reviewed and merged the same way, with three rounds of changes
+  of its own. The task then comes back to Final check, which reads only.
+- **Once per task**: a Final check run of the task that pushed spends it. Its own retry
+  may push again.
+- **Only on a project that runs on its own.** On any other, Final check reads only, as
+  before, though its way back to In review is on the flow line: a person can move a
+  task along it.
+- **The way back** is an arrow of the Software team line since #276. A workspace set up
+  before gets it once, the first time its line's verdicts are read.
+
+### Done's summary
+
+A run on Done ends with `summary`: its comment goes on the task's issue (or its pull
+request, without one) as the task's summary, headed "on Done", and the task stays. The
+issue is closed by then, by the move onto Done. `hold` is offered too, as on every step.
 
 ## What you see
 

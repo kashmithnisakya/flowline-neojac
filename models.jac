@@ -366,7 +366,8 @@ node WorkflowSteps {
     has name: str = "Flow line",
         template_key: str = "",
         arrows_at: str = "",
-        verdicts_at: str = "";
+        verdicts_at: str = "",
+        links_at: str = "";
 }
 
 node Logs {}

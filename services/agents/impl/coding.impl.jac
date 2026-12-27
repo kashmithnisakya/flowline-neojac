@@ -49,7 +49,8 @@ impl settle_tasks(holder: Root, moved: list[AgentRun], stamp: str) {
 }
 
 impl edits_here(holder: Root, run: AgentRun, a: Agent) -> bool {
-    return edits_on(holder, run.step_id, a);
+    t = resolve(run.task_id);
+    return isinstance(t, Task) and edits_on(holder, t, run.step_id, a, jid(run));
 }
 
 impl review_words(said: dict[str, any], number: int) -> str {

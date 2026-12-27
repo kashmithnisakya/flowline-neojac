@@ -99,7 +99,9 @@ call changes nothing. The template's key is stored as the box's
 | A workspace with no steps | None, until the page's button seeds Software team | Only by that seed |
 
 No walker writes a step or an arrow but the seed, so nothing in the app may
-assume the seven names below: an older workspace still runs on its own.
+assume the seven names below: an older workspace still runs on its own. The one
+exception is Flowline's own: a line Software team seeded before an arrow joined it
+gets that arrow once (Final check's "polish needed" back to In review, #276).
 
 ### Software team (`jaseci`)
 
@@ -126,6 +128,7 @@ flowchart TB
     R -- "auto: changes requested" --> P
     R -- "auto: PR merged" --> M
     M -- "correct, no polish" --> D
+    M -- "polish needed" --> R
 
     classDef sky stroke:#2e6c97,stroke-width:2px
     classDef indigo stroke:#5550ac,stroke-width:2px

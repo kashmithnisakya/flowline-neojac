@@ -34,9 +34,10 @@ steps, a run's events cut at the job's number on both sides, a run whose bridge
 goes on past a limit failed by Flowline, and the server's one sandbox taken by
 each workspace in turn. Then a project that runs on its own (#276): verdicts
 alone take a task from Ready to Done, In review's are reviews on the pull
-request, an approval merges it once its checks pass, and a failing check, a slow
-one, a refused merge and a fourth round of changes each keep it on In review
-with the reason. The server it is given has no sandbox host, as the other gates need, so it starts
+request, an approval merges it once its checks pass, Final check makes one
+cleanup as a second pull request that goes the same way, then reads only, Done
+says the summary, and a failing check, a slow one, a refused merge and a fourth
+round of changes each keep it on In review with the reason. The server it is given has no sandbox host, as the other gates need, so it starts
 that server again with one (FLOWLINE_GATE_RESTART) and puts the plain one back
 at the end. FLOWLINE_BRIDGE names the built bridge. Usage: acp_gate.py
 [base_url] [stub_url]"""
@@ -50,6 +51,7 @@ import sys
 import tempfile
 import time
 from contextlib import suppress
+from datetime import datetime
 from types import SimpleNamespace
 
 import agents_gate as ag
@@ -1387,7 +1389,8 @@ def key_suite(a, b):
 
 
 FLOW = "\n".join(["scenario: flow", "- on Ready: valid", "- on Building: needs_design-then-edit",
-                  "- on Design: designed", "- on In review: changes-then-approve", "- on Final check: clean"])
+                  "- on Design: designed", "- on In review: changes-then-approve",
+                  "- on Final check: edit-then-clean", "- on Done: summary"])
 
 
 def on_ready(w, title, notes):
@@ -1413,6 +1416,13 @@ def oldest_first(task_id):
 
 def issue_of(task_id):
     return walker("GetTask", {"task_id": task_id}).get("gh_issue_number", 0)
+
+
+def gap(since, until_):
+    """Seconds between two of a run's stamps, as the gate prints them."""
+    def at(stamp):
+        return datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+    return f"{at(until_) - at(since):.1f} s"
 
 
 def wrote_github(task_id):
@@ -1464,8 +1474,8 @@ def pull_rules(title, **rules):
 
 def flow_suite():
     """A project that runs on its own (#276): each run ends with a verdict through finish_step that moves the
-    task, nobody is asked, a change is pushed with no hold, and what each verdict says goes to the task's issue
-    with its labels, which closes at Done. A workspace of its own, last, since it takes the installation and its
+    task, nobody is asked, a change is pushed with no hold, Final check's one cleanup is a second pull request,
+    and what each verdict says goes to the task's issue with its labels, which closes at Done. A workspace of its own, last, since it takes the installation and its
     runs would count against another's day."""
     c = workspace("acp-c")
     check("on its own: connect GitHub", wg.connect(INST).get("ok"))
@@ -1484,6 +1494,14 @@ def flow_suite():
           and "does not run on its own" in json.dumps(seen.get("reply"))
           and walker("GetTask", {"task_id": off}).get("step_id") == ready
           and logged(off, "valid · Kept: the project does not run on its own"), (seen, ag.task_log(off)))
+    ag.move(off, line["Final check"]["id"])
+    until(lambda: len(oldest_first(off)) == 2 and oldest_first(off)[-1].get("status") in ag.SETTLED, 90)
+    run = oldest_first(off)[-1]
+    seen = seen_by(run)
+    check("  and off, Final check reads only, though an arrow from it takes a pull request now",
+          seen.get("step") == "Final check" and run.get("may_edit") is False and run.get("pushed") is False
+          and seen.get("todo") == "clean" and run.get("verdict") == "clean"
+          and walker("GetTask", {"task_id": off}).get("step_id") == line["Final check"]["id"], (seen, run))
     got = walker("SetOnItsOwn", {"project_id": c.pid, "on_its_own": True})
     mine = next((p for p in (ag.reports("ListProjects") or [[]])[0] if p.get("id", p.get("__jid")) == c.pid), {})
     check("on its own: the switch turns on and the project keeps it", got.get("on_its_own") is True
@@ -1526,31 +1544,43 @@ def flow_suite():
 
     pull_rules("Flow on its own", checks=[{"name": "test", "conclusion": "success"}], pending_reads=2)
     tid = on_ready(c, "Flow on its own", FLOW)
-    until(lambda: len(oldest_first(tid)) == 7 and oldest_first(tid)[-1].get("status") in ag.SETTLED, 300)
+    until(lambda: len(oldest_first(tid)) == 11 and oldest_first(tid)[-1].get("status") in ag.SETTLED
+          and logged(tid, "summary · The task is done"), 600)
+    # Final check's GitHub line can come in the tick that logs the summary, so wait for the comment itself.
+    until(lambda: any("on Done: `summary`" in c["body"] for c in comments_on(issue_of(tid))), 120)
     rows = oldest_first(tid)
     seen = [seen_by(r) for r in rows]
     task = walker("GetTask", {"task_id": tid})
-    number, pr = task["gh_issue_number"], task["pr_number"]
-    check("on its own: Ready to Building to Design, back, In review, changes, back and In review, by verdicts alone",
+    number, pr, cleanup = task["gh_issue_number"], rows[3].get("pr_number"), rows[7].get("pr_number")
+    with suppress(KeyError, ValueError, IndexError):
+        print("     measured: Ready to Done's summary " + gap(rows[0]["queued_at"], rows[10]["finished_at"])
+              + ", the first approve to Final check " + gap(rows[6]["finished_at"], rows[7]["queued_at"])
+              + ", the cleanup's push to In review " + gap(rows[7]["finished_at"], rows[8]["queued_at"])
+              + ", its approve to Final check " + gap(rows[8]["finished_at"], rows[9]["queued_at"]))
+    check("on its own: Ready to Done by verdicts alone, through Design, a review's changes and a cleanup",
           [s.get("step") for s in seen] == ["Ready", "Building", "Design", "Building", "In review", "Building",
-                                            "In review"]
+                                            "In review", "Final check", "In review", "Final check", "Done"]
           and [r.get("verdict") for r in rows] == ["valid", "needs_design", "designed", "", "changes", "",
-                                                   "approve"]
+                                                   "approve", "", "approve", "clean", "summary"]
           and all(r.get("status") == "done" for r in rows), [(s.get("step"), r.get("verdict"), r.get("status"),
                                                               r.get("error")) for s, r in zip(seen, rows)])
     check("  each told how to finish, with its own step's verdicts",
           all(s.get("finish") for s in seen) and seen[0].get("verdicts") == ["valid", "hold"]
           and seen[1].get("verdicts") == ["needs_design", "hold"] and seen[4].get("verdicts")
-          == ["changes", "approve", "hold"], [s.get("verdicts") for s in seen])
+          == ["changes", "approve", "hold"] and seen[7].get("verdicts") == ["clean", "hold"]
+          and seen[9].get("verdicts") == ["clean", "hold"] and seen[10].get("verdicts") == ["summary", "hold"],
+          [s.get("verdicts") for s in seen])
     check("  and what the step before said when its verdict brought the task here, the review's points included",
-          [s.get("before") for s in seen] == ["", "Ready", "Building", "Design", "", "In review", ""]
-          and seen[5].get("before_note") == "In review says **changes**.", seen)
+          [s.get("before") for s in seen] == ["", "Ready", "Building", "Design", "", "In review", "",
+                                              "In review", "", "In review", "Final check"]
+          and seen[5].get("before_note") == "In review says **changes**."
+          and seen[10].get("before_note") == "Final check says **clean**.", [s.get("before") for s in seen])
     pulls = made_pulls(rows[3].get("branch"))
     check("  both changes pushed with nobody asked, onto one pull request", rows[3].get("pushed") is True
           and rows[5].get("pushed") is True and rows[5].get("follow_up") == 1 and len(pulls) == 1
           and commits_on(rows[3].get("branch", ""), past_first=True) == 2 and pr == pulls[0].get("number")
           and all(r.get("waited") == 0 for r in rows)
-          and [o for r in rows for (_, _, o) in told_agent(r)] == ["allow-once", "allow-once"],
+          and [o for r in rows for (_, _, o) in told_agent(r)] == ["allow-once", "allow-once", "allow-once"],
           (rows[3], rows[5], pulls, [told_agent(r) for r in rows]))
     check("  each move in one log line, and an approval merges the pull request once its checks pass",
           logged(tid, "Moved to Building · AI coding run · nothing changed · valid")
@@ -1560,13 +1590,11 @@ def flow_suite():
     check("  and a run's comment is in its card", rows[4].get("verdict_note") == "In review says **changes**.",
           rows[4])
 
-    until(lambda: logged(tid, "Moved to Final check · PR merged by Flowline"), 90)
     head = rows[5].get("head_sha")
     merged = merges_of(pr)
     check("  the merge waits for the checks, then merges the commit the review read, as the App",
           check_reads(head) >= 3 and [(m["method"], m["sha"], m["token"]) for m in merged] == [("merge", head, token)]
-          and pull_on_stub(pr).get("merged") is True
-          and logged(tid, "Moved to Final check · PR merged by Flowline"), (check_reads(head), merged, ag.task_log(tid)))
+          and pull_on_stub(pr).get("merged") is True, (check_reads(head), merged))
     reviews = reviews_on(pr)
     check("  In review's two verdicts are reviews on the pull request, each on the commit it read",
           [(r["event"], r["commit_id"], r["body"]) for r in reviews] == [
@@ -1574,21 +1602,42 @@ def flow_suite():
               ("COMMENT", head, verdict_body("In review", "Product Engineer", "approve",
                                              f"Merges PR {REPO} #{pr} once its checks pass"))]
           and rows[3].get("head_sha") != head, reviews)
-    until(lambda: logged(tid, f"GitHub · commented on {REPO} #{number} · closed {REPO} #{number}"), 120)
-    last = oldest_first(tid)[7] if len(oldest_first(tid)) > 7 else {}
-    task = walker("GetTask", {"task_id": tid})
-    check("  whose clean takes it to Done, and the poll moves nothing twice", last.get("verdict") == "clean"
-          and task.get("step_id") == done and task.get("pr_state") == "merged"
+
+    fixes = made_pulls(rows[7].get("branch"))
+    check("  Final check's first run makes the one cleanup, in a checkout that holds the merge, as a second "
+          "pull request that names the first",
+          rows[7].get("may_edit") is True and seen[7].get("cleanup") is True and seen[7].get("edited") == 2
+          and rows[7].get("pushed") is True and rows[7].get("follow_up") == 0 and len(fixes) == 1
+          and cleanup == fixes[0].get("number") and cleanup != pr and task.get("pr_number") == cleanup
+          and f"made this cleanup pull request, after #{pr}, for the task" in fixes[0].get("body", "")
+          and logged(tid, f"Moved to In review · AI coding run · 1 file changed · opened PR {REPO} #{cleanup}"),
+          (rows[7], seen[7], fixes, ag.task_log(tid)))
+    fixed = rows[7].get("head_sha")
+    check("  which is reviewed on the commit it pushed and merged once its checks pass, back to Final check",
+          [(r["event"], r["commit_id"], r["body"]) for r in reviews_on(cleanup)] == [
+              ("COMMENT", fixed, verdict_body("In review", "Product Engineer", "approve",
+                                              f"Merges PR {REPO} #{cleanup} once its checks pass"))]
+          and [(m["method"], m["sha"], m["token"]) for m in merges_of(cleanup)] == [("merge", fixed, token)]
+          and seen[8].get("edited") == 3
+          and sum("Moved to Final check · PR merged by Flowline" in line for line in ag.task_log(tid)) == 2,
+          (reviews_on(cleanup), merges_of(cleanup), ag.task_log(tid)))
+    check("  then Final check reads only, and its clean takes the task to Done, and the poll moves nothing twice",
+          rows[9].get("may_edit") is False and seen[9].get("cleanup") is False and rows[9].get("pushed") is False
+          and seen[9].get("edited") == 3 and task.get("step_id") == done and task.get("pr_state") == "merged"
           and logged(tid, "Moved to Done · AI coding run · nothing changed · clean")
-          and not logged(tid, "Moved to Final check · PR merged ·"), (last, ag.task_log(tid)))
+          and not logged(tid, "Moved to Final check · PR merged ·"), (rows[9], seen[9], ag.task_log(tid)))
     posted = comments_on(number)
-    check("  every other verdict's comment is on the issue, in order, each saying where the task went",
+    check("  every other verdict's comment is on the issue, in order, each saying where the task went, Done's "
+          "summary last",
           [p["body"] for p in posted] == [
               verdict_body("Ready", "Product Engineer", "valid", "Moved to Building"),
               verdict_body("Building", "Model Pilot Engineer", "needs_design", "Moved to Design"),
               verdict_body("Design", "Architect", "designed", "Moved to Building"),
-              verdict_body("Final check", "Model Oversight Engineer", "clean", "Moved to Done")]
-          and all(p["token"] == token for p in posted) and comments_on(pr) == [], [p["body"] for p in posted])
+              verdict_body("Final check", "Model Oversight Engineer", "clean", "Moved to Done"),
+              verdict_body("Done", "Model Oversight Engineer", "summary", "The task is done")]
+          and all(p["token"] == token for p in posted) and comments_on(pr) == [] and comments_on(cleanup) == []
+          and logged(tid, "summary · The task is done")
+          and logged(tid, f"GitHub · commented on {REPO} #{number}"), [p["body"].split("\n")[0] for p in posted])
     issue, labels = on_stub(number)
     check("  the labels follow the moves, on the issue and on the pull request",
           labels == ["validated"] and on_stub(pr)[1] == []
@@ -1597,7 +1646,7 @@ def flow_suite():
           and logged(tid, f"GitHub · reviewed {REPO} #{pr} · removed ready-to-review · labelled changes-requested")
           and logged(tid, "GitHub · removed changes-requested · labelled ready-to-review")
           and logged(tid, f"GitHub · reviewed {REPO} #{pr} · merged {REPO} #{pr} · removed ready-to-review"),
-          (labels, on_stub(pr)[1], ag.task_log(tid)))
+          (labels, on_stub(pr)[1], on_stub(cleanup)[1], ag.task_log(tid)))
     check("  and Done closes the issue, which the repository does not do itself", issue.get("state") == "closed"
           and task.get("gh_issue_state") == "closed"
           and logged(tid, f"GitHub · commented on {REPO} #{number} · closed {REPO} #{number}"), (issue, ag.task_log(tid)))
