@@ -60,6 +60,32 @@ impl rounds_used(number: int, used: int) -> str {
     return "PR #" + str(number) + " has had " + str(used) + " follow-ups, so a person decides";
 }
 
+impl pushed_head(holder: Root, t: Task, number: int, full_name: str) -> str {
+    for r in runs_of_task(holder, jid(t)) {
+        came: RunResult = r.result;
+        if r.pr_number == number
+            and r.pr_repo == full_name
+            and came.push == "pushed"
+            and came.branch.startswith(BRANCH_PREFIX)
+        {
+            return came.head_sha;
+        }
+    }
+    return "";
+}
+
+impl rounds_over(holder: Root, t: Task, onto: WorkflowStep) -> str {
+    for a in agents_on_step(holder, onto, t.project_id) {
+        repo = run_repo(holder, t, a);
+        number = open_pull_of(t, repo);
+        follow = follow_up_of(holder, t, number, repo, jid(onto), a) if repo else 0;
+        if follow > RUN_LIMITS["rounds"] {
+            return rounds_used(number, follow - 1);
+        }
+    }
+    return "";
+}
+
 impl edits_on(holder: Root, step_id: str, a: Agent) -> bool {
     landed = resolve(step_id) if step_id else None;
     if not isinstance(landed, WorkflowStep)

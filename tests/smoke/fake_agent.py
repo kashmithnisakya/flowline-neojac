@@ -190,6 +190,7 @@ def play(scenario, text):
             todo = "changes" if open("calc.py").read().count("edited") < 2 else "approve"
         said = {"step": step, "todo": todo, "finish": "# How to finish" in text,
                 "before": (re.search(r"^# What (.+?) said$", text, re.M) or [None, ""])[1],
+                "before_note": (re.search(r"with this comment:\n\n(.+)$", text, re.M) or [None, ""])[1],
                 "verdicts": re.findall(r"^- `([a-z_]+)`:", text, re.M)}
         # A "say:" line goes into the comment as it is, as an agent that writes out a secret would.
         say = (re.search(r"^say: (.+)$", text, re.M) or [None, ""])[1]

@@ -59,9 +59,14 @@ obj RunResult {
 
 obj RunPost {
     has comment: bool = False,
+        review: bool = False,
+        head: str = "",
         moved_from: str = "",
         moved_to: str = "",
         close: bool = False,
+        merge: bool = False,
+        merge_onto: str = "",
+        checks_since: str = "",
         after: str = "",
         tries: int = 0,
         said: list[str] = [];

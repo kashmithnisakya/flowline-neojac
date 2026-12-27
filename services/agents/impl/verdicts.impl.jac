@@ -59,6 +59,10 @@ impl step_verdicts(holder: Root, step_id: str) -> list[list[any]] {
     return found;
 }
 
+impl reviews_here(holder: Root, step_id: str) -> bool {
+    return any([v[2].get("trigger", "") == "pr_merged" for v in step_verdicts(holder, step_id)]);
+}
+
 impl give_verdict(holder: Root, run_id: str, verdict: str, note: str) -> dict[str, any] {
     run = open_run(holder, run_id);
     if run is None or run.status != "running" {
@@ -152,7 +156,11 @@ impl follow_verdict(holder: Root, run: AgentRun, t: Task, what: str, now: str) -
     }
     at = resolve(run.step_id) if run.step_id else None;
     named = at.name if isinstance(at, WorkflowStep) else "its step";
+    review = reviews_here(holder, run.step_id);
+    pull = open_pull_of(t, t.gh_repo) if review else 0;
+    head = pushed_head(holder, t, pull, t.gh_repo) if pull else "";
     stays = "";
+    merge_onto = "";
     if t.step_id != run.step_id {
         stays = "Stayed: the task had left " + named;
     } elif run.verdict == HOLD {
@@ -164,20 +172,49 @@ impl follow_verdict(holder: Root, run: AgentRun, t: Task, what: str, now: str) -
                 continue;
             }
             onto: WorkflowStep = v[1];
+            merged = v[2].get("trigger", "") == "pr_merged";
             refused = onto.refusal(t.due_date, t.pr_link);
-            if v[2].get("trigger", "") == "pr_merged" {
+            over = "" if merged or refused else rounds_over(holder, t, onto);
+            if merged and not head {
                 stays = "Moves to " + onto.name + " once the pull request is merged";
-            } elif refused {
-                stays = "Stayed on " + named + " · " + refused;
+            } elif refused or over {
+                stays = "Stayed on " + named + " · " + (refused or over);
+            } elif merged {
+                stays = "Merges PR " + t.gh_repo + " #" + str(pull) + " once its checks pass";
+                merge_onto = jid(onto);
             } else {
                 left = t.step_id;
                 land_on_step(holder, t, onto, said, now, {}, "", True);
-                plan_post(holder, run, t, left, jid(onto), "Moved to " + onto.name, True);
+                plan_post(
+                    holder,
+                    run,
+                    t,
+                    RunPost(
+                        comment=True,
+                        review=review,
+                        head=head,
+                        moved_from=left,
+                        moved_to=jid(onto),
+                        after="Moved to " + onto.name,
+                    ),
+                );
                 return True;
             }
         }
     }
-    plan_post(holder, run, t, "", "", stays, True);
+    plan_post(
+        holder,
+        run,
+        t,
+        RunPost(
+            comment=True,
+            review=review,
+            head=head,
+            merge=bool(merge_onto),
+            merge_onto=merge_onto,
+            after=stays,
+        ),
+    );
     record_task_event(holder, t, said + " · " + stays, now);
     return True;
 }

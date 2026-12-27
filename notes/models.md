@@ -444,9 +444,12 @@ when Flowline first heard it, which `waited` counts from.
 
 ## RunPost
 
-What is left to write: the verdict's comment, the labels of the move from `moved_from`
-to `moved_to` (worked out again on each try, from the labels the task holds then), and
-closing the issue at Done. `after` is the comment's last line, where the task went.
+What is left to write: the verdict's comment (on the pull request as a review when
+`review`, at the commit `head`), the labels of the move from `moved_from` to `moved_to`
+(worked out again on each try, from the labels the task holds then), the merge of the
+pull request at `head` and the move onto `merge_onto` after it (#276 phase 3), and
+closing the issue at Done. `checks_since` is when the merge began waiting for checks,
+so a restart keeps the limit. `after` is the comment's last line, where the task went.
 `said` is what came of each part so far, for the one log line at the end.
 
 ## RunLimits

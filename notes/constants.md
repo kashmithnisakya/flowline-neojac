@@ -95,8 +95,9 @@ What a run is called, by its kind, as the log line says it.
 
 Caps on one coding run: sandboxes at once a workspace, minutes of work,
 minutes an ask waits for a person, seconds without a sync before the sandbox
-counts as gone, events kept, bytes of one diff, rounds with a review, and the
-memory, processors and processes of its container.
+counts as gone, events kept, bytes of one diff, rounds with a review, minutes
+a merge waits for a pull request's checks, and the memory, processors and
+processes of its container.
 
 Bounds on what an agent may hold: the characters of its skill file, how many
 commands it may run, and the length of one.

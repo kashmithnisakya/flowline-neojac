@@ -8,7 +8,6 @@ import logging;
 import hashlib;
 import datetime;
 import from stdjac { commit, StoreConflict }
-def knob(name: str, fallback: int, floor: int) -> int;
 def machine_sandboxes -> int;
 
 glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60, 1),

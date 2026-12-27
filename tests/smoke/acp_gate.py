@@ -32,8 +32,11 @@ skips the run that may edit, with the reason, until it does. Last the
 limits (#233): a run stopped at its steps and at its cost, Codex held by its
 steps, a run's events cut at the job's number on both sides, a run whose bridge
 goes on past a limit failed by Flowline, and the server's one sandbox taken by
-each workspace in turn. The
-server it is given has no sandbox host, as the other gates need, so it starts
+each workspace in turn. Then a project that runs on its own (#276): verdicts
+alone take a task from Ready to Done, In review's are reviews on the pull
+request, an approval merges it once its checks pass, and a failing check, a slow
+one, a refused merge and a fourth round of changes each keep it on In review
+with the reason. The server it is given has no sandbox host, as the other gates need, so it starts
 that server again with one (FLOWLINE_GATE_RESTART) and puts the plain one back
 at the end. FLOWLINE_BRIDGE names the built bridge. Usage: acp_gate.py
 [base_url] [stub_url]"""
@@ -72,6 +75,8 @@ IDLE = 15
 ASK = 15
 # A bridge asks for a fresh repository token after this many seconds here, not 45 minutes.
 FRESH = 4
+# Seconds a merge waits for a pull request's checks before it gives up.
+CHECKS = 40
 # The server's temp folder while this gate runs, so every sandbox is in here.
 RIG = os.path.realpath(tempfile.mkdtemp(prefix="flowline-acp-gate-"))
 # Where fake_agent.py writes each answer it was given, outside every sandbox.
@@ -113,7 +118,8 @@ def with_host(**settings):
     return {"FLOWLINE_SANDBOX": "fake", "TMPDIR": RIG, "PATH": folder + os.pathsep + os.environ["PATH"],
             "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), "FLOWLINE_RUN_ASK_SECONDS": str(ASK),
             "FLOWLINE_REPO_TOKEN_SECONDS": str(FRESH), "FLOWLINE_SANDBOXES_AT_ONCE": "20",
-            "FLOWLINE_ANTHROPIC_BASE": wg.STUB + "/v1", **settings}
+            "FLOWLINE_ANTHROPIC_BASE": wg.STUB + "/v1", "FLOWLINE_CHECKS_SECONDS": str(CHECKS),
+            "FLOWLINE_CHECKS_POLL_SECONDS": "2", **settings}
 
 
 def sandbox(run, attempt=1):
@@ -627,12 +633,17 @@ def push_suite(a):
     check("  and the workspace holds Contents: write again", contents() == "write", contents())
 
 
-def commits_on(branch):
-    """How many commits the pushed branch holds past main."""
+def commits_on(branch, past_first=False):
+    """How many commits the pushed branch holds past main, or past the repository's first commit, which stays
+    true once the branch is merged into main."""
     with tempfile.TemporaryDirectory() as there:
         quiet_git = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
         subprocess.run(["git", "clone", "-q", "--bare", f"{wg.STUB}/{REPO}.git", there], env=quiet_git, capture_output=True)
-        out = subprocess.run(["git", "--git-dir", there, "rev-list", "--count", "main..refs/heads/" + branch],
+        since = "main"
+        if past_first:
+            since = subprocess.run(["git", "--git-dir", there, "rev-list", "--max-parents=0", "refs/heads/" + branch],
+                                   env=quiet_git, capture_output=True, text=True).stdout.strip()
+        out = subprocess.run(["git", "--git-dir", there, "rev-list", "--count", f"{since}..refs/heads/{branch}"],
                              env=quiet_git, capture_output=True, text=True).stdout.strip()
         return int(out or 0)
 
@@ -1427,13 +1438,28 @@ def verdict_body(step, owner, verdict, went, extra=""):
             f"<sub>Flowline · {went}</sub>")
 
 
-def merge(task):
-    """GitHub says the task's pull request was merged, as a signed delivery the drain applies."""
-    n = task["pr_number"]
-    pull = {"number": n, "title": "PR", "state": "closed", "body": "", "html_url": f"https://github.com/{REPO}/pull/{n}",
-            "labels": [{"name": x} for x in on_stub(n)[1]], "updated_at": wg.iso(), "merged_at": wg.iso()}
-    return wg.push("pull_request", {"action": "closed", "installation": {"id": INST}, "repository": {"full_name": REPO},
-                                    "sender": {"login": "octocat", "type": "User"}, "pull_request": pull})
+def reviews_on(number):
+    """The reviews the stub was told to post on one pull request of the repository, oldest first."""
+    return [r for r in wg.stub_state().get("reviews", []) if r["repo"] == REPO and r["number"] == number]
+
+
+def merges_of(number):
+    return [m for m in wg.stub_state().get("merges", []) if m["repo"] == REPO and m["number"] == number]
+
+
+def pull_on_stub(number):
+    return (wg.stub_state().get("pulls", {}).get(f"{REPO}#{number}") or {}).get("pull", {})
+
+
+def check_reads(sha):
+    """How often Flowline read a commit's check runs."""
+    return sum(1 for (method, path, _) in wg.stub_state().get("calls", [])
+               if method == "GET" and path == f"/repos/{REPO}/commits/{sha}/check-runs")
+
+
+def pull_rules(title, **rules):
+    """What the checks and the merge of the pull request opened for a task of that title will answer."""
+    ag.stub("/_stub/pull_rules", {"repo": REPO, "title": title, **rules})
 
 
 def flow_suite():
@@ -1498,11 +1524,13 @@ def flow_suite():
           and run.get("verdict_note") == "Ready says **hold**. [hidden]" and len(posted) == 1
           and KEY not in posted[0]["body"] and "[hidden]" in posted[0]["body"], (run.get("verdict_note"), posted))
 
+    pull_rules("Flow on its own", checks=[{"name": "test", "conclusion": "success"}], pending_reads=2)
     tid = on_ready(c, "Flow on its own", FLOW)
     until(lambda: len(oldest_first(tid)) == 7 and oldest_first(tid)[-1].get("status") in ag.SETTLED, 300)
     rows = oldest_first(tid)
     seen = [seen_by(r) for r in rows]
     task = walker("GetTask", {"task_id": tid})
+    number, pr = task["gh_issue_number"], task["pr_number"]
     check("on its own: Ready to Building to Design, back, In review, changes, back and In review, by verdicts alone",
           [s.get("step") for s in seen] == ["Ready", "Building", "Design", "Building", "In review", "Building",
                                             "In review"]
@@ -1514,53 +1542,116 @@ def flow_suite():
           all(s.get("finish") for s in seen) and seen[0].get("verdicts") == ["valid", "hold"]
           and seen[1].get("verdicts") == ["needs_design", "hold"] and seen[4].get("verdicts")
           == ["changes", "approve", "hold"], [s.get("verdicts") for s in seen])
-    check("  and what the step before said when its verdict brought the task here",
-          [s.get("before") for s in seen] == ["", "Ready", "Building", "Design", "", "In review", ""], seen)
+    check("  and what the step before said when its verdict brought the task here, the review's points included",
+          [s.get("before") for s in seen] == ["", "Ready", "Building", "Design", "", "In review", ""]
+          and seen[5].get("before_note") == "In review says **changes**.", seen)
     pulls = made_pulls(rows[3].get("branch"))
     check("  both changes pushed with nobody asked, onto one pull request", rows[3].get("pushed") is True
           and rows[5].get("pushed") is True and rows[5].get("follow_up") == 1 and len(pulls) == 1
-          and commits_on(rows[3].get("branch", "")) == 2 and task.get("pr_number") == pulls[0].get("number")
+          and commits_on(rows[3].get("branch", ""), past_first=True) == 2 and pr == pulls[0].get("number")
           and all(r.get("waited") == 0 for r in rows)
           and [o for r in rows for (_, _, o) in told_agent(r)] == ["allow-once", "allow-once"],
           (rows[3], rows[5], pulls, [told_agent(r) for r in rows]))
-    check("  and an approval waits on In review for the merge", task.get("step_id") == review
-          and logged(tid, "approve · Moves to Final check once the pull request is merged"), ag.task_log(tid))
-    check("  each move in one log line", logged(tid, "Moved to Building · AI coding run · nothing changed · valid")
+    check("  each move in one log line, and an approval merges the pull request once its checks pass",
+          logged(tid, "Moved to Building · AI coding run · nothing changed · valid")
           and logged(tid, "Moved to Design · AI coding run · nothing changed · needs_design")
-          and logged(tid, "Moved to Building · AI coding run · nothing changed · changes"), ag.task_log(tid))
+          and logged(tid, "Moved to Building · AI coding run · nothing changed · changes")
+          and logged(tid, f"approve · Merges PR {REPO} #{pr} once its checks pass"), ag.task_log(tid))
     check("  and a run's comment is in its card", rows[4].get("verdict_note") == "In review says **changes**.",
           rows[4])
 
-    number, pr = task["gh_issue_number"], task["pr_number"]
-    until(lambda: len(comments_on(number)) == 5, 60)
-    merge(task)
-    check("  a merge on GitHub takes it to Final check", logged(tid, "Moved to Final check · PR merged"),
-          ag.task_log(tid))
+    until(lambda: logged(tid, "Moved to Final check · PR merged by Flowline"), 90)
+    head = rows[5].get("head_sha")
+    merged = merges_of(pr)
+    check("  the merge waits for the checks, then merges the commit the review read, as the App",
+          check_reads(head) >= 3 and [(m["method"], m["sha"], m["token"]) for m in merged] == [("merge", head, token)]
+          and pull_on_stub(pr).get("merged") is True
+          and logged(tid, "Moved to Final check · PR merged by Flowline"), (check_reads(head), merged, ag.task_log(tid)))
+    reviews = reviews_on(pr)
+    check("  In review's two verdicts are reviews on the pull request, each on the commit it read",
+          [(r["event"], r["commit_id"], r["body"]) for r in reviews] == [
+              ("COMMENT", rows[3].get("head_sha"), verdict_body("In review", "Product Engineer", "changes", "Moved to Building")),
+              ("COMMENT", head, verdict_body("In review", "Product Engineer", "approve",
+                                             f"Merges PR {REPO} #{pr} once its checks pass"))]
+          and rows[3].get("head_sha") != head, reviews)
     until(lambda: logged(tid, f"GitHub · commented on {REPO} #{number} · closed {REPO} #{number}"), 120)
     last = oldest_first(tid)[7] if len(oldest_first(tid)) > 7 else {}
     task = walker("GetTask", {"task_id": tid})
-    check("  whose clean takes it to Done", last.get("verdict") == "clean" and task.get("step_id") == done
-          and logged(tid, "Moved to Done · AI coding run · nothing changed · clean"), (last, ag.task_log(tid)))
+    check("  whose clean takes it to Done, and the poll moves nothing twice", last.get("verdict") == "clean"
+          and task.get("step_id") == done and task.get("pr_state") == "merged"
+          and logged(tid, "Moved to Done · AI coding run · nothing changed · clean")
+          and not logged(tid, "Moved to Final check · PR merged ·"), (last, ag.task_log(tid)))
     posted = comments_on(number)
-    check("  every verdict's comment is on the issue, in order, each saying where the task went",
+    check("  every other verdict's comment is on the issue, in order, each saying where the task went",
           [p["body"] for p in posted] == [
               verdict_body("Ready", "Product Engineer", "valid", "Moved to Building"),
               verdict_body("Building", "Model Pilot Engineer", "needs_design", "Moved to Design"),
               verdict_body("Design", "Architect", "designed", "Moved to Building"),
-              verdict_body("In review", "Product Engineer", "changes", "Moved to Building"),
-              verdict_body("In review", "Product Engineer", "approve", "Moves to Final check once the pull request is merged"),
               verdict_body("Final check", "Model Oversight Engineer", "clean", "Moved to Done")]
-          and all(p["token"] == token for p in posted), [p["body"] for p in posted])
+          and all(p["token"] == token for p in posted) and comments_on(pr) == [], [p["body"] for p in posted])
     issue, labels = on_stub(number)
     check("  the labels follow the moves, on the issue and on the pull request",
           labels == ["validated"] and on_stub(pr)[1] == []
           and logged(tid, f"GitHub · commented on {REPO} #{number} · labelled needs-design")
           and logged(tid, f"GitHub · commented on {REPO} #{number} · removed needs-design")
-          and logged(tid, "GitHub · commented on " + f"{REPO} #{number} · removed ready-to-review · labelled changes-requested")
-          and logged(tid, "GitHub · removed changes-requested · labelled ready-to-review"), (labels, on_stub(pr)[1], ag.task_log(tid)))
+          and logged(tid, f"GitHub · reviewed {REPO} #{pr} · removed ready-to-review · labelled changes-requested")
+          and logged(tid, "GitHub · removed changes-requested · labelled ready-to-review")
+          and logged(tid, f"GitHub · reviewed {REPO} #{pr} · merged {REPO} #{pr} · removed ready-to-review"),
+          (labels, on_stub(pr)[1], ag.task_log(tid)))
     check("  and Done closes the issue, which the repository does not do itself", issue.get("state") == "closed"
           and task.get("gh_issue_state") == "closed"
           and logged(tid, f"GitHub · commented on {REPO} #{number} · closed {REPO} #{number}"), (issue, ag.task_log(tid)))
+    stops_suite(c)
+
+
+STRAIGHT = "\n".join(["scenario: flow", "- on Ready: valid", "- on Building: edit", "- on In review: approve"])
+
+
+def stops_suite(c):
+    """What keeps an approved pull request from merging, and the rounds a review may send back, each kept on In
+    review with its reason; the four run side by side."""
+    review = ag.flow_steps()["In review"]["id"]
+    pull_rules("Checks fail", checks=[{"name": "test", "conclusion": "success"}, {"name": "lint", "conclusion": "failure"}])
+    pull_rules("Checks slow", checks=[{"name": "build"}], pending_reads=10000)
+    pull_rules("Merge refused", unreadable=True, mergeable_state="blocked",
+               refuse={"status": 405, "message": "At least 1 approving review is required by reviewers with write access."})
+    tasks = {title: on_ready(c, title, notes) for title, notes in [
+        ("Checks fail", STRAIGHT), ("Checks slow", STRAIGHT), ("Merge refused", STRAIGHT),
+        ("Review rounds", STRAIGHT.replace("- on In review: approve", "- on In review: changes"))]}
+
+    def stopped(title, words):
+        return until(lambda: any(line.startswith("GitHub · reviewed ") and words in line
+                                 for line in ag.task_log(tasks[title])), 300)
+
+    def kept(title):
+        t = walker("GetTask", {"task_id": tasks[title]})
+        return t, t.get("step_id") == review and merges_of(t.get("pr_number")) == [] and t.get("pr_state") == "open"
+
+    stopped("Checks fail", "not merged: the check lint failed")
+    t, ok = kept("Checks fail")
+    check("stops: a failing check keeps the task on In review, with the check's name", ok
+          and logged(tasks["Checks fail"], f"GitHub · reviewed {REPO} #{t['pr_number']} · not merged: the check lint failed"),
+          (t, ag.task_log(tasks["Checks fail"])))
+    stopped("Merge refused", "not merged: At least")
+    t, ok = kept("Merge refused")
+    check("stops: a merge GitHub refuses keeps it there, in GitHub's words, when the checks cannot be read", ok
+          and logged(tasks["Merge refused"], f"GitHub · reviewed {REPO} #{t['pr_number']} · not merged: At least 1 "
+                     "approving review is required by reviewers with write access."), (t, ag.task_log(tasks["Merge refused"])))
+    stopped("Checks slow", "not merged: the check build did not finish")
+    t, ok = kept("Checks slow")
+    check("stops: a check that does not finish in time keeps it there too", ok
+          and logged(tasks["Checks slow"], f"GitHub · reviewed {REPO} #{t['pr_number']} · not merged: the check build "
+                     f"did not finish in {CHECKS} seconds"), (t, ag.task_log(tasks["Checks slow"])))
+    rounds = tasks["Review rounds"]
+    until(lambda: logged(rounds, "follow-ups, so a person decides")
+          and sum(line.startswith("GitHub · reviewed ") for line in ag.task_log(rounds)) == 4, 420)
+    t, ok = kept("Review rounds")
+    builds = [r for r in oldest_first(rounds) if seen_by(r).get("step") == "Building"]
+    check("stops: after three follow-ups the review's verdict keeps it on In review, with the last review posted", ok
+          and [r.get("follow_up") for r in builds] == [0, 1, 2, 3]
+          and logged(rounds, f"changes · Stayed on In review · PR #{t['pr_number']} has had 3 follow-ups, so a person decides")
+          and [r["event"] for r in reviews_on(t["pr_number"])] == ["COMMENT"] * 4,
+          ([(r.get("follow_up"), r.get("status")) for r in builds], reviews_on(t["pr_number"]), ag.task_log(rounds)))
 
 
 def main() -> int:

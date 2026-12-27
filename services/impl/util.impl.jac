@@ -15,6 +15,19 @@ impl minutes_since(stamp: str) -> float {
     return (now - then).total_seconds() / 60.0;
 }
 
+impl knob(name: str, fallback: int, floor: int) -> int {
+    raw = os.environ.get(name) or "";
+    value = fallback;
+    if raw {
+        try {
+            value = int(raw);
+        } except Exception {
+            value = fallback;
+        }
+    }
+    return value if value >= floor else floor;
+}
+
 impl shift_day(iso: str, days: int) -> str {
     if len(iso) < 10 {
         return iso;

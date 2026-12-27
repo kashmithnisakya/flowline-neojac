@@ -28,7 +28,7 @@ Open <https://github.com/settings/apps/new> (or your organization's
 | Webhook | **Active**, URL `<ORIGIN>/webhook/GithubEvent`, secret from `openssl rand -hex 32` |
 | Webhook content type | `application/json` |
 | Subscribe to events | Issues, Pull request, Pull request review, Sub-issues |
-| Repository permissions | Issues: read and write, Pull requests: read and write, Metadata: read, and Contents: read and write where the server runs [coding agents](sandbox-host.md) |
+| Repository permissions | Issues: read and write, Pull requests: read and write, Metadata: read, and Contents: read and write where the server runs [coding agents](sandbox-host.md); Checks: read and Commit statuses: read for a project that [runs on its own](../concepts/coding-runs.md#approve-merges-the-pull-request) |
 
 `<ORIGIN>` is the address people reach the app at, with its scheme, such as
 `https://flowline.example.com`.
@@ -70,10 +70,23 @@ this permission.
   event, or from the next token GitHub gives.
 - **Settings, GitHub** says so while it is missing, where the server runs
   coding agents, and the connect card lists it only there.
+- **A merge needs it too.** A project that runs on its own merges an approved pull
+  request with the installation token, which takes Contents: read and write.
 - **Protect the base branch.** A coding run pushes to `flowline/*` branches only,
   never forced, but a pushed branch runs the repository's workflows before anyone
   reviews it. A branch protection rule that requires a review keeps the agent's
   work off the base branch until a person has read the pull request.
+
+### Checks and Commit statuses: read
+
+Optional. On a project that runs on its own, Flowline merges a pull request it opened
+once In review approves it and its checks pass, and these two permissions are how it
+reads the checks: the commit's check runs and its commit statuses.
+
+- **Without them** Flowline reads only GitHub's summary of the pull request
+  (`mergeable_state`). It waits while that says a check did not pass, and the log
+  says the permissions would tell it which one.
+- **Adding them** asks every installation to accept them, as Contents does.
 
 !!! danger "Two settings that are not optional"
 

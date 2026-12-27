@@ -9,7 +9,9 @@ token minted for it. A push takes a token minted for that repository with
 Contents: write, and a pull request opened on a pushed branch gets its
 refs/pull/<n>/head. Each installation has accepted Contents: write unless the
 reset or POST /_stub/contents says otherwise, and a token asked for one
-repository and a permission is refused as GitHub refuses it.
+repository and a permission is refused as GitHub refuses it. POST
+/_stub/pull_rules says what the checks of a pull request opened later with a
+title will answer, and how its merge goes.
 Usage: github_stub.py [port] [host]. The host is 127.0.0.1 unless given: in a
 cluster the stub listens on 0.0.0.0, so the app's pods reach it."""
 import atexit
@@ -32,7 +34,8 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 STATE = {"installations": [], "repos": {}, "next_number": 1000, "calls": [], "labels": {},
          "pulls": {}, "faults": [], "reviews": [], "contents": {}, "private": [], "minted": [],
-         "repo_tokens": {}, "git_auth": [], "pushes": [], "said": [], "model_keys": [], "comments": []}
+         "repo_tokens": {}, "git_auth": [], "pushes": [], "said": [], "model_keys": [], "comments": [],
+         "merges": [], "pull_rules": []}
 MINTS = itertools.count(1)
 NOT_GRANTED = "The permissions requested are not granted to this installation."
 NOT_IN_IT = "There is at least one repository that does not exist or is not accessible to the parent installation."
@@ -89,11 +92,61 @@ def open_pull(repo, body):
     number = STATE["next_number"]
     STATE["next_number"] += 1
     bare_git(repo, "update-ref", f"refs/pull/{number}/head", sha)
-    pull = {"number": number, "state": "open", "title": str(body.get("title") or ""), "body": str(body.get("body") or ""),
+    title = str(body.get("title") or "")
+    rules = next((dict(r) for r in STATE["pull_rules"] if r["repo"] == repo and r["title"] == title), {})
+    pull = {"number": number, "state": "open", "title": title, "body": str(body.get("body") or ""),
             "draft": bool(body.get("draft")), "head": {"ref": head, "sha": sha}, "base": {"ref": base},
-            "html_url": f"https://github.com/{repo}/pull/{number}", "made": True}
-    STATE["pulls"][f"{repo}#{number}"] = {"pull": pull, "files": []}
+            "html_url": f"https://github.com/{repo}/pull/{number}", "made": True,
+            "merged": False, "merged_at": None, "mergeable_state": rules.get("mergeable_state", "clean")}
+    STATE["pulls"][f"{repo}#{number}"] = {"pull": pull, "files": [], "rules": rules}
     return 201, pull
+
+
+def head_checks(repo, sha, kind):
+    """A commit's check runs or statuses, from the rules of the pull request it heads: (status, body)."""
+    pr = next((p for k, p in STATE["pulls"].items() if k.startswith(repo + "#")
+               and p["pull"].get("head", {}).get("sha") == sha), None)
+    rules = (pr or {}).get("rules") or {}
+    if rules.get("unreadable"):
+        return 403, {"message": "Resource not accessible by integration"}
+    if kind == "status":
+        rows = [{"context": c["context"], "state": c.get("state", "success")} for c in rules.get("statuses") or []]
+        return 200, {"state": "success", "statuses": rows}
+    waiting = int(rules.get("pending_reads") or 0) > 0
+    if waiting:
+        rules["pending_reads"] -= 1
+    rows = [{"name": c["name"], "status": "in_progress" if waiting else "completed",
+             "conclusion": None if waiting else c.get("conclusion", "success")} for c in rules.get("checks") or []]
+    return 200, {"total_count": len(rows), "check_runs": rows}
+
+
+def merge_pull(repo, number, body, token):
+    """PUT /pulls/{n}/merge: a merge commit of the head on its base, or the refusal the rules name."""
+    pr = STATE["pulls"].get(f"{repo}#{number}")
+    if not pr:
+        return 404, {"message": "Not Found"}
+    pull, rules = pr["pull"], pr.get("rules") or {}
+    if rules.get("refuse"):
+        return int(rules["refuse"].get("status", 405)), {"message": rules["refuse"]["message"]}
+    if pull["state"] != "open":
+        return 405, {"message": "Pull Request is not mergeable"}
+    head = pull.get("head", {}).get("sha", "")
+    if body.get("sha") and body["sha"] != head:
+        return 409, {"message": "Head branch was modified. Review and try the merge again."}
+    method = str(body.get("merge_method") or "merge")
+    base = "refs/heads/" + str(pull.get("base", {}).get("ref") or "main")
+    tree = bare_git(repo, "rev-parse", head + "^{tree}")
+    onto = bare_git(repo, "rev-parse", "--verify", "-q", base)
+    made = tree and onto and bare_git(repo, "commit-tree", tree, "-p", onto, "-p", head,
+                                      "-m", f"Merge pull request #{number}")
+    if made:
+        bare_git(repo, "update-ref", base, made)
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    pull.update({"state": "closed", "merged": True, "merged_at": stamp, "mergeable_state": "unknown",
+                 "merge_commit_sha": made or "stub-merge"})
+    STATE["merges"].append({"repo": repo, "number": number, "method": method, "sha": body.get("sha"),
+                            "token": token})
+    return 200, {"sha": made or "stub-merge", "merged": True, "message": "Pull Request successfully merged"}
 
 
 def follow_heads(repo):
@@ -306,6 +359,9 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 pr = STATE["pulls"].get(f"{m.group(1)}#{m.group(2)}")
                 return self._send(200, pr["pull"]) if pr else self._send(404, {"message": "Not Found"})
+            m = re.fullmatch(r"/repos/([^/]+/[^/]+)/commits/([^/]+)/(check-runs|status)", url.path)
+            if m:
+                return self._send(*head_checks(m.group(1), m.group(2), m.group(3)))
             m = re.fullmatch(r"/repos/([^/]+/[^/]+)/pulls/(\d+)/files", url.path)
             if m:
                 pr = STATE["pulls"].get(f"{m.group(1)}#{m.group(2)}")
@@ -365,6 +421,10 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 item = STATE["repos"].get(m.group(1), {}).get(int(m.group(2)))
                 return self._send(200, item) if item else self._send(404, {"message": "Not Found"})
+            m = re.fullmatch(r"/repos/([^/]+/[^/]+)", url.path)
+            if m and (m.group(1) in STATE["repos"] or bare_git(m.group(1), "rev-parse", "--git-dir") is not None):
+                return self._send(200, {"full_name": m.group(1), "allow_merge_commit": True,
+                                        "allow_squash_merge": True, "allow_rebase_merge": True})
         return self._send(404, {"message": f"stub: no route for GET {url.path}"})
 
     def do_POST(self):
@@ -401,6 +461,8 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["git_auth"] = []
                 STATE["pushes"] = []
                 STATE["comments"] = []
+                STATE["merges"] = []
+                STATE["pull_rules"] = []
                 return self._send(200, {"ok": True})
             # {"installation": 4949, "contents": "read"}: what it has accepted from now on.
             # A person's review or line comment, as GitHub keeps it: {"repo", "number", "login",
@@ -417,6 +479,13 @@ class Handler(BaseHTTPRequestHandler):
                     row.update({"state": body["state"], "submitted_at": when})
                 STATE["said"].append(row)
                 return self._send(201, {"ok": True})
+            # {"repo", "title", "checks": [{"name", "conclusion"}], "statuses": [{"context", "state"}],
+            # "pending_reads", "unreadable", "mergeable_state", "refuse": {"status", "message"}}: for
+            # the pull request opened later with that title. A check answers in_progress until it
+            # has been read pending_reads times.
+            if url.path == "/_stub/pull_rules":
+                STATE["pull_rules"].append(body)
+                return self._send(200, {"ok": True})
             if url.path == "/_stub/contents":
                 STATE["contents"][str(body["installation"])] = body["contents"]
                 return self._send(200, {"ok": True})
@@ -542,6 +611,19 @@ class Handler(BaseHTTPRequestHandler):
                 item["closed_at"] = stamp if state == "closed" else None
                 return self._send(200, item)
         return self._send(404, {"message": f"stub: no route for PATCH {url.path}"})
+
+    def do_PUT(self):
+        url = urlparse(self.path)
+        body = self._body()
+        with LOCK:
+            STATE["calls"].append(("PUT", url.path, self._token()))
+            fault = self._fault("PUT", url.path)
+            if fault:
+                return self._send(fault["status"], {"message": "stub fault"})
+            m = re.fullmatch(r"/repos/([^/]+/[^/]+)/pulls/(\d+)/merge", url.path)
+            if m:
+                return self._send(*merge_pull(m.group(1), int(m.group(2)), body, self._token()))
+        return self._send(404, {"message": f"stub: no route for PUT {url.path}"})
 
     def do_DELETE(self):
         url = urlparse(self.path)

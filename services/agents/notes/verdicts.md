@@ -20,6 +20,12 @@ verdict, so a line of its own behaves as before. Once per workspace
 
 The arrows out of a step that a verdict takes, as `[verdict, step, arrow]`.
 
+## reviews_here
+
+Whether a step reviews a pull request: one of its verdicts takes an arrow on a merge
+(In review on the seeded line). Its comment then goes on the task's open pull request
+as a review, whatever the verdict.
+
 ## give_verdict
 
 What finish_step keeps, on the run itself: one verdict a running run's step offers,
@@ -43,6 +49,9 @@ review's points for a Building run sent back, the design for one after Design.
 
 On a done run that pushed nothing: the move its verdict makes, through the arrow that
 takes it and the step's entry rules, quietly (the tick never calls GitHub). An arrow on
-a merge waits for the merge. Every other case keeps the task and says why in the log.
-Either way the comment goes to GitHub, with the move's labels and the close at Done,
-from a thread (`plan_post`).
+a merge asks the outbox to merge the pull request Flowline pushed (`pushed_head`, the
+commit the review read) and move the task once it has; one someone else opened waits
+for their merge. A verdict that would send the task back for a follow-up past
+`RUN_LIMITS["rounds"]` keeps it (`rounds_over`). Every other case keeps the task and
+says why in the log. Either way the comment goes to GitHub, with the move's labels and
+the close at Done, from a thread (`plan_post`).

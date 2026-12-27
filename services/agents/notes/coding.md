@@ -7,11 +7,6 @@ lease. Two instances that claim the same run both write it, and the store refuse
 the second write before that one starts anything. Nothing is started or stopped
 until the write is kept, and both happen on threads of their own.
 
-## knob
-
-Seconds from an environment knob, never below `floor`. The gates shorten
-them; a deployment keeps the defaults.
-
 ## BACKOFF_SECONDS
 
 Retries wait one, four, then twenty times the base (`BACKOFF_STEPS`).

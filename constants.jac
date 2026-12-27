@@ -340,6 +340,7 @@ glob STATUSES: list[str] = [
          "events": 2000,
          "diff_bytes": 20000,
          "rounds": 3,
+         "checks_minutes": 120,
          "memory_mb": 4096,
          "cpus": 2,
          "pids": 512,

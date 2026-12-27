@@ -167,5 +167,5 @@ impl link_pull(
         return;
     }
     land_on_step(holder, t, arrows[0][0], what, now, {}, "", True);
-    plan_post(holder, run, t, run.step_id, jid(arrows[0][0]), "", False);
+    plan_post(holder, run, t, RunPost(moved_from=run.step_id, moved_to=jid(arrows[0][0])));
 }

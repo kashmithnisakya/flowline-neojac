@@ -1,10 +1,12 @@
 """Server-only helpers: dates, paging bounds, the done date rules and the fills that keep tallies and sort keys."""
 
+import os;
 import datetime;
 import uuid;
 
 def now_iso -> str;
 def minutes_since(stamp: str) -> float;
+def knob(name: str, fallback: int, floor: int) -> int;
 def shift_day(iso: str, days: int) -> str;
 def short_id -> str;
 def iso_day(value: str) -> str;
