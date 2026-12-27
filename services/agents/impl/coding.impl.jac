@@ -1,16 +1,3 @@
-impl knob(name: str, fallback: int, floor: int) -> int {
-    raw = os.environ.get(name) or "";
-    value = fallback;
-    if raw {
-        try {
-            value = int(raw);
-        } except Exception {
-            value = fallback;
-        }
-    }
-    return value if value >= floor else floor;
-}
-
 impl machine_sandboxes -> int {
     total = 0;
     try {

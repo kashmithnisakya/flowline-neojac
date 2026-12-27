@@ -9,6 +9,11 @@ anchor there would drag the wasm host into the browser bundle.
 Age of a now_iso() stamp. An unreadable or empty stamp reads as ancient so
 that callers expiring a one-shot token fail closed.
 
+## knob
+
+Seconds (or a count) from an environment knob, never below `floor`. The gates
+shorten them; a deployment keeps the defaults.
+
 ## shift_day
 
 `iso` shifted by `days` (negative for earlier), as an ISO day. Anything that

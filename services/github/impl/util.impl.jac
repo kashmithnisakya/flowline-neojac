@@ -439,6 +439,8 @@ impl gh_request(
             resp = requests.post(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
         } elif method == "PATCH" {
             resp = requests.patch(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
+        } elif method == "PUT" {
+            resp = requests.put(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
         } elif method == "DELETE" {
             resp = requests.delete(GITHUB_API + path, headers=headers, timeout=10);
         } else {

@@ -1858,6 +1858,7 @@ graph import {
     models ++> services.agents.pulls {
         AgentRun,
         GithubConnection,
+        RunPost,
         RunResult,
         Task,
         WorkflowStep,
@@ -1868,6 +1869,7 @@ graph import {
     constants ++> services.agents.verdicts { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
     models ++> services.agents.verdicts {
         AgentRun,
+        RunPost,
         Task,
         WorkflowStep,
         WorkflowSteps,
@@ -1911,6 +1913,13 @@ graph import {
         write_failed,
     }
     services.log.log ++> services.agents.outbox { record_task_event }
+    services.github.util ++> services.github.merge { gh_request }
+    services.github.merge ++> services.agents.outbox { post_review, merge_step }
+    services.agents.runs ++> services.agents.outbox { open_pull_of }
+    services.agents.runs ++> services.agents.verdicts { open_pull_of, pushed_head, rounds_over }
+    services.tasks.tasks ++> services.agents.outbox { land_on_step }
+    services.util ++> services.agents.outbox { minutes_since, knob }
+    constants ++> services.agents.outbox { RUN_LIMITS }
     services.agents.keys ++> services.agents.verdicts { saved_secrets }
     services.agents.verdicts ++> services.mcp.tools { give_verdict }
     services.agents.verdicts ++> services.projects.projects { ensure_verdicts }
@@ -1924,7 +1933,7 @@ graph import {
         note_served,
         void_run_tokens,
     }
-    services.util ++> services.agents.coding { minutes_since }
+    services.util ++> services.agents.coding { minutes_since, knob }
     models ++> services.board.board {
         Project,
         Task,

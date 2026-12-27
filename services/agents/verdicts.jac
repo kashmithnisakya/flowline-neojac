@@ -10,6 +10,7 @@ glob HOLD: str = "hold",
 def ensure_verdicts(holder: Root);
 def template_verdicts -> dict[str, str];
 def step_verdicts(holder: Root, step_id: str) -> list[list[any]];
+def reviews_here(holder: Root, step_id: str) -> bool;
 def give_verdict(holder: Root, run_id: str, verdict: str, note: str) -> dict[str, any];
 def finish_words(holder: Root, run: AgentRun, edit: bool) -> str;
 def before_words(holder: Root, run: AgentRun) -> str;

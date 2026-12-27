@@ -73,3 +73,15 @@ the cap as a review would.
 ## rounds_used
 
 The log's words when `RUN_LIMITS["rounds"]` follow-ups are used up.
+
+## pushed_head
+
+The commit Flowline last pushed to the pull request: what its review read, so what a
+merge names (#276). Empty for a pull request someone else opened, which Flowline does not
+merge.
+
+## rounds_over
+
+The words of `rounds_used` when a move onto `onto` would want a follow-up past the
+limit, else nothing: a verdict that would send the task back for a round no run takes
+keeps it where it is instead.

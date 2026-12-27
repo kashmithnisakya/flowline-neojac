@@ -279,7 +279,7 @@ flowchart LR
     D -- "designed" --> B
     B -- "its change: the pull request" --> V[In review]
     V -- "changes" --> B
-    V -. "approve: waits for the merge" .-> F[Final check]
+    V -- "approve: Flowline merges once its checks pass" --> F[Final check]
     F -- "clean" --> X[Done]
 ```
 
@@ -294,22 +294,24 @@ onto Ready goes on from step to step with nobody watching (#276).
 | Its change | Pushed with a person's yes | Pushed with no hold |
 | The run's end | Its summary | A verdict, through [`finish_step`](../api/mcp.md#tools), with a comment |
 | The task | Stays where it is | Moves along the arrow its verdict names |
-| GitHub | Nothing more | The verdict's comment on the issue, the move's labels, and the issue closed at Done |
+| GitHub | Nothing more | The verdict's comment on the issue (In review's as a review on the pull request), the move's labels, the merge, and the issue closed at Done |
 
 - **The verdicts are on the arrows.** Each arrow out of a step can name the verdict that
   takes it, and every step offers `hold`: the task stays for a person. The prompt's last
   section lists the step's verdicts, so an edited skill file cannot leave them out.
 - **The move** is the one a person's drag would be: the step's entry rules can refuse
   it, it is in the log on one line with the verdict, and it queues the next step's agent.
-  An arrow that a merge takes (`approve`) moves the task only once the pull request is
-  merged.
+  An arrow that a merge takes (`approve`) moves the task once the pull request is
+  merged: by Flowline (below), or by a person when someone else opened it.
 - **A run is told what the step before said** when that step's verdict brought the task
   here: a Building run after Design is told the design, one sent back from In review the
   review's points.
 - **A Building run that changes files** needs no verdict: its pull request moves the task
   to In review, as on any project.
 - **The verdict's comment goes on the task's issue**, or on its pull request when the
-  task has no issue, from the App's bot account. It is headed by the step's owner role
+  task has no issue, from the App's bot account. In review's goes on the open pull
+  request as a review, whatever its verdict: a comment review, since GitHub lets no App
+  approve, or ask changes of, a pull request it opened itself. It is headed by the step's owner role
   and the step, with the verdict, and ends with where the task went. A model key the
   workspace saved is replaced with `[hidden]` before the comment is kept.
 - **The move's labels follow the arrows**, as a person's move does, when the repository
@@ -319,7 +321,51 @@ onto Ready goes on from step to step with nobody watching (#276).
 - **The server makes these calls after the run ends**, from a thread of its own, with
   the installation's token: no agent holds a GitHub token. Each part is tried up to
   three times, and the task's log says what came of them on one line.
-- **Nothing is merged yet**: an approved pull request waits for a person.
+- **Three rounds of changes at most.** A `changes` that would send the task back past
+  the three follow-ups keeps it on In review, with its review posted, and a person
+  decides.
+
+### Approve merges the pull request
+
+```mermaid
+flowchart LR
+    A[approve] --> P[review posted] --> C{checks on<br/>the reviewed commit}
+    C -- "running: read again each minute" --> C
+    C -- "passed, or none" --> M[merge] --> F[Moved to Final check]
+    C -- "one failed" --> S[stays on In review]
+    M -- "GitHub refuses" --> S
+```
+
+- **Only a pull request Flowline opened**, and only the commit its review read (the
+  newest one Flowline pushed): the merge names that commit, so a commit pushed after the
+  review is never merged unseen.
+- **The review comes first.** A review GitHub refused merges nothing.
+- **The checks** are the commit's check runs and commit statuses. None means go. One
+  still running is read again every minute, for two hours at most
+  (`RUN_LIMITS["checks_minutes"]`).
+- **The method** is the first the repository allows: a merge commit, then squash, then
+  rebase.
+- **Then the task moves to Final check**, quietly, as Flowline's own move ("Moved to
+  Final check · PR merged by Flowline"), which queues Final check's agent. GitHub's event
+  for the App's own merge is dropped, and the poll sees nothing new.
+
+Each stop keeps the task on In review, with the reason on the log's GitHub line:
+
+| What stops it | The log says |
+| --- | --- |
+| A check failed | `not merged: the check lint failed` |
+| A check still running after two hours | `not merged: the check build did not finish in 120 minutes` |
+| A conflict with the base branch | `not merged: it conflicts with main` |
+| A draft | `not merged: it is a draft` |
+| A commit pushed after the review | `not merged: it has commits Flowline's review did not read` |
+| A branch rule, or any other refusal | GitHub's own words, such as `not merged: At least 1 approving review is required by reviewers with write access.` |
+| The task moved off In review meanwhile | `not merged: the task had left In review` |
+| The pull request closed, or merged by someone | `not merged: the pull request is not open`, or `not merged by Flowline: it was merged on GitHub` |
+
+Reading the checks takes the App's **Checks** and **Commit statuses** permissions
+([GitHub App](../get-started/github-app.md#checks-and-commit-statuses-read)). Without
+them Flowline has GitHub's summary alone: it waits while that says a check did not
+pass, and a branch rule's refusal for a required check waits as a running check would.
 
 ## What you see
 

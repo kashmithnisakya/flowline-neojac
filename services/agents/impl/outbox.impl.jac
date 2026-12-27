@@ -1,25 +1,47 @@
-impl plan_post(
-    holder: Root, run: AgentRun, t: Task, moved_from: str, moved_to: str, after: str, comment: bool
-) {
+impl plan_post(holder: Root, run: AgentRun, t: Task, wanted: RunPost) {
     if not on_its_own(holder, t) or not valid_full_name(t.gh_repo) {
         return;
     }
-    onto = resolve(moved_to) if moved_to else None;
-    labelled = bool(moved_from and moved_to) and repo_policy(holder, t.gh_repo, "label_sync");
-    wanted = RunPost(
-        comment=comment and (t.gh_issue_number > 0 or t.pr_number > 0),
-        moved_from=moved_from if labelled else "",
-        moved_to=moved_to if labelled else "",
-        close=isinstance(onto, WorkflowStep)
-            and onto.kind == "done"
-            and t.gh_issue_number > 0
-            and t.gh_issue_state != "closed",
-        after=after,
+    onto = resolve(wanted.moved_to) if wanted.moved_to else None;
+    labelled = bool(wanted.moved_from and wanted.moved_to)
+        and repo_policy(holder, t.gh_repo, "label_sync");
+    review = wanted.review and open_pull_of(t, t.gh_repo) > 0;
+    kept = post_with(
+        wanted,
+        {
+            "comment": wanted.comment and (review or t.gh_issue_number > 0 or t.pr_number > 0),
+            "review": review,
+            "head": wanted.head if review else "",
+            "moved_from": wanted.moved_from if labelled else "",
+            "moved_to": wanted.moved_to if labelled else "",
+            "close": isinstance(onto, WorkflowStep)
+                and onto.kind == "done"
+                and t.gh_issue_number > 0
+                and t.gh_issue_state != "closed",
+            "merge": wanted.merge and review and bool(wanted.head and wanted.merge_onto),
+        },
     );
-    if wanted.comment or wanted.moved_to or wanted.close {
-        run.post = wanted;
+    if kept.comment or kept.moved_to or kept.close or kept.merge {
+        run.post = kept;
         run.posting = DUE;
     }
+}
+
+impl post_with(p: RunPost, change: dict[str, any]) -> RunPost {
+    return RunPost(
+        comment=change.get("comment", p.comment),
+        review=change.get("review", p.review),
+        head=change.get("head", p.head),
+        moved_from=change.get("moved_from", p.moved_from),
+        moved_to=change.get("moved_to", p.moved_to),
+        close=change.get("close", p.close),
+        merge=change.get("merge", p.merge),
+        merge_onto=change.get("merge_onto", p.merge_onto),
+        checks_since=change.get("checks_since", p.checks_since),
+        after=change.get("after", p.after),
+        tries=change.get("tries", p.tries),
+        said=change.get("said", p.said),
+    );
 }
 
 impl due_posts(holder: Root) -> list[AgentRun] {
@@ -66,7 +88,9 @@ impl post_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any] {
         }
     }
     p: RunPost = run.post;
-    number = t.gh_issue_number if t.gh_issue_number > 0 else t.pr_number;
+    pull = open_pull_of(t, t.gh_repo);
+    review = p.review and pull > 0;
+    number = pull if review else (t.gh_issue_number if t.gh_issue_number > 0 else t.pr_number);
     labels: list[list[any]] = [];
     if p.moved_to {
         for w in label_writes(holder, t, p.moved_from, p.moved_to, "") {
@@ -78,19 +102,35 @@ impl post_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any] {
             ]);
         }
     }
+    merge = 0;
+    off = "";
+    if p.merge {
+        at = resolve(run.step_id) if run.step_id else None;
+        named = at.name if isinstance(at, WorkflowStep) else "its step";
+        if t.step_id != run.step_id {
+            off = "the task had left " + named;
+        } elif not review {
+            off = "the pull request is not open";
+        } else {
+            merge = pull;
+        }
+    }
     return {
         "installation": installation,
         "repo": t.gh_repo,
         "number": number,
+        "review": review,
+        "head": p.head if review else "",
         "body": verdict_comment(holder, run, p.after) if p.comment and number > 0 else "",
         "labels": labels,
         "close": t.gh_issue_number if p.close and t.gh_issue_state != "closed" else 0,
+        "merge": merge,
+        "merge_off": off,
     };
 }
 
-impl post_due(news: dict[str, any], tries: int) -> bool {
-    gap = POST_WAITS[min(tries, len(POST_WAITS)) - 1] if tries else 0;
-    return time.monotonic() - float(news.get("at") or 0.0) >= gap;
+impl post_due(news: dict[str, any]) -> bool {
+    return time.monotonic() - float(news.get("at") or 0.0) >= float(news.get("gap") or 0.0);
 }
 
 impl brief(result: dict[str, any]) -> dict[str, any] {
@@ -132,6 +172,13 @@ impl failed_words(got: dict[str, any]) -> str {
     return "GitHub could not be reached";
 }
 
+impl waited_words(seconds: int) -> str {
+    if seconds >= 120 {
+        return str(seconds // 60) + " minutes";
+    }
+    return str(seconds) + " seconds";
+}
+
 impl end_post(holder: Root, run: AgentRun, t: Task, said: list[str], now: str) {
     p: RunPost = run.post;
     run.post = RunPost(after=p.after, tries=p.tries, said=said);
@@ -141,24 +188,124 @@ impl end_post(holder: Root, run: AgentRun, t: Task, said: list[str], now: str) {
     }
 }
 
-impl keep_post(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str) -> bool {
+impl keep_merge(
+    holder: Root,
+    run: AgentRun,
+    t: Task,
+    ask: dict[str, any],
+    got: dict[str, any],
+    last: bool,
+    now: str,
+) -> dict[str, any] {
+    p: RunPost = run.post;
+    state = str(got.get("state") or "again");
+    why = str(got.get("why") or "GitHub could not be reached");
+    pull = int(ask["merge"]);
+    said: list[str] = [];
+    out: dict[str, any] = {
+        "said": said,
+        "merge": False,
+        "retry": False,
+        "gap": 0.0,
+        "checks_since": p.checks_since,
+        "moved_from": "",
+        "moved_to": "",
+        "close": False,
+    };
+    if state == "merged" {
+        method = str(got.get("method") or "merge");
+        said.append(
+            "merged "
+                + str(ask["repo"])
+                + " #"
+                + str(pull)
+                + ("" if method == "merge" else " (" + method + ")"),
+        );
+        if t.pr_number == pull {
+            t.pr_state = "merged";
+        }
+        at = resolve(run.step_id) if run.step_id else None;
+        onto = resolve(p.merge_onto) if p.merge_onto else None;
+        if t.step_id != run.step_id
+            or not isinstance(at, WorkflowStep)
+            or not isinstance(onto, WorkflowStep)
+            or not owned(holder, onto)
+        {
+            return out;
+        }
+        refused = onto.refusal(t.due_date, t.pr_link);
+        if refused {
+            said.append("stayed on " + at.name + ": " + refused);
+            return out;
+        }
+        land_on_step(holder, t, onto, "PR merged by Flowline", now, {}, "", True);
+        if repo_policy(holder, t.gh_repo, "label_sync") {
+            out["moved_from"] = jid(at);
+            out["moved_to"] = jid(onto);
+        }
+        out["close"] = onto.kind == "done"
+            and t.gh_issue_number > 0
+            and t.gh_issue_state != "closed";
+    } elif state == "wait" {
+        since = p.checks_since or now;
+        if minutes_since(since) * 60.0 >= CHECKS_WAIT {
+            said.append(
+                "not merged: "
+                    + why
+                    + " in "
+                    + waited_words(CHECKS_WAIT)
+                    + str(got.get("hint") or ""),
+            );
+        } else {
+            out["merge"] = True;
+            out["checks_since"] = since;
+            out["gap"] = float(CHECKS_POLL);
+        }
+    } elif state == "gone" {
+        said.append("not merged by Flowline: " + why);
+    } elif state == "again" and not last {
+        out["merge"] = True;
+        out["retry"] = True;
+    } else {
+        said.append("not merged: " + why);
+    }
+    return out;
+}
+
+impl keep_post(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str) -> float {
     p: RunPost = run.post;
     ask: dict[str, any] = news.get("ask") or {};
     last = p.tries + 1 >= POST_TRIES;
     said: list[str] = list(p.said);
     comment = p.comment;
+    moved_from = p.moved_from;
     moved_to = p.moved_to;
     close = p.close;
+    merge = p.merge;
+    checks_since = p.checks_since;
+    retry = False;
+    gap = 0.0;
     seen: list[dict[str, any]] = [];
     if comment and ask.get("body") {
         got: dict[str, any] = news.get("comment") or {};
         state = part_state(got, last);
+        reviewed = bool(ask.get("review"));
         if state == "done" {
-            said.append("commented on " + str(ask["repo"]) + " #" + str(ask["number"]));
+            said.append(
+                ("reviewed " if reviewed else "commented on ")
+                    + str(ask["repo"])
+                    + " #"
+                    + str(ask["number"]),
+            );
         } elif state == "lost" {
-            said.append("not commented: " + failed_words(got));
+            said.append(("not reviewed: " if reviewed else "not commented: ") + failed_words(got));
+            if merge {
+                said.append("not merged: the review was not posted");
+                merge = False;
+            }
         }
         comment = state == "again";
+        retry = comment;
         seen.append(got);
     }
     if moved_to and ask.get("labels") {
@@ -185,6 +332,7 @@ impl keep_post(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: 
             said.append("labels not written: " + failed_words(missed));
         }
         moved_to = p.moved_to if state == "again" else "";
+        retry = retry or bool(moved_to);
     }
     if close and ask.get("close") {
         shut: dict[str, any] = news.get("close") or {};
@@ -200,7 +348,21 @@ impl keep_post(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: 
             said.append("not closed: " + failed_words(shut));
         }
         close = state == "again";
+        retry = retry or close;
         seen.append(shut);
+    }
+    if merge and ask.get("merge") and not comment {
+        came = keep_merge(holder, run, t, ask, news.get("merge") or {}, last, now);
+        said.extend(came["said"]);
+        merge = came["merge"];
+        checks_since = came["checks_since"];
+        retry = retry or came["retry"];
+        gap = came["gap"];
+        if came["moved_to"] {
+            moved_from = came["moved_from"];
+            moved_to = came["moved_to"];
+        }
+        close = close or came["close"];
     }
     for c in [holder --> [?:GithubConnection]] {
         for answer in seen {
@@ -209,24 +371,33 @@ impl keep_post(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: 
             }
         }
     }
-    if not (comment or moved_to or close) {
+    if not (comment or moved_to or close or merge) {
         end_post(holder, run, t, said, now);
-        return False;
+        return DONE;
     }
-    run.post = RunPost(
-        comment=comment,
-        moved_from=p.moved_from,
-        moved_to=moved_to,
-        close=close,
-        after=p.after,
-        tries=p.tries + 1,
-        said=said,
+    tries = p.tries + 1 if retry else p.tries;
+    if retry {
+        gap = float(POST_WAITS[min(tries, len(POST_WAITS)) - 1]);
+    }
+    run.post = post_with(
+        p,
+        {
+            "comment": comment,
+            "moved_from": moved_from,
+            "moved_to": moved_to,
+            "close": close,
+            "merge": merge,
+            "checks_since": checks_since,
+            "tries": tries,
+            "said": said,
+        },
     );
-    return True;
+    return gap;
 }
 
 impl tend_posts(holder: Root, runs: list[AgentRun], now: str) -> dict[str, any] {
-    sent: dict[str, any] = {"wrote": False, "asks": {}, "kept": [], "forget": []};
+    kept: dict[str, float] = {};
+    sent: dict[str, any] = {"wrote": False, "asks": {}, "kept": kept, "forget": []};
     for run in runs {
         name = jid(run);
         t = resolve(run.task_id);
@@ -242,30 +413,40 @@ impl tend_posts(holder: Root, runs: list[AgentRun], now: str) -> dict[str, any] 
         }
         state = str(news.get("state") or "");
         p: RunPost = run.post;
-        if state == "asked" or (state == "kept" and not post_due(news, p.tries)) {
+        if state == "asked" or (state == "kept" and not post_due(news)) {
             continue;
         }
         sent["wrote"] = True;
         if state == "sent" {
-            sent["kept" if keep_post(holder, run, t, news, now) else "forget"].append(name);
+            gap = keep_post(holder, run, t, news, now);
+            if gap < 0.0 {
+                sent["forget"].append(name);
+            } else {
+                kept[name] = gap;
+            }
             continue;
         }
         ask = post_ask(holder, run, t);
+        said: list[str] = list(p.said);
+        if ask["merge_off"] {
+            said.append("not merged: " + str(ask["merge_off"]));
+        }
         if not ask["installation"] {
-            end_post(holder, run, t, p.said + ["not written: GitHub is not connected"], now);
+            end_post(holder, run, t, said + ["not written: GitHub is not connected"], now);
             sent["forget"].append(name);
-        } elif not (ask["body"] or ask["labels"] or ask["close"]) {
-            end_post(holder, run, t, p.said, now);
+        } elif not (ask["body"] or ask["labels"] or ask["close"] or ask["merge"]) {
+            end_post(holder, run, t, said, now);
             sent["forget"].append(name);
         } else {
-            run.post = RunPost(
-                comment=bool(ask["body"]),
-                moved_from=p.moved_from,
-                moved_to=p.moved_to if ask["labels"] else "",
-                close=bool(ask["close"]),
-                after=p.after,
-                tries=p.tries,
-                said=p.said,
+            run.post = post_with(
+                p,
+                {
+                    "comment": bool(ask["body"]),
+                    "moved_to": p.moved_to if ask["labels"] else "",
+                    "close": bool(ask["close"]),
+                    "merge": bool(ask["merge"]),
+                    "said": said,
+                },
             );
             sent["asks"][name] = ask;
         }
@@ -275,12 +456,13 @@ impl tend_posts(holder: Root, runs: list[AgentRun], now: str) -> dict[str, any] 
 
 impl start_posts(sent: dict[str, any]) {
     asks: dict[str, dict[str, any]] = sent["asks"];
+    kept: dict[str, float] = sent["kept"];
     with sending {
         for name in sent["forget"] {
             posts.pop(name, None);
         }
-        for name in sent["kept"] {
-            posts[name] = {"state": "kept", "at": time.monotonic()};
+        for name in kept {
+            posts[name] = {"state": "kept", "at": time.monotonic(), "gap": kept[name]};
         }
         for name in asks {
             posts[name] = {"state": "asked"};
@@ -303,8 +485,13 @@ impl send_post(name: str, ask: dict[str, any]) {
             got["comment"] = nothing;
             got["close"] = nothing;
             got["labels"] = [[w[0], w[1], w[2], nothing] for w in ask["labels"]];
+            got["merge"] = {"state": "again", "why": failed_words(nothing)};
         } else {
-            if ask["body"] {
+            if ask["body"] and ask["review"] {
+                got["comment"] = brief(
+                    post_review(token, repo, int(ask["number"]), str(ask["body"]), str(ask["head"]))
+                );
+            } elif ask["body"] {
                 got["comment"] = brief(
                     post_comment(token, repo, int(ask["number"]), str(ask["body"]))
                 );
@@ -319,6 +506,10 @@ impl send_post(name: str, ask: dict[str, any]) {
             }
             if ask["close"] {
                 got["close"] = brief(set_issue_state(token, repo, int(ask["close"]), "closed"));
+            }
+            posted: dict[str, any] = got.get("comment") or {};
+            if ask["merge"] and (not ask["body"] or posted.get("ok")) {
+                got["merge"] = merge_step(token, repo, int(ask["merge"]), str(ask["head"]));
             }
         }
     } except Exception as e {
