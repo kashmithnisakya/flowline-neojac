@@ -267,7 +267,8 @@ One workspace. It claims no more than the server has room for, and a claim marks
 workspace served, so the next workspace in the queue comes first next time. The sandbox of every attempt that is over is stopped, even when its
 bridge has ended: a restart of the server loses the watch that tidies up after it. A
 waiting run is watched and holds its sandbox's room like a running one, and keeps its
-workspace in the queue.
+workspace in the queue. So does a run with GitHub writes left (`due_posts`), which the
+tick writes back and asks for again, starting their threads once it has committed.
 
 ## run_coding_agents
 

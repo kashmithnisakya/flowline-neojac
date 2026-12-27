@@ -1789,6 +1789,7 @@ graph import {
     services.sharedindex ++> services.agents.runs { note_queued }
     constants ++> services.agents.coding { AGENT_LIMITS, RUN_LIMITS }
     models ++> services.agents.coding {
+        on_its_own,
         Agent,
         AgentRun,
         ChatSession,
@@ -1867,13 +1868,13 @@ graph import {
     constants ++> services.agents.verdicts { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
     models ++> services.agents.verdicts {
         AgentRun,
-        Project,
         Task,
         WorkflowStep,
         WorkflowSteps,
         resolve,
         owned,
         runs_of_task,
+        on_its_own,
     }
     services.util ++> services.agents.verdicts { ensure_arrows, now_iso }
     services.agents.runtokens ++> services.agents.verdicts { open_run }
@@ -1883,8 +1884,34 @@ graph import {
         finish_words,
         before_words,
         follow_verdict,
-        on_its_own,
     }
+    services.agents.outbox ++> services.agents.coding { due_posts, tend_posts, start_posts }
+    services.agents.outbox ++> services.agents.verdicts { plan_post }
+    services.agents.outbox ++> services.agents.pulls { plan_post }
+    models ++> services.agents.outbox {
+        AgentRun,
+        AgentRuns,
+        GithubConnection,
+        RunPost,
+        Task,
+        WorkflowStep,
+        resolve,
+        owned,
+        on_its_own,
+        valid_full_name,
+    }
+    services.github.util ++> services.agents.outbox {
+        installation_token,
+        label_writes,
+        put_label,
+        post_comment,
+        set_issue_state,
+        repo_policy,
+        shift_label,
+        write_failed,
+    }
+    services.log.log ++> services.agents.outbox { record_task_event }
+    services.agents.keys ++> services.agents.verdicts { saved_secrets }
     services.agents.verdicts ++> services.mcp.tools { give_verdict }
     services.agents.verdicts ++> services.projects.projects { ensure_verdicts }
     services.github.util ++> services.agents.pulls { open_pull, repo_policy, shift_label }
@@ -2085,6 +2112,7 @@ graph import {
         steps_of,
         Project,
         HasRepo,
+        on_its_own,
     }
     services.log.log ++> services.github.util { record_task_event }
     services.sharedindex ++> services.github.util { acquire_lease, release_lease, lease_holder }

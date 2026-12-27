@@ -64,7 +64,9 @@ connecting it to another project, leaves the project with no main one.
 Turns "Runs on its own" on or off for a project. On, every coding run on its tasks
 runs with nobody watching: its asks are refused at once rather than put to a person,
 an edit run pushes without a hold, and the run ends by giving a verdict
-(`finish_step` on [`/mcp`](mcp.md)) that moves the task along the arrow it names.
+(`finish_step` on [`/mcp`](mcp.md)) that moves the task along the arrow it names. The
+verdict's comment goes on the task's GitHub issue, and a task that reaches Done closes
+its issue whether or not the repository closes issues itself.
 
 **Reports** `{"ok": true, "on_its_own": ...}`, and nothing for an unknown or foreign
 project.

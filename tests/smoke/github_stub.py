@@ -32,7 +32,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 STATE = {"installations": [], "repos": {}, "next_number": 1000, "calls": [], "labels": {},
          "pulls": {}, "faults": [], "reviews": [], "contents": {}, "private": [], "minted": [],
-         "repo_tokens": {}, "git_auth": [], "pushes": [], "said": [], "model_keys": []}
+         "repo_tokens": {}, "git_auth": [], "pushes": [], "said": [], "model_keys": [], "comments": []}
 MINTS = itertools.count(1)
 NOT_GRANTED = "The permissions requested are not granted to this installation."
 NOT_IN_IT = "There is at least one repository that does not exist or is not accessible to the parent installation."
@@ -400,6 +400,7 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["repo_tokens"] = {}
                 STATE["git_auth"] = []
                 STATE["pushes"] = []
+                STATE["comments"] = []
                 return self._send(200, {"ok": True})
             # {"installation": 4949, "contents": "read"}: what it has accepted from now on.
             # A person's review or line comment, as GitHub keeps it: {"repo", "number", "login",
@@ -463,6 +464,18 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 return self._send(201, {"token": f"stub-install-token-{m.group(1)}",
                                         "expires_at": "2099-01-01T00:00:00Z"})
+            # A comment on an issue or a PR, kept with the token that wrote it so a gate reads
+            # every one; 404 for an issue or a PR the stub does not hold, as GitHub answers.
+            m = re.fullmatch(r"/repos/([^/]+/[^/]+)/issues/(\d+)/comments", url.path)
+            if m:
+                repo, number = m.group(1), int(m.group(2))
+                if number not in STATE["repos"].get(repo, {}) and f"{repo}#{number}" not in STATE["pulls"]:
+                    return self._send(404, {"message": "Not Found"})
+                cid = len(STATE["comments"]) + 1
+                STATE["comments"].append({"repo": repo, "number": number, "id": cid,
+                                          "body": str(body.get("body") or ""), "token": self._token()})
+                return self._send(201, {"id": cid, "body": body.get("body"),
+                                        "html_url": f"https://github.com/{repo}/issues/{number}#issuecomment-{cid}"})
             # Labels on an issue or a PR (GitHub numbers both as issues); the
             # stub keeps them per repo and number, so a gate reads the result.
             m = re.fullmatch(r"/repos/([^/]+/[^/]+)/issues/(\d+)/labels", url.path)

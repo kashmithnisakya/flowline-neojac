@@ -294,6 +294,7 @@ onto Ready goes on from step to step with nobody watching (#276).
 | Its change | Pushed with a person's yes | Pushed with no hold |
 | The run's end | Its summary | A verdict, through [`finish_step`](../api/mcp.md#tools), with a comment |
 | The task | Stays where it is | Moves along the arrow its verdict names |
+| GitHub | Nothing more | The verdict's comment on the issue, the move's labels, and the issue closed at Done |
 
 - **The verdicts are on the arrows.** Each arrow out of a step can name the verdict that
   takes it, and every step offers `hold`: the task stays for a person. The prompt's last
@@ -307,8 +308,18 @@ onto Ready goes on from step to step with nobody watching (#276).
   review's points.
 - **A Building run that changes files** needs no verdict: its pull request moves the task
   to In review, as on any project.
-- **Nothing is written to GitHub** by a verdict yet: no comment, label or merge, and no
-  issue is closed.
+- **The verdict's comment goes on the task's issue**, or on its pull request when the
+  task has no issue, from the App's bot account. It is headed by the step's owner role
+  and the step, with the verdict, and ends with where the task went. A model key the
+  workspace saved is replaced with `[hidden]` before the comment is kept.
+- **The move's labels follow the arrows**, as a person's move does, when the repository
+  syncs labels (Settings, GitHub).
+- **A task that reaches Done closes its issue**, whether or not the repository closes
+  issues itself. A person's move onto Done does too, on such a project.
+- **The server makes these calls after the run ends**, from a thread of its own, with
+  the installation's token: no agent holds a GitHub token. Each part is tried up to
+  three times, and the task's log says what came of them on one line.
+- **Nothing is merged yet**: an approved pull request waits for a person.
 
 ## What you see
 

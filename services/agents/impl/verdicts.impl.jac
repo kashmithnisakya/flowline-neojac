@@ -59,11 +59,6 @@ impl step_verdicts(holder: Root, step_id: str) -> list[list[any]] {
     return found;
 }
 
-impl on_its_own(holder: Root, t: Task) -> bool {
-    p = resolve(t.project_id) if t.project_id else None;
-    return isinstance(p, Project) and owned(holder, p) and p.on_its_own;
-}
-
 impl give_verdict(holder: Root, run_id: str, verdict: str, note: str) -> dict[str, any] {
     run = open_run(holder, run_id);
     if run is None or run.status != "running" {
@@ -74,8 +69,12 @@ impl give_verdict(holder: Root, run_id: str, verdict: str, note: str) -> dict[st
     if said not in offered {
         return {"ok": False, "message": "This step's verdicts are " + ", ".join(offered) + "."};
     }
+    kept = note.strip();
+    for secret in saved_secrets(holder) {
+        kept = kept.replace(secret, HIDDEN);
+    }
     run.verdict = said;
-    run.verdict_note = note.strip()[:NOTE_MAX];
+    run.verdict_note = kept[:NOTE_MAX];
     t = resolve(run.task_id);
     alone = isinstance(t, Task) and on_its_own(holder, t);
     return {
@@ -147,17 +146,19 @@ impl follow_verdict(holder: Root, run: AgentRun, t: Task, what: str, now: str) -
         return False;
     }
     said = what + " · " + run.verdict;
+    if not on_its_own(holder, t) {
+        record_task_event(holder, t, said + " · Kept: the project does not run on its own", now);
+        return True;
+    }
     at = resolve(run.step_id) if run.step_id else None;
     named = at.name if isinstance(at, WorkflowStep) else "its step";
     stays = "";
-    if not on_its_own(holder, t) {
-        stays = " · Kept: the project does not run on its own";
-    } elif t.step_id != run.step_id {
-        stays = " · Stayed: the task had left " + named;
+    if t.step_id != run.step_id {
+        stays = "Stayed: the task had left " + named;
     } elif run.verdict == HOLD {
-        stays = " · Held on " + named + " for a person";
+        stays = "Held on " + named + " for a person";
     } else {
-        stays = " · Stayed on " + named + ": no arrow out of it takes that verdict";
+        stays = "Stayed on " + named + ": no arrow out of it takes that verdict";
         for v in step_verdicts(holder, run.step_id) {
             if v[0] != run.verdict {
                 continue;
@@ -165,15 +166,18 @@ impl follow_verdict(holder: Root, run: AgentRun, t: Task, what: str, now: str) -
             onto: WorkflowStep = v[1];
             refused = onto.refusal(t.due_date, t.pr_link);
             if v[2].get("trigger", "") == "pr_merged" {
-                stays = " · Moves to " + onto.name + " once the pull request is merged";
+                stays = "Moves to " + onto.name + " once the pull request is merged";
             } elif refused {
-                stays = " · Stayed on " + named + " · " + refused;
+                stays = "Stayed on " + named + " · " + refused;
             } else {
+                left = t.step_id;
                 land_on_step(holder, t, onto, said, now, {}, "", True);
+                plan_post(holder, run, t, left, jid(onto), "Moved to " + onto.name, True);
                 return True;
             }
         }
     }
-    record_task_event(holder, t, said + stays, now);
+    plan_post(holder, run, t, "", "", stays, True);
+    record_task_event(holder, t, said + " · " + stays, now);
     return True;
 }

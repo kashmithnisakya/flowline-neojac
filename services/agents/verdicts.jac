@@ -2,6 +2,7 @@
 
 glob HOLD: str = "hold",
      NOTE_MAX: int = 8000,
+     HIDDEN: str = "[hidden]",
      ENDED: str = "This run is not running, so it gives no verdict now.",
      NOT_ON_ITS_OWN: str = "Kept. This project does not run on its own, so the task stays where it "
          "is.";
@@ -9,7 +10,6 @@ glob HOLD: str = "hold",
 def ensure_verdicts(holder: Root);
 def template_verdicts -> dict[str, str];
 def step_verdicts(holder: Root, step_id: str) -> list[list[any]];
-def on_its_own(holder: Root, t: Task) -> bool;
 def give_verdict(holder: Root, run_id: str, verdict: str, note: str) -> dict[str, any];
 def finish_words(holder: Root, run: AgentRun, edit: bool) -> str;
 def before_words(holder: Root, run: AgentRun) -> str;

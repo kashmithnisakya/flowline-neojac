@@ -57,6 +57,16 @@ obj RunResult {
         error: str = "";
 }
 
+obj RunPost {
+    has comment: bool = False,
+        moved_from: str = "",
+        moved_to: str = "",
+        close: bool = False,
+        after: str = "",
+        tries: int = 0,
+        said: list[str] = [];
+}
+
 node Organization {
     has name: str = "";
 }
@@ -280,7 +290,9 @@ node AgentRun {
         steps: int = 0,
         limits: RunLimits = RunLimits(),
         limit_passed: str = "",
-        limit_passed_at: str = "";
+        limit_passed_at: str = "",
+        posting: str = "",
+        post: RunPost = RunPost();
 }
 
 node RunEvent {
@@ -743,6 +755,7 @@ def repo_view(r: Repo) -> RepoView;
 def projects_of(holder: Root) -> list[Project];
 def repo_of_project(p: Project) -> str;
 def default_project(holder: Root) -> Project | None;
+def on_its_own(holder: Root, t: Task) -> bool;
 
 def roles_of(holder: Root) -> list[Role];
 
