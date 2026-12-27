@@ -96,6 +96,18 @@ def open_pull(repo, body):
     return 201, pull
 
 
+def follow_heads(repo):
+    """After a push, an open pull request's head follows its branch, as on GitHub."""
+    with LOCK:
+        for key, p in STATE["pulls"].items():
+            ref = p["pull"].get("head", {}).get("ref")
+            if key.startswith(repo + "#") and ref and p["pull"]["state"] == "open":
+                sha = bare_git(repo, "rev-parse", "--verify", "-q", "refs/heads/" + ref)
+                if sha:
+                    bare_git(repo, "update-ref", f"refs/pull/{p['pull']['number']}/head", sha)
+                    p["pull"]["head"]["sha"] = sha
+
+
 def contents_of(inst):
     """What an installation has accepted for Contents: write unless the gate said otherwise."""
     return STATE["contents"].get(str(inst), "write")
@@ -222,6 +234,8 @@ class Handler(BaseHTTPRequestHandler):
                "GIT_PROTOCOL": self.headers.get("Git-Protocol") or ""}
         said = subprocess.run(["git", "http-backend"], input=self.rfile.read(length), env=env,
                               capture_output=True).stdout
+        if push and url.path.endswith("/git-receive-pack"):
+            follow_heads(full)
         head, _, body = said.partition(b"\r\n\r\n")
         rows = dict(r.split(": ", 1) for r in head.decode().split("\r\n") if ": " in r)
         self.send_response(int(rows.pop("Status", "200").split()[0]))

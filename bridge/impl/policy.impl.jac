@@ -19,11 +19,18 @@ impl decide(asked: dict[str, any], policy: dict[str, any], work: str) -> Verdict
         return Verdict(say="allow");
     }
     if kind in FILE_KINDS and not paths {
-        return Verdict(say="ask", why=NO_FILE);
+        return unwatched(Verdict(say="ask", why=NO_FILE), policy);
     }
     mode = "apply" if policy.get("mode") == "apply" else "suggest";
     said = RULES.get(kind, {}).get(mode, "ask");
-    return Verdict(say=said, why="" if said == "allow" else NEEDS_PERSON);
+    return unwatched(Verdict(say=said, why="" if said == "allow" else NEEDS_PERSON), policy);
+}
+
+impl unwatched(said: Verdict, policy: dict[str, any]) -> Verdict {
+    if said.say == "ask" and policy.get("nobody") == True {
+        return Verdict(say="reject", why=NOBODY);
+    }
+    return said;
 }
 
 impl paths_of(step: dict[str, any]) -> list[str] {

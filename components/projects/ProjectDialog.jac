@@ -16,4 +16,7 @@ def:pub ProjectDialog(
     mainRepo: str = "",
     onMainRepo: Callable[[str], any] = None,
     onRemoveRepo: Callable[[str], any] = None,
+    projectId: str = "",
+    onItsOwn: bool = False,
+    onChanged: Callable[[], any] = None,
 ) -> JsxElement;

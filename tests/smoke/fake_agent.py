@@ -180,6 +180,27 @@ def play(scenario, text):
         task = re.search(r"task's id is (\S+):", said).group(1)
         done = flowline("tools/call", {"name": "add_checklist_item", "arguments": {"task_id": task, "text": "From the run"}})
         words("Flowline refused it." if done.get("isError") else "I added a checklist item.", "msg_1")
+    elif scenario == "flow":
+        # Plays the step the task landed on as its notes say ("- on Ready: valid"), and says what it was told.
+        step = (re.search(r"The task landed on the step (.+?)\.\n", text) or [None, ""])[1]
+        todo = dict(re.findall(r"^- on ([^:\n]+): (\S+)$", text, re.M)).get(step, "")
+        if todo == "needs_design-then-edit":
+            todo = "needs_design" if "# What Ready said" in text else "edit"
+        if todo == "changes-then-approve":
+            todo = "changes" if open("calc.py").read().count("edited") < 2 else "approve"
+        said = {"step": step, "todo": todo, "finish": "# How to finish" in text,
+                "before": (re.search(r"^# What (.+?) said$", text, re.M) or [None, ""])[1],
+                "verdicts": re.findall(r"^- `([a-z_]+)`:", text, re.M)}
+        if todo == "edit":
+            edit("call_1", "calc.py")
+        elif todo:
+            told = flowline("initialize", {"protocolVersion": "2025-06-18"})["instructions"]
+            task = re.search(r"task's id is (\S+):", told).group(1)
+            done = flowline("tools/call", {"name": "finish_step", "arguments": {
+                "task_id": task, "verdict": todo, "comment": step + " says **" + todo + "**."}})
+            said["kept"] = not done.get("isError")
+            said["reply"] = done.get("structuredContent") or done["content"][0]["text"]
+        words(json.dumps(said), "msg_1")
     elif scenario == "leave-mode":
         update("current_mode_update", currentModeId="acceptEdits")
         time.sleep(600)

@@ -46,8 +46,9 @@ make or copy: the server puts it in the run's sandbox when the run starts.
 | | An access token | A run's token |
 | --- | --- | --- |
 | Reads | The whole workspace | Its task's project: `get_workspace` lists that project alone, a list, the board and the flow line are that project's, and another project's task, list, board or flow line is refused |
-| Writes | Any task, with a `write` token | The run's own task: `update_task`, `add_checklist_item`, `set_checklist_item` |
+| Writes | Any task, with a `write` token | The run's own task: `update_task`, `add_checklist_item`, `set_checklist_item`, `finish_step` |
 | `create_task`, `move_task` | With a `write` token | Not listed, and refused |
+| `finish_step` | Not listed, and refused | Listed |
 | Works until | It is revoked | The run ends or is cancelled |
 | Is told | What Flowline is | Its task's id as well, in `instructions`, so `server/discover` says `cacheScope: "private"` |
 
@@ -93,7 +94,7 @@ The `MCP-Protocol-Version` header picks the shape of the conversation.
 | `2025-11-25`, `2025-06-18`, `2025-03-26`, or none | The older handshake: `initialize`, then calls. No session id is issued, so the calls stand alone here too. An unknown method is a JSON-RPC error in a `200` | `initialize`, `tools/list`, `tools/call`, `ping` |
 
 `tools/list` is answered for the token: a `read` token is listed the five
-reading tools only, a run's token those and the three it may write with, a
+reading tools only, a run's token those and the four it may write with, a
 chat's token those and the three it may write with, and
 the 2026-07-28 result says `cacheScope: "private"` for that reason.
 
@@ -141,6 +142,7 @@ follows a move.
 | `move_task` | write | [`MoveTask`](tasks.md) | The task on its new step, or why the step refused it |
 | `add_checklist_item` | write | [`AddChecklistItem`](tasks.md) | The task with the new item |
 | `set_checklist_item` | write | [`SetChecklistItem`](tasks.md) | The task with the item ticked, unticked or reworded |
+| `finish_step` | a run only | none: the run itself | The verdict kept, the step's verdicts, and whether it moves the task. One of the verdicts the run's step offers (an arrow's `verdict`, or `hold`) and a comment. On a project that runs on its own the task moves along that arrow once the run ends. A second call replaces the first |
 
 There is no tool that deletes, and none that changes projects, the flow line
 or settings.

@@ -44,3 +44,9 @@ active=False, tasks and history keep pointing at it.
 The repository agents and the chat read for a task that names none, on a project
 with two or more (#222). It must be one of the project's own now. Removing or
 moving the repository later leaves a jid that matches none, which reads as unset.
+
+## SetOnItsOwn.on_its_own
+
+Whether the project's tasks flow on their own (#276): its coding runs are told to give
+a verdict, run unwatched, and push with no hold. Turning it on calls `ensure_verdicts`,
+so the arrows name their verdicts before the first run is claimed.

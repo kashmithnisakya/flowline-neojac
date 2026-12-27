@@ -456,6 +456,9 @@ graph import {
     services.log.log ++> components.board.TravelLog { ListLogEntries }
     components.board.run.RunActions ++> components.board.run.CodingRun { RunActions }
     components.board.run.RunPanel ++> components.board.run.CodingRun { RunPanel }
+    components.board.run.RunVerdict ++> components.board.run.CodingRun { RunVerdict }
+    components.common.Markdown ++> components.board.run.RunVerdict { Markdown }
+    models ++> components.board.run.RunVerdict { AgentRunView }
     components.common.AiMark ++> components.board.run.CodingRun { AiMark }
     components.common.Chevron ++> components.board.run.CodingRun { Chevron }
     components.common.Markdown ++> components.board.run.CodingRun { Markdown }
@@ -979,6 +982,11 @@ graph import {
     components.ui.button ++> components.landing.SiteNav { Button }
     components.common.glyphs ++> components.projects.ProjectDialog { Spinner }
     components.projects.ProjectRepos ++> components.projects.ProjectDialog { ProjectRepos }
+    components.projects.OnItsOwn ++> components.projects.ProjectDialog { OnItsOwn }
+    components.ui.switch ++> components.projects.OnItsOwn { Switch }
+    lib.run ++> components.projects.OnItsOwn { launch }
+    lib.workspace ++> components.projects.OnItsOwn { forgetWorkspace }
+    services.projects.projects ++> components.projects.OnItsOwn { SetOnItsOwn }
     components.ui.button ++> components.projects.ProjectRepos { Button }
     lib.run ++> components.projects.ProjectRepos { launch }
     models ++> components.projects.ProjectRepos { RepoView }
@@ -1856,6 +1864,29 @@ graph import {
         owned,
     }
     services.util ++> services.agents.pulls { ensure_arrows }
+    constants ++> services.agents.verdicts { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
+    models ++> services.agents.verdicts {
+        AgentRun,
+        Project,
+        Task,
+        WorkflowStep,
+        WorkflowSteps,
+        resolve,
+        owned,
+        runs_of_task,
+    }
+    services.util ++> services.agents.verdicts { ensure_arrows, now_iso }
+    services.agents.runtokens ++> services.agents.verdicts { open_run }
+    services.tasks.tasks ++> services.agents.verdicts { land_on_step }
+    services.log.log ++> services.agents.verdicts { record_task_event }
+    services.agents.verdicts ++> services.agents.coding {
+        finish_words,
+        before_words,
+        follow_verdict,
+        on_its_own,
+    }
+    services.agents.verdicts ++> services.mcp.tools { give_verdict }
+    services.agents.verdicts ++> services.projects.projects { ensure_verdicts }
     services.github.util ++> services.agents.pulls { open_pull, repo_policy, shift_label }
     services.log.log ++> services.agents.pulls { record_task_event }
     services.tasks.tasks ++> services.agents.pulls { land_on_step }

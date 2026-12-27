@@ -28,6 +28,7 @@ obj Caller {
         id: str,
         may_write: bool,
         run_task: str = "",
+        run_id: str = "",
         access: AccessToken | None = None,
         chat: ChatSession | None = None;
 }

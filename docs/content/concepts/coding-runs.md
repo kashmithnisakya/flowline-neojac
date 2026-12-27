@@ -269,6 +269,47 @@ flowchart TD
   that was queued, cancelled or failed ones too. The fourth move back queues no run, and
   a person decides.
 
+## A project that runs on its own
+
+```mermaid
+flowchart LR
+    R[Ready] -- "valid" --> B[Building]
+    R -. "hold" .-> R
+    B -- "needs_design" --> D[Design]
+    D -- "designed" --> B
+    B -- "its change: the pull request" --> V[In review]
+    V -- "changes" --> B
+    V -. "approve: waits for the merge" .-> F[Final check]
+    F -- "clean" --> X[Done]
+```
+
+**Runs on its own** is a switch on a project (Settings, Projects, Edit), off until a
+person turns it on ([`SetOnItsOwn`](../api/projects.md#setonitsown)). On, a task moved
+onto Ready goes on from step to step with nobody watching (#276).
+
+| | A project as it is | A project that runs on its own |
+| --- | --- | --- |
+| An ask (an edit, a command not on the list) | Waits for a person | Refused at once with "nobody watches this run", and the agent goes on |
+| The edit run's mode | The agent's own (suggest) | `apply`: an edit inside the checkout is allowed |
+| Its change | Pushed with a person's yes | Pushed with no hold |
+| The run's end | Its summary | A verdict, through [`finish_step`](../api/mcp.md#tools), with a comment |
+| The task | Stays where it is | Moves along the arrow its verdict names |
+
+- **The verdicts are on the arrows.** Each arrow out of a step can name the verdict that
+  takes it, and every step offers `hold`: the task stays for a person. The prompt's last
+  section lists the step's verdicts, so an edited skill file cannot leave them out.
+- **The move** is the one a person's drag would be: the step's entry rules can refuse
+  it, it is in the log on one line with the verdict, and it queues the next step's agent.
+  An arrow that a merge takes (`approve`) moves the task only once the pull request is
+  merged.
+- **A run is told what the step before said** when that step's verdict brought the task
+  here: a Building run after Design is told the design, one sent back from In review the
+  review's points.
+- **A Building run that changes files** needs no verdict: its pull request moves the task
+  to In review, as on any project.
+- **Nothing is written to GitHub** by a verdict yet: no comment, label or merge, and no
+  issue is closed.
+
 ## What you see
 
 The task sheet shows the run as a card above the notes. Its line says what the run

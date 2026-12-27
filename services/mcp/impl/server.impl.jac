@@ -22,7 +22,9 @@ impl caller_of(token: str) -> Caller | None {
     if lent is None or holder is None or run is None or run.cancel or not run.task_id {
         return None;
     }
-    return Caller(holder=holder, id=jid(lent), may_write=True, run_task=run.task_id);
+    return Caller(
+        holder=holder, id=jid(lent), may_write=True, run_task=run.task_id, run_id=lent.run_jid
+    );
 }
 
 impl reply(status: int, said: dict[str, any], headers: dict[str, str] = {}) -> Response {
@@ -142,8 +144,9 @@ impl instructions(run_task: str) -> str {
         + run_task
         + ": get_task reads it, with its notes and its checklist, as it is now. The other tools "
         + "that read cover this task's project only. The tools that write take this task's id "
-        + "only, and none of them moves it to another step. Tick a checklist item only once its "
-        + "work is done.";
+        + "only, and none of them moves it to another step itself: finish_step gives the run's "
+        + "verdict, which moves it once the run ends on a project that runs on its own. Tick a "
+        + "checklist item only once its work is done.";
 }
 
 impl discovered(run_task: str) -> dict[str, any] {
@@ -235,7 +238,7 @@ impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> 
     if held {
         return rpc_result(id, tool_result({"ok": False, "message": held}), modern);
     }
-    outcome = call_tool(who.holder, name, args, who.may_write, who.run_task);
+    outcome = call_tool(who.holder, name, args, who.may_write, who.run_task, who.run_id);
     if outcome.get("unknown") {
         return rpc_error(refused, id, -32602, str(outcome.get("message") or ""));
     }
