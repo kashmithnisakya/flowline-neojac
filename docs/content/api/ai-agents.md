@@ -132,7 +132,7 @@ over 200 characters).
 | `runner` | The coding agent, `claude` or `codex` (`ACP_AGENTS` in `constants.jac`). Left out, it stays as it is. |
 | `model` | `provider:name`, such as `anthropic:claude-sonnet-5-5`. `openai:` with no name is Codex's own default model. |
 | `repo_id` | The repository for a task that has none of its own and whose project names none. No page sets it since a project has a [main repository](projects.md#setmainrepo); one saved before keeps working. One that is not this workspace's is dropped. |
-| `commands` | What it may run without a person on Building, up to 20, each one line of at most 200 characters. A command matches one whole or by its first words, never when it chains another. Codex asks nothing, so they do not limit it. |
+| `commands` | What it may run without a person on Building, and on Final check's cleanup on a project that [runs on its own](../concepts/coding-runs.md#a-project-that-runs-on-its-own), where nobody answers any other, up to 20, each one line of at most 200 characters. A command matches one whole or by its first words, never when it chains another. Codex asks nothing, so they do not limit it. |
 
 ::: walker UseAgent h3
 

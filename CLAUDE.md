@@ -729,6 +729,42 @@ setup writes. The app asks for no personal name and tracks no people
   Tokens count against `AiProviders.day_tokens`
   (`tokens_left`, `note_tokens`). An agent's tools and access come from its role's
   duty, never from a save, so a prompt can never widen access.
+- **A project that runs on its own** (#276, `Project.on_its_own`, `SetOnItsOwn`, the
+  `OnItsOwn` switch in Settings › Projects, off until a person turns it on): a task
+  moved onto Ready goes on to Done with nobody asked. **Verdicts are on the arrows**
+  (a transition's `verdict`, `link_verdicts` in `SETUP_TEMPLATE`): `valid`,
+  `needs_design`, `designed`, `changes`, `approve` (the arrow a merge takes), `clean`;
+  every step offers `hold` and a done step `summary` (`offered_verdicts` in
+  `services/agents/verdicts`). A run ends with `finish_step` on `/mcp` (`give_verdict`:
+  one its step offers, its own task, the saved keys taken out of the comment), the
+  prompt's last section lists them (`finish_words`), so no skill file drops them, and a
+  run is told what the step before said (`before_words`). On the settle `follow_verdict`
+  moves the task (`land_on_step(..., quiet=True)`: entry rules, one log line, the next
+  agent queued); a change needs no verdict, since its pull request moves the task. There
+  an ask is refused at once ("nobody watches this run") and an edit run pushes with no
+  hold. **GitHub writes are the outbox's** (`services/agents/outbox`): the tick only
+  records (`plan_post`, `AgentRun.post`), and a thread posts the verdict's comment (on
+  the issue; In review's as a COMMENT review on the open pull request, since GitHub lets
+  no App approve its own), the move's labels, the close at Done (whatever `auto_close`
+  says) and the merge. **`approve` merges** only a pull request Flowline pushed, at the
+  commit its review read (`pushed_head`), once its checks pass (none means go; read every
+  `FLOWLINE_CHECKS_POLL_SECONDS`, up to `RUN_LIMITS["checks_minutes"]`), by the first
+  method the repository allows (`services/github/merge`), then lands the task on Final
+  check itself, since the App's own merge event is dropped. A `changes` past
+  `RUN_LIMITS["rounds"]` keeps the task (`rounds_over`). **Final check edits once**
+  (`after_merge` and `edit_spent` in `services/agents/runs`: the step a `pr_merged`
+  arrow leads into, on such a project only, until a run of the task there pushed): a
+  second pull request from the base branch ("a cleanup pull request, after #N") moves
+  the task back along "polish needed" for the same review and merge, and then Final
+  check reads only. A Software team line seeded before gets its verdicts
+  (`WorkflowSteps.verdicts_at`) and that arrow (`links_at`, `add_links`, `link_added`)
+  once, from `ensure_verdicts`. The run's card draws the verdict (`RunVerdict`). **Code
+  reaches the base branch with nobody looking**: every page that offers this says so,
+  and it is for test repositories. A task straight through is 5 runs, 7 with the
+  cleanup: a real one (27 December 2026, Sonnet 5.5) went Ready to Done in 2 min 18 s for
+  $0.23 (`concepts/coding-runs`, "One real task"). **No run tests the change** unless the
+  test command is in the agent's `commands` (an edit run only; no page sets them), since
+  nobody answers an ask, and a repository with no checks merges at once.
 - **`constants.jac`**: `STATUSES`, `PRIORITIES`, `STEP_KINDS`, `KIND_COLORS`,
   `KIND_STATUS`, `STATUS_KIND` and `FLOW_LINE_TEMPLATES` as `glob`s shared by
   client dropdowns and server validation.
@@ -1637,6 +1673,11 @@ a workspace and the newest 20 kept; then the repository token: a private reposit
 cloned with a token for it alone, write or read, a fresh one past its age and none in any
 reply or log, a refused write token skipping the run and the next move, the
 installation's acceptance reaching the workspace, and a repository it does not hold;
+then a project that runs on its own: Ready to Done by verdicts alone through Design, a
+review's changes and Final check's cleanup (each comment, review, label and merge on the
+stub, the merge after the checks, the cleanup a second pull request, Done's summary last),
+and the stops (`hold`, a verdict the step does not offer, a failing check, a merge GitHub
+refuses, a check that never finishes, a fourth round of changes);
 the built bridge, a clone from the stub's
 own repository and `fake_agent.py`, with no model and no container. The other gates need a
 server with no sandbox host, so it starts the server again with

@@ -4,7 +4,9 @@ Each role has an [AI agent](../api/ai-agents.md), which runs a coding agent on a
 task. When a task lands on one of its role's steps, Flowline
 starts a sandbox, the coding agent reads the repository there, and its plan and
 steps show on the task as they happen. On Building its change becomes a pull
-request, once a person has seen it and said yes.
+request, once a person has seen it and said yes. On a project that
+[runs on its own](#a-project-that-runs-on-its-own) nobody is asked: each run ends with
+a verdict that moves the task on, from Ready to Done.
 { .fl-lede }
 
 !!! info "What a run does today"
@@ -16,6 +18,10 @@ request, once a person has seen it and said yes.
     [pull request](#the-pull-request), links it and moves the task to In review,
     whose agent reads it. On every other step a run reads its copy, cannot change it,
     and says what it would change.
+
+    On a project that runs on its own nobody is asked. An edit inside the checkout
+    goes through, the change is pushed with no hold, In review's `approve` merges
+    the pull request, and Final check may make one cleanup of its own.
 
     A server runs coding agents only when its operator has set up a
     [sandbox host](../get-started/sandbox-host.md). On any other server
@@ -162,9 +168,11 @@ thing: Claude asks before it acts, and Codex does not.
   and pushes, once, after the agent has ended, and only the run's own branch.
 - **A repository cannot widen this.** Its own agent settings (hooks, allowed
   commands, tool servers, a model) are not loaded.
-- **The agent's allowed commands** run without a person on Building, matched whole or by
-  their first words, and never when the command chains another (`;`, `&&`, `|`, `$`).
-  They do not limit Codex, which asks nothing.
+- **The agent's allowed commands** run without a person on Building (and on Final
+  check's [cleanup](#final-checks-cleanup)), matched whole or by their first words, and
+  never when the command chains another (`;`, `&&`, `|`, `$`). They do not limit Codex,
+  which asks nothing. No page sets them yet: they are
+  [`SaveAgent`](../api/ai-agents.md#saveagent)'s `commands`.
 
 ## The pull request
 
@@ -290,6 +298,19 @@ flowchart LR
 person turns it on ([`SetOnItsOwn`](../api/projects.md#setonitsown)). On, a task moved
 onto Ready goes on from step to step with nobody watching (#276).
 
+!!! danger "Code reaches the default branch with nobody looking"
+
+    In review's agent reads the pull request and Flowline merges it on its `approve`.
+    Nobody sees the change before it is on the repository's base branch. Turn this on
+    only for a test repository, on a server the
+    [sandbox host's warning](../get-started/sandbox-host.md) allows.
+
+**What it costs**: a task that goes straight through takes five runs (Ready, Building,
+In review, Final check, Done), seven with Final check's [cleanup](#final-checks-cleanup).
+Each round of changes adds two, so a task can reach about 16. A workspace starts 50 runs
+a day (`AGENT_LIMITS["daily_runs"]`), and each run counts against the day's tokens as
+any other does. One real task, measured, is [below](#one-real-task).
+
 | | A project as it is | A project that runs on its own |
 | --- | --- | --- |
 | An ask (an edit, a command not on the list) | Waits for a person | Refused at once with "nobody watches this run", and the agent goes on |
@@ -327,6 +348,13 @@ onto Ready goes on from step to step with nobody watching (#276).
 - **Three rounds of changes at most.** A `changes` that would send the task back past
   the three follow-ups keeps it on In review, with its review posted, and a person
   decides.
+- **Tests run only from the agent's list.** Nobody answers an ask here, so a command
+  that is not on the agent's [allowed commands](#what-the-agent-may-do) is refused,
+  `pytest` included, and a run that only reads (Ready, In review, Done) runs only
+  commands that read. Put the test command on the list of Building's agent (and Final
+  check's), and give the repository a check that runs the tests: the merge waits for the
+  checks, and with none it merges at once. In the [real task](#one-real-task) below no
+  run could test the change.
 
 ### Approve merges the pull request
 
@@ -404,7 +432,44 @@ flowchart LR
 
 A run on Done ends with `summary`: its comment goes on the task's issue (or its pull
 request, without one) as the task's summary, headed "on Done", and the task stays. The
-issue is closed by then, by the move onto Done. `hold` is offered too, as on every step.
+issue is closed by then: by GitHub at the merge, when the pull request's `Closes #N`
+names it, else by the move onto Done. `hold` is offered too, as on every step.
+
+### One real task
+
+Measured on 27 December 2026: a copy of a test workspace, Claude Sonnet 5.5 on the
+workspace's own key, and a private throwaway repository of two Python files with no
+checks. The task: add `stats.py` with `mean(values)` and its tests.
+
+```mermaid
+gantt
+    dateFormat mm:ss
+    axisFormat %M:%S
+    section Runs
+    Ready valid          :r, 00:10, 16s
+    Building pushes PR 6 :b, 00:36, 15s
+    In review approve    :v, 01:01, 15s
+    Final check clean    :f, 01:42, 10s
+    Done summary         :d, 02:02, 10s
+    section GitHub
+    Merged as the App    :milestone, 01:27, 0s
+```
+
+| From the move | Step | What happened |
+| --- | --- | --- |
+| 0:00 | Ready | A person moved the task onto Ready |
+| 0:10 to 0:26 | Ready | `valid`: its plan, file by file, as the first comment on the issue |
+| 0:36 to 0:51 | Building | Two new files, pushed with nobody asked, as pull request #6, which moved the task to In review |
+| 1:01 to 1:16 | In review | `approve`, as a comment review on the commit it read |
+| 1:27 | | Merged as the App, at once, since the repository has no checks. GitHub closed the issue, which the pull request's `Closes #5` names |
+| 1:42 to 1:52 | Final check | `clean`: it could make one cleanup and found none to make |
+| 2:02 to 2:12 | Done | `summary`, the last comment on the issue |
+
+- **Five runs, $0.23 in all** (each $0.04 to $0.07), with 369,005 tokens in and 5,180
+  out. Each worked 10 to 15 seconds: the rest is the lane's tick, every 5 seconds.
+- **No run tested the change.** Building and Final check asked to run `pytest`, nobody
+  answers here, and the agents' [allowed commands](#what-the-agent-may-do) were empty;
+  each comment said so. With no checks on the repository, nothing stopped the merge.
 
 ## What you see
 
@@ -434,6 +499,10 @@ that wait.
   about is: the diff or the command of an ask is kept with the run, and anyone in the
   workspace can read it.
 - The agent's last message is the run's summary.
+- On a project that runs on its own, a run that gave a verdict ends its card with it:
+  **Verdict** and its word (`valid`, `approve`, `clean` ...), then its comment in
+  Markdown, three lines of it until the card is opened. The move's log line names the
+  verdict too, and the comment is the one on GitHub.
 - The workspace's model key and the run's tokens are replaced by `[hidden]`
   wherever the agent repeats one as it is written.
 

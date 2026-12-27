@@ -128,7 +128,17 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        review, whose run reads its head. Sent back to Building, a run works on
        that head and opens no second pull request. A run stops at its time,
        its steps and its cost, and the server's sandboxes go to each
-       workspace in turn. Then a chat: two messages in one
+       workspace in turn. On a project that runs on its own a task moved
+       onto Ready reaches Done by verdicts alone, through Design, a review's
+       changes and Final check's cleanup: each run is told its step's
+       verdicts, changes are pushed with nobody asked, an approval merges the
+       commit the review read once its checks pass, the cleanup is a second
+       pull request reviewed and merged the same way, then Final check reads
+       only, every verdict's comment is on the issue or the pull request in
+       order, the labels follow the moves and Done closes the issue. `hold`,
+       a verdict the step does not offer, a failing check, a merge GitHub
+       refuses, a check that never finishes and a fourth round of changes
+       each keep the task where it is. Then a chat: two messages in one
        session, Stop ending an answer and keeping the session, the chat's
        token reading and refused a write, the idle stop and a new session
        told the conversation so far, a chat with the repository, one chat
