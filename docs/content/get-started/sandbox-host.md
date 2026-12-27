@@ -22,7 +22,10 @@ machine. A server without one has no coding agents and no chat.
     - Codex runs any command inside the sandbox without asking. Claude runs
       ones that only read without asking, and on Building asks a person before any other.
     - A run on Building changes files in its copy of the repository, and once a
-      person says yes Flowline pushes a branch and opens a pull request.
+      person says yes Flowline pushes a branch and opens a pull request. On a
+      project that [runs on its own](../concepts/coding-runs.md#a-project-that-runs-on-its-own)
+      nobody is asked: the change is pushed with no hold, and In review's agent
+      can have Flowline merge it into the base branch.
     - The switch is for the whole server. Once it is on, every workspace on it
       can save a coding agent.
 
