@@ -1376,13 +1376,15 @@ def key_suite(a, b):
 
 
 FLOW = "\n".join(["scenario: flow", "- on Ready: valid", "- on Building: needs_design-then-edit",
-                  "- on Design: designed", "- on In review: changes-then-approve"])
+                  "- on Design: designed", "- on In review: changes-then-approve", "- on Final check: clean"])
 
 
 def on_ready(w, title, notes):
-    """A task moved onto Ready, which needs a due date, whose notes say what each step's fake agent does."""
+    """A task with an issue, moved onto Ready, which needs a due date; its notes say what each step's fake agent
+    does."""
     made = walker("CreateTask", {"title": title, "project_id": w.pid, "step_id": w.back, "notes": notes,
                                  "due_date": "2027-01-29"})
+    walker("CreateIssueFromTask", {"task_id": made["id"], "repo_id": w.repo})
     ag.move(made["id"], ag.flow_steps()["Ready"]["id"])
     return made["id"]
 
@@ -1398,15 +1400,55 @@ def oldest_first(task_id):
     return list(reversed([r for r in ag.runs(task_id) if r.get("kind") == "implement"]))
 
 
+def issue_of(task_id):
+    return walker("GetTask", {"task_id": task_id}).get("gh_issue_number", 0)
+
+
+def wrote_github(task_id):
+    """Whether the outbox has logged what it wrote to GitHub for the task: its line starts with "GitHub · "."""
+    return any(line.startswith("GitHub · ") for line in ag.task_log(task_id))
+
+
+def comments_on(number):
+    """What the stub was told to post on one issue or pull request of the repository, oldest first."""
+    return [c for c in wg.stub_state().get("comments", []) if c["repo"] == REPO and c["number"] == number]
+
+
+def on_stub(number):
+    """An issue as the stub holds it, and its labels."""
+    state = wg.stub_state()
+    return ((state.get("repos", {}).get(REPO) or {}).get(str(number)) or {},
+            state.get("labels", {}).get(f"{REPO}#{number}", []))
+
+
+def verdict_body(step, owner, verdict, went, extra=""):
+    """A verdict's comment as Flowline writes it."""
+    return (f"### {owner} on {step}: `{verdict}`\n\n{step} says **{verdict}**.{extra}\n\n"
+            f"<sub>Flowline · {went}</sub>")
+
+
+def merge(task):
+    """GitHub says the task's pull request was merged, as a signed delivery the drain applies."""
+    n = task["pr_number"]
+    pull = {"number": n, "title": "PR", "state": "closed", "body": "", "html_url": f"https://github.com/{REPO}/pull/{n}",
+            "labels": [{"name": x} for x in on_stub(n)[1]], "updated_at": wg.iso(), "merged_at": wg.iso()}
+    return wg.push("pull_request", {"action": "closed", "installation": {"id": INST}, "repository": {"full_name": REPO},
+                                    "sender": {"login": "octocat", "type": "User"}, "pull_request": pull})
+
+
 def flow_suite():
     """A project that runs on its own (#276): each run ends with a verdict through finish_step that moves the
-    task, nobody is asked, and a change is pushed with no hold. A workspace of its own, last, since it takes
-    the installation and its runs would count against another's day."""
+    task, nobody is asked, a change is pushed with no hold, and what each verdict says goes to the task's issue
+    with its labels, which closes at Done. A workspace of its own, last, since it takes the installation and its
+    runs would count against another's day."""
     c = workspace("acp-c")
     check("on its own: connect GitHub", wg.connect(INST).get("ok"))
     walker("AddRepo", {"full_name": REPO, "project_id": c.pid})
+    c.repo = wg.repo_id(REPO)
+    walker("SetRepoLabelSync", {"repo_id": c.repo, "enabled": True})
     line = ag.flow_steps()
-    ready, review = line["Ready"]["id"], line["In review"]["id"]
+    ready, review, done = line["Ready"]["id"], line["In review"]["id"], line["Done"]["id"]
+    token = f"stub-install-token-{INST}"
 
     off = on_ready(c, "Not on its own", FLOW)
     run = ended(off)
@@ -1426,12 +1468,35 @@ def flow_suite():
     check("on its own: hold keeps the task on Ready for a person, and says so", run.get("verdict") == "hold"
           and walker("GetTask", {"task_id": held}).get("step_id") == ready
           and logged(held, "hold · Held on Ready for a person"), (run, ag.task_log(held)))
+    number = issue_of(held)
+    until(lambda: wrote_github(held), 60)
+    posted = comments_on(number)
+    check("  and its comment goes on the task's issue as the App, headed by the step's owner and the step",
+          [p["body"] for p in posted] == [verdict_body("Ready", "Product Engineer", "hold", "Held on Ready for a person")]
+          and all(p["token"] == token for p in posted)
+          and logged(held, f"GitHub · commented on {REPO} #{number}"), (posted, ag.task_log(held)))
+    check("  and a run on a project that does not run on its own writes nothing there", comments_on(issue_of(off)) == [],
+          comments_on(issue_of(off)))
+    ag.move(held, done)
+    issue, _ = on_stub(number)
+    check("  moved onto Done by a person, its issue closes though the repository does not close issues",
+          issue.get("state") == "closed" and wg.repo_flag(REPO, "auto_close") is False
+          and logged(held, f"Moved to Done · Model Oversight Engineer · closed {REPO} #{number}"),
+          (issue.get("state"), ag.task_log(held)))
+
     odd = on_ready(c, "A verdict no step offers", "scenario: flow\n- on Ready: shipped")
     run = ended(odd)
     seen = seen_by(run)
     check("on its own: a verdict the step does not offer is refused with the ones it does, and moves nothing",
           seen.get("kept") is False and seen.get("reply") == "This step's verdicts are valid, hold."
           and run.get("verdict") == "" and walker("GetTask", {"task_id": odd}).get("step_id") == ready, seen)
+    secret = on_ready(c, "Says the key", "scenario: flow\n- on Ready: hold\nsay: " + KEY)
+    run = ended(secret)
+    until(lambda: wrote_github(secret), 60)
+    posted = comments_on(issue_of(secret))
+    check("on its own: a saved key in a comment is hidden in the card and on GitHub", comments_on(issue_of(odd)) == []
+          and run.get("verdict_note") == "Ready says **hold**. [hidden]" and len(posted) == 1
+          and KEY not in posted[0]["body"] and "[hidden]" in posted[0]["body"], (run.get("verdict_note"), posted))
 
     tid = on_ready(c, "Flow on its own", FLOW)
     until(lambda: len(oldest_first(tid)) == 7 and oldest_first(tid)[-1].get("status") in ag.SETTLED, 300)
@@ -1465,6 +1530,37 @@ def flow_suite():
           and logged(tid, "Moved to Building · AI coding run · nothing changed · changes"), ag.task_log(tid))
     check("  and a run's comment is in its card", rows[4].get("verdict_note") == "In review says **changes**.",
           rows[4])
+
+    number, pr = task["gh_issue_number"], task["pr_number"]
+    until(lambda: len(comments_on(number)) == 5, 60)
+    merge(task)
+    check("  a merge on GitHub takes it to Final check", logged(tid, "Moved to Final check · PR merged"),
+          ag.task_log(tid))
+    until(lambda: logged(tid, f"GitHub · commented on {REPO} #{number} · closed {REPO} #{number}"), 120)
+    last = oldest_first(tid)[7] if len(oldest_first(tid)) > 7 else {}
+    task = walker("GetTask", {"task_id": tid})
+    check("  whose clean takes it to Done", last.get("verdict") == "clean" and task.get("step_id") == done
+          and logged(tid, "Moved to Done · AI coding run · nothing changed · clean"), (last, ag.task_log(tid)))
+    posted = comments_on(number)
+    check("  every verdict's comment is on the issue, in order, each saying where the task went",
+          [p["body"] for p in posted] == [
+              verdict_body("Ready", "Product Engineer", "valid", "Moved to Building"),
+              verdict_body("Building", "Model Pilot Engineer", "needs_design", "Moved to Design"),
+              verdict_body("Design", "Architect", "designed", "Moved to Building"),
+              verdict_body("In review", "Product Engineer", "changes", "Moved to Building"),
+              verdict_body("In review", "Product Engineer", "approve", "Moves to Final check once the pull request is merged"),
+              verdict_body("Final check", "Model Oversight Engineer", "clean", "Moved to Done")]
+          and all(p["token"] == token for p in posted), [p["body"] for p in posted])
+    issue, labels = on_stub(number)
+    check("  the labels follow the moves, on the issue and on the pull request",
+          labels == ["validated"] and on_stub(pr)[1] == []
+          and logged(tid, f"GitHub · commented on {REPO} #{number} · labelled needs-design")
+          and logged(tid, f"GitHub · commented on {REPO} #{number} · removed needs-design")
+          and logged(tid, "GitHub · commented on " + f"{REPO} #{number} · removed ready-to-review · labelled changes-requested")
+          and logged(tid, "GitHub · removed changes-requested · labelled ready-to-review"), (labels, on_stub(pr)[1], ag.task_log(tid)))
+    check("  and Done closes the issue, which the repository does not do itself", issue.get("state") == "closed"
+          and task.get("gh_issue_state") == "closed"
+          and logged(tid, f"GitHub · commented on {REPO} #{number} · closed {REPO} #{number}"), (issue, ag.task_log(tid)))
 
 
 def main() -> int:

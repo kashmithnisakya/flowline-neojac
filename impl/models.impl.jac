@@ -347,6 +347,11 @@ impl default_project(holder: Root) -> Project | None {
     return live[0] if live else None;
 }
 
+impl on_its_own(holder: Root, t: Task) -> bool {
+    p = resolve(t.project_id) if t.project_id else None;
+    return isinstance(p, Project) and owned(holder, p) and p.on_its_own;
+}
+
 impl roles_of(holder: Root) -> list[Role] {
     out: list[Role] = [];
     for box in [holder --> [?:Roles]] {

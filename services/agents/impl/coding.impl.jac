@@ -680,7 +680,8 @@ impl tend(holder: Root, free: dict[str, int]) {
             }
         }
     }
-    if not running and not left {
+    posting = due_posts(holder);
+    if not running and not left and not posting {
         drop_queued(jid(holder), CODING);
         commit();
         return;
@@ -723,7 +724,9 @@ impl tend(holder: Root, free: dict[str, int]) {
             );
         }
     }
-    if not moved {
+    sent = tend_posts(holder, posting, now);
+    if not moved and not sent["wrote"] {
+        start_posts(sent);
         return;
     }
     if jobs {
@@ -745,6 +748,7 @@ impl tend(holder: Root, free: dict[str, int]) {
             starting[name] = "asked";
         }
     }
+    start_posts(sent);
     for name in over {
         threading.Thread(target=stop_sandbox, args=(name,), name="sandbox", daemon=True).start();
     }

@@ -33,4 +33,6 @@ Fills an empty `gh_repo` too, or the sync would never find the pull request agai
 merge, a label, a review). A task a person moved is left where it is. Otherwise the
 move checks `refusal` first, as `follow_trigger` does, and lands quietly: the label is
 already on the pull request, and the tick never calls GitHub. One log line either way:
-`verb` is "opened", or "pushed to" for a follow-up's commit.
+`verb` is "opened", or "pushed to" for a follow-up's commit. On a project that runs on
+its own the move's other labels (a "changes-requested" left on the pull request) are
+written from a thread (`plan_post`).

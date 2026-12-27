@@ -5,6 +5,10 @@
 The verdict every step offers: the task stays where it is for a person. No arrow
 takes it, so a workspace's own line has it too.
 
+## HIDDEN
+
+What a saved key in a comment becomes, the bridge's word for a secret.
+
 ## ensure_verdicts
 
 Names the verdict on each arrow of a line seeded before verdicts (#276), by the names
@@ -20,7 +24,9 @@ The arrows out of a step that a verdict takes, as `[verdict, step, arrow]`.
 
 What finish_step keeps, on the run itself: one verdict a running run's step offers,
 and its comment. A second call replaces the first. On a project that does not run on
-its own it is kept and shown, and moves nothing.
+its own it is kept and shown, and moves nothing. The comment reaches GitHub without
+the bridge, so the workspace's saved keys are taken out here, before it is kept: Codex
+holds its key while it works.
 
 ## finish_words
 
@@ -38,3 +44,5 @@ review's points for a Building run sent back, the design for one after Design.
 On a done run that pushed nothing: the move its verdict makes, through the arrow that
 takes it and the step's entry rules, quietly (the tick never calls GitHub). An arrow on
 a merge waits for the merge. Every other case keeps the task and says why in the log.
+Either way the comment goes to GitHub, with the move's labels and the close at Done,
+from a thread (`plan_post`).

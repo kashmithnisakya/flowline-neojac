@@ -191,13 +191,15 @@ def play(scenario, text):
         said = {"step": step, "todo": todo, "finish": "# How to finish" in text,
                 "before": (re.search(r"^# What (.+?) said$", text, re.M) or [None, ""])[1],
                 "verdicts": re.findall(r"^- `([a-z_]+)`:", text, re.M)}
+        # A "say:" line goes into the comment as it is, as an agent that writes out a secret would.
+        say = (re.search(r"^say: (.+)$", text, re.M) or [None, ""])[1]
         if todo == "edit":
             edit("call_1", "calc.py")
         elif todo:
             told = flowline("initialize", {"protocolVersion": "2025-06-18"})["instructions"]
             task = re.search(r"task's id is (\S+):", told).group(1)
             done = flowline("tools/call", {"name": "finish_step", "arguments": {
-                "task_id": task, "verdict": todo, "comment": step + " says **" + todo + "**."}})
+                "task_id": task, "verdict": todo, "comment": step + " says **" + todo + "**." + (" " + say if say else "")}})
             said["kept"] = not done.get("isError")
             said["reply"] = done.get("structuredContent") or done["content"][0]["text"]
         words(json.dumps(said), "msg_1")
