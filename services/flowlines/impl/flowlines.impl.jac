@@ -271,6 +271,7 @@ impl SeedWorkspace.seed with WorkflowSteps entry {
     }
     here.template_key = SETUP_TEMPLATE;
     here.verdicts_at = stamp;
+    here.links_at = stamp;
     role_agents(root, seeded_roles, made);
     views: list[StepView] = [];
     for m in made {

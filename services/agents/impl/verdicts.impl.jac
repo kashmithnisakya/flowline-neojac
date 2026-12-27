@@ -1,28 +1,70 @@
 impl ensure_verdicts(holder: Root) {
     boxes = [holder --> [?:WorkflowSteps]];
-    if not boxes or boxes[0].verdicts_at {
+    if not boxes or (boxes[0].verdicts_at and boxes[0].links_at) {
         return;
     }
+    box = boxes[0];
     ensure_arrows(holder);
-    steps = [boxes[0] --> [?:WorkflowStep]];
-    wanted = template_verdicts();
-    names: dict[str, str] = {jid(s): s.name.strip().lower() for s in steps};
-    for s in steps {
-        if all(["verdict" in tr for tr in s.transitions]) {
+    steps = [box --> [?:WorkflowStep]];
+    if not box.verdicts_at {
+        wanted = template_verdicts();
+        names: dict[str, str] = {jid(s): s.name.strip().lower() for s in steps};
+        for s in steps {
+            if all(["verdict" in tr for tr in s.transitions]) {
+                continue;
+            }
+            kept: list[dict[str, str]] = [];
+            for tr in s.transitions {
+                copy = dict(tr);
+                if "verdict" not in copy {
+                    into = names.get(str(tr.get("to", "")), "");
+                    copy["verdict"] = wanted.get(names[jid(s)] + "|" + into, "");
+                }
+                kept.append(copy);
+            }
+            s.transitions = kept;
+        }
+        box.verdicts_at = now_iso();
+    }
+    if not box.links_at {
+        if box.template_key == SETUP_TEMPLATE {
+            add_links(steps);
+        }
+        box.links_at = now_iso();
+    }
+}
+
+impl add_links(steps: list[WorkflowStep]) {
+    by_name: dict[str, WorkflowStep] = {s.name.strip().lower(): s for s in steps};
+    for line in FLOW_LINE_TEMPLATES {
+        if line["key"] != SETUP_TEMPLATE or "link_added" not in line {
             continue;
         }
-        kept: list[dict[str, str]] = [];
-        for tr in s.transitions {
-            copy = dict(tr);
-            if "verdict" not in copy {
-                into = names.get(str(tr.get("to", "")), "");
-                copy["verdict"] = wanted.get(names[jid(s)] + "|" + into, "");
+        names = [str(st["name"]).strip().lower() for st in line["steps"]];
+        added: list[bool] = line["link_added"];
+        for (i, pair) in enumerate(line["links"]) {
+            source = by_name.get(names[pair[0]]);
+            target = by_name.get(names[pair[1]]);
+            if i >= len(added) or not added[i] or source is None or target is None {
+                continue;
             }
-            kept.append(copy);
+            if any([str(tr.get("to") or "") == jid(target) for tr in source.transitions]) {
+                continue;
+            }
+            github = str(line["link_github_labels"][i]);
+            source.transitions = source.transitions + [
+                {
+                    "to": jid(target),
+                    "label": str(line["link_labels"][i]),
+                    "carries": str(line["link_carries"][i]),
+                    "trigger": str(line["link_triggers"][i]),
+                    "github_label": github,
+                    "keep_label": "yes" if line["link_keep_labels"][i] and github else "",
+                    "verdict": str(line["link_verdicts"][i]),
+                },
+            ];
         }
-        s.transitions = kept;
     }
-    boxes[0].verdicts_at = now_iso();
 }
 
 impl template_verdicts -> dict[str, str] {
@@ -59,6 +101,15 @@ impl step_verdicts(holder: Root, step_id: str) -> list[list[any]] {
     return found;
 }
 
+impl offered_verdicts(holder: Root, step_id: str) -> list[str] {
+    said = [v[0] for v in step_verdicts(holder, step_id)];
+    at = resolve(step_id) if step_id else None;
+    if isinstance(at, WorkflowStep) and owned(holder, at) and at.kind == "done" {
+        said.append(SUMMARY);
+    }
+    return said + [HOLD];
+}
+
 impl reviews_here(holder: Root, step_id: str) -> bool {
     return any([v[2].get("trigger", "") == "pr_merged" for v in step_verdicts(holder, step_id)]);
 }
@@ -68,7 +119,7 @@ impl give_verdict(holder: Root, run_id: str, verdict: str, note: str) -> dict[st
     if run is None or run.status != "running" {
         return {"ok": False, "message": ENDED};
     }
-    offered = [v[0] for v in step_verdicts(holder, run.step_id)] + [HOLD];
+    offered = offered_verdicts(holder, run.step_id);
     said = verdict.strip().lower();
     if said not in offered {
         return {"ok": False, "message": "This step's verdicts are " + ", ".join(offered) + "."};
@@ -107,6 +158,15 @@ impl finish_words(holder: Root, run: AgentRun, edit: bool) -> str {
                 + ".",
         );
     }
+    if SUMMARY in offered_verdicts(holder, run.step_id) {
+        rows.append(
+            "- `"
+                + SUMMARY
+                + "`: the task stays on "
+                + named
+                + ", and your comment goes on GitHub as its summary.",
+        );
+    }
     rows.append(
         "- `" + HOLD + "`: the task stays on " + named + " for a person. Say what they need to do."
     );
@@ -117,7 +177,13 @@ impl finish_words(holder: Root, run: AgentRun, edit: bool) -> str {
         + named
         + " offers:\n\n"
         + "\n".join(rows);
-    if edit {
+    if edit and after_merge(holder, run.step_id) {
+        words = words
+            + "\n\nThe task's pull request is merged, and this checkout holds it. This is the "
+            + "task's one cleanup: a change you make to the files is pushed and opened as a "
+            + "second pull request, which is reviewed and merged before the task comes back "
+            + "here, when this step may only read. Give a verdict only when you make no change.";
+    } elif edit {
         words = words
             + "\n\nA change you make to the files is pushed and opened as a pull request, which "
             + "moves the task on by itself. Give a verdict only when you make no change.";
@@ -165,6 +231,8 @@ impl follow_verdict(holder: Root, run: AgentRun, t: Task, what: str, now: str) -
         stays = "Stayed: the task had left " + named;
     } elif run.verdict == HOLD {
         stays = "Held on " + named + " for a person";
+    } elif run.verdict == SUMMARY {
+        stays = "The task is done";
     } else {
         stays = "Stayed on " + named + ": no arrow out of it takes that verdict";
         for v in step_verdicts(holder, run.step_id) {

@@ -21,12 +21,25 @@ before a project could name its own (#222). Only one the workspace still has
 connected. A task from a repository that was removed gets none, never another one's
 code.
 
+## after_merge
+
+Whether a merge leads into the step: an arrow into it fires on `pr_merged`. On the
+seeded line that is Final check alone.
+
+## edit_spent
+
+Whether a step a merge leads into has had its one edit for this task (#276, phase 4):
+a project that does not run on its own never gives it one, so Final check reads only
+there as before, and on one that does, a run of the task on that step pushed. `run_id`
+is the run asking, whose own last attempt does not count.
+
 ## edits_on
 
 Whether a run on `step_id` may change the checkout (#120, item 15): the step has an arrow
-into a step that needs a pull request, which on the seeded line is Building alone (into
-In review), and the agent's duty gives it `edit_repo`. No step name is assumed, and the
-arrow is the one the task moves along once the run's pull request is linked.
+into a step that needs a pull request (on the seeded line Building, and Final check by
+its way back to In review), the agent's duty gives it `edit_repo`, and the step's edit is
+not spent (`edit_spent`). No step name is assumed, and the arrow is the one the task
+moves along once the run's pull request is linked.
 
 ## contents_short
 

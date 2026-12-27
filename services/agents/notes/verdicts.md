@@ -5,6 +5,11 @@
 The verdict every step offers: the task stays where it is for a person. No arrow
 takes it, so a workspace's own line has it too.
 
+## SUMMARY
+
+The verdict a step of the done kind offers (#276, phase 4): the task stays, and the
+comment goes on GitHub as its summary. No arrow takes it.
+
 ## HIDDEN
 
 What a saved key in a comment becomes, the bridge's word for a secret.
@@ -15,10 +20,22 @@ Names the verdict on each arrow of a line seeded before verdicts (#276), by the 
 of the two steps it joins in `SETUP_TEMPLATE`. An arrow that matches none gets an empty
 verdict, so a line of its own behaves as before. Once per workspace
 (`WorkflowSteps.verdicts_at`); a line seeded since has them from `SeedWorkspace`.
+Then, once more (`WorkflowSteps.links_at`), a line `SETUP_TEMPLATE` seeded gets the
+arrows added to the template since (`add_links`).
+
+## add_links
+
+Adds each template arrow marked `link_added` to a line that has both of its steps, by
+name, and no arrow between them yet. Final check's way back to In review is the one.
 
 ## step_verdicts
 
 The arrows out of a step that a verdict takes, as `[verdict, step, arrow]`.
+
+## offered_verdicts
+
+What finish_step takes on a step: its arrows' verdicts, `summary` on a done step, and
+`hold`.
 
 ## reviews_here
 
@@ -38,7 +55,8 @@ holds its key while it works.
 
 The prompt's last section on a project that runs on its own: each verdict and where it
 takes the task. An edit run is told its change moves the task by itself, since its
-pull request does.
+pull request does; on a step a merge leads into (Final check), that this is the task's
+one cleanup.
 
 ## before_words
 

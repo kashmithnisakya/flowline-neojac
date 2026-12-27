@@ -13,15 +13,18 @@ the second.
 
 ## pr_arrows
 
-The arrows out of a step that take a pull request: one that carries it, or one into a
-step that needs one. Names no step, so a line set up before keeps working.
+The arrows out of a step that take a pull request: the ones into a step that needs one,
+else the ones that carry it. Final check has both since #276 (to In review, which needs
+one, and to Done, which carries it), and its cleanup goes to In review. Names no step,
+so a line set up before keeps working.
 
 ## pull_ask
 
 What the thread needs, or {} without a GitHub connection. The arrow's label is asked
 for only when the task will move along that arrow and the repository syncs labels.
 The body is public: the task's title and the agent's summary, which the bridge has
-cleaned of secrets, and "Closes #N" only for an issue in the same repository.
+cleaned of secrets, and "Closes #N" only for an issue in the same repository. A pull
+request on a task whose last one merged is Final check's cleanup, and names it.
 
 ## open_on_thread
 

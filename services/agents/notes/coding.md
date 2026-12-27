@@ -28,7 +28,8 @@ named just before it.
 
 ## edits_here
 
-Whether a run may change the checkout: `edits_on` in runs, which `why_not` asks too.
+Whether a run may change the checkout: `edits_on` in runs, which `why_not` asks too,
+told the run so that a retry of the run that pushed may push again.
 
 ## RUN_SECONDS
 

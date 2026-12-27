@@ -142,7 +142,7 @@ follows a move.
 | `move_task` | write | [`MoveTask`](tasks.md) | The task on its new step, or why the step refused it |
 | `add_checklist_item` | write | [`AddChecklistItem`](tasks.md) | The task with the new item |
 | `set_checklist_item` | write | [`SetChecklistItem`](tasks.md) | The task with the item ticked, unticked or reworded |
-| `finish_step` | a run only | none: the run itself | The verdict kept, the step's verdicts, and whether it moves the task. One of the verdicts the run's step offers (an arrow's `verdict`, or `hold`) and a comment. On a project that runs on its own the task moves along that arrow once the run ends, and the comment goes on the task's issue. A model key the workspace saved is kept as `[hidden]`. A second call replaces the first |
+| `finish_step` | a run only | none: the run itself | The verdict kept, the step's verdicts, and whether it moves the task. One of the verdicts the run's step offers (an arrow's `verdict`, `summary` on a done step, or `hold`) and a comment. On a project that runs on its own the task moves along that arrow once the run ends, and the comment goes on the task's issue. A model key the workspace saved is kept as `[hidden]`. A second call replaces the first |
 
 There is no tool that deletes, and none that changes projects, the flow line
 or settings.
