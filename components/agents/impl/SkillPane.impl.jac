@@ -11,6 +11,8 @@ impl SkillPane(
     onSave: Callable[[], any],
     onModel: Callable[[str], any],
     onChoose: Callable[[], any],
+    places: list[str],
+    onCommands: Callable[[list[str]], any],
 ) -> JsxElement {
     editing = draft is not None;
     text = draft if draft is not None else agent.prompt;
@@ -61,28 +63,17 @@ impl SkillPane(
                     <Markdown key="read" text={text} className="max-w-[66ch] text-reading" />
                 }
             }
-        </div>
-        <footer
-            className="flex flex-wrap items-start gap-x-4 gap-y-1 border-t px-4 py-3 text-meta text-text-secondary @min-[44rem]:px-6"
-        >
-            <p className="flex min-w-0 flex-1 basis-64 gap-2">
-                <LockIcon className="mt-0.5 text-text-tertiary" />
-                {ALWAYS}
-            </p>
             {
-                if editing {
-                    <span
-                        key="count"
-                        data-skill-count="true"
-                        className={"num shrink-0" + (" text-destructive" if over else "")}
-                    >
-                        {countText(len(text))
-                            + " of "
-                            + countText(AGENT_SETUP["prompt"])
-                            + " characters"}
-                    </span>
+                if len(places) > 0 {
+                    <AgentCommands
+                        key="commands"
+                        agent={agent}
+                        places={places}
+                        onSave={onCommands}
+                    />
                 }
             }
-        </footer>
+        </div>
+        <SkillFoot editing={editing} size={len(text)} places={places} />
     </section>;
 }

@@ -35,12 +35,16 @@ impl AgentsPanel(
         steps = ws["steps"];
         stepsIn = True;
     }
-    async def keep(a: AgentView, changes: dict[str, any], said: str) {
+    async def keep(a: AgentView, changes: dict[str, any], said: str) -> str {
         if saving {
-            return;
+            return "Another change is saving. Try again in a moment.";
         }
         saving = True;
-        refused = "";
+        quiet = "commands" in changes;
+        wrong = "";
+        if not quiet {
+            refused = "";
+        }
         try {
             answer = await saveAgentEdits(a.id, changes);
             if answer["ok"] {
@@ -51,12 +55,16 @@ impl AgentsPanel(
                 }
                 toast.success(said);
             } else {
-                refused = answer["message"];
+                wrong = answer["message"];
             }
         } except Exception as e {
-            refused = "Could not save the change. Your text is still here.";
+            wrong = "Could not save the change. Your text is still here.";
+        }
+        if wrong and not quiet {
+            refused = wrong;
         }
         saving = False;
+        return wrong;
     }
     def write(id: str, text: str) {
         DRAFTS[id] = text;
@@ -147,6 +155,8 @@ impl AgentsPanel(
                     onSave={lambda { save(shown); }}
                     onModel={lambda (model: str) { keep(shown, {"model": model}, "The " + shown.name + " runs on " + runsOn(shown.runner, model)) }}
                     onChoose={lambda { onChoose(shown.id) }}
+                    places={editPlaces(shown, steps)}
+                    onCommands={lambda (lines: list[str]) { keep(shown, {"commands": lines}, "Saved the " + shown.name + "'s commands") }}
                 />
             </div>
         </div>

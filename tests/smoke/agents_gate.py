@@ -223,6 +223,7 @@ def agent_suite():
         "a model not listed": walker("SaveAgent", {**edit, "model": "anthropic:claude-2"}).get("error"),
         "no model": walker("SaveAgent", {**edit, "model": ""}).get("error"),
         "two-line command": walker("SaveAgent", {**edit, "commands": ["make\ntest"]}).get("error"),
+        "joined command": walker("SaveAgent", {**edit, "commands": ["make test && make lint"]}).get("error"),
     }
     check("agent: an edit cannot make an agent or change its role, steps or duty",
           refused == {"no id": "not_found", "another role": "fixed_by_role", "other steps": "fixed_by_role",
@@ -230,7 +231,7 @@ def agent_suite():
                       "another agent with no key": "no_key", "no such agent": "no_runner",
                       "no default model": "bad_model",
                       "a model not listed": "bad_model", "no model": "bad_model",
-                      "two-line command": "bad_commands"}, refused)
+                      "two-line command": "bad_commands", "joined command": "bad_commands"}, refused)
     saved = walker("SaveAgent", {**edit, "name": "Renamed", "tools": ["read_pr"]}).get("agent") or {}
     joined = edit["prompt"] + "\n\n" + edit["rules"]
     check("agent: an edit keeps the skill file, the model and the commands, and nothing else",

@@ -173,8 +173,10 @@ thing: Claude asks before it acts, and Codex does not.
 - **The agent's allowed commands** run without a person on Building (and on Final
   check's [cleanup](#final-checks-cleanup)), matched whole or by their first words, and
   never when the command chains another (`;`, `&&`, `|`, `$`). They do not limit Codex,
-  which asks nothing. No page sets them yet: they are
-  [`SaveAgent`](../api/ai-agents.md#saveagent)'s `commands`.
+  which asks nothing. The Agents page lists them under the skill file of a role whose
+  runs may change files ([Allowed commands](../api/ai-agents.md#allowed-commands)), where
+  a person edits them; they are [`SaveAgent`](../api/ai-agents.md#saveagent)'s
+  `commands`.
 
 ## The pull request
 
@@ -355,8 +357,9 @@ any other does. One real task, measured, is [below](#one-real-task).
 - **Tests run only from the agent's list.** Nobody answers an ask here, so a command
   that is not on the agent's [allowed commands](#what-the-agent-may-do) is refused,
   `pytest` included, and a run that only reads (Ready, In review, Done) runs only
-  commands that read. Put the test command on the list of Building's agent (and Final
-  check's), and give the repository a check that runs the tests: the merge waits for the
+  commands that read. Put the test command on the
+  [list](../api/ai-agents.md#allowed-commands) of Building's agent (and Final check's),
+  and give the repository a check that runs the tests: the merge waits for the
   checks, and with none it merges at once. In the [real task](#one-real-task) below no
   run could test the change.
 

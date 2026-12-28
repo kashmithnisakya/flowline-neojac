@@ -4,7 +4,8 @@ import from stdjac { decode }
 
 glob MD_BYTES: int = 200000,
      READ_NOW: str = "You can read and edit their skill files now.",
-     CHAT_AGENT: str = "claude";
+     CHAT_AGENT: str = "claude",
+     ON_ITS_OWN: str = " (on a project that runs on its own)";
 
 obj:pub AgentsWords {
     has title: str,
@@ -37,6 +38,11 @@ def:pub modelOptions(runner: str) -> list[list[str]];
 def:pub modelOfAll(agents: list[AgentView], runner: str) -> str;
 def:pub runsOn(runner: str, model: str) -> str;
 def:pub stepsOf(agent: AgentView, steps: list[StepView]) -> list[StepView];
+def:pub editPlaces(agent: AgentView, steps: list[StepView]) -> list[str];
+def:pub placesText(places: list[str]) -> str;
+def:pub answeredOn(places: list[str]) -> bool;
+def:pub commandLines(text: str) -> list[str];
+def:pub commandsProblem(lines: list[str]) -> str;
 def:pub countText(n: int) -> str;
 
 async def:pub readSkill(file: any) -> str;
