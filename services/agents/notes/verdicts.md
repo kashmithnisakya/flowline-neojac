@@ -56,7 +56,8 @@ holds its key while it works.
 The prompt's last section on a project that runs on its own: each verdict and where it
 takes the task. An edit run is told its change moves the task by itself, since its
 pull request does; on a step a merge leads into (Final check), that this is the task's
-one cleanup.
+one cleanup. It is also told not to name `finish_step` once it changes files, since its
+last message becomes the pull request's description (`pull_summary` drops it anyway).
 
 ## before_words
 

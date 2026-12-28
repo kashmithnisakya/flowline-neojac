@@ -42,6 +42,11 @@ impl pr_arrows(holder: Root, step_id: str) -> list[list[any]] {
     return needing or carrying;
 }
 
+impl pull_summary(text: str) -> str {
+    kept = [part for part in text.strip().split("\n\n") if "finish_step" not in part];
+    return "\n\n".join(kept).strip()[:PULL_SUMMARY];
+}
+
 impl pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any] {
     came: RunResult = run.result;
     installation = 0;
@@ -66,8 +71,9 @@ impl pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any] {
         made = "made this cleanup pull request, after #" + str(t.pr_number) + ",";
     }
     lines = ["A Flowline coding agent " + made + " for the task \"" + t.title + "\"."];
-    if came.summary.strip() {
-        lines.append(came.summary.strip()[:PULL_SUMMARY]);
+    told = pull_summary(came.summary);
+    if told {
+        lines.append(told);
     }
     if t.gh_issue_number > 0 and t.gh_repo == run.pr_repo {
         lines.append("Closes #" + str(t.gh_issue_number));

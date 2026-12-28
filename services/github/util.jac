@@ -73,6 +73,7 @@ def exchange_code(code: str) -> str;
 def user_owns_installation(user_token: str, installation_id: int) -> dict[str, any];
 def sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str;
 def set_issue_state(token: str, full_name: str, number: int, want: str) -> dict[str, any];
+def close_issue(token: str, full_name: str, number: int) -> dict[str, any];
 def post_comment(token: str, full_name: str, number: int, body: str) -> dict[str, any];
 def open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[str, any];
 def open_new_task_issue(holder: Root, project: Project, t: Task, stamp: str) -> str;

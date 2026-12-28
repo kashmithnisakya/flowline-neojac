@@ -1905,11 +1905,11 @@ graph import {
         valid_full_name,
     }
     services.github.util ++> services.agents.outbox {
+        close_issue,
         installation_token,
         label_writes,
         put_label,
         post_comment,
-        set_issue_state,
         repo_policy,
         shift_label,
         write_failed,

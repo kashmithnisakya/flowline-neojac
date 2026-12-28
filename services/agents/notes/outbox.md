@@ -83,8 +83,9 @@ The thread's answers written back on the tick: the task's copy of its labels and
 issue's state, as the request-time write-backs keep them, so the next sync reads
 Flowline's own writes as seen. A merge is read only once the review is posted, and a
 review GitHub refused merges nothing. Once nothing is left, one log line says what
-came of each part. A revoked token marks the connection for the reconnect banner. It
-answers the seconds before the next ask, or `DONE`.
+came of each part ("was already closed" for an issue GitHub had closed). A revoked
+token marks the connection for the reconnect banner. It answers the seconds before the
+next ask, or `DONE`.
 
 ## tend_posts
 
@@ -97,4 +98,6 @@ commit starts nothing.
 
 GitHub is called here, never on the tick: the comment or the review, then the labels,
 then the close, then the merge (`merge_step`) once the review is in, with the
-installation's own token. A run forgotten meanwhile is not written back.
+installation's own token. The close is `close_issue`, which reads the issue first: a
+merge into the default branch closes the issue its pull request names, and the task
+still says open, since the App's own close is dropped as an echo. A run forgotten meanwhile is not written back.

@@ -17,6 +17,7 @@ def pull_news(name: str) -> dict[str, any];
 def forget_pull(name: str);
 def pull_due(news: dict[str, any]) -> bool;
 def pr_arrows(holder: Root, step_id: str) -> list[list[any]];
+def pull_summary(text: str) -> str;
 def pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any];
 def ask_pull(name: str, ask: dict[str, any]);
 def open_on_thread(name: str, ask: dict[str, any]);

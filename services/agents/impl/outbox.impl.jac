@@ -343,7 +343,10 @@ impl keep_post(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: 
                 t.gh_updated_at = shut["updated_at"];
             }
             t.gh_synced_at = now;
-            said.append("closed " + str(ask["repo"]) + " #" + str(ask["close"]));
+            named = str(ask["repo"]) + " #" + str(ask["close"]);
+            said.append(
+                named + " was already closed" if shut.get("already") else "closed " + named
+            );
         } elif state == "lost" {
             said.append("not closed: " + failed_words(shut));
         }
@@ -505,7 +508,8 @@ impl send_post(name: str, ask: dict[str, any]) {
                 ]);
             }
             if ask["close"] {
-                got["close"] = brief(set_issue_state(token, repo, int(ask["close"]), "closed"));
+                shut = close_issue(token, repo, int(ask["close"]));
+                got["close"] = {**brief(shut), "already": bool(shut.get("already"))};
             }
             posted: dict[str, any] = got.get("comment") or {};
             if ask["merge"] and (not ask["body"] or posted.get("ok")) {

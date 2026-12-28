@@ -130,7 +130,9 @@ checklist; the step it landed on and the role's
   [one cleanup](#final-checks-cleanup)), it may change files in the checkout, nothing under `.git`, and must not
   commit or push: the bridge commits what it leaves in the files. A step that is
   refused it describes instead of doing. It ends with what it changed and what is
-  unclear, which becomes the pull request's description.
+  unclear, which becomes the pull request's description. A paragraph of it that
+  names `finish_step` is left out, since that tool is Flowline's and means nothing to
+  a reviewer.
 - **On every other step**, it may only read (with its tools, or with commands that only
   read such as `ls`, `cat` and `grep`), and ends with what it would change and what is
   unclear.
@@ -341,7 +343,9 @@ any other does. One real task, measured, is [below](#one-real-task).
 - **The move's labels follow the arrows**, as a person's move does, when the repository
   syncs labels (Settings, GitHub).
 - **A task that reaches Done closes its issue**, whether or not the repository closes
-  issues itself. A person's move onto Done does too, on such a project.
+  issues itself. A person's move onto Done does too, on such a project. An issue
+  GitHub already closed (a merge into the default branch closes the issue its pull
+  request names) is not closed again, and the log says it was already closed.
 - **The server makes these calls after the run ends**, from a thread of its own, with
   the installation's token: no agent holds a GitHub token. Each part is tried up to
   three times, and the task's log says what came of them on one line.

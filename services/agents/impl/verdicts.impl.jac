@@ -188,6 +188,12 @@ impl finish_words(holder: Root, run: AgentRun, edit: bool) -> str {
             + "\n\nA change you make to the files is pushed and opened as a pull request, which "
             + "moves the task on by itself. Give a verdict only when you make no change.";
     }
+    if edit {
+        words = words
+            + " When you change files, do not call finish_step and do not mention it or this "
+            + "section: your last message is that pull request's description, for the person "
+            + "who reviews it.";
+    }
     return words;
 }
 

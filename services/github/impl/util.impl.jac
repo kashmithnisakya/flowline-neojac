@@ -537,7 +537,10 @@ impl sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str {
     c = access[0];
     where = t.gh_repo + " #" + str(t.gh_issue_number);
     want = "closed" if closed else "open";
-    result = set_issue_state(str(access[1]), t.gh_repo, t.gh_issue_number, want);
+    token = str(access[1]);
+    result = close_issue(token, t.gh_repo, t.gh_issue_number)
+        if closed
+        else set_issue_state(token, t.gh_repo, t.gh_issue_number, want);
     if not result["ok"] {
         write_failed(c, result, "issue state write-back skipped for " + where);
         return "";
@@ -549,6 +552,9 @@ impl sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str {
         t.gh_updated_at = updated;
     }
     t.gh_synced_at = stamp;
+    if result.get("already") {
+        return where + " was already closed";
+    }
     return ("closed " if closed else "reopened ") + where;
 }
 
@@ -556,6 +562,15 @@ impl set_issue_state(token: str, full_name: str, number: int, want: str) -> dict
     return gh_request(
         token, "PATCH", "/repos/" + full_name + "/issues/" + str(number), {}, {"state": want}
     );
+}
+
+impl close_issue(token: str, full_name: str, number: int) -> dict[str, any] {
+    seen = gh_request(token, "GET", "/repos/" + full_name + "/issues/" + str(number));
+    item: any = seen.get("data");
+    if seen.get("ok") and isinstance(item, dict) and item.get("state") == "closed" {
+        return {**seen, "already": True};
+    }
+    return set_issue_state(token, full_name, number, "closed");
 }
 
 impl post_comment(token: str, full_name: str, number: int, body: str) -> dict[str, any] {
