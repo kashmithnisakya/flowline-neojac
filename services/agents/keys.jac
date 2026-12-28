@@ -34,6 +34,7 @@ def rows_by_key(holder: Root) -> dict[str, AiProvider];
 
 def read_keys(holder: Root) -> AiKeys;
 def provider_credentials(holder: Root, model: str) -> dict[str, any];
+def saved_secrets(holder: Root) -> list[str];
 
 def has_key(holder: Root, model: str) -> bool;
 def key_trouble(holder: Root, model: str) -> str;

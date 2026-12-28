@@ -13,14 +13,14 @@ impl ChatLog(
     fresh = len(turns) == 0 and not waiting;
     start = "Starts from " + project + "." if project else "Starts from this workspace.";
     reads = "It reads " + repo + " too." if repo else "";
-    tools = "It reads the workspace through Flowline's tools and changes nothing.";
+    tools = "Answers from your work, and creates or moves a task when you ask.";
     if fresh {
-        return <div data-chat-empty="true" className="grid gap-4 pt-2">
+        return <div data-chat-empty="true" className="grid min-h-full content-end gap-4">
             <div className="grid gap-1">
-                <h3 data-chat-start="true" className="text-section font-semibold">
-                    {"Ask about " + (project or "this workspace")}
+                <h3 data-chat-start="true" className="text-page font-semibold">
+                    Ask about your work
                 </h3>
-                <p className="text-meta text-muted-foreground">{tools}</p>
+                <p className="text-ui text-muted-foreground">{tools}</p>
             </div>
             {
                 if needsKey {
@@ -46,7 +46,7 @@ impl ChatLog(
                                         onSuggest(q);
                                     }
                                 }}
-                                className="flex h-8 w-full items-center rounded-md border px-3 text-left text-ui hover:bg-bg-hover max-lg:min-h-11"
+                                className="flex h-10 w-full items-center rounded-xl border px-3 text-left text-ui hover:bg-bg-hover max-lg:min-h-11"
                             >{q}</button>
                         </li>
                     }

@@ -57,6 +57,21 @@ obj RunResult {
         error: str = "";
 }
 
+obj RunPost {
+    has comment: bool = False,
+        review: bool = False,
+        head: str = "",
+        moved_from: str = "",
+        moved_to: str = "",
+        close: bool = False,
+        merge: bool = False,
+        merge_onto: str = "",
+        checks_since: str = "",
+        after: str = "",
+        tries: int = 0,
+        said: list[str] = [];
+}
+
 node Organization {
     has name: str = "";
 }
@@ -71,6 +86,7 @@ node Project {
         active: bool = True,
         created_at: str = "",
         main_repo: str = "",
+        on_its_own: bool = False,
         task_total: int = 0,
         done_total: int = 0,
         seeded_done_total: int = 0,
@@ -245,6 +261,7 @@ node AgentRun {
         pr_number: int = 0,
         head_sha: str = "",
         verdict: str = "",
+        verdict_note: str = "",
         comments: int = 0,
         blocking: int = 0,
         summary: str = "",
@@ -278,7 +295,9 @@ node AgentRun {
         steps: int = 0,
         limits: RunLimits = RunLimits(),
         limit_passed: str = "",
-        limit_passed_at: str = "";
+        limit_passed_at: str = "",
+        posting: str = "",
+        post: RunPost = RunPost();
 }
 
 node RunEvent {
@@ -346,7 +365,9 @@ node Roles {}
 node WorkflowSteps {
     has name: str = "Flow line",
         template_key: str = "",
-        arrows_at: str = "";
+        arrows_at: str = "",
+        verdicts_at: str = "",
+        links_at: str = "";
 }
 
 node Logs {}
@@ -535,7 +556,8 @@ obj AgentRunView {
         pushed: bool = False,
         steps: int = 0,
         limits: RunLimits = RunLimits(),
-        waited: int = 0;
+        waited: int = 0,
+        verdict_note: str = "";
 }
 
 obj RunEventView {
@@ -739,6 +761,7 @@ def repo_view(r: Repo) -> RepoView;
 def projects_of(holder: Root) -> list[Project];
 def repo_of_project(p: Project) -> str;
 def default_project(holder: Root) -> Project | None;
+def on_its_own(holder: Root, t: Task) -> bool;
 
 def roles_of(holder: Root) -> list[Role];
 

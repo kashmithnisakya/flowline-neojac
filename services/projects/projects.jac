@@ -35,3 +35,9 @@ walker:prot SetMainRepo(find_project) {
 
     can choose with Project entry;
 }
+
+walker:prot SetOnItsOwn(find_project) {
+    has on_its_own: bool = False;
+
+    can choose with Project entry;
+}

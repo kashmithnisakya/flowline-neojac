@@ -215,13 +215,42 @@ impl tool_list -> list[dict[str, any]] {
                 "openWorldHint": False,
             },
         },
+        {
+            "name": "finish_step",
+            "title": "Finish step",
+            "description": "Give this run's verdict on its task's step, with a comment for the "
+                "people who follow the task. The run's prompt lists the verdicts its step offers. "
+                "On a project that runs on its own the verdict moves the task once the run ends.",
+            "write": True,
+            "inputSchema": schema_of(
+                {
+                    "task_id": task_id,
+                    "verdict": described(
+                        {"type": "string", "maxLength": 30}, "One of the step's verdicts."
+                    ),
+                    "comment": described(
+                        {"type": "string", "maxLength": 8000}, "What it found, as Markdown."
+                    ),
+                },
+                ["task_id", "verdict", "comment"],
+            ),
+            "annotations": {
+                "readOnlyHint": False,
+                "destructiveHint": False,
+                "idempotentHint": True,
+                "openWorldHint": False,
+            },
+        },
     ];
 }
 
 impl listed_tools(may_write: bool, run_task: str) -> list[dict[str, any]] {
     shown: list[dict[str, any]] = [];
     for tool in tool_list() {
-        if (tool["write"] and not may_write) or (run_task and tool["name"] in NOT_IN_A_RUN) {
+        if (tool["write"] and not may_write)
+            or (run_task and tool["name"] in NOT_IN_A_RUN)
+            or (not run_task and tool["name"] in RUN_ONLY)
+        {
             continue;
         }
         shown.append({
@@ -725,6 +754,19 @@ impl tool_set_checklist_item(holder: Root, args: dict[str, any]) -> dict[str, an
     return done({"task": task_detail(view, step_names(holder))});
 }
 
+impl tool_finish_step(holder: Root, run_id: str, args: dict[str, any]) -> dict[str, any] {
+    said = give_verdict(holder, run_id, str(args["verdict"]), str(args["comment"]));
+    if not said["ok"] {
+        return failed(str(said["message"]));
+    }
+    return done({
+        "verdict": said["verdict"],
+        "verdicts": said["offered"],
+        "moves": said["moves"],
+        "note": said["note"],
+    });
+}
+
 impl run_tool(holder: Root, name: str, args: dict[str, any]) -> dict[str, any] {
     if name == "get_workspace" {
         return tool_get_workspace(holder, args);
@@ -794,7 +836,7 @@ impl only_own(name: str, out: dict[str, any], scope: str) -> dict[str, any] {
 }
 
 impl call_tool(
-    holder: Root, name: str, args: dict[str, any], may_write: bool, run_task: str
+    holder: Root, name: str, args: dict[str, any], may_write: bool, run_task: str, run_id: str = ""
 ) -> dict[str, any] {
     tool = find_tool(name);
     if not tool {
@@ -806,12 +848,18 @@ impl call_tool(
     if run_task and name in NOT_IN_A_RUN {
         return failed("A run may not use " + name + ".");
     }
+    if not run_id and name in RUN_ONLY {
+        return failed("Only a coding run may use " + name + ".");
+    }
     problem = args_problem(tool["inputSchema"], args);
     if problem {
         return failed(problem);
     }
     if run_task and tool["write"] and args.get("task_id") != run_task {
         return failed("This run may change only its own task, " + run_task + ".");
+    }
+    if name == "finish_step" {
+        return tool_finish_step(holder, run_id, args);
     }
     if tool["write"] {
         return run_tool(holder, name, args);

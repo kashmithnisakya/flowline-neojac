@@ -61,6 +61,11 @@ impl CodingRun(
                 </div>
             }
         }
+        {
+            if run.verdict {
+                <RunVerdict key="verdict" run={run} full={open} />
+            }
+        }
         <div id={panelId} hidden={not open}>
             {
                 if open {

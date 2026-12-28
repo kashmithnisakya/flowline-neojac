@@ -664,7 +664,11 @@ setup writes. The app asks for no personal name and tracks no people
   workspace has one chat sandbox (`RUN_LIMITS` `chat_sandboxes`, out of
   `sandboxes_at_once` 3), handed to a waiting chat by `tend_chats` once the running one
   has answered everything; it keeps 20 chats (`forget_old_chats`). Its tokens are
-  `bridge` and `chat`: the chat's `/mcp` caller reads only (`may_write=False`). The
+  `bridge` and `chat`: the chat's `/mcp` caller reads, and writes with
+  `CHAT_WRITES` alone (`create_task`, `move_task`, `update_task` for `CHAT_FIELDS` only: the due date
+  and pull request link an entry rule asks for, #277), only while a message waits for its
+  answer and Stop was not pressed (`chat_refusal` in `services/mcp/server`); the panel then
+  sends `flowline:refresh`, which the board, flow line, roadmap and Overview reload on. The
   bridge takes each ask from the sync reply's `prompt`, sends `session/cancel` on
   `halt` (`StopChat`), and stops itself after `chat_idle_minutes` (10;
   `FLOWLINE_CHAT_IDLE_SECONDS` for the gates); `chat_idle` ends one that did not, and a
@@ -725,6 +729,45 @@ setup writes. The app asks for no personal name and tracks no people
   Tokens count against `AiProviders.day_tokens`
   (`tokens_left`, `note_tokens`). An agent's tools and access come from its role's
   duty, never from a save, so a prompt can never widen access.
+- **A project that runs on its own** (#276, `Project.on_its_own`, `SetOnItsOwn`, the
+  `OnItsOwn` switch in Settings › Projects, off until a person turns it on): a task
+  moved onto Ready goes on to Done with nobody asked. **Verdicts are on the arrows**
+  (a transition's `verdict`, `link_verdicts` in `SETUP_TEMPLATE`): `valid`,
+  `needs_design`, `designed`, `changes`, `approve` (the arrow a merge takes), `clean`;
+  every step offers `hold` and a done step `summary` (`offered_verdicts` in
+  `services/agents/verdicts`). A run ends with `finish_step` on `/mcp` (`give_verdict`:
+  one its step offers, its own task, the saved keys taken out of the comment), the
+  prompt's last section lists them (`finish_words`), so no skill file drops them, and a
+  run is told what the step before said (`before_words`). On the settle `follow_verdict`
+  moves the task (`land_on_step(..., quiet=True)`: entry rules, one log line, the next
+  agent queued); a change needs no verdict, since its pull request moves the task. There
+  an ask is refused at once ("nobody watches this run") and an edit run pushes with no
+  hold. **GitHub writes are the outbox's** (`services/agents/outbox`): the tick only
+  records (`plan_post`, `AgentRun.post`), and a thread posts the verdict's comment (on
+  the issue; In review's as a COMMENT review on the open pull request, since GitHub lets
+  no App approve its own), the move's labels, the close at Done (whatever `auto_close`
+  says; `close_issue` reads the issue first, since the merge closed it and the App's own
+  close is dropped as an echo) and the merge. A run's last message is its pull request's
+  description, less a paragraph naming `finish_step` (`pull_summary`). **`approve` merges** only a pull request Flowline pushed, at the
+  commit its review read (`pushed_head`), once its checks pass (none means go; read every
+  `FLOWLINE_CHECKS_POLL_SECONDS`, up to `RUN_LIMITS["checks_minutes"]`), by the first
+  method the repository allows (`services/github/merge`), then lands the task on Final
+  check itself, since the App's own merge event is dropped. A `changes` past
+  `RUN_LIMITS["rounds"]` keeps the task (`rounds_over`). **Final check edits once**
+  (`after_merge` and `edit_spent` in `services/agents/runs`: the step a `pr_merged`
+  arrow leads into, on such a project only, until a run of the task there pushed): a
+  second pull request from the base branch ("a cleanup pull request, after #N") moves
+  the task back along "polish needed" for the same review and merge, and then Final
+  check reads only. A Software team line seeded before gets its verdicts
+  (`WorkflowSteps.verdicts_at`) and that arrow (`links_at`, `add_links`, `link_added`)
+  once, from `ensure_verdicts`. The run's card draws the verdict (`RunVerdict`). **Code
+  reaches the base branch with nobody looking**: every page that offers this says so,
+  and it is for test repositories. A task straight through is 5 runs, 7 with the
+  cleanup: a real one (27 December 2026, Sonnet 5.5) went Ready to Done in 2 min 18 s for
+  $0.23 (`concepts/coding-runs`, "One real task"). **No run tests the change** unless the
+  test command is in the agent's `commands` (an edit run only; the Agents page's
+  Allowed commands, `AgentCommands`, under an edit role's skill file), since
+  nobody answers an ask, and a repository with no checks merges at once.
 - **`constants.jac`**: `STATUSES`, `PRIORITIES`, `STEP_KINDS`, `KIND_COLORS`,
   `KIND_STATUS`, `STATUS_KIND` and `FLOW_LINE_TEMPLATES` as `glob`s shared by
   client dropdowns and server validation.
@@ -1018,8 +1061,8 @@ File-based routing, one file a route, flat under `pages/`:
   The Overview has no standup button (#216): a fresh chat offers three questions
   (`SUGGESTIONS` in `ChatLog`, "Write today's standup" the last), each filling the
   composer and sending nothing, and its head names no model, which the history's
-  foot does (R22); the repository is a chip in the composer's row
-  (`data-chat-repo`). It polls `ListChatEvents` every 1.5s while a chat is open,
+  foot does (R22); the message box grows (`GrowText`, Shift+Enter for a new line, #273)
+  with the repository a chip under its text (`data-chat-repo`). It polls `ListChatEvents` every 1.5s while a chat is open,
   shows `Waiting` ("Starting the agent", then what it is doing, and Stop, which is
   `StopChat`), and keeps the open chat's id in this browser (`CHAT_KEY`, one of the
   session keys). Ask, its proposals, voice input and `services/assistant` went with
@@ -1627,12 +1670,17 @@ Codex's change held there too, a cancel at the push, a yes that pushes and opens
 request, which is linked and moves the task to In review, whose run reads its head, then
 a review on GitHub asking for changes and the follow-up it sends back, told the review and adding a
 commit to the same pull request, a person's move back as a follow-up too, and no fourth; a task a person moved
-first, a reply GitHub lost, and a push GitHub refuses), then a chat: two messages in one session, its read-only token, Stop,
+first, a reply GitHub lost, and a push GitHub refuses), then a chat: two messages in one session, its token creating and moving a task and refused between messages, Stop,
 the idle stop and a new session told the conversation, the repository, one sandbox
 a workspace and the newest 20 kept; then the repository token: a private repository
 cloned with a token for it alone, write or read, a fresh one past its age and none in any
 reply or log, a refused write token skipping the run and the next move, the
 installation's acceptance reaching the workspace, and a repository it does not hold;
+then a project that runs on its own: Ready to Done by verdicts alone through Design, a
+review's changes and Final check's cleanup (each comment, review, label and merge on the
+stub, the merge after the checks, the cleanup a second pull request, Done's summary last),
+and the stops (`hold`, a verdict the step does not offer, a failing check, a merge GitHub
+refuses, a check that never finishes, a fourth round of changes);
 the built bridge, a clone from the stub's
 own repository and `fake_agent.py`, with no model and no container. The other gates need a
 server with no sandbox host, so it starts the server again with
@@ -1644,8 +1692,9 @@ questions saying Flowline sets the line, a dashed edge only on the chip of a row
 works, a footer of links only, no stand-in text, and on a phone one filled button on its
 first screen and a phone's own picture of the board),
 sign in on one card with its privacy line under the button and a picture of seven
-solid steps, sign up, finish setup's one centred card, which names the seven steps it gives
-every workspace (`SETUP_TEMPLATE`, the Software team), create a task
+solid steps, sign up, setup saying a workspace could not be read, with no form (#270), then its
+one centred card, which draws the seven steps it gives every workspace (`SETUP_TEMPLATE`, the
+Software team), Design under Building, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
 drop, a step's header naming its owner role ("Anyone" on a step anyone holds) and no
@@ -1671,7 +1720,9 @@ section), the workspace menu (the email inside, Appearance, Sign out), a cut str
 on its cut side (the step line), the Agents page's bar in each of its states and Start agents, an agent for each
 role that owns a step, with no switch, each with a skill file of its own, one edited in place, kept
 while another page is open, saved without losing another page's edit, replaced from a
-file, downloaded and put back on Flowline's version, its model from the app's own
+file, downloaded and put back on Flowline's version, an edit role's allowed commands
+(a joined one refused before anything is sent, two saved and kept over a reload, a
+reading role with none), its model from the app's own
 dropdown, one side at a time on a phone and beside the chat, Claude or Codex chosen for
 every role from the bar and for one from its skill file, on a desktop and as a phone's
 sheet, the chat saying it needs an Anthropic key, a

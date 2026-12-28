@@ -4,7 +4,9 @@ Each role has an [AI agent](../api/ai-agents.md), which runs a coding agent on a
 task. When a task lands on one of its role's steps, Flowline
 starts a sandbox, the coding agent reads the repository there, and its plan and
 steps show on the task as they happen. On Building its change becomes a pull
-request, once a person has seen it and said yes.
+request, once a person has seen it and said yes. On a project that
+[runs on its own](#a-project-that-runs-on-its-own) nobody is asked: each run ends with
+a verdict that moves the task on, from Ready to Done.
 { .fl-lede }
 
 !!! info "What a run does today"
@@ -16,6 +18,10 @@ request, once a person has seen it and said yes.
     [pull request](#the-pull-request), links it and moves the task to In review,
     whose agent reads it. On every other step a run reads its copy, cannot change it,
     and says what it would change.
+
+    On a project that runs on its own nobody is asked. An edit inside the checkout
+    goes through, the change is pushed with no hold, In review's `approve` merges
+    the pull request, and Final check may make one cleanup of its own.
 
     A server runs coding agents only when its operator has set up a
     [sandbox host](../get-started/sandbox-host.md). On any other server
@@ -120,10 +126,13 @@ checklist; the step it landed on and the role's
 [skill file](../api/ai-agents.md#the-skill-file); and last, the rule for this run:
 
 - **On Building** (on any line, a step with an arrow into a step that needs a pull
-  request), it may change files in the checkout, nothing under `.git`, and must not
+  request; on a project that runs on its own, Final check too, for its
+  [one cleanup](#final-checks-cleanup)), it may change files in the checkout, nothing under `.git`, and must not
   commit or push: the bridge commits what it leaves in the files. A step that is
   refused it describes instead of doing. It ends with what it changed and what is
-  unclear, which becomes the pull request's description.
+  unclear, which becomes the pull request's description. A paragraph of it that
+  names `finish_step` is left out, since that tool is Flowline's and means nothing to
+  a reviewer.
 - **On every other step**, it may only read (with its tools, or with commands that only
   read such as `ls`, `cat` and `grep`), and ends with what it would change and what is
   unclear.
@@ -161,9 +170,13 @@ thing: Claude asks before it acts, and Codex does not.
   and pushes, once, after the agent has ended, and only the run's own branch.
 - **A repository cannot widen this.** Its own agent settings (hooks, allowed
   commands, tool servers, a model) are not loaded.
-- **The agent's allowed commands** run without a person on Building, matched whole or by
-  their first words, and never when the command chains another (`;`, `&&`, `|`, `$`).
-  They do not limit Codex, which asks nothing.
+- **The agent's allowed commands** run without a person on Building (and on Final
+  check's [cleanup](#final-checks-cleanup)), matched whole or by their first words, and
+  never when the command chains another (`;`, `&&`, `|`, `$`). They do not limit Codex,
+  which asks nothing. The Agents page lists them under the skill file of a role whose
+  runs may change files ([Allowed commands](../api/ai-agents.md#allowed-commands)), where
+  a person edits them; they are [`SaveAgent`](../api/ai-agents.md#saveagent)'s
+  `commands`.
 
 ## The pull request
 
@@ -269,6 +282,202 @@ flowchart TD
   that was queued, cancelled or failed ones too. The fourth move back queues no run, and
   a person decides.
 
+## A project that runs on its own
+
+```mermaid
+flowchart LR
+    R[Ready] -- "valid" --> B[Building]
+    R -. "hold" .-> R
+    B -- "needs_design" --> D[Design]
+    D -- "designed" --> B
+    B -- "its change: the pull request" --> V[In review]
+    V -- "changes" --> B
+    V -- "approve: Flowline merges once its checks pass" --> F[Final check]
+    F -- "its one cleanup: a second pull request" --> V
+    F -- "clean" --> X[Done]
+    X -. "summary" .-> X
+```
+
+**Runs on its own** is a switch on a project (Settings, Projects, Edit), off until a
+person turns it on ([`SetOnItsOwn`](../api/projects.md#setonitsown)). On, a task moved
+onto Ready goes on from step to step with nobody watching (#276).
+
+!!! danger "Code reaches the default branch with nobody looking"
+
+    In review's agent reads the pull request and Flowline merges it on its `approve`.
+    Nobody sees the change before it is on the repository's base branch. Turn this on
+    only for a test repository, on a server the
+    [sandbox host's warning](../get-started/sandbox-host.md) allows.
+
+**What it costs**: a task that goes straight through takes five runs (Ready, Building,
+In review, Final check, Done), seven with Final check's [cleanup](#final-checks-cleanup).
+Each round of changes adds two, so a task can reach about 16. A workspace starts 50 runs
+a day (`AGENT_LIMITS["daily_runs"]`), and each run counts against the day's tokens as
+any other does. One real task, measured, is [below](#one-real-task).
+
+| | A project as it is | A project that runs on its own |
+| --- | --- | --- |
+| An ask (an edit, a command not on the list) | Waits for a person | Refused at once with "nobody watches this run", and the agent goes on |
+| The edit run's mode | The agent's own (suggest) | `apply`: an edit inside the checkout is allowed |
+| Its change | Pushed with a person's yes | Pushed with no hold |
+| The run's end | Its summary | A verdict, through [`finish_step`](../api/mcp.md#tools), with a comment |
+| The task | Stays where it is | Moves along the arrow its verdict names |
+| GitHub | Nothing more | The verdict's comment on the issue (In review's as a review on the pull request), the move's labels, the merge, the issue closed at Done, and Done's summary |
+
+- **The verdicts are on the arrows.** Each arrow out of a step can name the verdict that
+  takes it, and every step offers `hold`: the task stays for a person. The prompt's last
+  section lists the step's verdicts, so an edited skill file cannot leave them out.
+- **The move** is the one a person's drag would be: the step's entry rules can refuse
+  it, it is in the log on one line with the verdict, and it queues the next step's agent.
+  An arrow that a merge takes (`approve`) moves the task once the pull request is
+  merged: by Flowline (below), or by a person when someone else opened it.
+- **A run is told what the step before said** when that step's verdict brought the task
+  here: a Building run after Design is told the design, one sent back from In review the
+  review's points.
+- **A Building run that changes files** needs no verdict: its pull request moves the task
+  to In review, as on any project. So does Final check's [one cleanup](#final-checks-cleanup).
+- **The verdict's comment goes on the task's issue**, or on its pull request when the
+  task has no issue, from the App's bot account. In review's goes on the open pull
+  request as a review, whatever its verdict: a comment review, since GitHub lets no App
+  approve, or ask changes of, a pull request it opened itself. It is headed by the step's owner role
+  and the step, with the verdict, and ends with where the task went. A model key the
+  workspace saved is replaced with `[hidden]` before the comment is kept.
+- **The move's labels follow the arrows**, as a person's move does, when the repository
+  syncs labels (Settings, GitHub).
+- **A task that reaches Done closes its issue**, whether or not the repository closes
+  issues itself. A person's move onto Done does too, on such a project. An issue
+  GitHub already closed (a merge into the default branch closes the issue its pull
+  request names) is not closed again, and the log says it was already closed.
+- **The server makes these calls after the run ends**, from a thread of its own, with
+  the installation's token: no agent holds a GitHub token. Each part is tried up to
+  three times, and the task's log says what came of them on one line.
+- **Three rounds of changes at most.** A `changes` that would send the task back past
+  the three follow-ups keeps it on In review, with its review posted, and a person
+  decides.
+- **Tests run only from the agent's list.** Nobody answers an ask here, so a command
+  that is not on the agent's [allowed commands](#what-the-agent-may-do) is refused,
+  `pytest` included, and a run that only reads (Ready, In review, Done) runs only
+  commands that read. Put the test command on the
+  [list](../api/ai-agents.md#allowed-commands) of Building's agent (and Final check's),
+  and give the repository a check that runs the tests: the merge waits for the
+  checks, and with none it merges at once. In the [real task](#one-real-task) below no
+  run could test the change.
+
+### Approve merges the pull request
+
+```mermaid
+flowchart LR
+    A[approve] --> P[review posted] --> C{checks on<br/>the reviewed commit}
+    C -- "running: read again each minute" --> C
+    C -- "passed, or none" --> M[merge] --> F[Moved to Final check]
+    C -- "one failed" --> S[stays on In review]
+    M -- "GitHub refuses" --> S
+```
+
+- **Only a pull request Flowline opened**, and only the commit its review read (the
+  newest one Flowline pushed): the merge names that commit, so a commit pushed after the
+  review is never merged unseen.
+- **The review comes first.** A review GitHub refused merges nothing.
+- **The checks** are the commit's check runs and commit statuses. None means go. One
+  still running is read again every minute, for two hours at most
+  (`RUN_LIMITS["checks_minutes"]`).
+- **The method** is the first the repository allows: a merge commit, then squash, then
+  rebase.
+- **Then the task moves to Final check**, quietly, as Flowline's own move ("Moved to
+  Final check · PR merged by Flowline"), which queues Final check's agent. GitHub's event
+  for the App's own merge is dropped, and the poll sees nothing new.
+
+Each stop keeps the task on In review, with the reason on the log's GitHub line:
+
+| What stops it | The log says |
+| --- | --- |
+| A check failed | `not merged: the check lint failed` |
+| A check still running after two hours | `not merged: the check build did not finish in 120 minutes` |
+| A conflict with the base branch | `not merged: it conflicts with main` |
+| A draft | `not merged: it is a draft` |
+| A commit pushed after the review | `not merged: it has commits Flowline's review did not read` |
+| A branch rule, or any other refusal | GitHub's own words, such as `not merged: At least 1 approving review is required by reviewers with write access.` |
+| The task moved off In review meanwhile | `not merged: the task had left In review` |
+| The pull request closed, or merged by someone | `not merged: the pull request is not open`, or `not merged by Flowline: it was merged on GitHub` |
+
+Reading the checks takes the App's **Checks** and **Commit statuses** permissions
+([GitHub App](../get-started/github-app.md#checks-and-commit-statuses-read)). Without
+them Flowline has GitHub's summary alone: it waits while that says a check did not
+pass, and a branch rule's refusal for a required check waits as a running check would.
+
+### Final check's cleanup
+
+```mermaid
+flowchart LR
+    M["PR #1 merged"] --> F1["Final check<br/>may edit, once"]
+    F1 -- "a change" --> P2["PR #2, the cleanup<br/>from the merged branch"] --> V[In review]
+    V -- "approve" --> M2["PR #2 merged"] --> F2["Final check<br/>reads only"]
+    F1 -- "clean: nothing to clean" --> X[Done]
+    F2 -- "clean" --> X
+    X --> S["summary on the issue"]
+```
+
+| Final check's run | Its checkout | It may | It ends with |
+| --- | --- | --- | --- |
+| The first, after the task's pull request merged | The base branch, which holds the merge | Change files, once | A change, which is pushed and opened as a second pull request, or `clean` or `hold` with nothing changed |
+| Any later one | The base branch | Only read | `clean` or `hold` |
+
+- **The cleanup is a pull request like Building's**, from a `flowline/` branch of the
+  base branch, linked to the task in place of the first and named "a cleanup pull
+  request, after #N" in its description. It moves the task to In review ("polish
+  needed"), where it is reviewed and merged the same way, with three rounds of changes
+  of its own. The task then comes back to Final check, which reads only.
+- **Once per task**: a Final check run of the task that pushed spends it. Its own retry
+  may push again.
+- **Only on a project that runs on its own.** On any other, Final check reads only, as
+  before, though its way back to In review is on the flow line: a person can move a
+  task along it.
+- **The way back** is an arrow of the Software team line since #276. A workspace set up
+  before gets it once, the first time its line's verdicts are read.
+
+### Done's summary
+
+A run on Done ends with `summary`: its comment goes on the task's issue (or its pull
+request, without one) as the task's summary, headed "on Done", and the task stays. The
+issue is closed by then: by GitHub at the merge, when the pull request's `Closes #N`
+names it, else by the move onto Done. `hold` is offered too, as on every step.
+
+### One real task
+
+Measured on 27 December 2026: a copy of a test workspace, Claude Sonnet 5.5 on the
+workspace's own key, and a private throwaway repository of two Python files with no
+checks. The task: add `stats.py` with `mean(values)` and its tests.
+
+```mermaid
+gantt
+    dateFormat mm:ss
+    axisFormat %M:%S
+    section Runs
+    Ready valid          :r, 00:10, 16s
+    Building pushes PR 6 :b, 00:36, 15s
+    In review approve    :v, 01:01, 15s
+    Final check clean    :f, 01:42, 10s
+    Done summary         :d, 02:02, 10s
+    section GitHub
+    Merged as the App    :milestone, 01:27, 0s
+```
+
+| From the move | Step | What happened |
+| --- | --- | --- |
+| 0:00 | Ready | A person moved the task onto Ready |
+| 0:10 to 0:26 | Ready | `valid`: its plan, file by file, as the first comment on the issue |
+| 0:36 to 0:51 | Building | Two new files, pushed with nobody asked, as pull request #6, which moved the task to In review |
+| 1:01 to 1:16 | In review | `approve`, as a comment review on the commit it read |
+| 1:27 | | Merged as the App, at once, since the repository has no checks. GitHub closed the issue, which the pull request's `Closes #5` names |
+| 1:42 to 1:52 | Final check | `clean`: it could make one cleanup and found none to make |
+| 2:02 to 2:12 | Done | `summary`, the last comment on the issue |
+
+- **Five runs, $0.23 in all** (each $0.04 to $0.07), with 369,005 tokens in and 5,180
+  out. Each worked 10 to 15 seconds: the rest is the lane's tick, every 5 seconds.
+- **No run tested the change.** Building and Final check asked to run `pytest`, nobody
+  answers here, and the agents' [allowed commands](#what-the-agent-may-do) were empty;
+  each comment said so. With no checks on the repository, nothing stopped the merge.
+
 ## What you see
 
 The task sheet shows the run as a card above the notes. Its line says what the run
@@ -297,6 +506,10 @@ that wait.
   about is: the diff or the command of an ask is kept with the run, and anyone in the
   workspace can read it.
 - The agent's last message is the run's summary.
+- On a project that runs on its own, a run that gave a verdict ends its card with it:
+  **Verdict** and its word (`valid`, `approve`, `clean` ...), then its comment in
+  Markdown, three lines of it until the card is opened. The move's log line names the
+  verdict too, and the comment is the one on GitHub.
 - The workspace's model key and the run's tokens are replaced by `[hidden]`
   wherever the agent repeats one as it is written.
 
@@ -452,7 +665,7 @@ sequenceDiagram
 | --- | --- | --- |
 | Starts on | A move onto its role's step, once the agents were started | A message, once a key is saved |
 | Prompt | One, at the start | One a message, in one session |
-| Flowline's tools | Reading, and three writes on its own task | Reading only: a write is refused |
+| Flowline's tools | Reading, and three writes on its own task | Reading, and creating a task, moving it or setting its due date or pull request link while it answers a message |
 | Repository | The task's, always | Only when "With the repository" is on for a new chat: the project's |
 | Ends | When the agent ends, at 30 minutes, or on Cancel | After 10 quiet minutes, or at 2 hours; Stop ends only the answer |
 

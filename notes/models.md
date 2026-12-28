@@ -348,7 +348,8 @@ An AGENT_RUN_STATUSES value.
 
 ## AgentRun.verdict
 
-"comment" or "request_changes", what an old review came to.
+The verdict the run gave through finish_step (#276), with its comment in `verdict_note`.
+On a run from before #195, "comment" or "request_changes", what a review came to.
 
 ## AgentRun.error
 
@@ -425,11 +426,31 @@ a lease (`LEASE`) the lane fails it itself (`watch_run`), as it does past the ti
 A pull request the run works on: the task's open one in the run's repository when it
 was queued, so the bridge checks out its head, or the one the run opened.
 
+## AgentRun.posting
+
+"due" while the run's `post` has something left to write to GitHub, so the coding lane
+finds it with a pushed query; empty once it is written or given up.
+
+## AgentRun.post
+
+What the run's verdict or pull request writes to GitHub on a project that runs on its
+own, kept on the run so a restart only asks again for what is left (`services/agents/outbox`).
+
 ## RunAsk
 
 A permission request as the agent made it, and the id of the option a person
 picked as its `answer`. `body` is the change as a diff, or the command. `asked_at` is
 when Flowline first heard it, which `waited` counts from.
+
+## RunPost
+
+What is left to write: the verdict's comment (on the pull request as a review when
+`review`, at the commit `head`), the labels of the move from `moved_from` to `moved_to`
+(worked out again on each try, from the labels the task holds then), the merge of the
+pull request at `head` and the move onto `merge_onto` after it (#276 phase 3), and
+closing the issue at Done. `checks_since` is when the merge began waiting for checks,
+so a restart keeps the limit. `after` is the comment's last line, where the task went.
+`said` is what came of each part so far, for the one log line at the end.
 
 ## RunLimits
 
@@ -500,6 +521,11 @@ on the template: one with a `roles` list brings fixed roles.
 
 When ensure_arrows (services/util.jac) moved this flow line's arrows
 to the "github_label" key; "" means not yet.
+
+## WorkflowSteps.links_at
+
+When `ensure_verdicts` added the template's later arrows (`link_added`) to this
+flow line; a seed stamps it, since it makes them.
 
 ## AgentRuns
 
@@ -696,6 +722,12 @@ The repository a project's agents read: its only one, else its main one, else ""
 The project the board and the flow line open on when none is picked: the
 earliest-created active one (created_at, then name, then jid; stable
 passes, the last one primary). None when no project is active.
+
+## on_its_own
+
+Whether the task's project runs on its own (#276): its runs end with a verdict that moves
+the task, and what they say goes to GitHub. Here, not in the agents' modules, since the
+GitHub write-backs ask it too.
 
 ## page_filter_sets
 

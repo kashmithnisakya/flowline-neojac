@@ -39,6 +39,11 @@ changed since the key was saved).
 The workspace's own key for a run's model: {"ok", "api_key"}, or {"ok": False,
 "error"}. The key goes into the run's sandbox and nowhere else.
 
+## saved_secrets
+
+Every key the workspace saved, opened: what a text a run wrote must not carry onto
+GitHub (a verdict's comment). Codex holds its key while it works, so it could write it.
+
 ## has_key
 
 Whether a model's maker has a key here that agents may use (`AiProvider.holds_key`).

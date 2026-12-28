@@ -257,6 +257,7 @@ impl agent_run_view(r: AgentRun) -> AgentRunView {
         steps=r.steps,
         limits=r.limits,
         waited=r.waited,
+        verdict_note=r.verdict_note if r.kind else "",
     );
 }
 
@@ -344,6 +345,11 @@ impl default_project(holder: Root) -> Project | None {
     live.sort(key=lambda (p: Project) { p.name.lower() });
     live.sort(key=lambda (p: Project) { p.created_at });
     return live[0] if live else None;
+}
+
+impl on_its_own(holder: Root, t: Task) -> bool {
+    p = resolve(t.project_id) if t.project_id else None;
+    return isinstance(p, Project) and owned(holder, p) and p.on_its_own;
 }
 
 impl roles_of(holder: Root) -> list[Role] {

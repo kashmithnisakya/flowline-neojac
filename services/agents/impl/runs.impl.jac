@@ -42,7 +42,7 @@ impl follow_up_of(
     holder: Root, t: Task, number: int, full_name: str, step_id: str, a: Agent
 ) -> int {
     if number <= 0
-        or not edits_on(holder, step_id, a)
+        or not edits_on(holder, t, step_id, a)
         or not pull_branch(holder, t, number, full_name)
     {
         return 0;
@@ -60,7 +60,60 @@ impl rounds_used(number: int, used: int) -> str {
     return "PR #" + str(number) + " has had " + str(used) + " follow-ups, so a person decides";
 }
 
-impl edits_on(holder: Root, step_id: str, a: Agent) -> bool {
+impl pushed_head(holder: Root, t: Task, number: int, full_name: str) -> str {
+    for r in runs_of_task(holder, jid(t)) {
+        came: RunResult = r.result;
+        if r.pr_number == number
+            and r.pr_repo == full_name
+            and came.push == "pushed"
+            and came.branch.startswith(BRANCH_PREFIX)
+        {
+            return came.head_sha;
+        }
+    }
+    return "";
+}
+
+impl rounds_over(holder: Root, t: Task, onto: WorkflowStep) -> str {
+    for a in agents_on_step(holder, onto, t.project_id) {
+        repo = run_repo(holder, t, a);
+        number = open_pull_of(t, repo);
+        follow = follow_up_of(holder, t, number, repo, jid(onto), a) if repo else 0;
+        if follow > RUN_LIMITS["rounds"] {
+            return rounds_used(number, follow - 1);
+        }
+    }
+    return "";
+}
+
+impl after_merge(holder: Root, step_id: str) -> bool {
+    for s in steps_of(holder) {
+        for tr in s.transitions {
+            if str(tr.get("to") or "") == step_id and tr.get("trigger", "") == "pr_merged" {
+                return True;
+            }
+        }
+    }
+    return False;
+}
+
+impl edit_spent(holder: Root, t: Task, step_id: str, run_id: str) -> bool {
+    if not after_merge(holder, step_id) {
+        return False;
+    }
+    if not on_its_own(holder, t) {
+        return True;
+    }
+    for r in runs_of_task(holder, jid(t)) {
+        came: RunResult = r.result;
+        if jid(r) != run_id and r.step_id == step_id and came.push == "pushed" {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl edits_on(holder: Root, t: Task, step_id: str, a: Agent, run_id: str = "") -> bool {
     landed = resolve(step_id) if step_id else None;
     if not isinstance(landed, WorkflowStep)
         or not owned(holder, landed)
@@ -71,7 +124,7 @@ impl edits_on(holder: Root, step_id: str, a: Agent) -> bool {
     for arrow in landed.transitions {
         onto = resolve(str(arrow.get("to") or ""));
         if isinstance(onto, WorkflowStep) and onto.needs_pr and owned(holder, onto) {
-            return True;
+            return not edit_spent(holder, t, step_id, run_id);
         }
     }
     return False;
@@ -99,7 +152,7 @@ impl why_not(holder: Root, t: Task, a: Agent, step_id: str) -> str {
     }
     if run_repo(holder, t, a) {
         return "GitHub has not been given the Contents permission"
-            if edits_on(holder, step_id, a) and contents_short(holder)
+            if edits_on(holder, t, step_id, a) and contents_short(holder)
             else "";
     }
     several = [p for p in [t <-- [?:Project]] if len([p ->:HasRepo:-> [?:Repo]]) > 1];

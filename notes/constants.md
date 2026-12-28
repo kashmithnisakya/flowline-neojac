@@ -45,7 +45,10 @@ Unassigned and Validated are both `start`: validated but
 unpicked work is still Backlog. Ready needs a due date and In
 review a linked PR, whether a label or a person moves it.
 
-Index-aligned with `links`, as are the carries and triggers.
+Index-aligned with `links`, as are the carries, triggers and verdicts.
+`link_added` marks an arrow added after workspaces were seeded (Final check's
+way back to In review, #276): `ensure_verdicts` adds it, once, to a workspace
+seeded before it.
 
 What moves a task along the arrow without a person (see
 TRANSITION_TRIGGERS). `link_github_labels` is each arrow's GitHub
@@ -95,8 +98,9 @@ What a run is called, by its kind, as the log line says it.
 
 Caps on one coding run: sandboxes at once a workspace, minutes of work,
 minutes an ask waits for a person, seconds without a sync before the sandbox
-counts as gone, events kept, bytes of one diff, rounds with a review, and the
-memory, processors and processes of its container.
+counts as gone, events kept, bytes of one diff, rounds with a review, minutes
+a merge waits for a pull request's checks, and the memory, processors and
+processes of its container.
 
 Bounds on what an agent may hold: the characters of its skill file, how many
 commands it may run, and the length of one.

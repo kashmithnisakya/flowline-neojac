@@ -28,7 +28,7 @@ coding agents) is optional and switches on through environment variables.
 1.  **Install neojac**
 
     ```bash
-    curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
+    curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v0.6.13/install.sh \
       | bash -s -- --version 0.6.13
     ```
 

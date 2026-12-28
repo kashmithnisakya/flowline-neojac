@@ -37,4 +37,6 @@ async def:pub chatAfter(chatId: str, after: int) -> ChatPage | None;
 async def:pub startChat(text: str, projectId: str, withRepo: bool) -> ChatReply;
 async def:pub sendChat(chatId: str, text: str) -> ChatReply;
 async def:pub stopChat(chatId: str) -> ChatReply;
+def:pub changedTasks(rows: list[RunEventView]) -> bool;
+def:pub tellTasksChanged;
 async def:pub listChats -> list[ChatLine];

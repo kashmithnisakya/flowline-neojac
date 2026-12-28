@@ -28,7 +28,8 @@ Why a role agent's edit cannot be saved, or {}: a skill file over 8,000
 characters, a model no provider offers (an agent is always on, so it always has one),
 or commands_problem's answer. A file
 that joined its old rules and ran over is no reason to refuse another change, so
-the text the agent already has passes at any length.
+the text the agent already has passes at any length, and the commands it already has
+pass too: one stored joined before the rule would otherwise refuse every save.
 
 ## starting_skill
 

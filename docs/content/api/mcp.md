@@ -46,8 +46,9 @@ make or copy: the server puts it in the run's sandbox when the run starts.
 | | An access token | A run's token |
 | --- | --- | --- |
 | Reads | The whole workspace | Its task's project: `get_workspace` lists that project alone, a list, the board and the flow line are that project's, and another project's task, list, board or flow line is refused |
-| Writes | Any task, with a `write` token | The run's own task: `update_task`, `add_checklist_item`, `set_checklist_item` |
+| Writes | Any task, with a `write` token | The run's own task: `update_task`, `add_checklist_item`, `set_checklist_item`, `finish_step` |
 | `create_task`, `move_task` | With a `write` token | Not listed, and refused |
+| `finish_step` | Not listed, and refused | Listed |
 | Works until | It is revoked | The run ends or is cancelled |
 | Is told | What Flowline is | Its task's id as well, in `instructions`, so `server/discover` says `cacheScope: "private"` |
 
@@ -58,8 +59,12 @@ one is refused here.
 
 The agent behind the [chat](chat.md) calls this endpoint with a token of its
 own (`flr_...`), which the server puts in the chat's sandbox when its session
-starts. It is listed the reading tools only, and a writing tool is refused, so
-the chat changes nothing. It works until the chat's session ends: after 10 quiet
+starts. It is listed the reading tools, `create_task`, `move_task`, and
+`update_task` with `due_date` and `pr_link` alone, the two things a step's entry
+rules can ask for. Every other write is refused. These work only while the chat answers a
+message: between messages, and once **Stop** is pressed, they are refused too.
+A move obeys the step's entry rules, and either has the effects it has on the
+board, a coding run or a GitHub issue included. The token works until the chat's session ends: after 10 quiet
 minutes, or 2 hours at most. The chat's bridge token is refused here too.
 
 ### Checks, in order
@@ -89,7 +94,8 @@ The `MCP-Protocol-Version` header picks the shape of the conversation.
 | `2025-11-25`, `2025-06-18`, `2025-03-26`, or none | The older handshake: `initialize`, then calls. No session id is issued, so the calls stand alone here too. An unknown method is a JSON-RPC error in a `200` | `initialize`, `tools/list`, `tools/call`, `ping` |
 
 `tools/list` is answered for the token: a `read` token is listed the five
-reading tools only, a run's token those and the three it may write with, and
+reading tools only, a run's token those and the four it may write with, a
+chat's token those and the three it may write with, and
 the 2026-07-28 result says `cacheScope: "private"` for that reason.
 
 === "2026-07-28"
@@ -136,6 +142,7 @@ follows a move.
 | `move_task` | write | [`MoveTask`](tasks.md) | The task on its new step, or why the step refused it |
 | `add_checklist_item` | write | [`AddChecklistItem`](tasks.md) | The task with the new item |
 | `set_checklist_item` | write | [`SetChecklistItem`](tasks.md) | The task with the item ticked, unticked or reworded |
+| `finish_step` | a run only | none: the run itself | The verdict kept, the step's verdicts, and whether it moves the task. One of the verdicts the run's step offers (an arrow's `verdict`, `summary` on a done step, or `hold`) and a comment. On a project that runs on its own the task moves along that arrow once the run ends, and the comment goes on the task's issue. A model key the workspace saved is kept as `[hidden]`. A second call replaces the first |
 
 There is no tool that deletes, and none that changes projects, the flow line
 or settings.

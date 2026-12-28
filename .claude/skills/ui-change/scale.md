@@ -13,8 +13,8 @@ Use a value from these tables. Never add a value that is on none.
 | Interface | `text-ui` | 13 / 18 | 400, 500 | Rows, nav, buttons, inputs |
 | Reading | `text-reading` | 15 / 22 | 400 | Descriptions on a page, empty states, a large button's label (the task sheet's notes are `text-ui`) |
 | Section | `text-section` | 17 / 22 | 600 | Card and panel titles (`.section-title`), a step's name over its rows (#214), the phone bar's title |
-| Page | `text-page` | 22 / 26 | 600 | Page titles (`.page-title`) from lg up, the task sheet's title (R14) |
-| Display | `text-display` | 34 / 38 | 700 | Setup and sign-in, the Overview's figures (R17), a page's h1 below lg (R6). The landing page's headings are fluid, from 34 up |
+| Page | `text-page` | 22 / 26 | 600 | Page titles (`.page-title`) from lg up, the task sheet's title (R14), setup's (#270) |
+| Display | `text-display` | 34 / 38 | 700 | Sign-in, the Overview's figures (R17), a page's h1 below lg (R6). The landing page's headings are fluid, from 34 up |
 
 - These six are the only sizes (#86). The tokens are in `@theme inline` in
   `styles/global.css`; `tests/smoke/scale_check.py` refuses a bracket size

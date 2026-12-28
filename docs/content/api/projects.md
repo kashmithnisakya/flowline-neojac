@@ -59,6 +59,21 @@ repositories, and does nothing for an unknown or foreign project.
 **Notes** saved on the project as `main_repo`. Removing that repository, or
 connecting it to another project, leaves the project with no main one.
 
+::: walker SetOnItsOwn
+
+Turns "Runs on its own" on or off for a project. On, every coding run on its tasks
+runs with nobody watching: its asks are refused at once rather than put to a person,
+an edit run pushes without a hold, and the run ends by giving a verdict
+(`finish_step` on [`/mcp`](mcp.md)) that moves the task along the arrow it names. The
+verdict's comment goes on the task's GitHub issue, and a task that reaches Done closes
+its issue whether or not the repository closes issues itself.
+
+**Reports** `{"ok": true, "on_its_own": ...}`, and nothing for an unknown or foreign
+project.
+**Notes** saved on the project as `on_its_own`, off for every project until a person
+turns it on. Turning it on names the verdicts on the Software team line's arrows of a
+workspace seeded before verdicts, once.
+
 ## Lookup base
 
 The base the jid-addressed walkers above extend: it resolves the id, checks ownership and only then visits. It is not an HTTP endpoint.

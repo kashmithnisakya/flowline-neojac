@@ -19,7 +19,7 @@ CI installs one exact release, named by `NEOJAC_VERSION` in
 `.github/workflows/ci.yml`. Install the same one:
 
 ```bash
-curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
+curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v0.6.13/install.sh \
   | bash -s -- --version 0.6.13
 ```
 
@@ -37,12 +37,9 @@ $ neojac --version
     your `PATH` can produce formatting that CI rejects. If you keep several
     binaries around, check which one runs with `which -a neojac`.
 
-To install the newest release instead (for trying things out, not for this
-repo), drop `--version`:
-
-```bash
-curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh | bash
-```
+Take the installer from that release, as above: the newest one is exojac's. The
+project was renamed exojac at 0.8.5 (27 December 2026), and its installer looks
+for `exojac-<version>` files, which a neojac release does not have.
 
 ## The documentation ships with the compiler
 

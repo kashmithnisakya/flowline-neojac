@@ -99,7 +99,10 @@ call changes nothing. The template's key is stored as the box's
 | A workspace with no steps | None, until the page's button seeds Software team | Only by that seed |
 
 No walker writes a step or an arrow but the seed, so nothing in the app may
-assume the seven names below: an older workspace still runs on its own.
+assume the seven names below: an older workspace still runs on its own. The one
+exception is Flowline's own: a line Software team seeded before #276 gets its arrows'
+[verdicts](#verdicts) and Final check's "polish needed" arrow back to In review once,
+the first time one of its projects is set to run on its own.
 
 ### Software team (`jaseci`)
 
@@ -126,6 +129,7 @@ flowchart TB
     R -- "auto: changes requested" --> P
     R -- "auto: PR merged" --> M
     M -- "correct, no polish" --> D
+    M -- "polish needed" --> R
 
     classDef sky stroke:#2e6c97,stroke-width:2px
     classDef indigo stroke:#5550ac,stroke-width:2px
@@ -148,9 +152,10 @@ the box records `template_key = "jaseci"`.
 
 ## Automation
 
-Two settings on the flow line itself make it act on its own. The seed sets
-both, and the flow line page shows them: a rule in the facts of the step's
-panel, a trigger as *auto* on its arrow.
+Three settings on the flow line itself make it act on its own. The seed sets
+all three, and the flow line page shows two of them: a rule in the facts of the step's
+panel, a trigger as *auto* on its arrow. The third, an arrow's verdict, is read only on
+a project that [runs on its own](coding-runs.md#a-project-that-runs-on-its-own).
 
 **Entry rules** on a step (`needs_due_date`, `needs_pr`; Ready needs a due
 date and In review a PR in the Software team line) turn a task away unless it
@@ -196,6 +201,28 @@ GitHub`), and a GitHub error never blocks the move.
 
     ::: glob FLOW_LINE_TEMPLATES
 
+### Verdicts
+
+An arrow can name a **verdict** (`verdict`): the word a step's agent ends its run with
+to send the task along that arrow, on a project that
+[runs on its own](coding-runs.md#a-project-that-runs-on-its-own) (#276). The run gives
+it through [`finish_step`](../api/mcp.md#tools), and the move is the one a drag would
+be: the entry rules hold, the log names the verdict, and the next step's agent is queued.
+On any other project an arrow's verdict is never read. In the Software team line:
+
+| Step | Its verdicts | The task goes to |
+| --- | --- | --- |
+| Ready | `valid` | Building |
+| Building | `needs_design`, or its change (a pull request, no verdict) | Design, or In review |
+| Design | `designed` | Building |
+| In review | `approve` (Flowline merges the pull request first), `changes` | Final check, Building |
+| Final check | `clean`, or its one cleanup (a pull request, no verdict) | Done, or In review ("polish needed") |
+| Done | `summary` | Stays: the comment is the task's summary |
+| Every step | `hold` | Stays, for a person |
+
+Incoming → Ready names no verdict: a person, or the `validated` label, moves a task
+onto Ready, and that is what starts the line.
+
 ## Where a task sits on the board
 
 Tasks written before flow lines existed, tasks whose step was deleted, and
@@ -235,7 +262,7 @@ The steps, the arrows and the roles are fixed:
 
 | Change | What happens |
 | --- | --- |
-| A step or an arrow | Nothing can change one: no walker writes them but `SeedWorkspace`, and it writes only into an empty line. |
+| A step or an arrow | Nothing can change one: no walker writes them but `SeedWorkspace`, and it writes only into an empty line. A Software team line seeded before #276 gets its verdicts and one arrow once (above). |
 | A role | Nothing can change one: the four come with the line (`SeedWorkspace`), and Settings' Flow line & roles section lists them read only. |
 | A task's step | Every move still goes through the entry rules and writes `step_id` and `status` together. |
 

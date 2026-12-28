@@ -19,6 +19,13 @@ happened instead of one sentence for everything:
 agent that is gone). With no `onRetry` the way out is the panel's only
 action.
 
+## PlainFailed
+
+The panel with `plain` on, for setup (#270): the page's own card with a title and
+one full-width button, since a red panel is a hard first screen for someone who
+is only signing up. It says and retries the same things. It offers no other
+page, as there is none to go to yet.
+
 ## leaveIfSignedOut
 
 A refused call may be a session that ended while the tab stayed open. Ask

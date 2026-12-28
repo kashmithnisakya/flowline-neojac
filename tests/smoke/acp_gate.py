@@ -32,8 +32,12 @@ skips the run that may edit, with the reason, until it does. Last the
 limits (#233): a run stopped at its steps and at its cost, Codex held by its
 steps, a run's events cut at the job's number on both sides, a run whose bridge
 goes on past a limit failed by Flowline, and the server's one sandbox taken by
-each workspace in turn. The
-server it is given has no sandbox host, as the other gates need, so it starts
+each workspace in turn. Then a project that runs on its own (#276): verdicts
+alone take a task from Ready to Done, In review's are reviews on the pull
+request, an approval merges it once its checks pass, Final check makes one
+cleanup as a second pull request that goes the same way, then reads only, Done
+says the summary, and a failing check, a slow one, a refused merge and a fourth
+round of changes each keep it on In review with the reason. The server it is given has no sandbox host, as the other gates need, so it starts
 that server again with one (FLOWLINE_GATE_RESTART) and puts the plain one back
 at the end. FLOWLINE_BRIDGE names the built bridge. Usage: acp_gate.py
 [base_url] [stub_url]"""
@@ -47,6 +51,7 @@ import sys
 import tempfile
 import time
 from contextlib import suppress
+from datetime import datetime
 from types import SimpleNamespace
 
 import agents_gate as ag
@@ -64,13 +69,16 @@ OPENAI = "sk-proj-gate-ZYXWVU9876543210"
 # What the gate sets on the agent Flowline made for Building's role.
 CODER = {"prompt": "Implement {task.title}.\n\nLeave the lockfile alone.", "model": "anthropic:claude-haiku-5-5",
          "commands": ["make test"], "repo_id": ""}
-RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item"]
+CHAT_WRITES = ["create_task", "update_task", "move_task"]
+RUN_WRITES = ["update_task", "add_checklist_item", "set_checklist_item", "finish_step"]
 # A chat's sandbox stops after this many quiet seconds here, not 10 minutes.
 IDLE = 15
 # A run waits this many seconds for a person's answer here, not 30 minutes.
 ASK = 15
 # A bridge asks for a fresh repository token after this many seconds here, not 45 minutes.
 FRESH = 4
+# Seconds a merge waits for a pull request's checks before it gives up.
+CHECKS = 40
 # The server's temp folder while this gate runs, so every sandbox is in here.
 RIG = os.path.realpath(tempfile.mkdtemp(prefix="flowline-acp-gate-"))
 # Where fake_agent.py writes each answer it was given, outside every sandbox.
@@ -112,7 +120,8 @@ def with_host(**settings):
     return {"FLOWLINE_SANDBOX": "fake", "TMPDIR": RIG, "PATH": folder + os.pathsep + os.environ["PATH"],
             "FLOWLINE_CHAT_IDLE_SECONDS": str(IDLE), "FLOWLINE_RUN_ASK_SECONDS": str(ASK),
             "FLOWLINE_REPO_TOKEN_SECONDS": str(FRESH), "FLOWLINE_SANDBOXES_AT_ONCE": "20",
-            "FLOWLINE_ANTHROPIC_BASE": wg.STUB + "/v1", **settings}
+            "FLOWLINE_ANTHROPIC_BASE": wg.STUB + "/v1", "FLOWLINE_CHECKS_SECONDS": str(CHECKS),
+            "FLOWLINE_CHECKS_POLL_SECONDS": "2", **settings}
 
 
 def sandbox(run, attempt=1):
@@ -626,12 +635,17 @@ def push_suite(a):
     check("  and the workspace holds Contents: write again", contents() == "write", contents())
 
 
-def commits_on(branch):
-    """How many commits the pushed branch holds past main."""
+def commits_on(branch, past_first=False):
+    """How many commits the pushed branch holds past main, or past the repository's first commit, which stays
+    true once the branch is merged into main."""
     with tempfile.TemporaryDirectory() as there:
         quiet_git = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
         subprocess.run(["git", "clone", "-q", "--bare", f"{wg.STUB}/{REPO}.git", there], env=quiet_git, capture_output=True)
-        out = subprocess.run(["git", "--git-dir", there, "rev-list", "--count", "main..refs/heads/" + branch],
+        since = "main"
+        if past_first:
+            since = subprocess.run(["git", "--git-dir", there, "rev-list", "--max-parents=0", "refs/heads/" + branch],
+                                   env=quiet_git, capture_output=True, text=True).stdout.strip()
+        out = subprocess.run(["git", "--git-dir", there, "rev-list", "--count", f"{since}..refs/heads/{branch}"],
                              env=quiet_git, capture_output=True, text=True).stdout.strip()
         return int(out or 0)
 
@@ -823,7 +837,7 @@ def token_suite(a, b, run, tid, mate):
 
     _, _, said = mg.rpc(agent, "tools/list")
     names = [t["name"] for t in (said.get("result") or {}).get("tools", [])]
-    check("mcp: the agent is offered the reading tools and three that write", names == mg.READS + RUN_WRITES, names)
+    check("mcp: the agent is offered the reading tools and four that write", names == mg.READS + RUN_WRITES, names)
     failed, said = mg.tool(agent, "add_checklist_item", {"task_id": tid, "text": "Cover it"})
     check("mcp: it writes its own task", not failed
           and [i["text"] for i in walker("GetTask", {"task_id": tid}).get("checklist", [])] == ["Cover it"], said)
@@ -1050,27 +1064,44 @@ def chat_suite(a, b):
     check("chat: its sandbox holds a bridge token and a chat token", sorted(held) == ["bridge", "chat"], sorted(held))
     _, _, listed = mg.rpc(held.get("chat", ""), "tools/list")
     names = [t["name"] for t in (listed.get("result") or {}).get("tools", [])]
-    check("mcp: the chat token is offered the reading tools only", names == mg.READS, names)
+    check("mcp: the chat token is offered the reading tools and three that write", names == mg.READS + CHAT_WRITES, names)
     total = walker("ListTasks", {"scope": "all"}).get("total")
     tries = [mg.tool(held.get("chat", ""), "create_task", {"title": "From the chat", "project_id": a.pid}),
              mg.tool(held.get("chat", ""), "list_tasks", {})]
-    check("mcp: it reads, and a write is refused", tries[0][0] is True and tries[1][0] is False
+    check("mcp: it reads, and between messages a write is refused", tries[0][0] is True and tries[1][0] is False
           and walker("ListTasks", {"scope": "all"}).get("total") == total, tries)
     check("tokens: the chat's is refused on the run API and the bridge's on /mcp",
           run_api(held.get("chat", ""), "sync", {"attempt": 1})[0] == 401
           and mg.rpc(held.get("bridge", ""), "tools/list")[0] == 401)
     walker("SendChat", {"chat_id": cid, "text": "Look around. scenario: read-workspace"})
     third = heard(cid, 3)
-    check("chat: its agent reads through Flowline's tools and cannot write",
-          said(third)[-1:] == ["Tools: " + ", ".join(sorted(mg.READS)) + ". Write: refused."], said(third))
+    check("chat: its agent reads through Flowline's tools and cannot rename a task",
+          said(third)[-1:] == ["Tools: " + ", ".join(sorted(mg.READS + CHAT_WRITES)) + ". Write: refused."], said(third))
+    walker("SendChat", {"chat_id": cid, "text": "Add it and move it to Ready. scenario: make-and-move"})
+    asked_for = heard(cid, 4)
+    rows = walker("ListTasks", {"scope": "all", "q": "Asked for in the chat"}).get("rows") or []
+    ready = next((s["id"] for s in ag.reports("GetFlowLine")[0] if s["name"] == "Ready"), "none")
+    check("chat: asked to, its agent creates a task and moves it to Ready", said(asked_for)[-1:] == ["First: no. Moved: yes."]
+          and [r["step_id"] for r in rows] == [ready], (said(asked_for), rows))
+    narrow = next((t for t in listed["result"]["tools"] if t["name"] == "update_task"), {})
+    check("  setting the due date Ready needs, which with the pull request link is all it may set",
+          bool(rows) and rows[0]["due_date"] == "2027-01-15"
+          and sorted(narrow["inputSchema"]["properties"]) == ["due_date", "pr_link", "task_id"], (rows, narrow))
+    after = mg.tool(held.get("chat", ""), "move_task", {"task_id": rows[0]["id"] if rows else "", "step_id": ready})
+    check("  and once it has answered, its token moves nothing", after[0] is True, after)
 
     walker("SendChat", {"chat_id": cid, "text": "Take your time. scenario: never-finish"})
-    until(lambda: any(r["kind"] == "step" for r in chat_page(cid, third.get("last_seq", 0)).get("rows", [])))
+    until(lambda: any(r["kind"] == "step" for r in chat_page(cid, asked_for.get("last_seq", 0)).get("rows", [])))
     busy = walker("SendChat", {"chat_id": cid, "text": "Hello?"})
     check("chat: a message while it answers is refused", busy.get("error") == "busy", busy)
+    mine = {"task_id": rows[0]["id"] if rows else "", "step_id": ready}
+    live = mg.tool(held.get("chat", ""), "move_task", mine)
     walker("StopChat", {"chat_id": cid})
-    fourth = heard(cid, 4)
-    check("chat: Stop ends the answer and keeps the session", turns(fourth).get("4") == "cancelled"
+    late = mg.tool(held.get("chat", ""), "move_task", mine)
+    check("chat: its token moves a task while it answers, and not once Stop is pressed",
+          live[0] is False and late[0] is True, (live, late))
+    fourth = heard(cid, 5)
+    check("chat: Stop ends the answer and keeps the session", turns(fourth).get("5") == "cancelled"
           and chat_of(cid).get("status") == "running" and os.path.exists(sandbox(box, 1)), (turns(fourth), chat_of(cid)))
 
     wg.TOKEN = b.session
@@ -1085,7 +1116,7 @@ def chat_suite(a, b):
           chat_of(cid))
     check("  and its tokens with it", mg.rpc(held.get("chat", ""), "tools/list")[0] == 401)
     walker("SendChat", {"chat_id": cid, "text": "Still there? scenario: tell-prompt"})
-    fifth = heard(cid, 5)
+    fifth = heard(cid, 6)
     told = (said(fifth) or [""])[-1]
     check("idle: the next message starts a new session, told the conversation so far",
           "What is here?" in told and "Prompt 2 of this session." in told and told.rstrip().endswith("Still there? scenario: tell-prompt")
@@ -1357,6 +1388,340 @@ def key_suite(a, b):
           and key_row().get("refused_at") == "" and key_row().get("key_last") == KEY[-4:], key_row())
 
 
+FLOW = "\n".join(["scenario: flow", "- on Ready: valid", "- on Building: needs_design-then-edit",
+                  "- on Design: designed", "- on In review: changes-then-approve",
+                  "- on Final check: edit-then-clean", "- on Done: summary"])
+
+
+def on_ready(w, title, notes):
+    """A task with an issue, moved onto Ready, which needs a due date; its notes say what each step's fake agent
+    does."""
+    made = walker("CreateTask", {"title": title, "project_id": w.pid, "step_id": w.back, "notes": notes,
+                                 "due_date": "2027-01-29"})
+    walker("CreateIssueFromTask", {"task_id": made["id"], "repo_id": w.repo})
+    ag.move(made["id"], ag.flow_steps()["Ready"]["id"])
+    return made["id"]
+
+
+def seen_by(run):
+    """What the flow scenario said it was told, from the run's summary."""
+    with suppress(ValueError):
+        return json.loads((run.get("summary") or "{}").split("\n\n")[0])
+    return {}
+
+
+def oldest_first(task_id):
+    return list(reversed([r for r in ag.runs(task_id) if r.get("kind") == "implement"]))
+
+
+def issue_of(task_id):
+    return walker("GetTask", {"task_id": task_id}).get("gh_issue_number", 0)
+
+
+def gap(since, until_):
+    """Seconds between two of a run's stamps, as the gate prints them."""
+    def at(stamp):
+        return datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+    return f"{at(until_) - at(since):.1f} s"
+
+
+def wrote_github(task_id):
+    """Whether the outbox has logged what it wrote to GitHub for the task: its line starts with "GitHub · "."""
+    return any(line.startswith("GitHub · ") for line in ag.task_log(task_id))
+
+
+def comments_on(number):
+    """What the stub was told to post on one issue or pull request of the repository, oldest first."""
+    return [c for c in wg.stub_state().get("comments", []) if c["repo"] == REPO and c["number"] == number]
+
+
+def on_stub(number):
+    """An issue as the stub holds it, and its labels."""
+    state = wg.stub_state()
+    return ((state.get("repos", {}).get(REPO) or {}).get(str(number)) or {},
+            state.get("labels", {}).get(f"{REPO}#{number}", []))
+
+
+def verdict_body(step, owner, verdict, went, extra=""):
+    """A verdict's comment as Flowline writes it."""
+    return (f"### {owner} on {step}: `{verdict}`\n\n{step} says **{verdict}**.{extra}\n\n"
+            f"<sub>Flowline · {went}</sub>")
+
+
+def reviews_on(number):
+    """The reviews the stub was told to post on one pull request of the repository, oldest first."""
+    return [r for r in wg.stub_state().get("reviews", []) if r["repo"] == REPO and r["number"] == number]
+
+
+def merges_of(number):
+    return [m for m in wg.stub_state().get("merges", []) if m["repo"] == REPO and m["number"] == number]
+
+
+def pull_on_stub(number):
+    return (wg.stub_state().get("pulls", {}).get(f"{REPO}#{number}") or {}).get("pull", {})
+
+
+def patches_of(number):
+    """How often Flowline set an issue's state."""
+    return sum(1 for (method, path, _) in wg.stub_state().get("calls", [])
+               if method == "PATCH" and path == f"/repos/{REPO}/issues/{number}")
+
+
+def check_reads(sha):
+    """How often Flowline read a commit's check runs."""
+    return sum(1 for (method, path, _) in wg.stub_state().get("calls", [])
+               if method == "GET" and path == f"/repos/{REPO}/commits/{sha}/check-runs")
+
+
+def pull_rules(title, **rules):
+    """What the checks and the merge of the pull request opened for a task of that title will answer."""
+    ag.stub("/_stub/pull_rules", {"repo": REPO, "title": title, **rules})
+
+
+def flow_suite():
+    """A project that runs on its own (#276): each run ends with a verdict through finish_step that moves the
+    task, nobody is asked, a change is pushed with no hold, Final check's one cleanup is a second pull request,
+    and what each verdict says goes to the task's issue with its labels, which closes at Done. A workspace of its own, last, since it takes the installation and its
+    runs would count against another's day."""
+    c = workspace("acp-c")
+    check("on its own: connect GitHub", wg.connect(INST).get("ok"))
+    walker("AddRepo", {"full_name": REPO, "project_id": c.pid})
+    c.repo = wg.repo_id(REPO)
+    walker("SetRepoLabelSync", {"repo_id": c.repo, "enabled": True})
+    line = ag.flow_steps()
+    ready, review, done = line["Ready"]["id"], line["In review"]["id"], line["Done"]["id"]
+    token = f"stub-install-token-{INST}"
+
+    off = on_ready(c, "Not on its own", FLOW)
+    run = ended(off)
+    seen = seen_by(run)
+    check("on its own: off, a run is told nothing of verdicts, and the verdict it gives moves nothing",
+          seen.get("finish") is False and seen.get("kept") is True and run.get("verdict") == "valid"
+          and "does not run on its own" in json.dumps(seen.get("reply"))
+          and walker("GetTask", {"task_id": off}).get("step_id") == ready
+          and logged(off, "valid · Kept: the project does not run on its own"), (seen, ag.task_log(off)))
+    ag.move(off, line["Final check"]["id"])
+    until(lambda: len(oldest_first(off)) == 2 and oldest_first(off)[-1].get("status") in ag.SETTLED, 90)
+    run = oldest_first(off)[-1]
+    seen = seen_by(run)
+    check("  and off, Final check reads only, though an arrow from it takes a pull request now",
+          seen.get("step") == "Final check" and run.get("may_edit") is False and run.get("pushed") is False
+          and seen.get("todo") == "clean" and run.get("verdict") == "clean"
+          and walker("GetTask", {"task_id": off}).get("step_id") == line["Final check"]["id"], (seen, run))
+    got = walker("SetOnItsOwn", {"project_id": c.pid, "on_its_own": True})
+    mine = next((p for p in (ag.reports("ListProjects") or [[]])[0] if p.get("id", p.get("__jid")) == c.pid), {})
+    check("on its own: the switch turns on and the project keeps it", got.get("on_its_own") is True
+          and mine.get("on_its_own") is True, (got, mine))
+
+    held = on_ready(c, "Not valid", "scenario: flow\n- on Ready: hold")
+    run = ended(held)
+    check("on its own: hold keeps the task on Ready for a person, and says so", run.get("verdict") == "hold"
+          and walker("GetTask", {"task_id": held}).get("step_id") == ready
+          and logged(held, "hold · Held on Ready for a person"), (run, ag.task_log(held)))
+    number = issue_of(held)
+    until(lambda: wrote_github(held), 60)
+    posted = comments_on(number)
+    check("  and its comment goes on the task's issue as the App, headed by the step's owner and the step",
+          [p["body"] for p in posted] == [verdict_body("Ready", "Product Engineer", "hold", "Held on Ready for a person")]
+          and all(p["token"] == token for p in posted)
+          and logged(held, f"GitHub · commented on {REPO} #{number}"), (posted, ag.task_log(held)))
+    check("  and a run on a project that does not run on its own writes nothing there", comments_on(issue_of(off)) == [],
+          comments_on(issue_of(off)))
+    ag.move(held, done)
+    issue, _ = on_stub(number)
+    check("  moved onto Done by a person, its issue closes though the repository does not close issues",
+          issue.get("state") == "closed" and wg.repo_flag(REPO, "auto_close") is False
+          and logged(held, f"Moved to Done · Model Oversight Engineer · closed {REPO} #{number}"),
+          (issue.get("state"), ag.task_log(held)))
+
+    odd = on_ready(c, "A verdict no step offers", "scenario: flow\n- on Ready: shipped")
+    run = ended(odd)
+    seen = seen_by(run)
+    check("on its own: a verdict the step does not offer is refused with the ones it does, and moves nothing",
+          seen.get("kept") is False and seen.get("reply") == "This step's verdicts are valid, hold."
+          and run.get("verdict") == "" and walker("GetTask", {"task_id": odd}).get("step_id") == ready, seen)
+    shut = issue_of(odd)
+    ag.stub("/_stub/close", {"repo": REPO, "number": shut})
+    ag.move(odd, done)
+    check("  moved onto Done once its issue was closed on GitHub, it is not closed again, and the line says so",
+          patches_of(shut) == 0 and walker("GetTask", {"task_id": odd}).get("gh_issue_state") == "closed"
+          and logged(odd, f"Moved to Done · Model Oversight Engineer · {REPO} #{shut} was already closed"),
+          (patches_of(shut), ag.task_log(odd)))
+    secret = on_ready(c, "Says the key", "scenario: flow\n- on Ready: hold\nsay: " + KEY)
+    run = ended(secret)
+    until(lambda: wrote_github(secret), 60)
+    posted = comments_on(issue_of(secret))
+    check("on its own: a saved key in a comment is hidden in the card and on GitHub", comments_on(issue_of(odd)) == []
+          and run.get("verdict_note") == "Ready says **hold**. [hidden]" and len(posted) == 1
+          and KEY not in posted[0]["body"] and "[hidden]" in posted[0]["body"], (run.get("verdict_note"), posted))
+
+    pull_rules("Flow on its own", checks=[{"name": "test", "conclusion": "success"}], pending_reads=2)
+    tid = on_ready(c, "Flow on its own", FLOW)
+    until(lambda: len(oldest_first(tid)) == 11 and oldest_first(tid)[-1].get("status") in ag.SETTLED
+          and logged(tid, "summary · The task is done"), 600)
+    # Final check's GitHub line can come in the tick that logs the summary, so wait for the comment itself.
+    until(lambda: any("on Done: `summary`" in c["body"] for c in comments_on(issue_of(tid))), 120)
+    rows = oldest_first(tid)
+    seen = [seen_by(r) for r in rows]
+    task = walker("GetTask", {"task_id": tid})
+    number, pr, cleanup = task["gh_issue_number"], rows[3].get("pr_number"), rows[7].get("pr_number")
+    with suppress(KeyError, ValueError, IndexError):
+        print("     measured: Ready to Done's summary " + gap(rows[0]["queued_at"], rows[10]["finished_at"])
+              + ", the first approve to Final check " + gap(rows[6]["finished_at"], rows[7]["queued_at"])
+              + ", the cleanup's push to In review " + gap(rows[7]["finished_at"], rows[8]["queued_at"])
+              + ", its approve to Final check " + gap(rows[8]["finished_at"], rows[9]["queued_at"]))
+    check("on its own: Ready to Done by verdicts alone, through Design, a review's changes and a cleanup",
+          [s.get("step") for s in seen] == ["Ready", "Building", "Design", "Building", "In review", "Building",
+                                            "In review", "Final check", "In review", "Final check", "Done"]
+          and [r.get("verdict") for r in rows] == ["valid", "needs_design", "designed", "", "changes", "",
+                                                   "approve", "", "approve", "clean", "summary"]
+          and all(r.get("status") == "done" for r in rows), [(s.get("step"), r.get("verdict"), r.get("status"),
+                                                              r.get("error")) for s, r in zip(seen, rows)])
+    check("  each told how to finish, with its own step's verdicts",
+          all(s.get("finish") for s in seen) and seen[0].get("verdicts") == ["valid", "hold"]
+          and seen[1].get("verdicts") == ["needs_design", "hold"] and seen[4].get("verdicts")
+          == ["changes", "approve", "hold"] and seen[7].get("verdicts") == ["clean", "hold"]
+          and seen[9].get("verdicts") == ["clean", "hold"] and seen[10].get("verdicts") == ["summary", "hold"],
+          [s.get("verdicts") for s in seen])
+    check("  and what the step before said when its verdict brought the task here, the review's points included",
+          [s.get("before") for s in seen] == ["", "Ready", "Building", "Design", "", "In review", "",
+                                              "In review", "", "In review", "Final check"]
+          and seen[5].get("before_note") == "In review says **changes**."
+          and seen[10].get("before_note") == "Final check says **clean**.", [s.get("before") for s in seen])
+    pulls = made_pulls(rows[3].get("branch"))
+    check("  both changes pushed with nobody asked, onto one pull request", rows[3].get("pushed") is True
+          and rows[5].get("pushed") is True and rows[5].get("follow_up") == 1 and len(pulls) == 1
+          and commits_on(rows[3].get("branch", ""), past_first=True) == 2 and pr == pulls[0].get("number")
+          and all(r.get("waited") == 0 for r in rows)
+          and [o for r in rows for (_, _, o) in told_agent(r)] == ["allow-once", "allow-once", "allow-once"],
+          (rows[3], rows[5], pulls, [told_agent(r) for r in rows]))
+    check("  each move in one log line, and an approval merges the pull request once its checks pass",
+          logged(tid, "Moved to Building · AI coding run · nothing changed · valid")
+          and logged(tid, "Moved to Design · AI coding run · nothing changed · needs_design")
+          and logged(tid, "Moved to Building · AI coding run · nothing changed · changes")
+          and logged(tid, f"approve · Merges PR {REPO} #{pr} once its checks pass"), ag.task_log(tid))
+    check("  and a run's comment is in its card", rows[4].get("verdict_note") == "In review says **changes**.",
+          rows[4])
+
+    head = rows[5].get("head_sha")
+    merged = merges_of(pr)
+    check("  the merge waits for the checks, then merges the commit the review read, as the App",
+          check_reads(head) >= 3 and [(m["method"], m["sha"], m["token"]) for m in merged] == [("merge", head, token)]
+          and pull_on_stub(pr).get("merged") is True, (check_reads(head), merged))
+    reviews = reviews_on(pr)
+    check("  In review's two verdicts are reviews on the pull request, each on the commit it read",
+          [(r["event"], r["commit_id"], r["body"]) for r in reviews] == [
+              ("COMMENT", rows[3].get("head_sha"), verdict_body("In review", "Product Engineer", "changes", "Moved to Building")),
+              ("COMMENT", head, verdict_body("In review", "Product Engineer", "approve",
+                                             f"Merges PR {REPO} #{pr} once its checks pass"))]
+          and rows[3].get("head_sha") != head, reviews)
+
+    fixes = made_pulls(rows[7].get("branch"))
+    check("  Final check's first run makes the one cleanup, in a checkout that holds the merge, as a second "
+          "pull request that names the first",
+          rows[7].get("may_edit") is True and seen[7].get("cleanup") is True and seen[7].get("edited") == 2
+          and rows[7].get("pushed") is True and rows[7].get("follow_up") == 0 and len(fixes) == 1
+          and cleanup == fixes[0].get("number") and cleanup != pr and task.get("pr_number") == cleanup
+          and f"made this cleanup pull request, after #{pr}, for the task" in fixes[0].get("body", "")
+          and logged(tid, f"Moved to In review · AI coding run · 1 file changed · opened PR {REPO} #{cleanup}"),
+          (rows[7], seen[7], fixes, ag.task_log(tid)))
+    bodies = [pull_on_stub(n).get("body", "") for n in (pr, cleanup)]
+    check("  each edit run is told not to name finish_step, and a paragraph that does stays out of its pull request",
+          seen[3].get("quiet") is True and seen[7].get("quiet") is True and seen[0].get("quiet") is False
+          and all('"todo": "edit"' in b and "finish_step" not in b for b in bodies)
+          and "finish_step" in rows[7].get("summary", ""), bodies)
+    fixed = rows[7].get("head_sha")
+    check("  which is reviewed on the commit it pushed and merged once its checks pass, back to Final check",
+          [(r["event"], r["commit_id"], r["body"]) for r in reviews_on(cleanup)] == [
+              ("COMMENT", fixed, verdict_body("In review", "Product Engineer", "approve",
+                                              f"Merges PR {REPO} #{cleanup} once its checks pass"))]
+          and [(m["method"], m["sha"], m["token"]) for m in merges_of(cleanup)] == [("merge", fixed, token)]
+          and seen[8].get("edited") == 3
+          and sum("Moved to Final check · PR merged by Flowline" in line for line in ag.task_log(tid)) == 2,
+          (reviews_on(cleanup), merges_of(cleanup), ag.task_log(tid)))
+    check("  then Final check reads only, and its clean takes the task to Done, and the poll moves nothing twice",
+          rows[9].get("may_edit") is False and seen[9].get("cleanup") is False and rows[9].get("pushed") is False
+          and seen[9].get("edited") == 3 and task.get("step_id") == done and task.get("pr_state") == "merged"
+          and logged(tid, "Moved to Done · AI coding run · nothing changed · clean")
+          and not logged(tid, "Moved to Final check · PR merged ·"), (rows[9], seen[9], ag.task_log(tid)))
+    posted = comments_on(number)
+    check("  every other verdict's comment is on the issue, in order, each saying where the task went, Done's "
+          "summary last",
+          [p["body"] for p in posted] == [
+              verdict_body("Ready", "Product Engineer", "valid", "Moved to Building"),
+              verdict_body("Building", "Model Pilot Engineer", "needs_design", "Moved to Design"),
+              verdict_body("Design", "Architect", "designed", "Moved to Building"),
+              verdict_body("Final check", "Model Oversight Engineer", "clean", "Moved to Done"),
+              verdict_body("Done", "Model Oversight Engineer", "summary", "The task is done")]
+          and all(p["token"] == token for p in posted) and comments_on(pr) == [] and comments_on(cleanup) == []
+          and logged(tid, "summary · The task is done")
+          and logged(tid, f"GitHub · commented on {REPO} #{number}"), [p["body"].split("\n")[0] for p in posted])
+    issue, labels = on_stub(number)
+    check("  the labels follow the moves, on the issue and on the pull request",
+          labels == ["validated"] and on_stub(pr)[1] == []
+          and logged(tid, f"GitHub · commented on {REPO} #{number} · labelled needs-design")
+          and logged(tid, f"GitHub · commented on {REPO} #{number} · removed needs-design")
+          and logged(tid, f"GitHub · reviewed {REPO} #{pr} · removed ready-to-review · labelled changes-requested")
+          and logged(tid, "GitHub · removed changes-requested · labelled ready-to-review")
+          and logged(tid, f"GitHub · reviewed {REPO} #{pr} · merged {REPO} #{pr} · removed ready-to-review"),
+          (labels, on_stub(pr)[1], on_stub(cleanup)[1], ag.task_log(tid)))
+    check("  and the merge closed the issue, as GitHub does, so Done does not close it again",
+          issue.get("state") == "closed" and task.get("gh_issue_state") == "closed" and patches_of(number) == 0
+          and not logged(tid, f"closed {REPO} #{number}")
+          and logged(tid, f"GitHub · commented on {REPO} #{number}"), (issue, ag.task_log(tid)))
+    stops_suite(c)
+
+
+STRAIGHT = "\n".join(["scenario: flow", "- on Ready: valid", "- on Building: edit", "- on In review: approve"])
+
+
+def stops_suite(c):
+    """What keeps an approved pull request from merging, and the rounds a review may send back, each kept on In
+    review with its reason; the four run side by side."""
+    review = ag.flow_steps()["In review"]["id"]
+    pull_rules("Checks fail", checks=[{"name": "test", "conclusion": "success"}, {"name": "lint", "conclusion": "failure"}])
+    pull_rules("Checks slow", checks=[{"name": "build"}], pending_reads=10000)
+    pull_rules("Merge refused", unreadable=True, mergeable_state="blocked",
+               refuse={"status": 405, "message": "At least 1 approving review is required by reviewers with write access."})
+    tasks = {title: on_ready(c, title, notes) for title, notes in [
+        ("Checks fail", STRAIGHT), ("Checks slow", STRAIGHT), ("Merge refused", STRAIGHT),
+        ("Review rounds", STRAIGHT.replace("- on In review: approve", "- on In review: changes"))]}
+
+    def stopped(title, words):
+        return until(lambda: any(line.startswith("GitHub · reviewed ") and words in line
+                                 for line in ag.task_log(tasks[title])), 300)
+
+    def kept(title):
+        t = walker("GetTask", {"task_id": tasks[title]})
+        return t, t.get("step_id") == review and merges_of(t.get("pr_number")) == [] and t.get("pr_state") == "open"
+
+    stopped("Checks fail", "not merged: the check lint failed")
+    t, ok = kept("Checks fail")
+    check("stops: a failing check keeps the task on In review, with the check's name", ok
+          and logged(tasks["Checks fail"], f"GitHub · reviewed {REPO} #{t['pr_number']} · not merged: the check lint failed"),
+          (t, ag.task_log(tasks["Checks fail"])))
+    stopped("Merge refused", "not merged: At least")
+    t, ok = kept("Merge refused")
+    check("stops: a merge GitHub refuses keeps it there, in GitHub's words, when the checks cannot be read", ok
+          and logged(tasks["Merge refused"], f"GitHub · reviewed {REPO} #{t['pr_number']} · not merged: At least 1 "
+                     "approving review is required by reviewers with write access."), (t, ag.task_log(tasks["Merge refused"])))
+    stopped("Checks slow", "not merged: the check build did not finish")
+    t, ok = kept("Checks slow")
+    check("stops: a check that does not finish in time keeps it there too", ok
+          and logged(tasks["Checks slow"], f"GitHub · reviewed {REPO} #{t['pr_number']} · not merged: the check build "
+                     f"did not finish in {CHECKS} seconds"), (t, ag.task_log(tasks["Checks slow"])))
+    rounds = tasks["Review rounds"]
+    until(lambda: logged(rounds, "follow-ups, so a person decides")
+          and sum(line.startswith("GitHub · reviewed ") for line in ag.task_log(rounds)) == 4, 420)
+    t, ok = kept("Review rounds")
+    builds = [r for r in oldest_first(rounds) if seen_by(r).get("step") == "Building"]
+    check("stops: after three follow-ups the review's verdict keeps it on In review, with the last review posted", ok
+          and [r.get("follow_up") for r in builds] == [0, 1, 2, 3]
+          and logged(rounds, f"changes · Stayed on In review · PR #{t['pr_number']} has had 3 follow-ups, so a person decides")
+          and [r["event"] for r in reviews_on(t["pr_number"])] == ["COMMENT"] * 4,
+          ([(r.get("follow_up"), r.get("status")) for r in builds], reviews_on(t["pr_number"]), ag.task_log(rounds)))
+
+
 def main() -> int:
     if not check("server ready within timeout", wg.wait_ready()):
         return 2
@@ -1379,6 +1744,7 @@ def main() -> int:
             key_suite(a, b)
             restart_suite(a, slots_suite(a, b))
             limits_suite(a, b)
+            flow_suite()
     finally:
         kill_bridges(RIG)
         back = serve()

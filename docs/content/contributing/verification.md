@@ -128,7 +128,17 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        review, whose run reads its head. Sent back to Building, a run works on
        that head and opens no second pull request. A run stops at its time,
        its steps and its cost, and the server's sandboxes go to each
-       workspace in turn. Then a chat: two messages in one
+       workspace in turn. On a project that runs on its own a task moved
+       onto Ready reaches Done by verdicts alone, through Design, a review's
+       changes and Final check's cleanup: each run is told its step's
+       verdicts, changes are pushed with nobody asked, an approval merges the
+       commit the review read once its checks pass, the cleanup is a second
+       pull request reviewed and merged the same way, then Final check reads
+       only, every verdict's comment is on the issue or the pull request in
+       order, the labels follow the moves and Done closes the issue. `hold`,
+       a verdict the step does not offer, a failing check, a merge GitHub
+       refuses, a check that never finishes and a fourth round of changes
+       each keep the task where it is. Then a chat: two messages in one
        session, Stop ending an answer and keeping the session, the chat's
        token reading and refused a write, the idle stop and a new session
        told the conversation so far, a chat with the repository, one chat
@@ -141,8 +151,9 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        links only, and on a phone one filled button on the first screen and
        a phone's own picture of the board), read the sign-in page's one card
        and its seven solid steps, sign up,
-       finish setup's one centred card, which names the seven steps it
-       gives every workspace, land on the board
+       see setup say that a workspace could not be read, with no form,
+       finish setup's one centred card, which draws the seven steps it
+       gives every workspace with Design under Building, land on the board
        with the new-task dialog open, create a task from the board and see
        it survive a reload, see each step's header name the role that owns it
        ("Anyone" on a step anyone holds) and no Role column, the header's
@@ -171,7 +182,10 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        switch, each with a skill file of its own, edit one, keep the edit while
        another page is open, save it without losing an edit another page
        saved in between, replace it from a file, download it and go back to
-       Flowline's version, pick a model from the app's own dropdown, see one
+       Flowline's version, find the allowed commands under the skill file of each
+       role whose runs may change files and of no other, have a joined command
+       refused before anything is sent, save two and find them after a reload,
+       pick a model from the app's own dropdown, see one
        side at a time on a phone and beside the chat, name a project's main
        repository, see each role name its agent
        in Settings and the Overview count the week's runs by agent,

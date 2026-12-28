@@ -30,7 +30,8 @@ impl WhatIsSent -> JsxElement {
             >What you type, and what the chat's agent reads through Flowline's tools: tasks, projects, the flow line and the log.</li>
             <li
             >With the repository switched on, the files it reads in its copy of the project's repository, inside a sandbox.</li>
-            <li>The chat only reads: it changes no file and moves no task.</li>
+            <li
+            >The chat creates a task, moves one or sets its due date or pull request link when you ask it to. It changes no file.</li>
         </ul>
         <p className="max-w-[66ch] text-meta text-text-tertiary">
             {"An agent's part goes to its maker: "

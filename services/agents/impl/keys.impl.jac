@@ -149,6 +149,17 @@ impl provider_credentials(holder: Root, model: str) -> dict[str, any] {
     return {"ok": True, "api_key": secret};
 }
 
+impl saved_secrets(holder: Root) -> list[str] {
+    found: list[str] = [];
+    for row in rows_by_key(holder).values() {
+        secret = unseal(row.secret) if row.secret else "";
+        if len(secret) >= KEY_MIN {
+            found.append(secret);
+        }
+    }
+    return found;
+}
+
 impl has_key(holder: Root, model: str) -> bool {
     row = rows_by_key(holder).get(model.split(":", 1)[0]);
     return row is not None and row.holds_key();

@@ -203,8 +203,25 @@ access, a bot, an empty body or a line comment on code that has since moved.
 
 Keep the linked issue's state with its card, for repos that opted in:
 `closed` closes an open issue (the card reached Done), otherwise a closed
-issue reopens (the card left Done). Returns the log-line suffix, or "" when
-nothing was written; a failure is logged, never raised.
+issue reopens (the card left Done). On a project that runs on its own, Done
+closes the issue whether or not the repo opted in (#276); leaving Done still
+asks the repo. Returns the log-line suffix, or "" when nothing was written; a
+failure is logged, never raised.
+
+## set_issue_state
+
+One call: the issue open or closed. Here so a thread off the tick makes it too.
+
+## close_issue
+
+The issue closed, read first: a merge into the default branch closes the issue its
+pull request names, and the App's own close is dropped as an echo, so a task can still
+say open. An issue already closed is answered with `already` and not written, so the
+log line says "was already closed" rather than that Flowline closed it (#276's run).
+
+## post_comment
+
+One call: a comment on an issue, or on a pull request, which GitHub numbers as an issue.
 
 ## repo_policy
 
@@ -225,17 +242,25 @@ operator, and a revoked token marks the connection for the reconnect banner.
 The name as the task last saw it on GitHub ("" when absent), so a removal
 names the label exactly and an add is skipped when it is already there.
 
-## sync_step_labels
+## label_writes
 
 The label writes one move makes, for a repo with label_sync: crossing an
 arrow adds its GitHub label (on the PR when the arrow carries one and a PR
 is linked, else the issue); leaving a step takes off the labels of the
 arrows into it that are not kept. `already` is the label GitHub just added to
-move the task, which needs no write. Returns the move's log tail, or "".
+move the task, which needs no write. Each is [label, "pr" | "issue", "add" |
+"drop"], only what GitHub needs, worked out from the labels the task holds.
 
-[label, "pr" | "issue", "add" | "drop"], only what GitHub needs.
+## put_label
 
-A label already gone answers 404; the task's copy follows either way.
+One label write. A label already gone answers 404, which counts as done: the
+task's copy follows either way.
+
+## sync_step_labels
+
+The label writes of a move made in a request, sent at once. Returns the move's
+log tail, or "". A move the coding lane makes sends them from a thread instead
+(`services/agents/outbox`).
 
 ## shift_label
 

@@ -1,7 +1,9 @@
 # ChatLog
 
-A new chat opens on what to ask first (R22 of the polish audit): "Ask about"
-the project, what the chat can do, and three questions it answers.
+A new chat opens on what to ask first (R22 of the polish audit): "Ask about
+your work", what the chat can do, and three questions it answers, at the foot
+of the panel beside the box they fill (#273). The title names no project: a
+project called Flowline read as asking about the product.
 `SUGGESTIONS` are real prompts, not placeholders (#71); the third stands in for
 the Overview's standup button, which #219 removed. A question only fills the
 composer (`onSuggest`), as the palette's "Ask the chat" does: sending starts a

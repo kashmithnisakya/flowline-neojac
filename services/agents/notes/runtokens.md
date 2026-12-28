@@ -16,8 +16,8 @@ the other.
 
 ## CHAT_TOKEN_SCOPES
 
-A chat's pair: "chat" opens the MCP endpoint for the reading tools only, until
-phase 2 asks before a write (#120).
+A chat's pair: "chat" opens the MCP endpoint for the reading tools, and for
+the `CHAT_WRITES` of services/mcp/server while it answers a message (#277).
 
 ## make_run_tokens
 

@@ -10,5 +10,6 @@ def:pub SectionPanel(
     count: str = "",
     actions: any = None,
     flush: bool = False,
+    apart: bool = False,
     children: any = None,
 ) -> JsxElement;

@@ -23,7 +23,7 @@ impl landing_step(t: Task, known: list[str], first_of_kind: dict[str, str]) -> s
 }
 
 impl transition(
-    to: str, label: str, carries: str, trigger: str, github: str, keep: bool
+    to: str, label: str, carries: str, trigger: str, github: str, keep: bool, verdict: str = ""
 ) -> dict[str, str] {
     fired = trigger.strip() if trigger.strip() in TRANSITION_TRIGGERS else "";
     named = github.strip()[:50];
@@ -34,6 +34,7 @@ impl transition(
         "trigger": fired,
         "github_label": named,
         "keep_label": "yes" if keep and named else "",
+        "verdict": verdict.strip()[:30],
     };
 }
 
@@ -248,6 +249,10 @@ impl SeedWorkspace.seed with WorkflowSteps entry {
     if "link_keep_labels" in chosen {
         keeps = chosen["link_keep_labels"];
     }
+    verdicts: list[str] = [];
+    if "link_verdicts" in chosen {
+        verdicts = chosen["link_verdicts"];
+    }
     raw_links: list[list[int]] = chosen["links"];
     for (i, pair) in enumerate(raw_links) {
         source = made[pair[0]];
@@ -260,10 +265,13 @@ impl SeedWorkspace.seed with WorkflowSteps entry {
                 fires[i] if i < len(fires) else "",
                 matches[i] if i < len(matches) else "",
                 keeps[i] if i < len(keeps) else False,
+                verdicts[i] if i < len(verdicts) else "",
             ),
         ];
     }
     here.template_key = SETUP_TEMPLATE;
+    here.verdicts_at = stamp;
+    here.links_at = stamp;
     role_agents(root, seeded_roles, made);
     views: list[StepView] = [];
     for m in made {

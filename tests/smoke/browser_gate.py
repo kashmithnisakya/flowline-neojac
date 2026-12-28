@@ -89,6 +89,7 @@ MODULES = {
     "SaveProviderKey": "services.agents.keys",
     "RemoveProviderKey": "services.agents.keys",
     "SaveProject": "services.projects.projects",
+    "SetOnItsOwn": "services.projects.projects",
     "SetChecklistItem": "services.tasks.tasks",
     "SetRepoAutoIssue": "services.github.github",
     "StartGithubInstall": "services.github.github",
@@ -175,21 +176,51 @@ FIRST, WORK, HANDOFF = "Incoming", "Building", "Final check"
 
 SETUP_ROOM = """() => {
     const box = e => { const b = e.getBoundingClientRect(); return {x: b.left, y: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height}; };
-    const go = [...document.querySelectorAll('main button')].filter(b => b.innerText.trim() === 'Continue')[0];
+    const go = [...document.querySelectorAll('main button')].filter(b => b.innerText.trim() === 'Create workspace')[0];
     const main = document.querySelector('main');
     return {card: box(document.querySelector('[data-setup-card]')), go: box(go), main: box(main),
             sideways: document.documentElement.scrollWidth - innerWidth, height: innerHeight};
 }"""
 
 
-def setup_card_once(page) -> None:
+def setup_failed_once(page) -> None:
+    # #270: a workspace that could not be read showed a blank form, where a
+    # submit would rename it and add a second project.
+    for name in ("ListProjects", "GetOrganization"):
+        step(f"setup: {name} fails, so it says so with no form, and Try again brings the form")
+        page.route(f"**/{name}", lambda route: route.fulfill(status=500, body="{}"))
+        page.goto(f"{BASE}/setup")
+        expect(page.get_by_text("Could not load your workspace", exact=True)).to_be_visible()
+        expect(page.locator("main input")).to_have_count(0)
+        # In setup's own card, not the red panel of a page that was working.
+        expect(page.locator("main [data-load-failed=plain] h1")).to_have_text("Could not load your workspace")
+        page.unroute(f"**/{name}")
+        page.get_by_role("button", name="Try again", exact=True).click()
+        expect(page.locator("[data-setup-card]")).to_be_visible()
+
+
+def setup_card_once(page, email: str) -> None:
     # The client asked for setup in the middle of the page, with one flow line
     # and its roles given rather than chosen: one card, centred both ways from
     # sm up, that names the steps it will make in the board's order.
     step("setup: one card in the middle of the page, naming the steps it will make")
-    expect(page.locator("[data-setup-steps] [data-setup-step]")).to_have_text(FLOW)
+    expect(page.locator("[data-setup-steps] [data-setup-name]")).to_have_text(FLOW)
     expect(page.get_by_role("radio")).to_have_count(0)
     expect(page.get_by_placeholder("First name")).to_have_count(0)
+    # #270: Design is a side step of Building, each step names its role, the
+    # line says who set it, and nothing names a page that is gone.
+    expect(page.locator("[data-setup-host]")).to_have_attribute("data-setup-step", "Design")
+    expect(page.locator("[data-setup-host]")).to_have_attribute("data-setup-host", "Building")
+    expect(page.locator("[data-setup-owner]")).to_have_text([
+        "Anyone", "Product Engineer", "Model Pilot Engineer", "Architect", "Product Engineer",
+        "Model Oversight Engineer", "Model Oversight Engineer"])
+    rails = page.evaluate("""() => [...document.querySelectorAll('[data-setup-step]')].map(
+        s => [...s.querySelectorAll('[data-setup-rail]')].map(r => r.dataset.setupRail).join(' '))""")
+    assert rails == ["on", "on", "on", "on branch", "on", "on", ""], f"the line setup draws is {rails}"
+    card = page.locator("[data-setup-card]")
+    expect(card.locator("[data-set-by=flowline]")).to_be_visible()
+    expect(card).to_contain_text("You can add more projects later in Settings.")
+    expect(page.locator("[data-setup-account]")).to_have_text(email)
     for width, height in ((1280, 900), (1920, 1080)):
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_timeout(300)
@@ -197,10 +228,10 @@ def setup_card_once(page) -> None:
         card, main = room["card"], room["main"]
         across = (card["x"] + card["right"]) / 2 - (main["x"] + main["right"]) / 2
         down = (card["y"] + card["bottom"]) / 2 - (main["y"] + main["bottom"]) / 2
-        assert abs(across) <= 1 and abs(down) <= 40 and card["width"] <= 440, (
+        assert abs(across) <= 1 and abs(down) <= 40 and card["width"] <= 840, (
             f"at {width} px the card is {across:.0f} px across and {down:.0f} px down from the middle: {room}")
 
-    step("setup: on a phone the card fills the width, with Continue above the fold")
+    step("setup: on a phone the card fills the width, with Create workspace above the fold")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(300)
     room = page.evaluate(SETUP_ROOM)
@@ -235,10 +266,11 @@ def run(page, tag: str) -> list[str]:
 
     step("setup: workspace and first project, Enter submits and applies the flow line")
     settle(page, "/setup", "Name your workspace")
+    setup_failed_once(page)
     act(page, lambda: page.get_by_placeholder("Acme Robotics").fill("CI Org"))
     expect(page.get_by_text("Your name", exact=True)).to_have_count(0)
     page.get_by_placeholder("Website redesign").fill("CI Project")
-    setup_card_once(page)
+    setup_card_once(page, email)
     page.get_by_placeholder("Website redesign").press("Enter")
 
     step("board: opens with the create dialog on the flow line setup gave")
@@ -586,15 +618,18 @@ def run(page, tag: str) -> list[str]:
     ai_bar_once(page)
     start_agents_once(page)
     skill_file_once(page)
+    allowed_commands_once(page)
     agent_menus_once(page)
     choose_agent_once(page)
     main_repo_once(page)
+    on_its_own_once(page)
     agents_elsewhere_once(page)
     chat_once(page)
     mcp_token_once(page)
     dashed_edges_once(page)
     github_install_once(page)
     sheet_server_once(page)
+    repo_cards_once(page)
     auto_issue_once(page)
     sheet_review_by_once(page)
     undo_place_once(page)
@@ -1413,7 +1448,7 @@ def agent_may(where) -> None:
         "Everyone who signs in to this workspace sees the change on the task, even someone who cannot open the "
         "repository.",
     ])
-    expect(where.get_by_text("The chat only reads: it changes no file and moves no task.", exact=True)).to_be_visible()
+    expect(where.get_by_text("The chat creates a task, moves one or sets its due date or pull request link when you ask it to. It changes no file.", exact=True)).to_be_visible()
 
 
 def ai_bar_once(page) -> None:
@@ -1618,6 +1653,14 @@ def builder_agent(page) -> dict:
     return next(a for a in role_agents(page)[0] if work in a["steps"])
 
 
+# Where a seeded line's runs may change files: Building, and Final check's one cleanup.
+EDITS = {WORK: WORK, HANDOFF: f"{HANDOFF}'s one cleanup (on a project that runs on its own)"}
+
+
+def edit_places(agent: dict, steps: dict) -> list:
+    return [EDITS[steps[sid]] for sid in agent["steps"] if steps[sid] in EDITS]
+
+
 def role_row(page, agent: dict):
     return page.locator(f"[data-agent-row='{agent['id']}']")
 
@@ -1656,10 +1699,15 @@ def ai_agents_once(page) -> None:
             expect(role_row(page, agent)).to_contain_text(steps[sid])
             expect(pane.get_by_text(f"When a task lands on {steps[sid]}", exact=True)).to_be_visible()
         expect(pane.get_by_label("Runs on Claude,", exact=True)).to_have_text("Sonnet 5.5")
+        places = edit_places(agent, steps)
+        rule = f"change files only on {' and '.join(places)}, and read only elsewhere" if places \
+            else "read only, change nothing"
+        expect(pane.locator("footer")).to_contain_text(f"one rule: {rule}.")
+        expect(pane.locator("[data-agent-commands]")).to_have_count(1 if places else 0)
         said[agent["name"]] = agent["prompt"]
     assert len(set(said.values())) == len(agents), f"two roles share one skill file: {sorted(said)}"
+    assert any(edit_places(a, steps) for a in agents), "no role's runs may change files"
     expect(page.locator("[data-skill]")).to_have_count(1)
-    expect(page.locator("[data-skill] footer")).to_contain_text("read only, change nothing")
 
     step("ai: the canvas is gone, and an old link to it opens Agents")
     expect(page.get_by_role("link", name="Open canvas", exact=True)).to_have_count(0)
@@ -1787,6 +1835,79 @@ def skill_file_once(page) -> None:
     expect(page.get_by_role("menuitem")).to_have_text(["Replace with a .md file", "Download as a .md file"])
     page.keyboard.press("Escape")
     expect(page.get_by_role("menu")).to_have_count(0)
+
+
+def allowed_commands_once(page) -> None:
+    # #276's first real run: no page set an agent's allowed commands, so no run
+    # could test its change. They sit under the skill file of a role whose runs
+    # may change files, are edited as lines and saved alone.
+    step("ai: Building's agent lists the commands it may run without asking, and a role that only reads has none")
+    agent = builder_agent(page)
+    steps = {st["id"]: st["name"] for st in api(page, "GetFlowLine", {"with_counts": False})}
+    page.goto(f"{BASE}/ai")
+    pane = skill_pane(page, agent)
+    block = pane.locator(f"[data-agent-commands='{agent['id']}']")
+    expect(block).to_contain_text(f"Its runs on {WORK} may run these without asking, such as the tests. "
+                                  "Any other command waits for a person's yes, and is refused on a project "
+                                  "that runs on its own.")
+    expect(block.locator("code")).to_have_text(agent["commands"])
+    agents = role_agents(page)[0]
+    cleaner = next(a for a in agents if edit_places(a, steps) == [EDITS[HANDOFF]])
+    # The cleanup runs only on a project that runs on its own, where nobody answers an ask.
+    expect(skill_pane(page, cleaner).locator("[data-agent-commands]")).to_contain_text(
+        f"Its runs on {EDITS[HANDOFF]} may run these without asking, such as the tests. "
+        "Any other command is refused: nobody answers a run there.")
+    if not cleaner["commands"]:
+        expect(page.get_by_text("None yet, so no run can test its change.", exact=True)).to_be_visible()
+    reader = next(a for a in agents if not edit_places(a, steps))
+    skill_pane(page, reader)
+    expect(page.locator("[data-agent-commands]")).to_have_count(0)
+
+    step("ai: Edit commands opens them as lines, and a joined command is refused beside them, with nothing sent")
+    pane = skill_pane(page, agent)
+    edit = block.get_by_role("button", name="Edit commands", exact=True)
+    text = page.locator("#commands-text")
+    save = block.get_by_role("button", name="Save", exact=True)
+    edit.click()
+    expect(text).to_be_focused()
+    expect(text).to_have_value("\n".join(agent["commands"]))
+    expect(save).to_have_count(0)
+    expect(block.get_by_role("button", name="Done", exact=True)).to_be_visible()
+    text.fill("make check\nmake test && make lint")
+    expect(block.locator("[data-commands-count]")).to_have_text("2 of 20")
+    sent = []
+    listen = lambda r: sent.append(r.url) if r.url.endswith("/SaveAgent") else None  # noqa: E731
+    page.on("request", listen)
+    save.click()
+    expect(block.get_by_role("alert")).to_contain_text("Put each command on a line of its own")
+    expect(text).to_have_attribute("aria-invalid", "true")
+    expect(text).to_have_value("make check\nmake test && make lint")
+    page.remove_listener("request", listen)
+    assert not sent, f"a refused list was sent: {sent}"
+    block.get_by_role("button", name="Discard", exact=True).click()
+    expect(text).to_have_count(0)
+    expect(edit).to_be_focused()
+
+    step("ai: Save sends the commands alone, trimmed and once each, and they are there after a reload")
+    before = builder_agent(page)
+    edit.click()
+    text.fill("python -m pytest\n  make check  \n\npython -m pytest")
+    expect(block.locator("[data-commands-count]")).to_have_text("2 of 20")
+    with page.expect_request("**/SaveAgent") as got:
+        save.click()
+    fields = got.value.post_data_json["fields"]
+    assert fields["commands"] == ["python -m pytest", "make check"] and fields["prompt"] == before["prompt"] \
+        and fields["model"] == before["model"] and fields["steps"] == before["steps"], f"the save sent {fields}"
+    expect(page.get_by_text(f"Saved the {agent['name']}'s commands", exact=True)).to_be_visible()
+    expect(text).to_have_count(0)
+    expect(edit).to_be_focused()
+    expect(block.locator("code")).to_have_text(["python -m pytest", "make check"])
+    page.reload()
+    skill_pane(page, agent)
+    expect(block.locator("code")).to_have_text(["python -m pytest", "make check"])
+    assert builder_agent(page)["commands"] == ["python -m pytest", "make check"], "the commands were not kept"
+    fixed = {k: before[k] for k in ("role_id", "steps", "duties", "prompt", "model")}
+    api(page, "SaveAgent", {"agent_id": agent["id"], **fixed, "commands": before["commands"]})
 
 
 def agent_menus_once(page) -> None:
@@ -2059,6 +2180,32 @@ def main_repo_once(page) -> None:
     for repo in api(page, "ListRepos", {}):
         if repo["full_name"].startswith("ci-org/main-"):
             api(page, "RemoveRepo", {"repo_id": repo["id"]})
+
+
+def on_its_own_once(page) -> None:
+    # #276: a project's tasks flow on their own only once a person turns it on,
+    # in the project's dialog, saved the moment it is flipped.
+    step("settings: a project's Runs on its own switch starts off, saves at once, and stays")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+
+    def dialog():
+        window = settings_at(page, "projects")
+        window.get_by_role("button", name=re.compile("CI Project")).filter(visible=True).last.click()
+        page.get_by_role("menuitem", name="Edit", exact=True).click()
+        return page.locator("[role=dialog][data-state=open]:not([data-settings])")
+
+    shown = dialog()
+    expect(shown.locator("[data-on-its-own=off]")).to_be_visible()
+    with page.expect_response("**/SetOnItsOwn"):
+        shown.get_by_role("switch", name="Runs on its own").click()
+    expect(shown.locator("[data-on-its-own=on]")).to_be_visible()
+    close_over_settings(page)
+    page.keyboard.press("Escape")
+    expect(dialog().locator("[data-on-its-own=on]")).to_be_visible()
+    assert next(p for p in api(page, "ListProjects", {}) if p["__jid"] == pid)["on_its_own"] is True
+    close_over_settings(page)
+    page.keyboard.press("Escape")
+    api(page, "SetOnItsOwn", {"project_id": pid, "on_its_own": False})
 
 
 def agents_elsewhere_once(page) -> None:
@@ -2721,7 +2868,7 @@ def github_install_once(page) -> None:
     expect(page.locator("[data-settings=window][data-section=github]")).to_be_visible()
     try:
         expect(page.get_by_text("@stub-org", exact=True)).to_be_visible()
-        expect(page.get_by_role("button", name="Disconnect", exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name="Sync now", exact=True)).to_be_visible()
     except AssertionError as exc:
         # The server's answer says which check the callback tripped.
         raise AssertionError(f"install did not finish; callback answers: {answers}") from exc
@@ -2812,10 +2959,63 @@ def sheet_server_once(page) -> None:
     api(page, "RemoveRepo", {"repo_id": repo["id"]})
 
 
+def repo_cards_once(page) -> None:
+    # #272: Import issues opened the first repository whichever was meant, what a
+    # switch does was a tooltip, and Disconnect was a full button beside Sync now.
+    step("github: Settings has a card a repository, its switches by the side they change, and Disconnect in a menu")
+    pid = api(page, "ListProjects", {})[0]["__jid"]
+    names = ["ci-org/first-repo", "ci-org/a-second-repository-with-a-long-name"]
+    made = [api(page, "AddRepo", {"full_name": n, "project_id": pid}) for n in names]
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
+    window = settings_at(page, "github")
+    cards = window.locator("[data-repo-card]")
+    expect(cards.first).to_be_visible()
+    folds = cards.evaluate_all("els => els.map(e => e.querySelector('[aria-expanded]').getAttribute('aria-expanded'))")
+    assert folds == ["true"] + ["false"] * (len(folds) - 1) and len(folds) >= 2, f"the cards open as {folds}"
+
+    card = window.locator(f'[data-repo-card="{names[1]}"]')
+    if card.get_by_role("button", expanded=False).count():
+        card.get_by_role("button", expanded=False).click()
+    expect(card).to_contain_text("0 of 2 into Flowline, 0 of 3 out to GitHub")
+    for group, count in (("Into Flowline", 2), ("Out to GitHub", 3)):
+        expect(card.get_by_role("group", name=re.compile(f"^{group}")).get_by_role("switch")).to_have_count(count)
+    flip = card.get_by_role("switch", name=f"Close finished issues for {names[1]}", exact=True)
+    with page.expect_response("**/SetRepoAutoClose"):
+        flip.click()
+    expect(flip).to_have_attribute("aria-checked", "true")
+    expect(card).to_contain_text("0 of 2 into Flowline, 1 of 3 out to GitHub")
+    kept = {r["full_name"]: r["auto_close"] for r in api(page, "ListRepos", {})}
+    assert kept[names[1]] and not kept[names[0]], f"Close finished issues was saved as {kept}"
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    over = page.evaluate("""() => [...document.querySelectorAll('[data-repo-card], [data-repo-card] *')]
+        .filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').length""")
+    wide = card.evaluate("e => Math.round(e.getBoundingClientRect().right)")
+    assert over == 0 and wide <= 390, f"on a phone {over} parts of a card are cut and it ends at {wide}px"
+    page.set_viewport_size({"width": 1440, "height": 900})
+
+    expect(window.get_by_role("button", name="Disconnect", exact=True)).to_have_count(0)
+    window.get_by_role("button", name="More for this connection", exact=True).click()
+    expect(page.get_by_role("menuitem", name="Re-sync history")).to_be_visible()
+    page.get_by_role("menuitem", name="Disconnect", exact=True).click()
+    ask = page.get_by_role("dialog", name="Disconnect GitHub?")
+    expect(ask).to_be_visible()
+    expect(page.get_by_role("menu")).to_have_count(0)
+    assert ask.evaluate("e => e.contains(document.activeElement)"), "the Disconnect question opened without the focus"
+    ask.get_by_role("button", name="Cancel", exact=True).click()
+    expect(ask).to_be_hidden()
+
+    card.get_by_role("button", name=f"Import issues from {names[1]}", exact=True).click()
+    expect(window.get_by_role("heading", name=names[1], exact=True)).to_be_visible()
+    for r in made:
+        api(page, "RemoveRepo", {"repo_id": r["id"]})
+
+
 def auto_issue_once(page) -> None:
-    # #221: a repo's Create issues switch opens an issue for each task made in its
+    # #221: a repo's switch opens an issue for each task made in its
     # project, and a task GitHub refuses one for is still made, with a toast saying so.
-    step("github: Create issues in Settings opens an issue for a task made on the board, and says when it cannot")
+    step("github: its Settings switch opens an issue for a task made on the board, and says when it cannot")
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
     pid = page.evaluate("localStorage.getItem('flowline_project') || ''")
@@ -2823,7 +3023,11 @@ def auto_issue_once(page) -> None:
     full = "ci-org/auto-repo"
     repo = api(page, "AddRepo", {"full_name": full, "project_id": pid})
     window = settings_at(page, "github")
-    switch = window.get_by_role("switch", name=f"Create issues for {full}", exact=True)
+    card = window.locator(f'[data-repo-card="{full}"]')
+    expect(card).to_be_visible()
+    if card.get_by_role("button", expanded=False).count():
+        card.get_by_role("button", expanded=False).click()
+    switch = card.get_by_role("switch", name=f"Create an issue for each new task for {full}", exact=True)
     expect(switch).to_have_attribute("aria-checked", "false")
     with page.expect_response("**/SetRepoAutoIssue"):
         switch.click()
@@ -3311,7 +3515,8 @@ def ai_chip_catches_up(page, task_id: str) -> None:
         route.fulfill(response=answer, json=data)
 
     page.route("**/BoardSnapshot", behind)
-    page.route("**/ListRuns", answer_with([stood_run(task_id)]))
+    page.route("**/ListRuns", answer_with([stood_run(task_id, verdict="valid",
+                                                     verdict_note="Ready says **valid**.")]))
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
     row = page.locator(f"[data-task-row='{task_id}']")
@@ -3322,7 +3527,45 @@ def ai_chip_catches_up(page, task_id: str) -> None:
     runs = page.get_by_role("region", name="AI runs")
     expect(runs.get_by_role("button", name="Coding run")).to_contain_text("Done")
     expect(chip).to_have_count(0, timeout=15_000)
+    step("sheet: a coding run's card shows its verdict and the comment it gave, as Markdown (#276)")
+    verdict = runs.locator("[data-run-verdict=valid]")
+    expect(verdict).to_contain_text("Verdict valid")
+    expect(verdict.locator("strong")).to_have_text("valid")
     page.unroute_all(behavior="wait")
+
+
+def chat_box_once(panel, composer) -> None:
+    # #273: the message was a one-line field, so a long question scrolled out of
+    # sight, and the questions sat at the top of the panel, far from it.
+    step("chat: the box grows with its message, Shift+Enter starts a line, and the questions sit just above it")
+    box = panel.locator("[data-chat-box]")
+    send = panel.get_by_role("button", name="Send", exact=True)
+    composer.fill("")
+    expect(send).to_be_disabled()
+    muted = send.evaluate("e => getComputedStyle(e).backgroundColor")
+    last, top = panel.locator("[data-chat-suggest]").last.bounding_box(), box.bounding_box()
+    gap = top["y"] - last["y"] - last["height"]
+    assert 0 <= gap <= 48, f"the questions end {gap:.0f}px above the message box"
+    chip = panel.locator("[data-chat-repo]").bounding_box()
+    field = composer.bounding_box()
+    assert field["width"] >= top["width"] - 24 and chip["y"] >= field["y"] + field["height"], \
+        f"the chip at {chip} shares the row of the field at {field}"
+
+    composer.press_sequentially("What is late?")
+    expect(send).to_be_enabled()
+    page = panel.page
+    page.wait_for_function("([e, was]) => getComputedStyle(e).backgroundColor !== was", arg=[send.element_handle(), muted])
+    composer.press("Shift+Enter")
+    composer.press_sequentially("And why?")
+    expect(composer).to_have_value("What is late?\nAnd why?")
+    two = composer.bounding_box()["height"]
+    assert two >= field["height"] + 16, f"two lines are {two}px tall, one is {field['height']}px"
+    composer.fill("\n".join(f"line {n}" for n in range(30)))
+    tall = composer.evaluate("e => [e.clientHeight, e.scrollHeight, getComputedStyle(e).overflowY]")
+    assert tall[0] == 160 and tall[1] > 160 and tall[2] == "auto", f"thirty lines are drawn as {tall}"
+    composer.fill("")
+    page.wait_for_function("([e, h]) => Math.abs(e.getBoundingClientRect().height - h) < 1",
+                           arg=[composer.element_handle(), field["height"]])
 
 
 def chat_once(page) -> None:
@@ -3380,8 +3623,8 @@ def chat_once(page) -> None:
     expect(composer).to_be_focused()
     # R22 of the polish audit: a new chat opens on three questions it answers, a
     # question fills the composer and sends nothing, the head names no model,
-    # and the repository is a chip in the composer's row.
-    expect(panel.locator("[data-chat-start]")).to_have_text(re.compile("^Ask about "))
+    # and the repository is a chip in the composer's box.
+    expect(panel.locator("[data-chat-start]")).to_have_text("Ask about your work")
     expect(panel.locator("[data-chat-suggest]")).to_have_text(
         ["What is late, and why?", "What waits on review?", "Write today's standup"])
     panel.locator("[data-chat-suggest]").last.click()
@@ -3395,6 +3638,8 @@ def chat_once(page) -> None:
     expect(repo).to_have_attribute("aria-pressed", "true")
     repo.click()
     expect(repo).to_have_attribute("aria-pressed", "false")
+    chat_box_once(panel, composer)
+    assert not started, f"a new line sent the message: {started}"
     side = panel.bounding_box()
     assert round(side["x"] + side["width"]) == 1280 and round(side["height"]) == 900, f"the docked chat is {side}"
 
@@ -3416,18 +3661,36 @@ def chat_once(page) -> None:
     expect(panel.locator("[data-chat-steps='1'] summary")).to_have_text("1 step")
     expect(panel.locator("[data-chat-repo]")).to_have_count(0)
     expect(composer).to_be_editable()
+    expect(composer).to_have_attribute("placeholder", "Ask a follow-up")
+
+    step("chat: a task it makes or moves shows on the page beside it at once, and an old answer reloads nothing")
+    pid = page.evaluate("localStorage.getItem('flowline_project') || ''")
+    title = f"From the chat {uuid.uuid4().hex[:6]}"
+    made = api(page, "CreateTask", {"title": title, "project_id": pid})
+    expect(page.locator("[data-task-row]").filter(has_text=title)).to_have_count(0)
+    view["asks"].append({"n": 2, "text": "Add it", "at": stamp, "after": 3, "end": ""})
+    page.route("**/SendChat", stand_in(lambda fields: {"ok": True, "chat": dict(view)}))
+    composer.fill("Add it")
+    composer.press("Enter")
+    expect(waiting).to_contain_text("Answering")
+    rows.append(event(4, "step", tool="other", status="completed", title="mcp__flowline__create_task"))
+    expect(page.locator("[data-task-row]").filter(has_text=title)).to_be_visible(timeout=8000)
+    rows.append(event(5, "turn", ref="2", status="end_turn"))
+    view.update({"answered": 2, "seq": 5})
+    expect(waiting).to_have_count(0)
+    api(page, "DeleteTask", {"task_id": made["id"]})
 
     step("chat: Close lets the Chat button go, the shortcut opens the same chat, and the button closes it")
     panel.get_by_role("button", name="Close the chat", exact=True).click()
     expect(panel).to_have_count(0)
     expect(launcher).to_have_attribute("aria-pressed", "false")
     page.keyboard.press("ControlOrMeta+/")
-    expect(panel.locator("[data-chat-ask]")).to_have_text("What is stuck?")
+    expect(panel.locator("[data-chat-ask]").first).to_have_text("What is stuck?")
     expect(launcher).to_have_attribute("aria-pressed", "true")
     launcher.click()
     expect(panel).to_have_count(0)
     launcher.click()
-    expect(panel.locator("[data-chat-ask]")).to_have_text("What is stuck?")
+    expect(panel.locator("[data-chat-ask]").first).to_have_text("What is stuck?")
     panel.get_by_role("button", name="New", exact=True).click()
     expect(panel.locator("[data-chat-ask]")).to_have_count(0)
     page.keyboard.press("Escape")

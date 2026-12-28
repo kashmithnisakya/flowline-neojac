@@ -110,6 +110,24 @@ test "a path from the agent's own input counts as much as its locations" {
     assert decide(asked, {"edit": True, "mode": "apply"}, work).say == "allow";
 }
 
+test "nobody watching turns every ask into a refusal and leaves the rest" {
+    work = checkout();
+    alone = {"edit": True, "mode": "apply", "nobody": True, "commands": ["make test"]};
+    for kind in KINDS {
+        said = decide(step(kind, command="make test"), alone, work);
+        watched = decide(step(kind, command="make test"), {**alone, "nobody": False}, work);
+        if watched.say == "ask" {
+            assert (said.say, said.why) == ("reject", NOBODY), kind;
+        } else {
+            assert (said.say, said.why) == (watched.say, watched.why), kind;
+        }
+    }
+    said = decide(step("execute", command="curl example.com"), alone, work);
+    assert (said.say, said.why) == ("reject", NOBODY);
+    assert decide(step("edit", ""), alone, work).why == NOBODY;
+    assert decide(step("edit"), {"edit": False, "nobody": True}, work).why == ONLY_READS;
+}
+
 test "a change that names no file is asked about, even in apply mode" {
     said = decide(step("edit", ""), {"edit": True, "mode": "apply"}, checkout());
     assert (said.say, said.why) == ("ask", NO_FILE);

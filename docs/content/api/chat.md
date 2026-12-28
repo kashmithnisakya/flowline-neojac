@@ -11,8 +11,9 @@ Source: `services/agents/chat.jac`.
     A server with a [sandbox host](../get-started/sandbox-host.md) and a
     workspace with an Anthropic key ([AI agents](ai-agents.md)): the chat stays on
     Claude whichever coding agent the roles run on. `WorkspaceView.chat_needs_key` says
-    when that key is missing. The agents need not have been started. It reads and changes nothing: its token on
-    [`/mcp`](mcp.md) offers the reading tools only.
+    when that key is missing. The agents need not have been started. Its token on
+    [`/mcp`](mcp.md#a-chats-token) offers the reading tools, and creating a task, moving one
+    and setting its due date or pull request link.
 
 No walker here waits on the model. A message is stored, the chat's sandbox
 takes it on its next sync, and the page reads the answer with

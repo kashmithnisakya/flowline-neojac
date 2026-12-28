@@ -97,6 +97,15 @@ impl page -> JsxPage {
         await loadHistory();
     }
 
+    useEffect(
+        lambda -> any {
+            onRefresh = lambda { launch(loadAll()); };
+            window.addEventListener("flowline:refresh", onRefresh);
+            return lambda { window.removeEventListener("flowline:refresh", onRefresh); };
+        },
+        [counts],
+    );
+
     async def fetchSnapshot(monday: str) -> OverviewData | None {
         result = await (
             root spawn OverviewSnapshot(

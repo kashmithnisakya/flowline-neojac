@@ -7,11 +7,6 @@ lease. Two instances that claim the same run both write it, and the store refuse
 the second write before that one starts anything. Nothing is started or stopped
 until the write is kept, and both happen on threads of their own.
 
-## knob
-
-Seconds from an environment knob, never below `floor`. The gates shorten
-them; a deployment keeps the defaults.
-
 ## BACKOFF_SECONDS
 
 Retries wait one, four, then twenty times the base (`BACKOFF_STEPS`).
@@ -33,7 +28,8 @@ named just before it.
 
 ## edits_here
 
-Whether a run may change the checkout: `edits_on` in runs, which `why_not` asks too.
+Whether a run may change the checkout: `edits_on` in runs, which `why_not` asks too,
+told the run so that a retry of the run that pushed may push again.
 
 ## RUN_SECONDS
 
@@ -267,7 +263,8 @@ One workspace. It claims no more than the server has room for, and a claim marks
 workspace served, so the next workspace in the queue comes first next time. The sandbox of every attempt that is over is stopped, even when its
 bridge has ended: a restart of the server loses the watch that tidies up after it. A
 waiting run is watched and holds its sandbox's room like a running one, and keeps its
-workspace in the queue.
+workspace in the queue. So does a run with GitHub writes left (`due_posts`), which the
+tick writes back and asks for again, starting their threads once it has committed.
 
 ## run_coding_agents
 

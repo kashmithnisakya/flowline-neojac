@@ -439,6 +439,8 @@ impl gh_request(
             resp = requests.post(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
         } elif method == "PATCH" {
             resp = requests.patch(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
+        } elif method == "PUT" {
+            resp = requests.put(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
         } elif method == "DELETE" {
             resp = requests.delete(GITHUB_API + path, headers=headers, timeout=10);
         } else {
@@ -525,7 +527,7 @@ impl sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str {
     {
         return "";
     }
-    if not repo_policy(holder, t.gh_repo, "auto_close") {
+    if not repo_policy(holder, t.gh_repo, "auto_close") and not (closed and on_its_own(holder, t)) {
         return "";
     }
     access = write_access(holder);
@@ -533,16 +535,12 @@ impl sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str {
         return "";
     }
     c = access[0];
-    token = str(access[1]);
     where = t.gh_repo + " #" + str(t.gh_issue_number);
     want = "closed" if closed else "open";
-    result = gh_request(
-        token,
-        "PATCH",
-        "/repos/" + t.gh_repo + "/issues/" + str(t.gh_issue_number),
-        {},
-        {"state": want},
-    );
+    token = str(access[1]);
+    result = close_issue(token, t.gh_repo, t.gh_issue_number)
+        if closed
+        else set_issue_state(token, t.gh_repo, t.gh_issue_number, want);
     if not result["ok"] {
         write_failed(c, result, "issue state write-back skipped for " + where);
         return "";
@@ -554,7 +552,35 @@ impl sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str {
         t.gh_updated_at = updated;
     }
     t.gh_synced_at = stamp;
+    if result.get("already") {
+        return where + " was already closed";
+    }
     return ("closed " if closed else "reopened ") + where;
+}
+
+impl set_issue_state(token: str, full_name: str, number: int, want: str) -> dict[str, any] {
+    return gh_request(
+        token, "PATCH", "/repos/" + full_name + "/issues/" + str(number), {}, {"state": want}
+    );
+}
+
+impl close_issue(token: str, full_name: str, number: int) -> dict[str, any] {
+    seen = gh_request(token, "GET", "/repos/" + full_name + "/issues/" + str(number));
+    item: any = seen.get("data");
+    if seen.get("ok") and isinstance(item, dict) and item.get("state") == "closed" {
+        return {**seen, "already": True};
+    }
+    return set_issue_state(token, full_name, number, "closed");
+}
+
+impl post_comment(token: str, full_name: str, number: int, body: str) -> dict[str, any] {
+    return gh_request(
+        token,
+        "POST",
+        "/repos/" + full_name + "/issues/" + str(number) + "/comments",
+        {},
+        {"body": body},
+    );
 }
 
 impl open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[str, any] {
@@ -684,14 +710,16 @@ impl held_label(held: list[str], name: str) -> str {
     return "";
 }
 
-impl sync_step_labels(holder: Root, t: Task, from_id: str, to_id: str, already: str) -> str {
+impl label_writes(
+    holder: Root, t: Task, from_id: str, to_id: str, already: str
+) -> list[list[str]] {
     if not from_id
         or from_id == to_id
         or t.gh_issue_number <= 0
         or not valid_full_name(t.gh_repo)
         or not repo_policy(holder, t.gh_repo, "label_sync")
     {
-        return "";
+        return [];
     }
     ensure_arrows(holder);
     adding = "";
@@ -731,6 +759,20 @@ impl sync_step_labels(holder: Root, t: Task, from_id: str, to_id: str, already: 
     if adding and adding.lower() != already.lower() and not held_label(held, adding) {
         writes.append([adding, "pr" if on_pr else "issue", "add"]);
     }
+    return writes;
+}
+
+impl put_label(token: str, full_name: str, number: int, name: str, add: bool) -> dict[str, any] {
+    base = "/repos/" + full_name + "/issues/" + str(number) + "/labels";
+    if add {
+        return gh_request(token, "POST", base, {}, {"labels": [name]});
+    }
+    result = gh_request(token, "DELETE", base + "/" + quote(name, safe=""));
+    return {"ok": True, "status": 404} if result.get("status") == 404 else result;
+}
+
+impl sync_step_labels(holder: Root, t: Task, from_id: str, to_id: str, already: str) -> str {
+    writes = label_writes(holder, t, from_id, to_id, already);
     if not writes {
         return "";
     }
@@ -741,13 +783,8 @@ impl sync_step_labels(holder: Root, t: Task, from_id: str, to_id: str, already: 
     notes: list[str] = [];
     for w in writes {
         number = t.pr_number if w[1] == "pr" else t.gh_issue_number;
-        base = "/repos/" + t.gh_repo + "/issues/" + str(number) + "/labels";
-        if w[2] == "add" {
-            result = gh_request(str(access[1]), "POST", base, {}, {"labels": [w[0]]});
-        } else {
-            result = gh_request(str(access[1]), "DELETE", base + "/" + quote(w[0], safe=""));
-        }
-        if not result["ok"] and not (w[2] == "drop" and result.get("status") == 404) {
+        result = put_label(str(access[1]), t.gh_repo, number, w[0], w[2] == "add");
+        if not result["ok"] {
             write_failed(access[0], result, "label write-back skipped for " + w[0]);
             continue;
         }

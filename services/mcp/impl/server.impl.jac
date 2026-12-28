@@ -14,7 +14,7 @@ impl caller_of(token: str) -> Caller | None {
         if chat is None or chat.cancel {
             return None;
         }
-        return Caller(holder=place, id=jid(talk), may_write=False);
+        return Caller(holder=place, id=jid(talk), may_write=True, chat=chat);
     }
     lent = read_run_token(token, "agent");
     holder = workspace_root(lent.root_jid) if lent is not None else None;
@@ -22,7 +22,9 @@ impl caller_of(token: str) -> Caller | None {
     if lent is None or holder is None or run is None or run.cancel or not run.task_id {
         return None;
     }
-    return Caller(holder=holder, id=jid(lent), may_write=True, run_task=run.task_id);
+    return Caller(
+        holder=holder, id=jid(lent), may_write=True, run_task=run.task_id, run_id=lent.run_jid
+    );
 }
 
 impl reply(status: int, said: dict[str, any], headers: dict[str, str] = {}) -> Response {
@@ -142,8 +144,9 @@ impl instructions(run_task: str) -> str {
         + run_task
         + ": get_task reads it, with its notes and its checklist, as it is now. The other tools "
         + "that read cover this task's project only. The tools that write take this task's id "
-        + "only, and none of them moves it to another step. Tick a checklist item only once its "
-        + "work is done.";
+        + "only, and none of them moves it to another step itself: finish_step gives the run's "
+        + "verdict, which moves it once the run ends on a project that runs on its own. Tick a "
+        + "checklist item only once its work is done.";
 }
 
 impl discovered(run_task: str) -> dict[str, any] {
@@ -182,6 +185,45 @@ impl tool_result(outcome: dict[str, any]) -> dict[str, any] {
     };
 }
 
+impl tools_for(who: Caller) -> list[dict[str, any]] {
+    offered = listed_tools(who.may_write, who.run_task);
+    if who.chat is None {
+        return offered;
+    }
+    shown: list[dict[str, any]] = [];
+    for t in offered {
+        if t["name"] == "update_task" {
+            schema: dict[str, any] = dict(t["inputSchema"]);
+            fields: dict[str, any] = schema["properties"];
+            schema["properties"] = {k: fields[k] for k in CHAT_FIELDS};
+            t["inputSchema"] = schema;
+            t["description"] = "Set a task's due date or its pull request link, which a step may "
+                "need before it takes the task.";
+        }
+        if t["annotations"]["readOnlyHint"] or t["name"] in CHAT_WRITES {
+            shown.append(t);
+        }
+    }
+    return shown;
+}
+
+impl chat_refusal(chat: ChatSession, name: str, args: dict[str, any]) -> str {
+    if not find_tool(name).get("write") {
+        return "";
+    }
+    if name not in CHAT_WRITES {
+        return "The chat may create a task and move one. It may not use " + name + ".";
+    }
+    if name == "update_task" and [k for k in args if k not in CHAT_FIELDS] {
+        return "The chat may set a task's due date and pull request link only.";
+    }
+    asked = len(chat.asks);
+    if chat.answered >= asked or chat.halt >= asked {
+        return "The chat may change tasks only while it answers a message.";
+    }
+    return "";
+}
+
 impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> Response {
     refused = 400 if modern else 200;
     name = params.get("name");
@@ -192,7 +234,11 @@ impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> 
     if not isinstance(name, str) or not name or not isinstance(args, dict) {
         return rpc_error(refused, id, -32602, "tools/call takes a tool's name and its arguments");
     }
-    outcome = call_tool(who.holder, name, args, who.may_write, who.run_task);
+    held = chat_refusal(who.chat, name, args) if who.chat is not None else "";
+    if held {
+        return rpc_result(id, tool_result({"ok": False, "message": held}), modern);
+    }
+    outcome = call_tool(who.holder, name, args, who.may_write, who.run_task, who.run_id);
     if outcome.get("unknown") {
         return rpc_error(refused, id, -32602, str(outcome.get("message") or ""));
     }
@@ -201,7 +247,7 @@ impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> 
 
 impl dispatch(who: Caller, id: any, method: str, params: dict[str, any], modern: bool) -> Response {
     if method == "tools/list" {
-        said: dict[str, any] = {"tools": listed_tools(who.may_write, who.run_task)};
+        said: dict[str, any] = {"tools": tools_for(who)};
         if modern {
             said["ttlMs"] = LIST_TTL_MS;
             said["cacheScope"] = "private";

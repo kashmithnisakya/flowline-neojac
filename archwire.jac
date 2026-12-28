@@ -113,16 +113,31 @@ graph import {
     components.agents.SkillHead ++> components.agents.SkillPane { SkillHead }
     components.common.ErrorNote ++> components.agents.SkillPane { ErrorNote }
     components.common.Markdown ++> components.agents.SkillPane { Markdown }
-    components.common.glyphs ++> components.agents.SkillPane { LockIcon }
     components.ui.textarea ++> components.agents.SkillPane { Textarea }
     constants ++> components.agents.SkillPane { AGENT_SETUP }
-    lib.agents ++> components.agents.SkillPane { countText }
+    components.agents.AgentCommands ++> components.agents.SkillPane { AgentCommands }
+    components.agents.SkillFoot ++> components.agents.SkillPane { SkillFoot }
     models ++> components.agents.SkillPane { AgentView }
+    components.common.glyphs ++> components.agents.SkillFoot { LockIcon }
+    constants ++> components.agents.SkillFoot { AGENT_SETUP }
+    lib.agents ++> components.agents.SkillFoot { countText, placesText }
+    components.agents.CommandsHead ++> components.agents.AgentCommands { CommandsHead }
+    components.agents.CommandsField ++> components.agents.AgentCommands { CommandsField }
+    lib.agents ++> components.agents.AgentCommands { commandLines, commandsProblem }
+    lib.run ++> components.agents.AgentCommands { launch }
+    models ++> components.agents.AgentCommands { AgentView }
+    components.ui.button ++> components.agents.CommandsHead { Button }
+    lib.agents ++> components.agents.CommandsHead { answeredOn, placesText }
+    models ++> components.agents.CommandsHead { AgentView }
+    components.common.ErrorNote ++> components.agents.CommandsField { ErrorNote }
+    components.ui.textarea ++> components.agents.CommandsField { Textarea }
+    constants ++> components.agents.CommandsField { AGENT_SETUP }
+    models ++> components.agents.CommandsField { AgentView }
     components.agents.RoleList ++> components.agents.AgentsPanel { RoleList }
     components.agents.SkillPane ++> components.agents.AgentsPanel { SkillPane }
     components.common.LoadFailed ++> components.agents.AgentsPanel { LoadFailed }
     components.ui.skeleton ++> components.agents.AgentsPanel { Skeleton }
-    lib.agents ++> components.agents.AgentsPanel { runsOn, saveAgentEdits }
+    lib.agents ++> components.agents.AgentsPanel { editPlaces, runsOn, saveAgentEdits }
     lib.run ++> components.agents.AgentsPanel { launch }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
     models ++> components.agents.AgentsPanel { AgentView, AiKeys, StepView }
@@ -170,6 +185,7 @@ graph import {
     components.ui.button ++> components.ai.RunList { Button }
     components.ui.skeleton ++> components.ai.RunList { Skeleton }
     models ++> components.ai.RunList { AgentRunLine }
+    components.board.sheet.GrowText ++> components.chat.ChatComposer { GrowText }
     components.ui.button ++> components.chat.ChatComposer { Button }
     lib.run ++> components.chat.ChatComposer { launch }
     components.chat.ChatComposer ++> components.chat.ChatDock { ChatComposer }
@@ -184,6 +200,8 @@ graph import {
         chatState,
         chatTurns,
         chatAfter,
+        changedTasks,
+        tellTasksChanged,
         keptChat,
         keepChat,
         startChat,
@@ -453,6 +471,9 @@ graph import {
     services.log.log ++> components.board.TravelLog { ListLogEntries }
     components.board.run.RunActions ++> components.board.run.CodingRun { RunActions }
     components.board.run.RunPanel ++> components.board.run.CodingRun { RunPanel }
+    components.board.run.RunVerdict ++> components.board.run.CodingRun { RunVerdict }
+    components.common.Markdown ++> components.board.run.RunVerdict { Markdown }
+    models ++> components.board.run.RunVerdict { AgentRunView }
     components.common.AiMark ++> components.board.run.CodingRun { AiMark }
     components.common.Chevron ++> components.board.run.CodingRun { Chevron }
     components.common.Markdown ++> components.board.run.CodingRun { Markdown }
@@ -976,6 +997,11 @@ graph import {
     components.ui.button ++> components.landing.SiteNav { Button }
     components.common.glyphs ++> components.projects.ProjectDialog { Spinner }
     components.projects.ProjectRepos ++> components.projects.ProjectDialog { ProjectRepos }
+    components.projects.OnItsOwn ++> components.projects.ProjectDialog { OnItsOwn }
+    components.ui.switch ++> components.projects.OnItsOwn { Switch }
+    lib.run ++> components.projects.OnItsOwn { launch }
+    lib.workspace ++> components.projects.OnItsOwn { forgetWorkspace }
+    services.projects.projects ++> components.projects.OnItsOwn { SetOnItsOwn }
     components.ui.button ++> components.projects.ProjectRepos { Button }
     lib.run ++> components.projects.ProjectRepos { launch }
     models ++> components.projects.ProjectRepos { RepoView }
@@ -1040,13 +1066,17 @@ graph import {
     lib.dates ++> components.roadmap.agenda { prettyDay, dueTone }
     models ++> components.roadmap.agenda { TaskRow }
     components.common.glyphs ++> components.setup.SetupCard { Spinner }
-    components.setup.SetupParts ++> components.setup.SetupCard { StepTitle, FieldError, SaveError }
+    components.setup.SetupParts ++> components.setup.SetupCard { StepTitle, SetupField, SaveError }
     components.setup.SetupSteps ++> components.setup.SetupCard { SetupSteps }
     components.ui.button ++> components.setup.SetupCard { Button }
-    components.ui.input ++> components.setup.SetupCard { Input }
-    components.ui.label ++> components.setup.SetupCard { Label }
+    models ++> components.setup.SetupCard { StepView }
     components.common.glyphs ++> components.setup.SetupParts { WarnIcon }
+    components.ui.input ++> components.setup.SetupParts { Input }
+    components.ui.label ++> components.setup.SetupParts { Label }
+    components.common.SetByFlowline ++> components.setup.SetupSteps { SetByFlowline }
     components.common.StepBadge ++> components.setup.SetupSteps { StepIcon }
+    components.flowlines.lineplan ++> components.setup.SetupSteps { sideHosts }
+    models ++> components.setup.SetupSteps { StepView }
     lib.utils ++> components.ui.badge { cn }
     lib.utils ++> components.ui.button { cn }
     lib.utils ++> components.ui.card { cn }
@@ -1083,6 +1113,7 @@ graph import {
     lib.session ++> components.workspace.GithubFrame { GITHUB_KEY }
     components.ui.button ++> components.workspace.GithubHead { Button }
     components.workspace.icons ++> components.workspace.GithubHead { IconSync }
+    components.workspace.GithubMenu ++> components.workspace.GithubHead { GithubMenu }
     components.ui.select ++> components.workspace.GithubListBar {
         Select,
         SelectTrigger,
@@ -1090,17 +1121,25 @@ graph import {
         SelectContent,
         SelectItem,
     }
+    components.ui.button ++> components.workspace.GithubMenu { Button }
+    components.ui.dropdown_menu ++> components.workspace.GithubMenu {
+        DropdownMenu,
+        DropdownMenuTrigger,
+        DropdownMenuContent,
+        DropdownMenuItem,
+        DropdownMenuSeparator,
+    }
+    components.workspace.icons ++> components.workspace.GithubMenu { IconMore }
     components.ui.button ++> components.workspace.GithubNoRepo { Button }
     components.workspace.icons ++> components.workspace.GithubNoRepo { IconPlus }
-    components.ui.switch ++> components.workspace.GithubRepoRow { Switch }
-    models ++> components.workspace.GithubRepoRow { RepoView }
-    components.ui.button ++> components.workspace.GithubRepoTable { Button }
-    components.workspace.GithubRepoRow ++> components.workspace.GithubRepoTable {
-        GithubRepoRow,
-        REPO_COLS,
-    }
-    components.workspace.icons ++> components.workspace.GithubRepoTable { IconPlus }
-    models ++> components.workspace.GithubRepoTable { RepoView }
+    components.common.Chevron ++> components.workspace.GithubRepoCard { Chevron }
+    components.ui.button ++> components.workspace.GithubRepoCard { Button }
+    components.ui.switch ++> components.workspace.GithubRepoCard { Switch }
+    models ++> components.workspace.GithubRepoCard { RepoView }
+    components.ui.button ++> components.workspace.GithubRepoList { Button }
+    components.workspace.GithubRepoCard ++> components.workspace.GithubRepoList { GithubRepoCard }
+    components.workspace.icons ++> components.workspace.GithubRepoList { IconPlus }
+    models ++> components.workspace.GithubRepoList { RepoView }
     components.ui.input ++> components.workspace.GithubSearchBox { Input }
     components.workspace.icons ++> components.workspace.GithubSearchBox { IconSearch, IconX }
     lib.run ++> components.workspace.GithubSearchBox { launch }
@@ -1124,7 +1163,7 @@ graph import {
     }
     components.workspace.GithubListBar ++> components.workspace.GithubSection { GithubListBar }
     components.workspace.GithubNoRepo ++> components.workspace.GithubSection { GithubNoRepo }
-    components.workspace.GithubRepoTable ++> components.workspace.GithubSection { GithubRepoTable }
+    components.workspace.GithubRepoList ++> components.workspace.GithubSection { GithubRepoList }
     components.workspace.GithubSearchBox ++> components.workspace.GithubSection { GithubSearchBox }
     components.workspace.SectionPanel ++> components.workspace.GithubSection { SectionPanel, FLUSH }
     components.workspace.icons ++> components.workspace.GithubSection { IconGithub }
@@ -1250,12 +1289,19 @@ graph import {
     constants ++> lib.runs { ACP_AGENTS, RUN_LIMITS }
     models ++> lib.runs { AgentRunView, AskOption, RunAsk, RunEventView, RunEventPage }
     services.agents.agents ++> lib.runs { AnswerPermission, RetryRun, CancelRun }
-    constants ++> lib.agents { ACP_AGENTS, AI_PROVIDERS }
+    constants ++> lib.agents {
+        ACP_AGENTS,
+        AGENT_SETUP,
+        AI_PROVIDERS,
+        COMMAND_JOINED,
+        COMMAND_JOINS,
+    }
     lib.runs ++> lib.agents { asksFirst, codingAgent }
     services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
     models ++> lib.agents { AgentView, AiKeys, ProviderView, StepView }
     services.agents.events ++> lib.runs { ListRunEvents }
     lib.runs ++> lib.chat { RunMoment, timeline }
+    lib.workspace ++> lib.chat { recountProjects }
     models ++> lib.chat { ChatAsk, ChatView, ChatLine, ChatPage, RunEventView }
     services.agents.chat ++> lib.chat { StartChat, SendChat, StopChat, ListChats, ListChatEvents }
     lib.auth ++> lib.session { jacIsLoggedIn, jacLogout, signedInName }
@@ -1395,7 +1441,7 @@ graph import {
     lib.failure ++> pages.flowlines { failureOf }
     lib.filters ++> pages.flowlines { defaultProject }
     lib.project ++> pages.flowlines { currentProject, pickProject }
-    lib.run ++> pages.flowlines { together }
+    lib.run ++> pages.flowlines { together, launch }
     lib.utils ++> pages.flowlines { fmtEstimate, parseEstimate }
     lib.workspace ++> pages.flowlines {
         loadWorkspace,
@@ -1530,15 +1576,19 @@ graph import {
     lib.filters ++> pages.roadmap { defaultProject }
     lib.project ++> pages.roadmap { currentProject }
     lib.utils ++> pages.roadmap { fmtEstimate, parseEstimate }
+    lib.run ++> pages.roadmap { launch }
     lib.workspace ++> pages.roadmap { loadWorkspace, cachedProjects, recountProjects }
     models ++> pages.roadmap { Project, TaskRow, TaskView, StepView, RoleView }
     services.roadmap.roadmap ++> pages.roadmap { RoadmapSnapshot }
     services.tasks.tasks ++> pages.roadmap { UpdateTask, DeleteTask }
+    components.common.LoadFailed ++> pages.setup { LoadFailed }
     components.setup.SetupCard ++> pages.setup { SetupCard }
     components.ui.skeleton ++> pages.setup { Skeleton }
     constants ++> pages.setup { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
+    lib.failure ++> pages.setup { failureOf }
     lib.session ++> pages.setup { fetchProfile, patchProfile }
     lib.workspace ++> pages.setup { forgetWorkspace }
+    models ++> pages.setup { StepView }
     services.flowlines.flowlines ++> pages.setup { GetFlowLine, SeedWorkspace }
     services.projects.projects ++> pages.setup { ListProjects, SaveProject }
     pages.overview ++> pages.workspace { page as OverviewPage }
@@ -1571,6 +1621,8 @@ graph import {
         AGENT_TOOLS,
         AGENT_DUTIES,
         AGENT_SETUP,
+        COMMAND_JOINED,
+        COMMAND_JOINS,
         ACP_AGENTS,
         ROLE_AGENT_MODEL,
         ROLE_SKILLS,
@@ -1737,6 +1789,8 @@ graph import {
         Agent,
         RunResult,
         runs_of_task,
+        steps_of,
+        on_its_own,
         GithubConnection,
         Project,
         Repo,
@@ -1760,6 +1814,7 @@ graph import {
     services.sharedindex ++> services.agents.runs { note_queued }
     constants ++> services.agents.coding { AGENT_LIMITS, RUN_LIMITS }
     models ++> services.agents.coding {
+        on_its_own,
         Agent,
         AgentRun,
         ChatSession,
@@ -1828,6 +1883,7 @@ graph import {
     models ++> services.agents.pulls {
         AgentRun,
         GithubConnection,
+        RunPost,
         RunResult,
         Task,
         WorkflowStep,
@@ -1835,6 +1891,68 @@ graph import {
         owned,
     }
     services.util ++> services.agents.pulls { ensure_arrows }
+    constants ++> services.agents.verdicts { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
+    models ++> services.agents.verdicts {
+        AgentRun,
+        RunPost,
+        Task,
+        WorkflowStep,
+        WorkflowSteps,
+        resolve,
+        owned,
+        runs_of_task,
+        on_its_own,
+    }
+    services.util ++> services.agents.verdicts { ensure_arrows, now_iso }
+    services.agents.runtokens ++> services.agents.verdicts { open_run }
+    services.tasks.tasks ++> services.agents.verdicts { land_on_step }
+    services.log.log ++> services.agents.verdicts { record_task_event }
+    services.agents.verdicts ++> services.agents.coding {
+        finish_words,
+        before_words,
+        follow_verdict,
+    }
+    services.agents.outbox ++> services.agents.coding { due_posts, tend_posts, start_posts }
+    services.agents.outbox ++> services.agents.verdicts { plan_post }
+    services.agents.outbox ++> services.agents.pulls { plan_post }
+    models ++> services.agents.outbox {
+        AgentRun,
+        AgentRuns,
+        GithubConnection,
+        RunPost,
+        Task,
+        WorkflowStep,
+        resolve,
+        owned,
+        on_its_own,
+        valid_full_name,
+    }
+    services.github.util ++> services.agents.outbox {
+        close_issue,
+        installation_token,
+        label_writes,
+        put_label,
+        post_comment,
+        repo_policy,
+        shift_label,
+        write_failed,
+    }
+    services.log.log ++> services.agents.outbox { record_task_event }
+    services.github.util ++> services.github.merge { gh_request }
+    services.github.merge ++> services.agents.outbox { post_review, merge_step }
+    services.agents.runs ++> services.agents.outbox { open_pull_of }
+    services.agents.runs ++> services.agents.verdicts {
+        open_pull_of,
+        pushed_head,
+        rounds_over,
+        after_merge,
+    }
+    services.tasks.tasks ++> services.agents.outbox { land_on_step }
+    services.util ++> services.agents.outbox { minutes_since, knob }
+    constants ++> services.agents.outbox { RUN_LIMITS }
+    services.agents.keys ++> services.agents.verdicts { saved_secrets }
+    services.agents.verdicts ++> services.mcp.tools { give_verdict }
+    services.agents.verdicts ++> services.projects.projects { ensure_verdicts }
     services.github.util ++> services.agents.pulls { open_pull, repo_policy, shift_label }
     services.log.log ++> services.agents.pulls { record_task_event }
     services.tasks.tasks ++> services.agents.pulls { land_on_step }
@@ -1845,7 +1963,7 @@ graph import {
         note_served,
         void_run_tokens,
     }
-    services.util ++> services.agents.coding { minutes_since }
+    services.util ++> services.agents.coding { minutes_since, knob }
     models ++> services.board.board {
         Project,
         Task,
@@ -2033,6 +2151,7 @@ graph import {
         steps_of,
         Project,
         HasRepo,
+        on_its_own,
     }
     services.log.log ++> services.github.util { record_task_event }
     services.sharedindex ++> services.github.util { acquire_lease, release_lease, lease_holder }
@@ -2078,9 +2197,10 @@ graph import {
         note_entry,
     }
     services.util ++> services.log.log { today_iso, shift_day, page_bounds }
+    models ++> services.mcp.server { ChatSession }
     services.agents.runtokens ++> services.mcp.server { read_run_token, open_run, open_chat }
     services.mcp.tokens ++> services.mcp.server { read_token, touch_token }
-    services.mcp.tools ++> services.mcp.server { listed_tools, call_tool }
+    services.mcp.tools ++> services.mcp.server { listed_tools, call_tool, find_tool }
     services.sharedindex ++> services.mcp.server { AccessToken, workspace_root }
     models ++> services.mcp.tokens { AccessTokenView }
     services.agents.keys ++> services.mcp.tokens { refusal }

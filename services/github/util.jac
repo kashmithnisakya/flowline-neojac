@@ -72,12 +72,17 @@ def gh_request(
 def exchange_code(code: str) -> str;
 def user_owns_installation(user_token: str, installation_id: int) -> dict[str, any];
 def sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str;
+def set_issue_state(token: str, full_name: str, number: int, want: str) -> dict[str, any];
+def close_issue(token: str, full_name: str, number: int) -> dict[str, any];
+def post_comment(token: str, full_name: str, number: int, body: str) -> dict[str, any];
 def open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[str, any];
 def open_new_task_issue(holder: Root, project: Project, t: Task, stamp: str) -> str;
 def repo_policy(holder: Root, full_name: str, policy: str) -> bool;
 def write_access(holder: Root) -> list[any];
 def write_failed(c: any, result: dict[str, any], what: str);
 def held_label(held: list[str], name: str) -> str;
+def label_writes(holder: Root, t: Task, from_id: str, to_id: str, already: str) -> list[list[str]];
+def put_label(token: str, full_name: str, number: int, name: str, add: bool) -> dict[str, any];
 def sync_step_labels(holder: Root, t: Task, from_id: str, to_id: str, already: str) -> str;
 def shift_label(held: list[str], name: str, on: bool) -> list[str];
 

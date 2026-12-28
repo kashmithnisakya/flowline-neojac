@@ -180,6 +180,36 @@ def play(scenario, text):
         task = re.search(r"task's id is (\S+):", said).group(1)
         done = flowline("tools/call", {"name": "add_checklist_item", "arguments": {"task_id": task, "text": "From the run"}})
         words("Flowline refused it." if done.get("isError") else "I added a checklist item.", "msg_1")
+    elif scenario == "flow":
+        # Plays the step the task landed on as its notes say ("- on Ready: valid"), and says what it was told.
+        step = (re.search(r"The task landed on the step (.+?)\.\n", text) or [None, ""])[1]
+        todo = dict(re.findall(r"^- on ([^:\n]+): (\S+)$", text, re.M)).get(step, "")
+        if todo == "needs_design-then-edit":
+            todo = "needs_design" if "# What Ready said" in text else "edit"
+        if todo == "changes-then-approve":
+            todo = "changes" if open("calc.py").read().count("edited") < 2 else "approve"
+        if todo == "edit-then-clean":
+            todo = "edit" if "This run may change files" in text else "clean"
+        said = {"step": step, "todo": todo, "finish": "# How to finish" in text,
+                "cleanup": "the task's one cleanup" in text, "quiet": "do not call finish_step" in text,
+                "edited": open("calc.py").read().count("edited") if os.path.isfile("calc.py") else -1,
+                "before": (re.search(r"^# What (.+?) said$", text, re.M) or [None, ""])[1],
+                "before_note": (re.search(r"with this comment:\n\n(.+)$", text, re.M) or [None, ""])[1],
+                "verdicts": re.findall(r"^- `([a-z_]+)`:", text, re.M)}
+        # A "say:" line goes into the comment as it is, as an agent that writes out a secret would.
+        say = (re.search(r"^say: (.+)$", text, re.M) or [None, ""])[1]
+        if todo == "edit":
+            edit("call_1", "calc.py")
+        elif todo:
+            told = flowline("initialize", {"protocolVersion": "2025-06-18"})["instructions"]
+            task = re.search(r"task's id is (\S+):", told).group(1)
+            done = flowline("tools/call", {"name": "finish_step", "arguments": {
+                "task_id": task, "verdict": todo, "comment": step + " says **" + todo + "**." + (" " + say if say else "")}})
+            said["kept"] = not done.get("isError")
+            said["reply"] = done.get("structuredContent") or done["content"][0]["text"]
+        # An edit ends by saying why it gave no verdict, as the first real run (#276) did.
+        why = "\n\nI did not call finish_step: Flowline makes my change a pull request." if todo == "edit" else ""
+        words(json.dumps(said) + why, "msg_1")
     elif scenario == "leave-mode":
         update("current_mode_update", currentModeId="acceptEdits")
         time.sleep(600)
@@ -197,8 +227,19 @@ def play(scenario, text):
     elif scenario == "read-workspace":
         said = flowline("tools/list", {})
         names = sorted(t["name"] for t in said["tools"])
-        done = flowline("tools/call", {"name": "create_task", "arguments": {"title": "From the chat"}})
+        done = flowline("tools/call", {"name": "update_task", "arguments": {"task_id": "x", "title": "Changed"}})
         words("Tools: " + ", ".join(names) + ". Write: " + ("refused" if done.get("isError") else "done") + ".", "msg_1")
+    elif scenario == "make-and-move":
+        # Makes a task, then moves it to Ready, as a person asked in one message.
+        def call(name, **given):
+            return flowline("tools/call", {"name": name, "arguments": given})
+        ready = next(s["id"] for s in call("get_flow_line")["structuredContent"]["steps"] if s["name"] == "Ready")
+        made = call("create_task", title="Asked for in the chat")["structuredContent"]["task"]
+        # Ready takes no task without a due date, so the first move is refused.
+        first = call("move_task", task_id=made["id"], step_id=ready)
+        call("update_task", task_id=made["id"], due_date="2027-01-15")
+        moved = call("move_task", task_id=made["id"], step_id=ready)
+        words("First: " + ("no" if first.get("isError") else "yes") + ". Moved: " + ("no" if moved.get("isError") else "yes") + ".", "msg_1")
     elif scenario == "build-then-review" and "This run may change files" in text:
         words("I will add a line to calc.py.", "msg_1")
         edit("call_1", "calc.py")

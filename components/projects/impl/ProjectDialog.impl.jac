@@ -14,6 +14,9 @@ impl ProjectDialog(
     mainRepo: str = "",
     onMainRepo: Callable[[str], any] = None,
     onRemoveRepo: Callable[[str], any] = None,
+    projectId: str = "",
+    onItsOwn: bool = False,
+    onChanged: Callable[[], any] = None,
 ) -> JsxElement {
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="bg-card">
@@ -55,6 +58,16 @@ impl ProjectDialog(
                         }}
                     />
                 </div>
+                {
+                    if editing and projectId {
+                        <OnItsOwn
+                            key="own"
+                            projectId={projectId}
+                            on={onItsOwn}
+                            onChanged={onChanged}
+                        />
+                    }
+                }
             </div>
             <DialogFooter>
                 <Button variant="outline" onClick={lambda { onOpenChange(False) }}>

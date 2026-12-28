@@ -1,16 +1,3 @@
-impl knob(name: str, fallback: int, floor: int) -> int {
-    raw = os.environ.get(name) or "";
-    value = fallback;
-    if raw {
-        try {
-            value = int(raw);
-        } except Exception {
-            value = fallback;
-        }
-    }
-    return value if value >= floor else floor;
-}
-
 impl machine_sandboxes -> int {
     total = 0;
     try {
@@ -62,7 +49,8 @@ impl settle_tasks(holder: Root, moved: list[AgentRun], stamp: str) {
 }
 
 impl edits_here(holder: Root, run: AgentRun, a: Agent) -> bool {
-    return edits_on(holder, run.step_id, a);
+    t = resolve(run.task_id);
+    return isinstance(t, Task) and edits_on(holder, t, run.step_id, a, jid(run));
 }
 
 impl review_words(said: dict[str, any], number: int) -> str {
@@ -248,7 +236,15 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         (run.pr_number, run.follow_up) = (0, 0);
     }
     onto = pull_branch(holder, t, run.pr_number, run.pr_repo) if run.follow_up > 0 and edit else "";
+    alone = on_its_own(holder, t);
     prompt = coding_prompt(t, a, run, edit);
+    if alone {
+        before = before_words(holder, run);
+        prompt = prompt
+            + ("\n\n" + before if before else "")
+            + "\n\n"
+            + finish_words(holder, run, edit);
+    }
     path: list[str] = acp_agent(a.runner).get("budget_path") or [];
     cents = COST_CENTS if path else 0;
     setup["session_meta"] = with_budget(setup["session_meta"], path, cents);
@@ -264,6 +260,7 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     run.ask = RunAsk();
     run.ask_until = "";
     run.waited = 0;
+    (run.verdict, run.verdict_note) = ("", "");
     run.may_edit = edit;
     (run.tokens_in, run.tokens_out, run.cost_usd) = (0, 0, 0.0);
     (run.agent, run.model) = (a.runner, a.model);
@@ -296,7 +293,12 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         },
         "agent": setup,
         "prompt": prompt,
-        "policy": {"edit": edit, "mode": a.mode, "commands": list(a.commands)},
+        "policy": {
+            "edit": edit,
+            "mode": "apply" if alone else a.mode,
+            "commands": list(a.commands),
+            "nobody": alone,
+        },
         "limits": {
             "minutes": RUN_SECONDS / 60,
             "ask_minutes": ASK_SECONDS / 60,
@@ -476,9 +478,10 @@ impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
         return True;
     }
     if isinstance(t, Task) and owned(holder, t) {
-        record_task_event(
-            holder, t, "AI " + catalogue_name(run.key).lower() + " · " + what_came(holder, run), now
-        );
+        what = "AI " + catalogue_name(run.key).lower() + " · " + what_came(holder, run);
+        if not follow_verdict(holder, run, t, what, now) {
+            record_task_event(holder, t, what, now);
+        }
     }
     return True;
 }
@@ -665,7 +668,8 @@ impl tend(holder: Root, free: dict[str, int]) {
             }
         }
     }
-    if not running and not left {
+    posting = due_posts(holder);
+    if not running and not left and not posting {
         drop_queued(jid(holder), CODING);
         commit();
         return;
@@ -708,7 +712,9 @@ impl tend(holder: Root, free: dict[str, int]) {
             );
         }
     }
-    if not moved {
+    sent = tend_posts(holder, posting, now);
+    if not moved and not sent["wrote"] {
+        start_posts(sent);
         return;
     }
     if jobs {
@@ -730,6 +736,7 @@ impl tend(holder: Root, free: dict[str, int]) {
             starting[name] = "asked";
         }
     }
+    start_posts(sent);
     for name in over {
         threading.Thread(target=stop_sandbox, args=(name,), name="sandbox", daemon=True).start();
     }

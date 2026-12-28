@@ -78,6 +78,43 @@ impl FailureActions(
     </div>;
 }
 
+impl PlainFailed(title: str, kind: str, onRetry: any, retrying: bool, offline: bool) -> JsxElement {
+    return <div
+        data-load-failed="plain"
+        role="alert"
+        className="surface flex flex-col gap-6 rounded-xl p-4 sm:p-8"
+    >
+        <div>
+            <h1 className="text-page font-semibold tracking-[-0.02em]">{title}</h1>
+            <p className="mt-1 text-reading text-text-secondary">{failureText(kind)}</p>
+        </div>
+        {
+            if offline {
+                <p
+                    key="wait"
+                    className="flex items-center gap-2 text-ui text-text-secondary"
+                ><Spinner />
+                    Waiting for your connection
+                </p>
+            } else {
+                <Button
+                    key="retry"
+                    disabled={retrying}
+                    className="h-10 w-full font-semibold"
+                    onClick={lambda { onRetry() }}
+                >
+                    {
+                        if retrying {
+                            <Spinner key="sp" />
+                        }
+                    }
+                    {"Retrying…" if retrying else "Try again"}
+                </Button>
+            }
+        }
+    </div>;
+}
+
 impl LoadFailed(
     title: str,
     kind: str = "server",
@@ -86,8 +123,18 @@ impl LoadFailed(
     retrying: bool = False,
     outHref: str = "/board",
     outLabel: str = "Open the board",
+    plain: bool = False,
 ) -> JsxElement {
     offline = useRecovery(kind, onRetry);
+    if plain {
+        return <PlainFailed
+            title={title}
+            kind={kind}
+            onRetry={onRetry}
+            retrying={retrying}
+            offline={offline}
+        />;
+    }
     return <div className={PANEL + " " + (PANEL_OFFLINE if offline else PANEL_ERROR)} role="alert">
         {
             if offline {

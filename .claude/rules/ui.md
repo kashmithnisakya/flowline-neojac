@@ -50,9 +50,9 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   and back to one host) hangs under its host (R18).
 - **Nothing ships as a stand-in**: no bracketed placeholder, no link to a page
   that does not exist, no copy for what is not built (#71).
-- **An empty start offers real next steps.** A fresh chat names the project it
-  asks about and offers three questions it can answer; a pick fills the composer
-  and sends nothing (`ChatLog`, R22). A placeholder under written text reads as
+- **An empty start offers real next steps.** A fresh chat offers three
+  questions it can answer, beside the box they fill (#273); a pick fills the
+  composer and sends nothing (`ChatLog`, R22). A placeholder under written text reads as
   content, so it shows only while the field is empty (R14).
 
 ## Use the room
@@ -69,9 +69,11 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   empty page leads with one invitation (`FirstTask`) (#76).
 - **A short one-job form is one card in the middle of the page.** Centre it
   both ways from sm up (at the top of a phone, where the keyboard takes the
-  bottom half), size it to what goes in it (440 px for two names), and say in
+  bottom half), size it to what goes in it (sign-in is 440 px), and say in
   the card what the answers make, from real data, never sample text: setup
-  names the steps it will make (`SetupCard`) (#83, #191). Sign-in is one card
+  draws the flow line it will make beside its two fields, in one 840 px card,
+  and under them on a phone (`SetupCard`) (#83, #191, #270). A form that edits
+  what exists shows only once that was read: a failed read says so (#270). Sign-in is one card
   too, with what happens to the address in one line under its button, and its
   picture says what Flowline gives, seven steps it sets, never "draw your own"
   (#192, R8).

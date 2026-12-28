@@ -165,7 +165,7 @@ impl ProjectsSection(
         "log entries and repositories keep pointing at it.";
     if len(autoRepos) > 0 {
         archiveBody = archiveBody
-            + " Import issues is on for "
+            + " Import new issues is on for "
             + ", ".join(autoRepos)
             + ", so GitHub keeps adding new issues to it until you turn that off.";
     } elif len(linkedRepos) > 0 {
@@ -223,6 +223,9 @@ impl ProjectsSection(
             mainRepo={edited[0].main_repo if len(edited) > 0 else ""}
             onMainRepo={makeMain}
             onRemoveRepo={removeRepo}
+            projectId={editingId}
+            onItsOwn={edited[0].on_its_own if len(edited) > 0 else False}
+            onChanged={refresh}
         />
         <ConfirmDialog
             open={bool(archiveId)}
