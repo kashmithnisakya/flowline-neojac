@@ -17,7 +17,7 @@ The full documentation is at <https://kashmithnisakya.github.io/flowline-neojac/
 The app is written for neojac 0.6.13 (`jac.toml`, and the release CI runs):
 
 ```bash
-curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
+curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v0.6.13/install.sh \
   | bash -s -- --version 0.6.13
 neojac --version
 ```

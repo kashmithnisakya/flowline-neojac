@@ -28,7 +28,7 @@ jobs:
 
       - name: Install neojac ${{ env.NEOJAC_VERSION }}
         run: |
-          curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
+          curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v"$NEOJAC_VERSION"/install.sh \
             | bash -s -- --version "$NEOJAC_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -94,7 +94,7 @@ jobs:
 
       - name: Install neojac ${{ env.NEOJAC_VERSION }}
         run: |
-          curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh \
+          curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v"$NEOJAC_VERSION"/install.sh \
             | bash -s -- --version "$NEOJAC_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
