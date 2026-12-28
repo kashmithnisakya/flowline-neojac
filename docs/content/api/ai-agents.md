@@ -96,6 +96,29 @@ version.
   and the rule for the run (read only, or on Building change files but not `.git`), and
   the bridge decides the rest
   ([Security](../concepts/security.md#a-skill-file-is-words-not-permission)).
+  The page's footer under the file says which rule each role's runs get.
+
+## Allowed commands
+
+Under the skill file of a role whose runs may change files (Building's, and Final
+check's for its [cleanup](../concepts/coding-runs.md#final-checks-cleanup)), the
+Agents page lists the commands those runs may run without asking, such as the tests,
+with **Edit commands**. A role whose runs only read has no list.
+
+| | Claude | Codex |
+| --- | --- | --- |
+| A command on the list | Runs without asking, on the steps the list names | Runs |
+| Any other command | Waits for a person's yes, and is refused on a project that [runs on its own](../concepts/coding-runs.md#a-project-that-runs-on-its-own) | Runs: Codex asks for nothing |
+
+- **One a line.** A line allows that command, or it with more words after it:
+  `python -m pytest` allows `python -m pytest tests/unit`.
+- **Never joined.** A line that holds `;`, `&`, `|`, `$`, a backtick, `<`, `>`, `(`
+  or `)` is refused when it is saved (`bad_commands`), since such a command never
+  matches. The page says so before it sends anything. A list is checked only when it
+  changes, so one stored with such a line before keeps saving with the skill file.
+- **Up to 20**, each at most 200 characters. Blank lines and repeats are dropped.
+- **Saved alone.** The save sends the commands over the agent as it reads now, so an
+  edit of the skill file in another page is kept.
 
 ## Agents
 
@@ -124,15 +147,16 @@ is never created here), `older` (an older agent), `fixed_by_role` (`role_id`,
 `steps` or `duties` differ from the agent's), `too_long` (a changed skill file
 over 8,000 characters), `no_runner` (not one of the coding agents), `bad_model`
 (empty, or not a model of that agent's), `no_key` (another agent than before, with no key
-saved for it), or `bad_commands` (more than 20 allowed commands, or one
-over 200 characters).
+saved for it), or `bad_commands` (more than 20 allowed commands, one
+over 200 characters, or one joined to another: `;`, `&`, `|`, `$`, a backtick, `<`,
+`>`, `(` or `)`).
 
 | Field | Holds |
 | --- | --- |
 | `runner` | The coding agent, `claude` or `codex` (`ACP_AGENTS` in `constants.jac`). Left out, it stays as it is. |
 | `model` | `provider:name`, such as `anthropic:claude-sonnet-5-5`. `openai:` with no name is Codex's own default model. |
 | `repo_id` | The repository for a task that has none of its own and whose project names none. No page sets it since a project has a [main repository](projects.md#setmainrepo); one saved before keeps working. One that is not this workspace's is dropped. |
-| `commands` | What it may run without a person on Building, and on Final check's cleanup on a project that [runs on its own](../concepts/coding-runs.md#a-project-that-runs-on-its-own), where nobody answers any other, up to 20, each one line of at most 200 characters. A command matches one whole or by its first words, never when it chains another. Codex asks nothing, so they do not limit it. |
+| `commands` | What it may run without a person on Building, and on Final check's cleanup on a project that [runs on its own](../concepts/coding-runs.md#a-project-that-runs-on-its-own), where nobody answers any other, up to 20, each one line of at most 200 characters with none of the marks that join commands. A command matches one whole or by its first words, never when it chains another. Codex asks nothing, so they do not limit it. The Agents page sets them ([Allowed commands](#allowed-commands)). |
 
 ::: walker UseAgent h3
 

@@ -130,7 +130,9 @@ checklist; the step it landed on and the role's
   [one cleanup](#final-checks-cleanup)), it may change files in the checkout, nothing under `.git`, and must not
   commit or push: the bridge commits what it leaves in the files. A step that is
   refused it describes instead of doing. It ends with what it changed and what is
-  unclear, which becomes the pull request's description.
+  unclear, which becomes the pull request's description. A paragraph of it that
+  names `finish_step` is left out, since that tool is Flowline's and means nothing to
+  a reviewer.
 - **On every other step**, it may only read (with its tools, or with commands that only
   read such as `ls`, `cat` and `grep`), and ends with what it would change and what is
   unclear.
@@ -171,8 +173,10 @@ thing: Claude asks before it acts, and Codex does not.
 - **The agent's allowed commands** run without a person on Building (and on Final
   check's [cleanup](#final-checks-cleanup)), matched whole or by their first words, and
   never when the command chains another (`;`, `&&`, `|`, `$`). They do not limit Codex,
-  which asks nothing. No page sets them yet: they are
-  [`SaveAgent`](../api/ai-agents.md#saveagent)'s `commands`.
+  which asks nothing. The Agents page lists them under the skill file of a role whose
+  runs may change files ([Allowed commands](../api/ai-agents.md#allowed-commands)), where
+  a person edits them; they are [`SaveAgent`](../api/ai-agents.md#saveagent)'s
+  `commands`.
 
 ## The pull request
 
@@ -341,7 +345,9 @@ any other does. One real task, measured, is [below](#one-real-task).
 - **The move's labels follow the arrows**, as a person's move does, when the repository
   syncs labels (Settings, GitHub).
 - **A task that reaches Done closes its issue**, whether or not the repository closes
-  issues itself. A person's move onto Done does too, on such a project.
+  issues itself. A person's move onto Done does too, on such a project. An issue
+  GitHub already closed (a merge into the default branch closes the issue its pull
+  request names) is not closed again, and the log says it was already closed.
 - **The server makes these calls after the run ends**, from a thread of its own, with
   the installation's token: no agent holds a GitHub token. Each part is tried up to
   three times, and the task's log says what came of them on one line.
@@ -351,8 +357,9 @@ any other does. One real task, measured, is [below](#one-real-task).
 - **Tests run only from the agent's list.** Nobody answers an ask here, so a command
   that is not on the agent's [allowed commands](#what-the-agent-may-do) is refused,
   `pytest` included, and a run that only reads (Ready, In review, Done) runs only
-  commands that read. Put the test command on the list of Building's agent (and Final
-  check's), and give the repository a check that runs the tests: the merge waits for the
+  commands that read. Put the test command on the
+  [list](../api/ai-agents.md#allowed-commands) of Building's agent (and Final check's),
+  and give the repository a check that runs the tests: the merge waits for the
   checks, and with none it merges at once. In the [real task](#one-real-task) below no
   run could test the change.
 

@@ -113,16 +113,31 @@ graph import {
     components.agents.SkillHead ++> components.agents.SkillPane { SkillHead }
     components.common.ErrorNote ++> components.agents.SkillPane { ErrorNote }
     components.common.Markdown ++> components.agents.SkillPane { Markdown }
-    components.common.glyphs ++> components.agents.SkillPane { LockIcon }
     components.ui.textarea ++> components.agents.SkillPane { Textarea }
     constants ++> components.agents.SkillPane { AGENT_SETUP }
-    lib.agents ++> components.agents.SkillPane { countText }
+    components.agents.AgentCommands ++> components.agents.SkillPane { AgentCommands }
+    components.agents.SkillFoot ++> components.agents.SkillPane { SkillFoot }
     models ++> components.agents.SkillPane { AgentView }
+    components.common.glyphs ++> components.agents.SkillFoot { LockIcon }
+    constants ++> components.agents.SkillFoot { AGENT_SETUP }
+    lib.agents ++> components.agents.SkillFoot { countText, placesText }
+    components.agents.CommandsHead ++> components.agents.AgentCommands { CommandsHead }
+    components.agents.CommandsField ++> components.agents.AgentCommands { CommandsField }
+    lib.agents ++> components.agents.AgentCommands { commandLines, commandsProblem }
+    lib.run ++> components.agents.AgentCommands { launch }
+    models ++> components.agents.AgentCommands { AgentView }
+    components.ui.button ++> components.agents.CommandsHead { Button }
+    lib.agents ++> components.agents.CommandsHead { answeredOn, placesText }
+    models ++> components.agents.CommandsHead { AgentView }
+    components.common.ErrorNote ++> components.agents.CommandsField { ErrorNote }
+    components.ui.textarea ++> components.agents.CommandsField { Textarea }
+    constants ++> components.agents.CommandsField { AGENT_SETUP }
+    models ++> components.agents.CommandsField { AgentView }
     components.agents.RoleList ++> components.agents.AgentsPanel { RoleList }
     components.agents.SkillPane ++> components.agents.AgentsPanel { SkillPane }
     components.common.LoadFailed ++> components.agents.AgentsPanel { LoadFailed }
     components.ui.skeleton ++> components.agents.AgentsPanel { Skeleton }
-    lib.agents ++> components.agents.AgentsPanel { runsOn, saveAgentEdits }
+    lib.agents ++> components.agents.AgentsPanel { editPlaces, runsOn, saveAgentEdits }
     lib.run ++> components.agents.AgentsPanel { launch }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
     models ++> components.agents.AgentsPanel { AgentView, AiKeys, StepView }
@@ -1274,7 +1289,13 @@ graph import {
     constants ++> lib.runs { ACP_AGENTS, RUN_LIMITS }
     models ++> lib.runs { AgentRunView, AskOption, RunAsk, RunEventView, RunEventPage }
     services.agents.agents ++> lib.runs { AnswerPermission, RetryRun, CancelRun }
-    constants ++> lib.agents { ACP_AGENTS, AI_PROVIDERS }
+    constants ++> lib.agents {
+        ACP_AGENTS,
+        AGENT_SETUP,
+        AI_PROVIDERS,
+        COMMAND_JOINED,
+        COMMAND_JOINS,
+    }
     lib.runs ++> lib.agents { asksFirst, codingAgent }
     services.agents.crew ++> lib.agents { ListAgents, SaveAgent }
     models ++> lib.agents { AgentView, AiKeys, ProviderView, StepView }
@@ -1600,6 +1621,8 @@ graph import {
         AGENT_TOOLS,
         AGENT_DUTIES,
         AGENT_SETUP,
+        COMMAND_JOINED,
+        COMMAND_JOINS,
         ACP_AGENTS,
         ROLE_AGENT_MODEL,
         ROLE_SKILLS,
@@ -1905,11 +1928,11 @@ graph import {
         valid_full_name,
     }
     services.github.util ++> services.agents.outbox {
+        close_issue,
         installation_token,
         label_writes,
         put_label,
         post_comment,
-        set_issue_state,
         repo_policy,
         shift_label,
         write_failed,

@@ -1406,7 +1406,7 @@ def on_ready(w, title, notes):
 def seen_by(run):
     """What the flow scenario said it was told, from the run's summary."""
     with suppress(ValueError):
-        return json.loads(run.get("summary") or "{}")
+        return json.loads((run.get("summary") or "{}").split("\n\n")[0])
     return {}
 
 
@@ -1459,6 +1459,12 @@ def merges_of(number):
 
 def pull_on_stub(number):
     return (wg.stub_state().get("pulls", {}).get(f"{REPO}#{number}") or {}).get("pull", {})
+
+
+def patches_of(number):
+    """How often Flowline set an issue's state."""
+    return sum(1 for (method, path, _) in wg.stub_state().get("calls", [])
+               if method == "PATCH" and path == f"/repos/{REPO}/issues/{number}")
 
 
 def check_reads(sha):
@@ -1534,6 +1540,13 @@ def flow_suite():
     check("on its own: a verdict the step does not offer is refused with the ones it does, and moves nothing",
           seen.get("kept") is False and seen.get("reply") == "This step's verdicts are valid, hold."
           and run.get("verdict") == "" and walker("GetTask", {"task_id": odd}).get("step_id") == ready, seen)
+    shut = issue_of(odd)
+    ag.stub("/_stub/close", {"repo": REPO, "number": shut})
+    ag.move(odd, done)
+    check("  moved onto Done once its issue was closed on GitHub, it is not closed again, and the line says so",
+          patches_of(shut) == 0 and walker("GetTask", {"task_id": odd}).get("gh_issue_state") == "closed"
+          and logged(odd, f"Moved to Done · Model Oversight Engineer · {REPO} #{shut} was already closed"),
+          (patches_of(shut), ag.task_log(odd)))
     secret = on_ready(c, "Says the key", "scenario: flow\n- on Ready: hold\nsay: " + KEY)
     run = ended(secret)
     until(lambda: wrote_github(secret), 60)
@@ -1612,6 +1625,11 @@ def flow_suite():
           and f"made this cleanup pull request, after #{pr}, for the task" in fixes[0].get("body", "")
           and logged(tid, f"Moved to In review · AI coding run · 1 file changed · opened PR {REPO} #{cleanup}"),
           (rows[7], seen[7], fixes, ag.task_log(tid)))
+    bodies = [pull_on_stub(n).get("body", "") for n in (pr, cleanup)]
+    check("  each edit run is told not to name finish_step, and a paragraph that does stays out of its pull request",
+          seen[3].get("quiet") is True and seen[7].get("quiet") is True and seen[0].get("quiet") is False
+          and all('"todo": "edit"' in b and "finish_step" not in b for b in bodies)
+          and "finish_step" in rows[7].get("summary", ""), bodies)
     fixed = rows[7].get("head_sha")
     check("  which is reviewed on the commit it pushed and merged once its checks pass, back to Final check",
           [(r["event"], r["commit_id"], r["body"]) for r in reviews_on(cleanup)] == [
@@ -1647,9 +1665,10 @@ def flow_suite():
           and logged(tid, "GitHub · removed changes-requested · labelled ready-to-review")
           and logged(tid, f"GitHub · reviewed {REPO} #{pr} · merged {REPO} #{pr} · removed ready-to-review"),
           (labels, on_stub(pr)[1], on_stub(cleanup)[1], ag.task_log(tid)))
-    check("  and Done closes the issue, which the repository does not do itself", issue.get("state") == "closed"
-          and task.get("gh_issue_state") == "closed"
-          and logged(tid, f"GitHub · commented on {REPO} #{number} · closed {REPO} #{number}"), (issue, ag.task_log(tid)))
+    check("  and the merge closed the issue, as GitHub does, so Done does not close it again",
+          issue.get("state") == "closed" and task.get("gh_issue_state") == "closed" and patches_of(number) == 0
+          and not logged(tid, f"closed {REPO} #{number}")
+          and logged(tid, f"GitHub · commented on {REPO} #{number}"), (issue, ag.task_log(tid)))
     stops_suite(c)
 
 

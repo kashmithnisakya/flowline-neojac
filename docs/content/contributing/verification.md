@@ -182,7 +182,10 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        switch, each with a skill file of its own, edit one, keep the edit while
        another page is open, save it without losing an edit another page
        saved in between, replace it from a file, download it and go back to
-       Flowline's version, pick a model from the app's own dropdown, see one
+       Flowline's version, find the allowed commands under the skill file of each
+       role whose runs may change files and of no other, have a joined command
+       refused before anything is sent, save two and find them after a reload,
+       pick a model from the app's own dropdown, see one
        side at a time on a phone and beside the chat, name a project's main
        repository, see each role name its agent
        in Settings and the Overview count the week's runs by agent,

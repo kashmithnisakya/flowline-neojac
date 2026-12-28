@@ -249,6 +249,81 @@ impl stepsOf(agent: AgentView, steps: list[StepView]) -> list[StepView] {
     return [s for s in steps if s.id in agent.steps];
 }
 
+impl editPlaces(agent: AgentView, steps: list[StepView]) -> list[str] {
+    places: list[str] = [];
+    if "edit_repo" not in agent.tools {
+        return places;
+    }
+    gated = [s.id for s in steps if s.needs_pr];
+    merged: list[str] = [];
+    for s in steps {
+        for i in range(len(s.next_ids)) {
+            if i < len(s.next_triggers) and s.next_triggers[i] == "pr_merged" {
+                merged.append(s.next_ids[i]);
+            }
+        }
+    }
+    for s in stepsOf(agent, steps) {
+        opens = False;
+        for to in s.next_ids {
+            if to in gated {
+                opens = True;
+            }
+        }
+        if opens and s.id in merged {
+            places.append(s.name + "'s one cleanup" + ON_ITS_OWN);
+        } elif opens {
+            places.append(s.name);
+        }
+    }
+    return places;
+}
+
+impl placesText(places: list[str]) -> str {
+    if len(places) < 2 {
+        return "".join(places);
+    }
+    return ", ".join(places[:-1]) + " and " + places[-1];
+}
+
+impl answeredOn(places: list[str]) -> bool {
+    for p in places {
+        if not p.endswith(ON_ITS_OWN) {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl commandLines(text: str) -> list[str] {
+    kept: list[str] = [];
+    for line in text.split("\n") {
+        said = line.strip();
+        if said and said not in kept {
+            kept.append(said);
+        }
+    }
+    return kept;
+}
+
+impl commandsProblem(lines: list[str]) -> str {
+    most = AGENT_SETUP["commands"];
+    if len(lines) > most {
+        return "Keep it to " + str(most) + " commands.";
+    }
+    for line in lines {
+        if len(line) > AGENT_SETUP["command"] {
+            return "A command is one line of up to " + str(AGENT_SETUP["command"]) + " characters.";
+        }
+        for mark in COMMAND_JOINS {
+            if mark in line {
+                return COMMAND_JOINED;
+            }
+        }
+    }
+    return "";
+}
+
 impl countText(n: int) -> str {
     shown: any = n;
     return str(shown.toLocaleString("en-US"));
@@ -290,7 +365,7 @@ impl saveAgentEdits(id: str, changes: dict[str, any]) -> dict[str, any] {
             prompt=changes.get("prompt", held.prompt),
             runner=held.runner,
             model=changes.get("model", held.model),
-            commands=held.commands,
+            commands=changes.get("commands", held.commands),
             repo_id=held.repo_id,
         )
     );

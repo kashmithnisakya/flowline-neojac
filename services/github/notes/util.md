@@ -212,6 +212,13 @@ failure is logged, never raised.
 
 One call: the issue open or closed. Here so a thread off the tick makes it too.
 
+## close_issue
+
+The issue closed, read first: a merge into the default branch closes the issue its
+pull request names, and the App's own close is dropped as an echo, so a task can still
+say open. An issue already closed is answered with `already` and not written, so the
+log line says "was already closed" rather than that Flowline closed it (#276's run).
+
 ## post_comment
 
 One call: a comment on an issue, or on a pull request, which GitHub numbers as an issue.

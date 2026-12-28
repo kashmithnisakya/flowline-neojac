@@ -361,6 +361,9 @@ glob STATUSES: list[str] = [
      },
      AGENT_MODES: list[str] = ["suggest", "apply"],
      AGENT_SETUP: dict[str, int] = {"prompt": 8000, "commands": 20, "command": 200},
+     COMMAND_JOINS: list[str] = [";", "&", "|", "$", "`", "<", ">", "(", ")"],
+     COMMAND_JOINED: str = "Put each command on a line of its own: one joined to another, or "
+         + "holding $, < or >, never runs without asking.",
      AI_PROVIDERS: list[dict[str, any]] = [
          {
              "key": "anthropic",

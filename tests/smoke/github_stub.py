@@ -146,7 +146,17 @@ def merge_pull(repo, number, body, token):
                  "merge_commit_sha": made or "stub-merge"})
     STATE["merges"].append({"repo": repo, "number": number, "method": method, "sha": body.get("sha"),
                             "token": token})
+    # As GitHub does, a merge into the default branch closes the issues the body names.
+    if base == "refs/heads/main":
+        for named in re.findall(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?) #(\d+)", pull.get("body", "")):
+            close_item(STATE["repos"].get(repo, {}).get(int(named)), stamp)
     return 200, {"sha": made or "stub-merge", "merged": True, "message": "Pull Request successfully merged"}
+
+
+def close_item(item, stamp):
+    """An issue closed on GitHub's side, by a merge or a person; one already closed keeps its time."""
+    if item and item["state"] != "closed":
+        item.update({"state": "closed", "closed_at": stamp, "updated_at": stamp})
 
 
 def follow_heads(repo):
@@ -465,6 +475,11 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["pull_rules"] = []
                 return self._send(200, {"ok": True})
             # {"installation": 4949, "contents": "read"}: what it has accepted from now on.
+            # {"repo", "number"}: the issue closed on GitHub, as a person or a merge closes it.
+            if url.path == "/_stub/close":
+                stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                close_item(STATE["repos"].get(body["repo"], {}).get(int(body["number"])), stamp)
+                return self._send(200, {"ok": True})
             # A person's review or line comment, as GitHub keeps it: {"repo", "number", "login",
             # "association", "body", and "state" for a review or "path" and "line" for a comment}.
             if url.path == "/_stub/said":

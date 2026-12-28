@@ -618,6 +618,7 @@ def run(page, tag: str) -> list[str]:
     ai_bar_once(page)
     start_agents_once(page)
     skill_file_once(page)
+    allowed_commands_once(page)
     agent_menus_once(page)
     choose_agent_once(page)
     main_repo_once(page)
@@ -1652,6 +1653,14 @@ def builder_agent(page) -> dict:
     return next(a for a in role_agents(page)[0] if work in a["steps"])
 
 
+# Where a seeded line's runs may change files: Building, and Final check's one cleanup.
+EDITS = {WORK: WORK, HANDOFF: f"{HANDOFF}'s one cleanup (on a project that runs on its own)"}
+
+
+def edit_places(agent: dict, steps: dict) -> list:
+    return [EDITS[steps[sid]] for sid in agent["steps"] if steps[sid] in EDITS]
+
+
 def role_row(page, agent: dict):
     return page.locator(f"[data-agent-row='{agent['id']}']")
 
@@ -1690,10 +1699,15 @@ def ai_agents_once(page) -> None:
             expect(role_row(page, agent)).to_contain_text(steps[sid])
             expect(pane.get_by_text(f"When a task lands on {steps[sid]}", exact=True)).to_be_visible()
         expect(pane.get_by_label("Runs on Claude,", exact=True)).to_have_text("Sonnet 5.5")
+        places = edit_places(agent, steps)
+        rule = f"change files only on {' and '.join(places)}, and read only elsewhere" if places \
+            else "read only, change nothing"
+        expect(pane.locator("footer")).to_contain_text(f"one rule: {rule}.")
+        expect(pane.locator("[data-agent-commands]")).to_have_count(1 if places else 0)
         said[agent["name"]] = agent["prompt"]
     assert len(set(said.values())) == len(agents), f"two roles share one skill file: {sorted(said)}"
+    assert any(edit_places(a, steps) for a in agents), "no role's runs may change files"
     expect(page.locator("[data-skill]")).to_have_count(1)
-    expect(page.locator("[data-skill] footer")).to_contain_text("read only, change nothing")
 
     step("ai: the canvas is gone, and an old link to it opens Agents")
     expect(page.get_by_role("link", name="Open canvas", exact=True)).to_have_count(0)
@@ -1821,6 +1835,79 @@ def skill_file_once(page) -> None:
     expect(page.get_by_role("menuitem")).to_have_text(["Replace with a .md file", "Download as a .md file"])
     page.keyboard.press("Escape")
     expect(page.get_by_role("menu")).to_have_count(0)
+
+
+def allowed_commands_once(page) -> None:
+    # #276's first real run: no page set an agent's allowed commands, so no run
+    # could test its change. They sit under the skill file of a role whose runs
+    # may change files, are edited as lines and saved alone.
+    step("ai: Building's agent lists the commands it may run without asking, and a role that only reads has none")
+    agent = builder_agent(page)
+    steps = {st["id"]: st["name"] for st in api(page, "GetFlowLine", {"with_counts": False})}
+    page.goto(f"{BASE}/ai")
+    pane = skill_pane(page, agent)
+    block = pane.locator(f"[data-agent-commands='{agent['id']}']")
+    expect(block).to_contain_text(f"Its runs on {WORK} may run these without asking, such as the tests. "
+                                  "Any other command waits for a person's yes, and is refused on a project "
+                                  "that runs on its own.")
+    expect(block.locator("code")).to_have_text(agent["commands"])
+    agents = role_agents(page)[0]
+    cleaner = next(a for a in agents if edit_places(a, steps) == [EDITS[HANDOFF]])
+    # The cleanup runs only on a project that runs on its own, where nobody answers an ask.
+    expect(skill_pane(page, cleaner).locator("[data-agent-commands]")).to_contain_text(
+        f"Its runs on {EDITS[HANDOFF]} may run these without asking, such as the tests. "
+        "Any other command is refused: nobody answers a run there.")
+    if not cleaner["commands"]:
+        expect(page.get_by_text("None yet, so no run can test its change.", exact=True)).to_be_visible()
+    reader = next(a for a in agents if not edit_places(a, steps))
+    skill_pane(page, reader)
+    expect(page.locator("[data-agent-commands]")).to_have_count(0)
+
+    step("ai: Edit commands opens them as lines, and a joined command is refused beside them, with nothing sent")
+    pane = skill_pane(page, agent)
+    edit = block.get_by_role("button", name="Edit commands", exact=True)
+    text = page.locator("#commands-text")
+    save = block.get_by_role("button", name="Save", exact=True)
+    edit.click()
+    expect(text).to_be_focused()
+    expect(text).to_have_value("\n".join(agent["commands"]))
+    expect(save).to_have_count(0)
+    expect(block.get_by_role("button", name="Done", exact=True)).to_be_visible()
+    text.fill("make check\nmake test && make lint")
+    expect(block.locator("[data-commands-count]")).to_have_text("2 of 20")
+    sent = []
+    listen = lambda r: sent.append(r.url) if r.url.endswith("/SaveAgent") else None  # noqa: E731
+    page.on("request", listen)
+    save.click()
+    expect(block.get_by_role("alert")).to_contain_text("Put each command on a line of its own")
+    expect(text).to_have_attribute("aria-invalid", "true")
+    expect(text).to_have_value("make check\nmake test && make lint")
+    page.remove_listener("request", listen)
+    assert not sent, f"a refused list was sent: {sent}"
+    block.get_by_role("button", name="Discard", exact=True).click()
+    expect(text).to_have_count(0)
+    expect(edit).to_be_focused()
+
+    step("ai: Save sends the commands alone, trimmed and once each, and they are there after a reload")
+    before = builder_agent(page)
+    edit.click()
+    text.fill("python -m pytest\n  make check  \n\npython -m pytest")
+    expect(block.locator("[data-commands-count]")).to_have_text("2 of 20")
+    with page.expect_request("**/SaveAgent") as got:
+        save.click()
+    fields = got.value.post_data_json["fields"]
+    assert fields["commands"] == ["python -m pytest", "make check"] and fields["prompt"] == before["prompt"] \
+        and fields["model"] == before["model"] and fields["steps"] == before["steps"], f"the save sent {fields}"
+    expect(page.get_by_text(f"Saved the {agent['name']}'s commands", exact=True)).to_be_visible()
+    expect(text).to_have_count(0)
+    expect(edit).to_be_focused()
+    expect(block.locator("code")).to_have_text(["python -m pytest", "make check"])
+    page.reload()
+    skill_pane(page, agent)
+    expect(block.locator("code")).to_have_text(["python -m pytest", "make check"])
+    assert builder_agent(page)["commands"] == ["python -m pytest", "make check"], "the commands were not kept"
+    fixed = {k: before[k] for k in ("role_id", "steps", "duties", "prompt", "model")}
+    api(page, "SaveAgent", {"agent_id": agent["id"], **fixed, "commands": before["commands"]})
 
 
 def agent_menus_once(page) -> None:

@@ -746,7 +746,9 @@ setup writes. The app asks for no personal name and tracks no people
   records (`plan_post`, `AgentRun.post`), and a thread posts the verdict's comment (on
   the issue; In review's as a COMMENT review on the open pull request, since GitHub lets
   no App approve its own), the move's labels, the close at Done (whatever `auto_close`
-  says) and the merge. **`approve` merges** only a pull request Flowline pushed, at the
+  says; `close_issue` reads the issue first, since the merge closed it and the App's own
+  close is dropped as an echo) and the merge. A run's last message is its pull request's
+  description, less a paragraph naming `finish_step` (`pull_summary`). **`approve` merges** only a pull request Flowline pushed, at the
   commit its review read (`pushed_head`), once its checks pass (none means go; read every
   `FLOWLINE_CHECKS_POLL_SECONDS`, up to `RUN_LIMITS["checks_minutes"]`), by the first
   method the repository allows (`services/github/merge`), then lands the task on Final
@@ -763,7 +765,8 @@ setup writes. The app asks for no personal name and tracks no people
   and it is for test repositories. A task straight through is 5 runs, 7 with the
   cleanup: a real one (27 December 2026, Sonnet 5.5) went Ready to Done in 2 min 18 s for
   $0.23 (`concepts/coding-runs`, "One real task"). **No run tests the change** unless the
-  test command is in the agent's `commands` (an edit run only; no page sets them), since
+  test command is in the agent's `commands` (an edit run only; the Agents page's
+  Allowed commands, `AgentCommands`, under an edit role's skill file), since
   nobody answers an ask, and a repository with no checks merges at once.
 - **`constants.jac`**: `STATUSES`, `PRIORITIES`, `STEP_KINDS`, `KIND_COLORS`,
   `KIND_STATUS`, `STATUS_KIND` and `FLOW_LINE_TEMPLATES` as `glob`s shared by
@@ -1717,7 +1720,9 @@ section), the workspace menu (the email inside, Appearance, Sign out), a cut str
 on its cut side (the step line), the Agents page's bar in each of its states and Start agents, an agent for each
 role that owns a step, with no switch, each with a skill file of its own, one edited in place, kept
 while another page is open, saved without losing another page's edit, replaced from a
-file, downloaded and put back on Flowline's version, its model from the app's own
+file, downloaded and put back on Flowline's version, an edit role's allowed commands
+(a joined one refused before anything is sent, two saved and kept over a reload, a
+reading role with none), its model from the app's own
 dropdown, one side at a time on a phone and beside the chat, Claude or Codex chosen for
 every role from the bar and for one from its skill file, on a desktop and as a phone's
 sheet, the chat saying it needs an Anthropic key, a

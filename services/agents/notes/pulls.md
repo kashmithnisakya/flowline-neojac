@@ -18,6 +18,12 @@ else the ones that carry it. Final check has both since #276 (to In review, whic
 one, and to Done, which carries it), and its cleanup goes to In review. Names no step,
 so a line set up before keeps working.
 
+## pull_summary
+
+The agent's last message as the description, less any paragraph that names
+`finish_step`: a run on a project that runs on its own is told of that tool, and the
+first real one (#276) ended its description by explaining why it had not called it.
+
 ## pull_ask
 
 What the thread needs, or {} without a GitHub connection. The arrow's label is asked

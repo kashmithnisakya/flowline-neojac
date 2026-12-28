@@ -75,6 +75,9 @@ impl commands_problem(raw: list[str]) -> dict[str, any] {
                 "A command is one line of up to " + str(AGENT_SETUP["command"]) + " characters.",
             );
         }
+        if any([mark in line for mark in COMMAND_JOINS]) {
+            return refusal("bad_commands", COMMAND_JOINED);
+        }
     }
     return {};
 }
@@ -103,6 +106,9 @@ impl edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any] {
             "too_long",
             f"This skill file has {len(f['prompt']):,} characters. Keep it to " + most + ".",
         );
+    }
+    if [line.strip() for line in f["commands"] if line.strip()] == list(a.commands) {
+        return model_problem(f["runner"], f["model"]);
     }
     return model_problem(f["runner"], f["model"]) or commands_problem(f["commands"]);
 }

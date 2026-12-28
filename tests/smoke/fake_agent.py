@@ -191,7 +191,7 @@ def play(scenario, text):
         if todo == "edit-then-clean":
             todo = "edit" if "This run may change files" in text else "clean"
         said = {"step": step, "todo": todo, "finish": "# How to finish" in text,
-                "cleanup": "the task's one cleanup" in text,
+                "cleanup": "the task's one cleanup" in text, "quiet": "do not call finish_step" in text,
                 "edited": open("calc.py").read().count("edited") if os.path.isfile("calc.py") else -1,
                 "before": (re.search(r"^# What (.+?) said$", text, re.M) or [None, ""])[1],
                 "before_note": (re.search(r"with this comment:\n\n(.+)$", text, re.M) or [None, ""])[1],
@@ -207,7 +207,9 @@ def play(scenario, text):
                 "task_id": task, "verdict": todo, "comment": step + " says **" + todo + "**." + (" " + say if say else "")}})
             said["kept"] = not done.get("isError")
             said["reply"] = done.get("structuredContent") or done["content"][0]["text"]
-        words(json.dumps(said), "msg_1")
+        # An edit ends by saying why it gave no verdict, as the first real run (#276) did.
+        why = "\n\nI did not call finish_step: Flowline makes my change a pull request." if todo == "edit" else ""
+        words(json.dumps(said) + why, "msg_1")
     elif scenario == "leave-mode":
         update("current_mode_update", currentModeId="acceptEdits")
         time.sleep(600)
