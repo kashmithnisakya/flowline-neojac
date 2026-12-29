@@ -4,25 +4,40 @@ impl Stay.redirect_request(
     return None;
 }
 
-impl Line.call(path: str, body: dict[str, any]) -> Answer {
+impl post_text(url: str, token: str, text: str) -> tuple[int, str, float] {
     asked = Request(
-        self.base.rstrip("/") + path,
-        data=json.dumps({"attempt": self.attempt, **body}).encode(),
+        url,
+        data=text.encode(),
         headers={
-            "Authorization": "Bearer " + self.token,
+            "Authorization": "Bearer " + token,
             "Content-Type": "application/json",
         },
         method="POST",
     );
     try {
         with build_opener(Stay()).open(asked, timeout=CALL_SECONDS) as got {
-            said: any = json.loads(got.read().decode());
-            return Answer(status=200, said=said if isinstance(said, dict) else {});
+            return (200, got.read().decode(), 0.0);
         }
     } except HTTPError as e {
         held = str(e.headers.get("Retry-After") or "");
-        return Answer(status=e.code, hold=float(held) if held.isdigit() else 0.0);
+        return (e.code, "", float(held) if held.isdigit() else 0.0);
     } except (OSError, ValueError) {
+        return (0, "", 0.0);
+    }
+}
+
+impl Line.call(path: str, body: dict[str, any]) -> Answer {
+    text = json.dumps({"attempt": self.attempt, **body});
+    got = await asyncio.to_thread(
+        post_text, self.base.rstrip("/") + path, self.token, text
+    );
+    if got[0] != 200 {
+        return Answer(status=got[0], hold=got[2]);
+    }
+    try {
+        said: any = json.loads(got[1]);
+        return Answer(status=200, said=said if isinstance(said, dict) else {});
+    } except ValueError {
         return Answer(status=0);
     }
 }
@@ -106,7 +121,7 @@ impl Line.sync(relay: Relay) -> bool {
     {
         body["fresh_token"] = True;
     }
-    answer = await asyncio.to_thread(self.call, "/agent-runs/sync", body);
+    answer = await self.call("/agent-runs/sync", body);
     if answer.status != 200 {
         self.slow_down(answer);
         return False;
@@ -159,7 +174,7 @@ impl Line.finish(relay: Relay, result: dict[str, any], seconds: float) -> bool {
         if relay.waiting {
             passed = await self.sync(relay);
         } else {
-            answer = await asyncio.to_thread(self.call, "/agent-runs/result", result);
+            answer = await self.call("/agent-runs/result", result);
             if answer.status == 200 {
                 return True;
             }

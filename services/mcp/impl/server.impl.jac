@@ -426,3 +426,7 @@ impl mcp_get(asked: Request) -> Response {
 impl mcp_delete(asked: Request) -> Response {
     return not_allowed();
 }
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.mcp");
+}

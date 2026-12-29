@@ -26,7 +26,7 @@ impl max_workspaces -> int {
 
 impl drop_dead_binding(installation_id: int, root_jid: str, why: str) {
     if release_binding(installation_id, root_jid) {
-        log.info(
+        log().info(
             "github sync: installation " + str(installation_id) + " unbound: " + why
         );
     }
@@ -53,13 +53,13 @@ impl sync_workspace(root_jid: str, installation_id: int) {
         summary: dict[str, any] = w.reports[0] if w.reports else {};
         on_cooldown = str(summary.get("last_sync_at") or "") == was;
         if not summary.get("ok") {
-            log.warning(
+            log().warning(
                 where + " skipped: " + str(summary.get("error") or "no report")
             );
         } elif summary.get("failure") {
-            log.warning(where + " failed: " + str(summary.get("failure")));
+            log().warning(where + " failed: " + str(summary.get("failure")));
         } else {
-            log.info(
+            log().info(
                 where
                     + ": drained "
                     + str(summary.get("drained") or 0)
@@ -88,7 +88,7 @@ impl sync_workspace(root_jid: str, installation_id: int) {
             );
         }
     } except Exception as e {
-        log.warning(where + " raised " + type(e).__name__ + ": " + str(e));
+        log().warning(where + " raised " + type(e).__name__ + ": " + str(e));
     }
 }
 
@@ -120,7 +120,7 @@ impl sync_due_workspaces {
             continue;
         }
         if not acquire_sync_lease(root_jid, owner, SYNC_LEASE_SECONDS) {
-            log.info(
+            log().info(
                 "github sync: installation "
                     + str(installation_id)
                     + " is leased elsewhere, skipped",
@@ -136,7 +136,7 @@ impl sync_due_workspaces {
         }
     }
     if SYNC_MAX_WORKSPACES > 0 and len(due) >= SYNC_MAX_WORKSPACES {
-        log.info(
+        log().info(
             "github sync: took "
                 + str(len(due))
                 + " workspaces this tick, the oldest first; the rest follow",

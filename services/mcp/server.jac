@@ -8,8 +8,7 @@ import logging;
 import from urllib.parse { urlparse }
 import from stdjac { Request, Response, consume_limit }
 
-glob log: logging.Logger = logging.getLogger("flowline.mcp"),
-     MCP_VERSION: str = "2026-07-28",
+glob MCP_VERSION: str = "2026-07-28",
      LEGACY_VERSIONS: list[str] = ["2025-11-25", "2025-06-18", "2025-03-26"],
      SERVER_NAME: str = "flowline",
      SERVER_TITLE: str = "Flowline",
@@ -23,6 +22,8 @@ glob log: logging.Logger = logging.getLogger("flowline.mcp"),
          "get_workspace first: it gives the projects and flow line steps, and the ids "
          "the other tools take. A task sits on one step of its project's flow line; "
          "move_task moves it and a step's entry rules can refuse the move.";
+
+def log -> logging.Logger;
 
 obj Caller {
     has holder: Root,

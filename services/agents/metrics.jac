@@ -21,8 +21,8 @@ glob RUNS: any = Counter(
      ),
      COST: any = Counter(
          "flowline_ai_cost_usd", "Model cost of AI runs, by workspace.", ["workspace"]
-     ),
-     log: logging.Logger = logging.getLogger("flowline.agents");
+     );
+def log -> logging.Logger;
 def note_run(
     key: str,
     outcome: str,

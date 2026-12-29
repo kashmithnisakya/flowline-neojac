@@ -329,7 +329,9 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     };
 }
 
-impl start_run(name: str, job: dict[str, any], ask: dict[str, any]) {
+impl start_run(name: str, job_text: str, ask_text: str) {
+    job: dict[str, any] = json.loads(job_text);
+    ask: dict[str, any] = json.loads(ask_text);
     news: dict[str, str] = {};
     if ask and job["repo"].get("push") {
         job["repo"]["author"] = bot_author(int(ask["installation"]));
@@ -342,9 +344,9 @@ impl start_run(name: str, job: dict[str, any], ask: dict[str, any]) {
             job["repo"]["clone_token"] = got["token"];
             news = {"contents": "write"} if ask["write"] else {"least": "read"};
         } elif ask["write"] {
-            with starts {
-                starting[name] = "refused" if got["refused"] else "down";
-                token_news[name] = {
+            with STARTS as held {
+                held.starting[name] = "refused" if got["refused"] else "down";
+                held.token_news[name] = {
                     "contents": str(got["contents"]),
                     "why": str(got["why"]),
                 };
@@ -360,7 +362,7 @@ impl start_run(name: str, job: dict[str, any], ask: dict[str, any]) {
         try {
             said = review_notes(int(ask["installation"]), str(ask["repo"]), number);
         } except Exception as e {
-            log.warning("review of " + name + " raised " + type(e).__name__);
+            log().warning("review of " + name + " raised " + type(e).__name__);
         }
         job["prompt"] = str(job["prompt"]) + "\n\n" + review_words(said, number);
     }
@@ -368,20 +370,21 @@ impl start_run(name: str, job: dict[str, any], ask: dict[str, any]) {
     try {
         up = start_sandbox(job);
     } except Exception as e {
-        log.warning("sandbox " + name + " raised " + type(e).__name__);
+        log().warning("sandbox " + name + " raised " + type(e).__name__);
     }
-    with starts {
-        starting[name] = "up" if up else "down";
-        token_news[name] = news;
+    with STARTS as held {
+        held.starting[name] = "up" if up else "down";
+        held.token_news[name] = news;
     }
 }
 
-impl mint_fresh(name: str, ask: dict[str, any]) {
+impl mint_fresh(name: str, ask_text: str) {
+    ask: dict[str, any] = json.loads(ask_text);
     got = repo_token(int(ask["installation"]), str(ask["repo"]), bool(ask["write"]));
     if got["ok"] {
-        with starts {
-            if name in minting {
-                fresh[name] = {
+        with STARTS as held {
+            if name in held.minting {
+                held.fresh[name] = {
                     "token": str(got["token"]),
                     "expires_at": str(got["expires_at"]),
                 };
@@ -393,21 +396,31 @@ impl mint_fresh(name: str, ask: dict[str, any]) {
 impl fresh_token(holder: Root, run: AgentRun) -> dict[str, str] | None {
     name = sandbox_name(jid(run), run.attempts);
     ask = token_ask(holder, run.pr_repo, run.may_edit);
-    with starts {
-        came = fresh.pop(name, None);
-        if came is not None {
-            return came;
+    came: dict[str, str] | None = None;
+    mint = False;
+    with STARTS as held {
+        came = held.fresh.pop(name, None);
+        mint = came is None
+            and bool(ask)
+            and not (
+                name in held.minting
+                and time.monotonic() - held.minting[name] < FRESH_GAP
+            );
+        if mint {
+            held.minting[name] = time.monotonic();
         }
-        if not ask
-            or (name in minting and time.monotonic() - minting[name] < FRESH_GAP)
-        {
-            return None;
-        }
-        minting[name] = time.monotonic();
     }
-    threading.Thread(
-        target=mint_fresh, args=(name, ask), name="repo-token", daemon=True
-    ).start();
+    if came is not None {
+        return came;
+    }
+    if mint {
+        threading.Thread(
+            target=mint_fresh,
+            args=(name, json.dumps(ask)),
+            name="repo-token",
+            daemon=True,
+        ).start();
+    }
     return None;
 }
 
@@ -427,7 +440,7 @@ impl end_run(holder: Root, run: AgentRun, status: str, why: str, now: str) {
         run.tokens_out,
         run.cost_usd,
     );
-    log.info(
+    log().info(
         "coding run workspace="
             + jid(holder)
             + " run="
@@ -611,11 +624,15 @@ impl lose_run(holder: Root, run: AgentRun, why: str, now: str) {
 
 impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
     name = sandbox_name(jid(run), run.attempts);
-    said = starting.get(name, "");
+    said = "";
+    news: dict[str, str] = {};
+    with STARTS as held {
+        said = held.starting.get(name, "");
+        news = dict(held.token_news.get(name, {}));
+    }
     if said == "asked" {
         return False;
     }
-    news = token_news.get(name, {});
     learn_contents(holder, news);
     if run.result.stop {
         return settle_run(holder, run, now);
@@ -781,17 +798,17 @@ impl tend(holder: Root, free: dict[str, int]) {
     }
     settle_tasks(holder, moved, now);
     commit();
-    with starts {
+    with STARTS as held {
         for name in heard {
-            starting.pop(name, None);
-            token_news.pop(name, None);
+            held.starting.pop(name, None);
+            held.token_news.pop(name, None);
         }
         for name in over {
-            fresh.pop(name, None);
-            minting.pop(name, None);
+            held.fresh.pop(name, None);
+            held.minting.pop(name, None);
         }
         for name in jobs {
-            starting[name] = "asked";
+            held.starting[name] = "asked";
         }
     }
     start_posts(sent);
@@ -803,7 +820,7 @@ impl tend(holder: Root, free: dict[str, int]) {
     for name in jobs {
         threading.Thread(
             target=start_run,
-            args=(name, jobs[name], asks[name]),
+            args=(name, json.dumps(jobs[name]), json.dumps(asks[name])),
             name="sandbox",
             daemon=True,
         ).start();
@@ -840,7 +857,7 @@ impl run_coding_agents {
                 retire_reviews(holder);
             }
         } except Exception as e {
-            log.warning(
+            log().warning(
                 "old reviews: "
                     + root_jid
                     + " raised "
@@ -860,9 +877,9 @@ impl run_coding_agents {
                 tend(holder, free);
             }
         } except StoreConflict as e {
-            log.info("coding runs: " + root_jid + " waits a tick: " + str(e));
+            log().info("coding runs: " + root_jid + " waits a tick: " + str(e));
         } except Exception as e {
-            log.warning(
+            log().warning(
                 "coding runs: "
                     + root_jid
                     + " raised "
@@ -872,4 +889,8 @@ impl run_coding_agents {
             );
         }
     }
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.agents");
 }

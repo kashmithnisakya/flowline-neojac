@@ -314,31 +314,25 @@ impl TestProvider.start with Root entry {
         str(k): str(v).replace("{key}", secret)
         for (k, v) in info["headers"].items()
     };
-    try {
-        got = requests.get(
-            base.rstrip("/") + "/models",
-            headers=headers,
-            timeout=TEST_SECONDS,
-            allow_redirects=False,
-        );
-        if got.status_code == 200 {
-            row.tested_at = now_iso();
-            row.refused_at = "";
-            report {"ok": True};
-        } elif got.status_code in [401, 403] {
-            if got.status_code == 401 {
-                row.refused_at = now_iso();
-            }
-            report refusal("refused", "The provider refused that key.");
-        } else {
-            report refusal(
-                "unexpected",
-                "The provider answered with status " + str(got.status_code) + ".",
-            );
+    got = http_call(
+        "GET", base.rstrip("/") + "/models", headers, None, float(TEST_SECONDS), False
+    );
+    if got.status == 200 {
+        row.tested_at = now_iso();
+        row.refused_at = "";
+        report {"ok": True};
+    } elif got.status in [401, 403] {
+        if got.status == 401 {
+            row.refused_at = now_iso();
         }
-    } except Exception as e {
-        log.warning("provider test failed: " + type(e).__name__);
+        report refusal("refused", "The provider refused that key.");
+    } elif got.status == 0 {
+        log().warning("provider test failed: no answer");
         report refusal("unreachable", "Could not reach the provider.");
+    } else {
+        report refusal(
+            "unexpected", "The provider answered with status " + str(got.status) + "."
+        );
     }
 }
 
@@ -369,4 +363,8 @@ impl SaveAiLimits.save with AiProviders entry {
     here.daily_tokens = self.daily_tokens;
     report {"ok": True};
     disengage;
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.keys");
 }

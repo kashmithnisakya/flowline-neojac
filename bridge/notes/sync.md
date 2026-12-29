@@ -3,6 +3,11 @@
 Both routes are in `services/agents/runapi`. A call waits on the network, so it
 runs on a thread of its own.
 
+## post_text
+
+The thread is given strings and gives back a tuple: exojac lets no thread reach
+the `Line` or a dict another task could change (E1308).
+
 ## Stay
 
 A redirect is an answer like any other. Following one would carry the token to

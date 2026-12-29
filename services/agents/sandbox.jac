@@ -17,24 +17,23 @@ import threading;
 import subprocess;
 import from urllib.parse { urlsplit }
 
-glob SANDBOX_HOSTS: list[str] = ["fake", "docker"],
+glob SANDBOX_HOSTS: tuple[str, ...] = ("fake", "docker"),
      PROXY_KEY_BYTES: int = 24,
      BRIDGE_USER: int = 10001,
      DOCKER_OLDEST: int = 28,
      DOCKER_SECONDS: int = 60,
-     LOCAL_NAMES: list[str] = ["localhost", "127.0.0.1", "::1", "0.0.0.0", "::"],
-     HARDENED: list[str] = [
+     LOCAL_NAMES: tuple[str, ...] = ("localhost", "127.0.0.1", "::1", "0.0.0.0", "::"),
+     HARDENED: tuple[str, ...] = (
          "--pull=never",
          "--cap-drop=ALL",
          "--security-opt=no-new-privileges",
          "--log-driver=local",
          "--log-opt=max-size=1m",
-     ],
-     children: dict[str, subprocess.Popen] = {},
-     guard: threading.Lock = threading.Lock(),
-     tidying: threading.Lock = threading.Lock(),
-     log: logging.Logger = logging.getLogger("flowline.sandbox");
+     ),
+     children: threading.ConcurrentDict[str, int] = threading.ConcurrentDict[str, int](),
+     tidying: threading.Lock = threading.Lock();
 
+def log -> logging.Logger;
 def own_address -> str;
 def sandbox_host -> str;
 def sandbox_name(run: str, attempt: int) -> str;
@@ -46,7 +45,7 @@ def note_end(name: str, code: str);
 def folder_of(name: str) -> str;
 def bridge_command -> list[str];
 def fake_start(name: str, job: dict[str, any]) -> bool;
-def fake_see_out(name: str, child: subprocess.Popen);
+def fake_see_out(name: str, pid: int);
 def fake_stop(name: str);
 
 def address_of(url: str) -> str;

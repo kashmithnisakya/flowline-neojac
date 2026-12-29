@@ -917,9 +917,13 @@ impl call_tool(
         out = run_tool(holder, name, args);
         return only_own(name, out, scope) if scope else out;
     } except Exception as e {
-        tool_log.warning(
+        tool_log().warning(
             "mcp: " + name + " raised " + type(e).__name__ + ": " + str(e)
         );
         return failed(UNAVAILABLE);
     }
+}
+
+impl tool_log -> logging.Logger {
+    return logging.getLogger("flowline.mcp");
 }

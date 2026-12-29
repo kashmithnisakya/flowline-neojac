@@ -19,6 +19,8 @@ class Stay(HTTPRedirectHandler) {
     ) -> Request | None;
 }
 
+def post_text(url: str, token: str, text: str) -> tuple[int, str, float];
+
 obj Answer {
     has status: int,
         said: dict[str, any] = {},
@@ -46,7 +48,7 @@ obj Line {
         fresh_after: float = 0.0,
         git_since: float = 0.0;
 
-    def call(path: str, body: dict[str, any]) -> Answer;
+    async def call(path: str, body: dict[str, any]) -> Answer;
     def slow_down(answer: Answer);
     def heard(said: dict[str, any], relay: Relay);
     def hurry;

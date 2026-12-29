@@ -176,7 +176,9 @@ impl claim_chat(holder: Root, chat: ChatSession, now: str) -> dict[str, any] {
     };
 }
 
-impl start_chat(name: str, job: dict[str, any], ask: dict[str, any]) {
+impl start_chat(name: str, job_text: str, ask_text: str) {
+    job: dict[str, any] = json.loads(job_text);
+    ask: dict[str, any] = json.loads(ask_text);
     if ask {
         got = repo_token(int(ask["installation"]), str(ask["repo"]), False);
         if got["ok"] {
@@ -187,11 +189,19 @@ impl start_chat(name: str, job: dict[str, any], ask: dict[str, any]) {
     try {
         up = start_sandbox(job);
     } except Exception as e {
-        log.warning("chat sandbox " + name + " raised " + type(e).__name__);
+        log().warning("chat sandbox " + name + " raised " + type(e).__name__);
     }
-    with chat_starts {
-        chat_starting[name] = "up" if up else "down";
+    with CHAT_STARTS as held {
+        held.starting[name] = "up" if up else "down";
     }
+}
+
+impl chat_said(name: str) -> str {
+    said = "";
+    with CHAT_STARTS as held {
+        said = held.starting.get(name, "");
+    }
+    return said;
 }
 
 impl end_chat(holder: Root, chat: ChatSession, why: str) {
@@ -212,7 +222,7 @@ impl end_chat(holder: Root, chat: ChatSession, why: str) {
     if len(chat.asks) > chat.answered {
         chat.status = "queued";
     }
-    log.info(
+    log().info(
         "chat workspace="
             + jid(holder)
             + " chat="
@@ -241,7 +251,7 @@ impl chat_idle(chat: ChatSession) -> bool {
 }
 
 impl watch_chat(holder: Root, chat: ChatSession, now: str) -> bool {
-    said = chat_starting.get(sandbox_name(jid(chat), chat.attempts), "");
+    said = chat_said(sandbox_name(jid(chat), chat.attempts));
     if said == "asked" {
         return False;
     }
@@ -303,7 +313,7 @@ impl tend_chats(holder: Root, free: dict[str, int]) {
         if chat.status == "running"
             and still_waiting
             and chat.answered >= len(chat.asks)
-            and chat_starting.get(name, "") != "asked"
+            and chat_said(name) != "asked"
         {
             end_chat(holder, chat, "");
             moved = True;
@@ -347,12 +357,12 @@ impl tend_chats(holder: Root, free: dict[str, int]) {
         note_served(jid(holder), CHAT, now);
     }
     commit();
-    with chat_starts {
+    with CHAT_STARTS as held {
         for name in heard {
-            chat_starting.pop(name, None);
+            held.starting.pop(name, None);
         }
         for name in jobs {
-            chat_starting[name] = "asked";
+            held.starting[name] = "asked";
         }
     }
     for name in over {
@@ -363,7 +373,7 @@ impl tend_chats(holder: Root, free: dict[str, int]) {
     for name in jobs {
         threading.Thread(
             target=start_chat,
-            args=(name, jobs[name], asks[name]),
+            args=(name, json.dumps(jobs[name]), json.dumps(asks[name])),
             name="sandbox",
             daemon=True,
         ).start();
@@ -394,9 +404,9 @@ impl run_chats {
                 tend_chats(holder, free);
             }
         } except StoreConflict as e {
-            log.info("chats: " + root_jid + " waits a tick: " + str(e));
+            log().info("chats: " + root_jid + " waits a tick: " + str(e));
         } except Exception as e {
-            log.warning(
+            log().warning(
                 "chats: " + root_jid + " raised " + type(e).__name__ + ": " + str(e)
             );
         }
@@ -494,4 +504,8 @@ impl ListChatEvents.read with ChatSession entry {
         ),
     );
     disengage;
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.chat");
 }

@@ -75,107 +75,108 @@ impl app_jwt -> str {
     }
 }
 
-impl installation_token(installation_id: int) -> str {
-    key = str(installation_id);
+impl held_jwt -> str {
+    with APP_JWT as held {
+        return held.signed if time.time() - held.made < JWT_FRESH + 120.0 else "";
+    }
+}
+
+impl keep_app_jwt {
     now = time.time();
-    cached = TOKEN_CACHE.get(key);
-    if cached {
-        expiry = cached["exp"] as float;
-        if expiry > now + 60.0 {
-            return cached["token"] as str;
+    with APP_JWT as held {
+        if held.signed and now - held.made < JWT_FRESH {
+            return;
         }
     }
     signed = app_jwt();
+    with APP_JWT as held {
+        held.signed = signed;
+        held.made = now if signed else 0.0;
+    }
+}
+
+impl installation_token(installation_id: int) -> str {
+    key = str(installation_id);
+    now = time.time();
+    held = TOKEN_CACHE.snapshot();
+    if key in held and held[key][1] > now + 60.0 {
+        return held[key][0];
+    }
+    signed = held_jwt();
     if not signed {
         return "";
     }
-    try {
-        resp = requests.post(
-            GITHUB_API + "/app/installations/" + key + "/access_tokens",
-            headers={
-                "Authorization": "Bearer " + signed,
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-            timeout=10,
-        );
-    } except Exception {
+    resp = http_call(
+        "POST",
+        GITHUB_API + "/app/installations/" + key + "/access_tokens",
+        {
+            "Authorization": "Bearer " + signed,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+        b"",
+    );
+    if resp.status != 201 {
         return "";
     }
-    if (resp.status_code as int) != 201 {
-        return "";
-    }
-    body = resp.json() as dict[str, any];
-    token = str(body.get("token") or "");
+    body = json_of(resp.text);
+    token = str(body.get("token") or "") if isinstance(body, dict) else "";
     if not token {
         return "";
     }
-    TOKEN_CACHE[key] = {"token": token, "exp": now + 3300.0};
+    TOKEN_CACHE[key] = (token, now + 3300.0);
     return token;
 }
 
 impl installation_contents(installation_id: int) -> str {
-    signed = app_jwt();
+    signed = held_jwt();
     if not signed {
         return "";
     }
-    try {
-        resp = requests.get(
-            GITHUB_API + "/app/installations/" + str(installation_id),
-            headers={
-                "Authorization": "Bearer " + signed,
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-            timeout=10,
-        );
-    } except Exception {
-        return "";
-    }
-    status = resp.status_code as int;
-    if status == 404 {
+    resp = http_call(
+        "GET",
+        GITHUB_API + "/app/installations/" + str(installation_id),
+        {
+            "Authorization": "Bearer " + signed,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    );
+    if resp.status == 404 {
         return "gone";
     }
-    if status != 200 {
+    if resp.status != 200 {
         return "";
     }
-    body: any = resp.json();
+    body: any = json_of(resp.text);
     return contents_of(body.get("permissions") if isinstance(body, dict) else None);
 }
 
 impl repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, any] {
     wanted = "write" if write else "read";
-    signed = app_jwt();
+    signed = held_jwt();
     if not signed {
         return {"ok": False, "refused": True, "contents": "", "why": NO_APP};
     }
-    try {
-        resp = requests.post(
-            GITHUB_API
-                + "/app/installations/"
-                + str(installation_id)
-                + "/access_tokens",
-            headers={
-                "Authorization": "Bearer " + signed,
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-            json={
-                "repositories": [full_name.split("/", 1)[-1]],
-                "permissions": {"contents": wanted},
-            },
-            timeout=10,
-        );
-    } except Exception {
+    resp = http_call(
+        "POST",
+        GITHUB_API + "/app/installations/" + str(installation_id) + "/access_tokens",
+        {
+            "Authorization": "Bearer " + signed,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json",
+        },
+        json.dumps({
+            "repositories": [full_name.split("/", 1)[-1]],
+            "permissions": {"contents": wanted},
+        }).encode(),
+    );
+    if resp.status == 0 {
         return {"ok": False, "refused": False, "contents": "", "why": NO_ANSWER};
     }
-    status = resp.status_code as int;
-    body: any = None;
-    try {
-        body = resp.json();
-    } except Exception {
-        body = None;
-    }
+    status = resp.status;
+    body: any = json_of(resp.text);
     token = str(body.get("token") or "") if isinstance(body, dict) else "";
     if status == 201 and token {
         return {
@@ -187,13 +188,13 @@ impl repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, 
     }
     said = str(body.get("message") or "") if isinstance(body, dict) else "";
     if status >= 500 or status == 429 or status == 201 or "rate limit" in said.lower() {
-        log.warning(
+        log().warning(
             "github: no token for one repository, GitHub answered " + str(status)
         );
         return {"ok": False, "refused": False, "contents": "", "why": NO_ANSWER};
     }
     held = installation_contents(installation_id);
-    log.warning(
+    log().warning(
         "github: installation "
             + str(installation_id)
             + " refused a token for one repository with "
@@ -227,10 +228,9 @@ impl contents_of(permissions: any) -> str {
 }
 
 impl forget_installation(installation_id: int) {
-    key = str(installation_id);
-    if key in TOKEN_CACHE {
-        TOKEN_CACHE.pop(key);
-    }
+    try {
+        TOKEN_CACHE.pop(str(installation_id));
+    } except KeyError {}
 }
 
 impl bot_login -> str {
@@ -243,7 +243,7 @@ impl bot_author(installation_id: int) -> dict[str, str] {
     if not login {
         return {};
     }
-    if login not in BOT_IDS {
+    if login not in BOT_IDS.snapshot() {
         token = installation_token(installation_id);
         found = gh_request(token, "GET", "/users/" + quote(login, safe=""));
         seen: any = found.get("data") if found["ok"] else None;
@@ -251,7 +251,7 @@ impl bot_author(installation_id: int) -> dict[str, str] {
             BOT_IDS[login] = int(seen["id"]);
         }
     }
-    held = BOT_IDS.get(login, 0);
+    held = BOT_IDS.snapshot().get(login, 0);
     return {
         "name": login,
         "email": (str(held) + "+" if held else "")
@@ -363,7 +363,7 @@ impl open_pull(
     }
     if not isinstance(pr, dict) or int(pr.get("number") or 0) <= 0 {
         said = str(made.get("message") or made.get("error") or "no answer");
-        log.warning(
+        log().warning(
             "pull request for " + full_name + " " + head + " not opened: " + said
         );
         return {
@@ -384,7 +384,7 @@ impl open_pull(
         if put["ok"] {
             labels.append(label);
         } else {
-            log.warning(
+            log().warning(
                 "label " + label + " not put on " + full_name + " #" + str(number)
             );
         }
@@ -464,27 +464,16 @@ impl gh_request(
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
     };
-    try {
-        if method == "POST" {
-            resp = requests.post(
-                GITHUB_API + path, headers=headers, json=body_out, timeout=10
-            );
-        } elif method == "PATCH" {
-            resp = requests.patch(
-                GITHUB_API + path, headers=headers, json=body_out, timeout=10
-            );
-        } elif method == "PUT" {
-            resp = requests.put(
-                GITHUB_API + path, headers=headers, json=body_out, timeout=10
-            );
-        } elif method == "DELETE" {
-            resp = requests.delete(GITHUB_API + path, headers=headers, timeout=10);
-        } else {
-            resp = requests.get(
-                GITHUB_API + path, headers=headers, params=query, timeout=10
-            );
-        }
-    } except Exception {
+    url = GITHUB_API + path;
+    sent: bytes | None = None;
+    if method in ["POST", "PATCH", "PUT"] {
+        headers["Content-Type"] = "application/json";
+        sent = json.dumps(body_out).encode();
+    } elif method == "GET" and query {
+        url = url + "?" + urlencode(query, doseq=True);
+    }
+    resp = http_call(method, url, headers, sent);
+    if resp.status == 0 {
         return {
             "ok": False,
             "status": 0,
@@ -492,23 +481,15 @@ impl gh_request(
             "message": "Could not reach GitHub.",
         };
     }
-    status = resp.status_code as int;
-    parsed: any = None;
-    try {
-        parsed = resp.json();
-    } except Exception {
-        parsed = None;
-    }
-    if status == 403 {
-        remaining = str(resp.headers.get("X-RateLimit-Remaining") or "");
-        if remaining == "0" {
-            return {
-                "ok": False,
-                "status": 403,
-                "error": "rate_limited",
-                "message": "GitHub rate limit reached. Try again shortly.",
-            };
-        }
+    status = resp.status;
+    parsed = json_of(resp.text);
+    if status == 403 and resp.remaining == "0" {
+        return {
+            "ok": False,
+            "status": 403,
+            "error": "rate_limited",
+            "message": "GitHub rate limit reached. Try again shortly.",
+        };
     }
     if status < 200 or status >= 300 {
         return safe_error(status, parsed);
@@ -521,21 +502,24 @@ impl exchange_code(code: str) -> str {
     if not pair[0] or not pair[1] or not code {
         return "";
     }
-    try {
-        resp = requests.post(
-            GITHUB_WEB + "/login/oauth/access_token",
-            headers={"Accept": "application/json"},
-            data={"client_id": pair[0], "client_secret": pair[1], "code": code},
-            timeout=10,
-        );
-    } except Exception {
+    resp = http_call(
+        "POST",
+        GITHUB_WEB + "/login/oauth/access_token",
+        {
+            "Accept": "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        urlencode({
+            "client_id": pair[0],
+            "client_secret": pair[1],
+            "code": code,
+        }).encode(),
+    );
+    if resp.status != 200 {
         return "";
     }
-    if (resp.status_code as int) != 200 {
-        return "";
-    }
-    body = resp.json() as dict[str, any];
-    return str(body.get("access_token") or "");
+    body = json_of(resp.text);
+    return str(body.get("access_token") or "") if isinstance(body, dict) else "";
 }
 
 impl user_owns_installation(user_token: str, installation_id: int) -> dict[str, any] {
@@ -735,7 +719,7 @@ impl open_new_task_issue(holder: Root, project: Project, t: Task, stamp: str) ->
         }
     } except Exception as e {
         why = "GitHub could not be reached.";
-        log.warning("new task's issue for " + names[0] + " failed: " + str(e));
+        log().warning("new task's issue for " + names[0] + " failed: " + str(e));
         if held {
             release_sync_lease(where, owner);
         }
@@ -743,7 +727,7 @@ impl open_new_task_issue(holder: Root, project: Project, t: Task, stamp: str) ->
     if not why {
         return "";
     }
-    log.warning("new task's issue not opened in " + names[0] + ": " + why);
+    log().warning("new task's issue not opened in " + names[0] + ": " + why);
     return "The task was made without its GitHub issue. "
         + why
         + " Open the task to create it.";
@@ -775,7 +759,7 @@ impl write_failed(c: any, result: dict[str, any], what: str) {
     if result.get("error") == "unauthorized" and isinstance(c, GithubConnection) {
         c.status = "invalid";
     }
-    log.warning(what + ": " + str(result.get("message") or result.get("error")));
+    log().warning(what + ": " + str(result.get("message") or result.get("error")));
 }
 
 impl held_label(held: list[str], name: str) -> str {
@@ -931,4 +915,60 @@ impl ensure_repo_labels(holder: Root, full_name: str) -> int {
         }
     }
     return made;
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.github");
+}
+
+impl SameHost.redirect_request(
+    req: Request, fp: any, code: int, msg: str, headers: any, newurl: str
+) -> Request | None {
+    if not self.follow or urlsplit(newurl).netloc != urlsplit(req.full_url).netloc {
+        return None;
+    }
+    return super.redirect_request(req, fp, code, msg, headers, newurl);
+}
+
+impl http_call(
+    method: str,
+    url: str,
+    headers: dict[str, str],
+    body: bytes | None = None,
+    seconds: float = 10.0,
+    follow: bool = True,
+) -> HttpReply {
+    sent = dict(headers);
+    sent["User-Agent"] = "Flowline";
+    asked = Request(url, data=body, headers=sent, method=method);
+    try {
+        opener = build_opener(SameHost(follow=follow));
+        with opener.open(asked, timeout=seconds) as got {
+            return HttpReply(
+                status=int(got.status),
+                text=got.read().decode("utf-8", "replace"),
+                remaining=str(got.headers.get("X-RateLimit-Remaining") or ""),
+            );
+        }
+    } except HTTPError as e {
+        text = "";
+        try {
+            text = e.read().decode("utf-8", "replace");
+        } except Exception {}
+        return HttpReply(
+            status=int(e.code),
+            text=text,
+            remaining=str(e.headers.get("X-RateLimit-Remaining") or ""),
+        );
+    } except Exception {
+        return HttpReply(status=0);
+    }
+}
+
+impl json_of(text: str) -> any {
+    try {
+        return json.loads(text);
+    } except ValueError {
+        return None;
+    }
 }

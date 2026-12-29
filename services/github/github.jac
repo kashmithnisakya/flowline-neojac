@@ -14,7 +14,6 @@ glob INSTALL_WINDOW_MINUTES: float = 15.0,
      LIVE_WINDOW_MINUTES: float = 60.0,
      LIST_CACHE_MINUTES: float = 20.0,
      SYNC_LEASE_SECONDS: int = 240,
-     REVIEW_VERDICTS: list[str] = ["approved", "changes_requested"],
      SUB_ISSUE_CAP: int = 20,
      DRAIN_LIMIT: int = 200,
      CLOSING_REF: str = r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:([\w.-]+/[\w.-]+))?#(\d+)";
@@ -304,3 +303,5 @@ def sync_summary(
     cooldown: float = 0.0,
     unfiled: int = 0,
 ) -> dict[str, any];
+
+comptime REVIEW_VERDICTS: list[str] = ["approved", "changes_requested"];

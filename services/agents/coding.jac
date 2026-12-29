@@ -3,12 +3,14 @@ came to."""
 
 import os;
 import copy;
+import json;
 import time;
 import threading;
 import logging;
 import hashlib;
 import datetime;
 import from stdjac { commit, StoreConflict }
+def log -> logging.Logger;
 def machine_sandboxes -> int;
 
 glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60, 1),
@@ -76,13 +78,16 @@ glob RUN_SECONDS: int = knob("FLOWLINE_RUN_SECONDS", RUN_LIMITS["minutes"] * 60,
          "time_limit": "Stopped at its time limit.",
          "step_limit": "Stopped at its step limit.",
          "cost_limit": "Stopped at its cost limit.",
-     },
-     starting: dict[str, str] = {},
-     token_news: dict[str, dict[str, str]] = {},
-     fresh: dict[str, dict[str, str]] = {},
-     minting: dict[str, float] = {},
-     starts: threading.Lock = threading.Lock(),
-     log: logging.Logger = logging.getLogger("flowline.agents");
+     };
+
+obj Starts {
+    has starting: dict[str, str] = {},
+        token_news: dict[str, dict[str, str]] = {},
+        fresh: dict[str, dict[str, str]] = {},
+        minting: dict[str, float] = {};
+}
+
+glob STARTS: threading.Shared[Starts] = threading.Shared[Starts](Starts());
 
 def stamp_after(seconds: int) -> str;
 def finish(holder: Root, run: AgentRun, status: str, why: str, stamp: str);
@@ -101,8 +106,8 @@ def passed_limit(run: AgentRun) -> str;
 def token_ask(holder: Root, full_name: str, write: bool) -> dict[str, any];
 def learn_contents(holder: Root, news: dict[str, str]) -> bool;
 def claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any];
-def start_run(name: str, job: dict[str, any], ask: dict[str, any]);
-def mint_fresh(name: str, ask: dict[str, any]);
+def start_run(name: str, job_text: str, ask_text: str);
+def mint_fresh(name: str, ask_text: str);
 def fresh_token(holder: Root, run: AgentRun) -> dict[str, str] | None;
 
 def end_run(holder: Root, run: AgentRun, status: str, why: str, now: str);

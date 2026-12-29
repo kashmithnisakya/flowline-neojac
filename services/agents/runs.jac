@@ -5,10 +5,9 @@ import logging;
 
 glob CODING: str = "implement",
      CHAT: str = "chat",
-     OPEN_PULL: list[str] = ["", "open", "draft"],
-     BRANCH_PREFIX: str = "flowline/",
-     log: logging.Logger = logging.getLogger("flowline.agents");
+     BRANCH_PREFIX: str = "flowline/";
 
+def log -> logging.Logger;
 def catalogue_name(key: str) -> str;
 def run_repo(holder: Root, t: Task, a: Agent) -> str;
 def open_pull_of(t: Task, full_name: str) -> int;
@@ -25,3 +24,5 @@ def edits_on(holder: Root, t: Task, step_id: str, a: Agent, run_id: str = "") ->
 def contents_short(holder: Root) -> bool;
 def why_not(holder: Root, t: Task, a: Agent, step_id: str) -> str;
 def queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str;
+
+comptime OPEN_PULL: list[str] = ["", "open", "draft"];

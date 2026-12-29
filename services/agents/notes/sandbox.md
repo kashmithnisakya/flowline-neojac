@@ -26,7 +26,9 @@ machine, the database included.
 
 ## children
 
-The fake host's running bridges by name. A server that restarts forgets them:
+The fake host's running bridges by name, as their process ids: a
+`ConcurrentDict`, since a `Popen` cannot be handed to another thread (E1308), and
+`fake_see_out` waits on the id instead. A server that restarts forgets them:
 the bridge goes on, and ends at its first sync once its token is void.
 
 ## tidying

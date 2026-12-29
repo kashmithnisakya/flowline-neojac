@@ -3,8 +3,7 @@ report for a model."""
 
 import logging;
 
-glob tool_log: logging.Logger = logging.getLogger("flowline.mcp"),
-     NO_TASK: str = "No task with that id in this workspace.",
+glob NO_TASK: str = "No task with that id in this workspace.",
      NO_STEP: str = "No step with that id on this workspace's flow line. get_flow_line "
          "lists the steps.",
      UNAVAILABLE: str = "Flowline could not do that right now. Try again.",
@@ -19,6 +18,7 @@ glob tool_log: logging.Logger = logging.getLogger("flowline.mcp"),
      PAGE_SIZE: int = 50,
      PAGE_MAX: int = 100;
 
+def tool_log -> logging.Logger;
 def described(spec: dict[str, any], about: str) -> dict[str, any];
 def schema_of(props: dict[str, any], required: list[str]) -> dict[str, any];
 def tool_list -> list[dict[str, any]];

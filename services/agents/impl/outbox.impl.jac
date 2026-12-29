@@ -430,8 +430,8 @@ impl tend_posts(holder: Root, runs: list[AgentRun], now: str) -> dict[str, any] 
             continue;
         }
         news: dict[str, any] = {};
-        with sending {
-            news = dict(posts.get(name, {}));
+        with POSTS as book {
+            news = dict(book.news.get(name, {}));
         }
         state = str(news.get("state") or "");
         p: RunPost = run.post;
@@ -481,25 +481,33 @@ impl tend_posts(holder: Root, runs: list[AgentRun], now: str) -> dict[str, any] 
 impl start_posts(sent: dict[str, any]) {
     asks: dict[str, dict[str, any]] = sent["asks"];
     kept: dict[str, float] = sent["kept"];
-    with sending {
+    with POSTS as book {
         for name in sent["forget"] {
-            posts.pop(name, None);
+            book.news.pop(name, None);
         }
         for name in kept {
-            posts[name] = {"state": "kept", "at": time.monotonic(), "gap": kept[name]};
+            book.news[name] = {
+                "state": "kept",
+                "at": time.monotonic(),
+                "gap": kept[name],
+            };
         }
         for name in asks {
-            posts[name] = {"state": "asked"};
+            book.news[name] = {"state": "asked"};
         }
     }
     for name in asks {
         threading.Thread(
-            target=send_post, args=(name, asks[name]), name="github-post", daemon=True
+            target=send_post,
+            args=(str(name), json.dumps(asks[name])),
+            name="github-post",
+            daemon=True,
         ).start();
     }
 }
 
-impl send_post(name: str, ask: dict[str, any]) {
+impl send_post(name: str, ask_text: str) {
+    ask: dict[str, any] = json.loads(ask_text);
     got: dict[str, any] = {"state": "sent", "ask": ask, "labels": []};
     try {
         token = installation_token(int(ask["installation"]));
@@ -546,11 +554,15 @@ impl send_post(name: str, ask: dict[str, any]) {
             }
         }
     } except Exception as e {
-        log.warning("GitHub writes of run " + name + " raised " + type(e).__name__);
+        log().warning("GitHub writes of run " + name + " raised " + type(e).__name__);
     }
-    with sending {
-        if name in posts {
-            posts[name] = got;
+    with POSTS as book {
+        if name in book.news {
+            book.news[name] = got;
         }
     }
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.agents");
 }

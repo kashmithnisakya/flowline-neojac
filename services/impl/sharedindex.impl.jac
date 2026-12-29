@@ -69,7 +69,7 @@ impl keep_now -> bool {
         commit();
         return True;
     } except StoreConflict as e {
-        index_log.info("shared index: another instance wrote first: " + str(e));
+        index_log().info("shared index: another instance wrote first: " + str(e));
         return False;
     }
 }
@@ -456,4 +456,8 @@ impl void_run_tokens(run_jid: str) {
             del held;
         }
     }
+}
+
+impl index_log -> logging.Logger {
+    return logging.getLogger("flowline.index");
 }

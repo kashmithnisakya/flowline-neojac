@@ -20,7 +20,7 @@ impl note_run(
             COST.labels(workspace=workspace).inc(cost);
         }
     } except Exception as e {
-        log.warning("ai metrics: " + str(e));
+        log().warning("ai metrics: " + str(e));
     }
 }
 
@@ -50,4 +50,8 @@ impl metrics(asked: Request) -> Response {
         ctype="text/plain; version=0.0.4; charset=utf-8",
         body=generate_latest(),
     );
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.agents");
 }

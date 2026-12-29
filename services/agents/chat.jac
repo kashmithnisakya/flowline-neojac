@@ -2,6 +2,7 @@
 Flowline's tools."""
 
 import time;
+import json;
 import os;
 import hashlib;
 import threading;
@@ -44,11 +45,17 @@ glob CHAT_RUNNER: str = "claude",
          + "or run commands, and every such request is refused. Answer briefly, in "
              "short "
          + "paragraphs or a list, and name tasks by their titles.",
-     LOST: str = "The agent stopped before it answered.",
-     chat_starting: dict[str, str] = {},
-     chat_starts: threading.Lock = threading.Lock(),
-     log: logging.Logger = logging.getLogger("flowline.chat");
+     LOST: str = "The agent stopped before it answered.";
 
+obj ChatStarts {
+    has starting: dict[str, str] = {};
+}
+
+glob CHAT_STARTS: threading.Shared[ChatStarts] = threading.Shared[ChatStarts](
+    ChatStarts()
+);
+
+def log -> logging.Logger;
 def chat_problem(holder: Root) -> dict[str, any];
 def text_problem(text: str) -> dict[str, any];
 def add_ask(holder: Root, chat: ChatSession, text: str);
@@ -57,7 +64,8 @@ def close_asks(chat: ChatSession, upto: int, why: str);
 def chat_memory(chat: ChatSession) -> str;
 def chat_preface(holder: Root, chat: ChatSession) -> str;
 def claim_chat(holder: Root, chat: ChatSession, now: str) -> dict[str, any];
-def start_chat(name: str, job: dict[str, any], ask: dict[str, any]);
+def start_chat(name: str, job_text: str, ask_text: str);
+def chat_said(name: str) -> str;
 def end_chat(holder: Root, chat: ChatSession, why: str);
 def idle_seconds -> int;
 def chat_idle(chat: ChatSession) -> bool;

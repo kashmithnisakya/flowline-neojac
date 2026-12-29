@@ -3314,6 +3314,7 @@ graph import {
         start_sandbox,
         stop_sandbox,
     }
+    services.github.util ++> services.agents.keys { http_call }
     services.github.util ++> services.agents.coding {
         GITHUB_WEB,
         NO_CONTENTS,
@@ -4057,9 +4058,7 @@ graph import {
         provider_info,
         run_on,
     }
-    services.agents.lineup ++> services.agents.sandbox | services.agents.coding {
-        acp_agent,
-        model_base,
-    }
+    services.agents.lineup ++> services.agents.coding { acp_agent, model_base }
+    services.agents.lineup ++> services.agents.sandbox { acp_agent, model_base }
     services.agents.lineup ++> services.agents.agents { main_runner }
 }

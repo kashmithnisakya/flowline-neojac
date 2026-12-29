@@ -1670,7 +1670,7 @@ impl drain_deliveries(holder: Root, c: any, limit: int) -> dict[str, any] {
         } except Exception as e {
             kind = "failed";
             counts["failed"] = counts["failed"] + 1;
-            log.warning(
+            log().warning(
                 "deliveries: apply failed for "
                     + str(row.get("id"))
                     + ": "

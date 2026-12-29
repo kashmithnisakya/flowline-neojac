@@ -6,19 +6,21 @@ import time;
 import base64;
 import secrets;
 import socket;
-import requests;
+import threading;
+import from urllib.error { HTTPError }
+import from urllib.request { HTTPRedirectHandler, Request, build_opener }
 import jwt;
 import json;
 import logging;
-import from urllib.parse { quote }
+import from urllib.parse { quote, urlencode, urlsplit }
 
-glob log: logging.Logger = logging.getLogger("flowline.github"),
-     GITHUB_API: str = os.environ.get("GITHUB_API_BASE") or "https://api.github.com",
+glob GITHUB_API: str = os.environ.get("GITHUB_API_BASE") or "https://api.github.com",
      GITHUB_WEB: str = os.environ.get("GITHUB_WEB_BASE") or "https://github.com",
      REVIEW_CHARS: int = 8000,
-     WRITERS: list[str] = ["OWNER", "MEMBER", "COLLABORATOR"],
-     TOKEN_CACHE: dict[str, dict[str, any]] = {},
-     BOT_IDS: dict[str, int] = {},
+     WRITERS: tuple[str, ...] = ("OWNER", "MEMBER", "COLLABORATOR"),
+     TOKEN_CACHE: threading.ConcurrentDict[str, tuple[str, float]] = threading.ConcurrentDict[str, tuple[str, float]](),
+     BOT_IDS: threading.ConcurrentDict[str, int] = threading.ConcurrentDict[str, int](),
+     JWT_FRESH: float = 300.0,
      SYNC_LEASE: str = "sync:",
      MANUAL_OWNER: str = "manual",
      NO_CONTENTS: str = "GitHub has not been given the Contents permission.",
@@ -29,6 +31,14 @@ glob log: logging.Logger = logging.getLogger("flowline.github"),
      ISSUE_LEASE_SECONDS: int = 30,
      SYNC_BUSY: str = "A GitHub sync was running.";
 
+obj AppJwt {
+    has signed: str = "",
+        made: float = 0.0;
+}
+
+glob APP_JWT: threading.Shared[AppJwt] = threading.Shared[AppJwt](AppJwt());
+
+def log -> logging.Logger;
 def app_id -> str;
 
 def app_slug -> str;
@@ -41,6 +51,11 @@ def install_url(state: str) -> str;
 
 def new_state -> str;
 def app_jwt -> str;
+def held_jwt -> str;
+
+@schedule(interval=60.0)
+def keep_app_jwt;
+
 def installation_token(installation_id: int) -> str;
 def installation_contents(installation_id: int) -> str;
 def repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, any];
@@ -69,6 +84,30 @@ def acquire_sync_lease(root_jid: str, owner: str, ttl_seconds: int) -> bool;
 def release_sync_lease(root_jid: str, owner: str);
 
 def clock -> float;
+
+obj HttpReply {
+    has status: int = 0,
+        text: str = "",
+        remaining: str = "";
+}
+
+class SameHost(HTTPRedirectHandler) {
+    has follow: bool = True;
+
+    override def redirect_request(
+        req: Request, fp: any, code: int, msg: str, headers: any, newurl: str
+    ) -> Request | None;
+}
+
+def http_call(
+    method: str,
+    url: str,
+    headers: dict[str, str],
+    body: bytes | None = None,
+    seconds: float = 10.0,
+    follow: bool = True,
+) -> HttpReply;
+def json_of(text: str) -> any;
 def safe_error(status: int, body: any) -> dict[str, any];
 def gh_request(
     token: str,

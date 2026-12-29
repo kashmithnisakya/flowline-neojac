@@ -1,23 +1,24 @@
 """A pull request Flowline's own review approved: the review posted, its checks read,
 and the merge."""
 
-glob MERGE_ORDER: list[str] = ["merge", "squash", "rebase"],
-     ALLOWED_BY: dict[str, str] = {
-         "merge": "allow_merge_commit",
-         "squash": "allow_squash_merge",
-         "rebase": "allow_rebase_merge",
-     },
-     FAILED_CHECKS: list[str] = [
-         "failure",
-         "timed_out",
-         "cancelled",
-         "action_required",
-         "startup_failure",
-         "stale",
-     ],
-     NO_CHECKS: str = " (Flowline reads which only with the App's Checks and Commit "
+glob NO_CHECKS: str = " (Flowline reads which only with the App's Checks and Commit "
          "statuses permissions)",
      WHY_MAX: int = 300;
+
+comptime MERGE_ORDER: list[str] = ["merge", "squash", "rebase"],
+         ALLOWED_BY: dict[str, str] = {
+             "merge": "allow_merge_commit",
+             "squash": "allow_squash_merge",
+             "rebase": "allow_rebase_merge",
+         },
+         FAILED_CHECKS: list[str] = [
+             "failure",
+             "timed_out",
+             "cancelled",
+             "action_required",
+             "startup_failure",
+             "stale",
+         ];
 
 def post_review(
     token: str, full_name: str, number: int, body: str, sha: str

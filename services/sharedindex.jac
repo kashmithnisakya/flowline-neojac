@@ -7,7 +7,7 @@ import secrets;
 import logging;
 import from stdjac { jobj, commit, StoreConflict }
 
-glob index_log: logging.Logger = logging.getLogger("flowline.index");
+def index_log -> logging.Logger;
 
 node Installations {}
 

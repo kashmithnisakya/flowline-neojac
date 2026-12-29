@@ -62,4 +62,7 @@ workspace's root is looked up by its id and the pass is spawned on it.
 A scheduled function runs on the thread that listens, and a pass waits on
 GitHub, so the tick only starts the pass, on a thread of its own, and no
 request waits for it. A tick that finds the last pass still running starts
-none.
+none. The store serves one thread at a time, so the pass's graph work is
+safe there; what it may not reach is a mutable module global or CPython
+(E1308), which is why the tables it reads are `comptime` and its App JWT
+is `held_jwt()`.

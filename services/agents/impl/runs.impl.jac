@@ -239,3 +239,7 @@ impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str 
     }
     return tail;
 }
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.agents");
+}

@@ -51,7 +51,7 @@ impl receive(event: str, delivery: str, payload: dict[str, any]) -> dict[str, an
     action = str(payload.get("action") or "");
     inst = int(part(payload, "installation").get("id") or 0);
     if not root_for_installation(inst) {
-        log.warning(
+        log().warning(
             "webhook: no workspace holds installation "
                 + str(inst)
                 + " (delivery "
@@ -114,7 +114,7 @@ impl github_event(asked: Request) -> Response {
             payload = read;
         }
     } except Exception as e {
-        log.warning("webhook: a signed delivery was not JSON: " + str(e));
+        log().warning("webhook: a signed delivery was not JSON: " + str(e));
         return answer(400, {"ok": False, "outcome": "not_json", "detail": ""});
     }
     return answer(
@@ -136,4 +136,8 @@ impl DrainGithubEvents.drain with Root entry {
     counts = drain_deliveries(here, c, DRAIN_LIMIT);
     counts["ok"] = True;
     report counts;
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.github");
 }
