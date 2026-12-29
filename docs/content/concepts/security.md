@@ -205,7 +205,11 @@ nothing an agent may do is decided there:
     - The model provider sees everything a run reads, and a steered Codex can
       use OpenAI's API with another account's key. Claude reaches Anthropic only
       through the bridge, on the workspace's own key.
+    - Codex follows what a repository's `AGENTS.md` asks. The sandbox holds
+      it, not the agent.
     - An encoded secret can be pushed. A person sees the diff before it leaves.
+    - A project that runs on its own pushes and merges with nobody looking: for
+      test repositories.
     - A sandbox can sign up on the server like any visitor.
     - A sandbox has no disk limit, and the switch is the whole server's.
 
