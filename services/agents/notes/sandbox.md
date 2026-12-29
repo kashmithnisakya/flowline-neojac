@@ -10,8 +10,8 @@ from a thread of their own, never from a tick or a route.
 is not a sandbox: an agent's commands run as the server's own user. Never set it
 where a real workspace is. "docker" runs one container a run, from the image
 `bridge/Dockerfile` builds, on the Docker the server's `docker` command reaches:
-a developer's machine or a test workspace, since the agent then shares a machine
-with the store.
+the agent then shares a machine with the store, which the security review accepted
+(`docs/content/concepts/sandbox-review.md`).
 
 ## HARDENED
 

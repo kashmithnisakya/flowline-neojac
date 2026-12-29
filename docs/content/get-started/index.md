@@ -96,6 +96,6 @@ coding agents) is optional and switches on through environment variables.
 
 -   :material-cube-outline:{ .lg .middle } **[Run a sandbox host](sandbox-host.md)**
 
-    Let AI agents read a repository in a container. For test workspaces only.
+    Let AI agents work on a repository in a container, and open pull requests.
 
 </div>

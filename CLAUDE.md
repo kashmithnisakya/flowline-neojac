@@ -716,8 +716,8 @@ setup writes. The app asks for no personal name and tracks no people
   setting that is not goes in `open_env`). `bridge/test/run.test.jac` plays whole runs
   against `tests/smoke/fake_agent.py`. The docs say all of this for a reader
   (`concepts/coding-runs`, `api/run-api`, `get-started/sandbox-host`, whose
-  test-workspaces-only warning stays until the security review's Codex run,
-  `concepts/sandbox-review` section 5, is done), so a change here
+  note lists what the security review, `concepts/sandbox-review`, accepted: keep the
+  two and `concepts/security` in step), so a change here
   changes them. Never write that a run "runs no command": Claude runs read-only ones
   (`ls`, `cat`) without asking, and Codex any.
   **Agents never use the platform's key.** A key is sealed with

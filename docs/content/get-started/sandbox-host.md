@@ -6,26 +6,29 @@ after it. This page sets a server up to start them, on the Docker of its own
 machine. A server without one has no coding agents and no chat.
 { .fl-lede }
 
-!!! danger "For test workspaces only"
+!!! note "What the security review accepted"
 
-    The sandbox's [security review](../concepts/sandbox-review.md) is written,
-    and each finding is fixed or accepted. Its checks have run with the real
-    Claude, but its Codex run on planted settings has not. Until it has, turn this
-    on only on a server where every workspace is a test one, with no real customer
-    or company data in it:
+    The sandbox's [security review](../concepts/sandbox-review.md) is done: each
+    finding is fixed or accepted, and its checks have run with the real Claude and
+    the real Codex. What it accepted, for whoever turns this on:
 
     - The sandbox shares a machine with the server and whatever else runs
       there, and on Linux its kernel too.
-    - The coding agent holds the workspace's model key while it works, and
-      reads text anyone may have written, such as an issue or a file in the
-      repository. Save a key made for this, with a low spending limit.
+    - The coding agent reads text anyone may have written, such as an issue or
+      a file in the repository, and Codex follows what a repository's
+      `AGENTS.md` asks. Whatever it reads goes to the model provider.
+    - Codex holds the workspace's OpenAI key while it works, and a steered Codex
+      can use OpenAI's API with another account's key. Claude's key stays with
+      the bridge. Save keys made for Flowline, with a spending limit.
     - Codex runs any command inside the sandbox without asking. Claude runs
       ones that only read without asking, and on Building asks a person before any other.
     - A run on Building changes files in its copy of the repository, and once a
       person says yes Flowline pushes a branch and opens a pull request. On a
       project that [runs on its own](../concepts/coding-runs.md#a-project-that-runs-on-its-own)
       nobody is asked: the change is pushed with no hold, and In review's agent
-      can have Flowline merge it into the base branch.
+      can have Flowline merge it into the base branch. Turn that on for test
+      repositories only.
+    - A sandbox has no disk limit: give Docker a disk of its own (below).
     - The switch is for the whole server. Once it is on, every workspace on it
       can save a coding agent.
 
