@@ -1,10 +1,14 @@
 impl chat_problem(holder: Root) -> dict[str, any] {
     if not sandbox_host() {
-        return refusal("no_sandbox", "This server runs no coding agents, so it has no chat.");
+        return refusal(
+            "no_sandbox", "This server runs no coding agents, so it has no chat."
+        );
     }
     if not has_key(holder, ROLE_AGENT_MODEL) {
         return refusal(
-            "no_key", "The chat runs on Claude and needs an Anthropic key. Add one in Settings, AI."
+            "no_key",
+            "The chat runs on Claude and needs an Anthropic key. Add one in Settings, "
+            "AI.",
         );
     }
     refused = key_trouble(holder, ROLE_AGENT_MODEL);
@@ -23,7 +27,8 @@ impl text_problem(text: str) -> dict[str, any] {
     }
     if len(text) > RUN_LIMITS["chat_chars"] {
         return refusal(
-            "too_long", "Keep a message to " + str(RUN_LIMITS["chat_chars"]) + " characters."
+            "too_long",
+            "Keep a message to " + str(RUN_LIMITS["chat_chars"]) + " characters.",
         );
     }
     return {};
@@ -90,13 +95,16 @@ impl chat_preface(holder: Root, chat: ChatSession) -> str {
         parts.append(
             "You are in a checkout of "
                 + chat.repo
-                + ", the current folder. If it has an AGENTS.md or a CLAUDE.md, read it before "
+                + ", the current folder. If it has an AGENTS.md or a CLAUDE.md, read "
+                    "it before "
                 + "you answer about the code.",
         );
     }
     p = resolve(chat.project_id) if chat.project_id else None;
     if isinstance(p, Project) and owned(holder, p) {
-        parts.append("The person is looking at the project " + p.name + " (id " + jid(p) + ").");
+        parts.append(
+            "The person is looking at the project " + p.name + " (id " + jid(p) + ")."
+        );
     }
     memory = chat_memory(chat);
     if memory {
@@ -153,7 +161,11 @@ impl claim_chat(holder: Root, chat: ChatSession, now: str) -> dict[str, any] {
         "repo": repo,
         "agent": setup,
         "prompt": "",
-        "chat": {"took": chat.answered, "preface": preface, "idle_minutes": idle_seconds() / 60},
+        "chat": {
+            "took": chat.answered,
+            "preface": preface,
+            "idle_minutes": idle_seconds() / 60,
+        },
         "limits": {
             "minutes": CHAT_LIFE_SECONDS / 60,
             "turn_minutes": RUN_LIMITS["minutes"],
@@ -164,7 +176,9 @@ impl claim_chat(holder: Root, chat: ChatSession, now: str) -> dict[str, any] {
     };
 }
 
-impl start_chat(name: str, job: dict[str, any], ask: dict[str, any]) {
+impl start_chat(name: str, job_text: str, ask_text: str) {
+    job: dict[str, any] = json.loads(job_text);
+    ask: dict[str, any] = json.loads(ask_text);
     if ask {
         got = repo_token(int(ask["installation"]), str(ask["repo"]), False);
         if got["ok"] {
@@ -175,18 +189,31 @@ impl start_chat(name: str, job: dict[str, any], ask: dict[str, any]) {
     try {
         up = start_sandbox(job);
     } except Exception as e {
-        log.warning("chat sandbox " + name + " raised " + type(e).__name__);
+        log().warning("chat sandbox " + name + " raised " + type(e).__name__);
     }
-    with chat_starts {
-        chat_starting[name] = "up" if up else "down";
+    with CHAT_STARTS as held {
+        held.starting[name] = "up" if up else "down";
     }
+}
+
+impl chat_said(name: str) -> str {
+    said = "";
+    with CHAT_STARTS as held {
+        said = held.starting.get(name, "");
+    }
+    return said;
 }
 
 impl end_chat(holder: Root, chat: ChatSession, why: str) {
     void_run_tokens(jid(chat));
     note_tokens(holder, chat.tokens_in + chat.tokens_out);
     (chat.tokens_in, chat.tokens_out) = (0, 0);
-    (chat.status, chat.ready, chat.lease_until, chat.cancel) = ("idle", False, "", False);
+    (chat.status, chat.ready, chat.lease_until, chat.cancel) = (
+        "idle",
+        False,
+        "",
+        False,
+    );
     if why {
         close_asks(chat, len(chat.asks), why);
     } elif chat.taken > chat.answered {
@@ -195,7 +222,7 @@ impl end_chat(holder: Root, chat: ChatSession, why: str) {
     if len(chat.asks) > chat.answered {
         chat.status = "queued";
     }
-    log.info(
+    log().info(
         "chat workspace="
             + jid(holder)
             + " chat="
@@ -224,7 +251,7 @@ impl chat_idle(chat: ChatSession) -> bool {
 }
 
 impl watch_chat(holder: Root, chat: ChatSession, now: str) -> bool {
-    said = chat_starting.get(sandbox_name(jid(chat), chat.attempts), "");
+    said = chat_said(sandbox_name(jid(chat), chat.attempts));
     if said == "asked" {
         return False;
     }
@@ -286,7 +313,7 @@ impl tend_chats(holder: Root, free: dict[str, int]) {
         if chat.status == "running"
             and still_waiting
             and chat.answered >= len(chat.asks)
-            and chat_starting.get(name, "") != "asked"
+            and chat_said(name) != "asked"
         {
             end_chat(holder, chat, "");
             moved = True;
@@ -297,7 +324,11 @@ impl tend_chats(holder: Root, free: dict[str, int]) {
     }
     up = len([c for c in live if c.status == "running"]);
     room = RUN_LIMITS["chat_sandboxes"] - up;
-    due = [c for c in waiting if c.status == "queued"] + [c for c in live if c.status == "queued"];
+    due = [c for c in waiting if c.status == "queued"] + [
+        c
+        for c in live
+        if c.status == "queued"
+    ];
     due.sort(key=lambda (c: ChatSession) { c.last_at + jid(c) });
     if os.environ.get("FLOWLINE_AGENTS_PAUSED") == "1" {
         due = [];
@@ -313,7 +344,9 @@ impl tend_chats(holder: Root, free: dict[str, int]) {
         moved = True;
         if job {
             jobs[sandbox_name(jid(chat), chat.attempts)] = job;
-            asks[sandbox_name(jid(chat), chat.attempts)] = token_ask(holder, chat.repo, False);
+            asks[sandbox_name(jid(chat), chat.attempts)] = token_ask(
+                holder, chat.repo, False
+            );
         }
     }
     if not moved {
@@ -324,20 +357,25 @@ impl tend_chats(holder: Root, free: dict[str, int]) {
         note_served(jid(holder), CHAT, now);
     }
     commit();
-    with chat_starts {
+    with CHAT_STARTS as held {
         for name in heard {
-            chat_starting.pop(name, None);
+            held.starting.pop(name, None);
         }
         for name in jobs {
-            chat_starting[name] = "asked";
+            held.starting[name] = "asked";
         }
     }
     for name in over {
-        threading.Thread(target=stop_sandbox, args=(name,), name="sandbox", daemon=True).start();
+        threading.Thread(
+            target=stop_sandbox, args=(name,), name="sandbox", daemon=True
+        ).start();
     }
     for name in jobs {
         threading.Thread(
-            target=start_chat, args=(name, jobs[name], asks[name]), name="sandbox", daemon=True
+            target=start_chat,
+            args=(name, json.dumps(jobs[name]), json.dumps(asks[name])),
+            name="sandbox",
+            daemon=True,
         ).start();
     }
 }
@@ -366,9 +404,11 @@ impl run_chats {
                 tend_chats(holder, free);
             }
         } except StoreConflict as e {
-            log.info("chats: " + root_jid + " waits a tick: " + str(e));
+            log().info("chats: " + root_jid + " waits a tick: " + str(e));
         } except Exception as e {
-            log.warning("chats: " + root_jid + " raised " + type(e).__name__ + ": " + str(e));
+            log().warning(
+                "chats: " + root_jid + " raised " + type(e).__name__ + ": " + str(e)
+            );
         }
     }
 }
@@ -391,7 +431,9 @@ impl StartChat.make with AgentRuns entry {
         disengage;
     }
     stamp = now_iso();
-    chat = here ++> ChatSession(project_id=project, repo=repo, created_at=stamp, last_at=stamp);
+    chat = here ++> ChatSession(
+        project_id=project, repo=repo, created_at=stamp, last_at=stamp
+    );
     add_ask(root, chat, self.text.strip());
     forget_old_chats(here);
     report {"ok": True, "chat": encode(chat_view(chat))};
@@ -462,4 +504,8 @@ impl ListChatEvents.read with ChatSession entry {
         ),
     );
     disengage;
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.chat");
 }

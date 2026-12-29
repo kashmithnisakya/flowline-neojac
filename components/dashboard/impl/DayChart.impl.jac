@@ -54,7 +54,10 @@ impl DayChart(days: list[dict[str, any]]) -> JsxElement {
                 }
             }
         </div>
-        <div className="mt-2 flex gap-2 text-meta text-text-tertiary" aria-hidden="true">
+        <div
+            className="mt-2 flex gap-2 text-meta text-text-tertiary"
+            aria-hidden="true"
+        >
             {
                 for d in days {
                     <span

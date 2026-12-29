@@ -35,7 +35,10 @@ impl open_run(holder: Root, run_jid: str) -> AgentRun | None {
 
 impl open_chat(holder: Root, chat_jid: str) -> ChatSession | None {
     chat = resolve(chat_jid);
-    if isinstance(chat, ChatSession) and owned(holder, chat) and chat.status == "running" {
+    if isinstance(chat, ChatSession)
+        and owned(holder, chat)
+        and chat.status == "running"
+    {
         return chat;
     }
     return None;

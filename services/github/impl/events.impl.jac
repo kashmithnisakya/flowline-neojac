@@ -3,7 +3,9 @@ impl outcome(kind: str, detail: str = "") -> dict[str, any] {
 }
 
 impl answer(status: int, said: dict[str, any]) -> Response {
-    return Response(status=status, ctype="application/json", body=json.dumps(said).encode());
+    return Response(
+        status=status, ctype="application/json", body=json.dumps(said).encode()
+    );
 }
 
 impl signed(secret: str, body: bytes, signature: str) -> bool {
@@ -49,7 +51,7 @@ impl receive(event: str, delivery: str, payload: dict[str, any]) -> dict[str, an
     action = str(payload.get("action") or "");
     inst = int(part(payload, "installation").get("id") or 0);
     if not root_for_installation(inst) {
-        log.warning(
+        log().warning(
             "webhook: no workspace holds installation "
                 + str(inst)
                 + " (delivery "
@@ -80,7 +82,9 @@ impl receive(event: str, delivery: str, payload: dict[str, any]) -> dict[str, an
     queued: dict[str, any] = {
         "event": kind,
         "action": action,
-        "repository": {"full_name": str(part(payload, "repository").get("full_name") or "")},
+        "repository": {
+            "full_name": str(part(payload, "repository").get("full_name") or ""),
+        },
         "sender": {"login": sender},
         "issue": part(payload, "issue"),
         "pull_request": part(payload, "pull_request"),
@@ -110,7 +114,7 @@ impl github_event(asked: Request) -> Response {
             payload = read;
         }
     } except Exception as e {
-        log.warning("webhook: a signed delivery was not JSON: " + str(e));
+        log().warning("webhook: a signed delivery was not JSON: " + str(e));
         return answer(400, {"ok": False, "outcome": "not_json", "detail": ""});
     }
     return answer(
@@ -132,4 +136,8 @@ impl DrainGithubEvents.drain with Root entry {
     counts = drain_deliveries(here, c, DRAIN_LIMIT);
     counts["ok"] = True;
     report counts;
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.github");
 }

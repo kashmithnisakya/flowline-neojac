@@ -1,5 +1,10 @@
 impl GithubConnNote(
-    avatar: str, login: str, liveNow: bool, lastEventAgo: str, syncLine: str, stamps: str
+    avatar: str,
+    login: str,
+    liveNow: bool,
+    lastEventAgo: str,
+    syncLine: str,
+    stamps: str,
 ) -> JsxElement {
     return <div className="flex min-w-0 flex-[1_1_200px] items-center gap-3">
         {
@@ -28,9 +33,11 @@ impl GithubConnNote(
                         {"Live · last event " + lastEventAgo}
                     </p>
                 } else {
-                    <p key="quiet" className="text-meta text-text-secondary" title={stamps}>
-                        {syncLine}
-                    </p>
+                    <p
+                        key="quiet"
+                        className="text-meta text-text-secondary"
+                        title={stamps}
+                    >{syncLine}</p>
                 }
             }
         </div>

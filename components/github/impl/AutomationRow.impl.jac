@@ -22,6 +22,10 @@ impl AutomationRow(
                 {detail}
             </p>
         </div>
-        <Switch id={id} checked={checked} onCheckedChange={lambda (v: bool) { onChange(v) }} />
+        <Switch
+            id={id}
+            checked={checked}
+            onCheckedChange={lambda (v: bool) { onChange(v) }}
+        />
     </div>;
 }

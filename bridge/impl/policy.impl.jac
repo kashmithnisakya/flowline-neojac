@@ -23,7 +23,9 @@ impl decide(asked: dict[str, any], policy: dict[str, any], work: str) -> Verdict
     }
     mode = "apply" if policy.get("mode") == "apply" else "suggest";
     said = RULES.get(kind, {}).get(mode, "ask");
-    return unwatched(Verdict(say=said, why="" if said == "allow" else NEEDS_PERSON), policy);
+    return unwatched(
+        Verdict(say=said, why="" if said == "allow" else NEEDS_PERSON), policy
+    );
 }
 
 impl unwatched(said: Verdict, policy: dict[str, any]) -> Verdict {
@@ -37,7 +39,10 @@ impl paths_of(step: dict[str, any]) -> list[str] {
     found: list[str] = [];
     places = step.get("locations");
     for place in places if isinstance(places, list) else [] {
-        if isinstance(place, dict) and isinstance(place.get("path"), str) and place["path"] {
+        if isinstance(place, dict)
+            and isinstance(place.get("path"), str)
+            and place["path"]
+        {
             found.append(place["path"]);
         }
     }
@@ -110,7 +115,10 @@ impl refusal(options: any) -> dict[str, any] {
 impl once_options(options: any) -> list[dict[str, str]] {
     found: list[dict[str, str]] = [];
     for o in options if isinstance(options, list) else [] {
-        if isinstance(o, dict) and o.get("kind") in ONCE and isinstance(o.get("optionId"), str) {
+        if isinstance(o, dict)
+            and o.get("kind") in ONCE
+            and isinstance(o.get("optionId"), str)
+        {
             found.append({
                 "id": o["optionId"],
                 "name": str(o.get("name") or ""),

@@ -1,4 +1,5 @@
-"""A task's GitHub facts as text: the linked issue or pull request number, and the nudge a merged one earns."""
+"""A task's GitHub facts as text: the linked issue or pull request number, and the nudge
+a merged one earns."""
 
 def linkNumber(url: str) -> int;
 def:pub ghNumber(task: TaskRow) -> int;

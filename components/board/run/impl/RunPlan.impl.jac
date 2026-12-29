@@ -16,7 +16,14 @@ impl PlanMark(status: str) -> JsxElement {
             if status == "completed" {
                 <path key="done" d="m5.5 8.2 1.8 1.8 3.2-3.7" />
             } elif status == "in_progress" {
-                <circle key="now" cx={8} cy={8} r={2.5} fill="currentColor" stroke="none" />
+                <circle
+                    key="now"
+                    cx={8}
+                    cy={8}
+                    r={2.5}
+                    fill="currentColor"
+                    stroke="none"
+                />
             }
         }
     </svg>;
@@ -31,7 +38,10 @@ impl planWord(status: str) -> str {
 
 impl RunPlan(entries: list[PlanEntry], live: bool) -> JsxElement {
     finished = len([e for e in entries if e.status == "completed"]);
-    shown = [e.status if live or e.status == "completed" else "pending" for e in entries];
+    shown = [
+        e.status if live or e.status == "completed" else "pending"
+        for e in entries
+    ];
     return <section className="grid gap-2" aria-label="Plan" hidden={len(entries) == 0}>
         <div className="flex items-baseline justify-between gap-2">
             <h4 className="font-semibold">Plan</h4>
@@ -50,7 +60,10 @@ impl RunPlan(entries: list[PlanEntry], live: bool) -> JsxElement {
                         <PlanMark status={shown[i]} />
                         <span
                             className={"break-words " + ("font-medium" if shown[i] == "in_progress" else "text-text-secondary")}
-                        ><span className="sr-only">{planWord(shown[i])}</span>{e.text}</span>
+                        >
+                            <span className="sr-only">{planWord(shown[i])}</span>
+                            {e.text}
+                        </span>
                     </li>
                 }
             }

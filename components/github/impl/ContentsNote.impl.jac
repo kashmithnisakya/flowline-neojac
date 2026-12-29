@@ -2,12 +2,15 @@ impl ContentsNote(contents: str) -> JsxElement {
     title = "The GitHub App may read code here, not change it"
         if contents == "read"
         else "The GitHub App has no access to code here";
-    effect = "A coding run that may change files is skipped. Other runs and the chat still clone "
-        "the repository."
+    effect = "A coding run that may change files is skipped. Other runs and the chat "
+        "still clone the repository."
         if contents == "read"
-        else "A coding run that may change files is skipped, and other runs clone only public "
-            "repositories.";
-    return <div className="surface flex items-start gap-2 p-3" data-contents-note={contents}>
+        else "A coding run that may change files is skipped, and other runs clone only "
+            "public repositories.";
+    return <div
+        className="surface flex items-start gap-2 p-3"
+        data-contents-note={contents}
+    >
         <LockIcon size={16} className="mt-0.5 shrink-0 text-subtle" />
         <div className="min-w-0 space-y-0.5">
             <div className="text-ui font-medium">{title}</div>

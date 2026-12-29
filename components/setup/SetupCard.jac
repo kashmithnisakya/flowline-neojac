@@ -1,4 +1,5 @@
-"""Setup's one card: the workspace's name and its first project, beside the flow line it will get."""
+"""Setup's one card: the workspace's name and its first project, beside the flow line it
+will get."""
 
 def:pub SetupCard(
     orgName: str,

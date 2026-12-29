@@ -15,12 +15,16 @@ impl SettingsNav(
             {
                 for g in SETTINGS_GROUPS {
                     <section key={g[0]} aria-label={g[1]}>
-                        <h3 className="px-4 pb-2 text-meta font-medium text-text-tertiary">
-                            {g[1]}
-                        </h3>
+                        <h3
+                            className="px-4 pb-2 text-meta font-medium text-text-tertiary"
+                        >{g[1]}</h3>
                         <div className="surface divide-y bg-bg-elevated">
                             {
-                                for s in [x for x in SETTINGS_SECTIONS if x[2] == g[0]] {
+                                for s in [
+                                    x
+                                    for x in SETTINGS_SECTIONS
+                                    if x[2] == g[0]
+                                ] {
                                     <button
                                         key={s[0]}
                                         type="button"
@@ -30,10 +34,13 @@ impl SettingsNav(
                                         onClick={lambda { onPick(s[0]) }}
                                     >
                                         <span className="flex-1">{s[1]}</span>
-                                        <span className="num text-ui text-text-tertiary">
-                                            {counts.get(s[0], "")}
-                                        </span>
-                                        <PageIcon name="forward" className="text-text-tertiary" />
+                                        <span
+                                            className="num text-ui text-text-tertiary"
+                                        >{counts.get(s[0], "")}</span>
+                                        <PageIcon
+                                            name="forward"
+                                            className="text-text-tertiary"
+                                        />
                                     </button>
                                 }
                             }
@@ -56,10 +63,15 @@ impl SettingsNav(
         ><PageIcon name="close" size={14} /></button>
         {
             for g in SETTINGS_GROUPS {
-                <div key={g[0]} role="group" aria-label={g[1]} className="flex flex-col gap-px">
-                    <h3 className="px-2 pt-3 pb-1 text-meta font-medium text-text-tertiary">
-                        {g[1]}
-                    </h3>
+                <div
+                    key={g[0]}
+                    role="group"
+                    aria-label={g[1]}
+                    className="flex flex-col gap-px"
+                >
+                    <h3
+                        className="px-2 pt-3 pb-1 text-meta font-medium text-text-tertiary"
+                    >{g[1]}</h3>
                     {
                         for s in [x for x in SETTINGS_SECTIONS if x[2] == g[0]] {
                             <button

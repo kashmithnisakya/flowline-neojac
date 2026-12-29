@@ -1,4 +1,5 @@
-"""Inline SVG glyphs used across the app: the spinner, the warning triangle, the offline mark, a clock and a lock."""
+"""Inline SVG glyphs used across the app: the spinner, the warning triangle, the offline
+mark, a clock and a lock."""
 
 def:pub Spinner(className: str = "") -> JsxElement;
 

@@ -7,7 +7,13 @@ impl ThroughputChart(
             moved = moved + d["value"];
         }
     }
-    return <Panel id="throughput" title="Throughput" busy={pending} fill={True} className="flex-1">
+    return <Panel
+        id="throughput"
+        title="Throughput"
+        busy={pending}
+        fill={True}
+        className="flex-1"
+    >
         {
             if note {
                 <p key="note" className="text-ui text-text-secondary">{note}</p>
@@ -16,7 +22,10 @@ impl ThroughputChart(
                     <p className="meta">Moves to Done this week, by day</p>
                     {
                         if pending {
-                            <Skeleton key="sk" className="mt-4 h-[104px] w-full rounded-md" />
+                            <Skeleton
+                                key="sk"
+                                className="mt-4 h-[104px] w-full rounded-md"
+                            />
                         } else {
                             <DayChart key="chart" days={days} />
                         }

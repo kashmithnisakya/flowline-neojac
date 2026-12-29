@@ -1,4 +1,5 @@
-"""The Agents page's two views, Agents and Activity, as a segmented control in its header."""
+"""The Agents page's two views, Agents and Activity, as a segmented control in its
+header."""
 
 glob AI_TABS: list[list[str]] = [["agents", "Agents"], ["activity", "Activity"]];
 

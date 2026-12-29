@@ -40,7 +40,10 @@ impl RoleList(
                             >
                                 {
                                     for s in stepsOf(a, steps) {
-                                        <li key={s.id} className="flex items-center gap-1">
+                                        <li
+                                            key={s.id}
+                                            className="flex items-center gap-1"
+                                        >
                                             <StepIcon color={s.color} kind={s.kind} />
                                             {s.name}
                                         </li>
@@ -49,16 +52,21 @@ impl RoleList(
                             </ul>
                             {
                                 if a.working > 0 {
-                                    <span key="chip" className="ai-chip shrink-0"><AiMark
-                                            running={True}
-                                        />
+                                    <span
+                                        key="chip"
+                                        className="ai-chip shrink-0"
+                                    ><AiMark running={True} />
                                     Working
                                 </span>
                                 }
                             }
                             {
                                 if a.id in unsaved {
-                                    <span key="unsaved" data-unsaved="true" className="shrink-0">
+                                    <span
+                                        key="unsaved"
+                                        data-unsaved="true"
+                                        className="shrink-0"
+                                    >
                                     Unsaved
                                 </span>
                                 }

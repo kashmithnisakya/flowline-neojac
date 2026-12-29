@@ -1,4 +1,5 @@
-"""Whether the workspace's agents have started, and their runs: a task's, the page's, a retry and a cancel."""
+"""Whether the workspace's agents have started, and their runs: a task's, the page's, a
+retry and a cancel."""
 
 import from stdjac { encode }
 

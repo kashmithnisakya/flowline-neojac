@@ -1,4 +1,5 @@
-"""One run or one chat's sandbox, from its job to its result: clone, start the agent, prompt it, report."""
+"""One run or one chat's sandbox, from its job to its result: clone, start the agent,
+prompt it, report."""
 
 import asyncio;
 import json;
@@ -23,7 +24,8 @@ glob OPEN_SECONDS: float = 180.0,
          {"id": "push", "name": "Push onto the pull request", "kind": "allow_once"},
          {"id": "keep", "name": "Do not push", "kind": "reject_once"},
      ],
-     HOLDS_SECRET: str = "The change holds a secret of this run's, so nothing was pushed.",
+     HOLDS_SECRET: str = "The change holds a secret of this run's, so nothing was "
+         "pushed.",
      LIMIT_STOPS: list[str] = ["time_limit", "step_limit", "cost_limit"];
 
 obj Run {
@@ -51,11 +53,15 @@ obj Run {
     def check_limits;
     def cost_over -> bool;
     async def asked(params: dict[str, any]) -> dict[str, any];
-    async def ask_person(params: dict[str, any], step: dict[str, any]) -> dict[str, any];
+    async def ask_person(
+        params: dict[str, any], step: dict[str, any]
+    ) -> dict[str, any];
     async def wait_for(asked: dict[str, any]) -> str;
     def ended -> bool;
     def worked -> float;
-    async def keep_time(doing: asyncio.Task[str], told: asyncio.Task[any], seconds: float);
+    async def keep_time(
+        doing: asyncio.Task[str], told: asyncio.Task[any], seconds: float
+    );
     def rules -> dict[str, any];
     def may_edit -> bool;
     def made_agent -> Agent;

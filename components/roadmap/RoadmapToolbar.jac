@@ -1,4 +1,5 @@
-"""The roadmap's toolbar: which weeks and how many of them, then what is scheduled in them and what has no dates."""
+"""The roadmap's toolbar: which weeks and how many of them, then what is scheduled in
+them and what has no dates."""
 
 import from "@jac/runtime" { Link }
 

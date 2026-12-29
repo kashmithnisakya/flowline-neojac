@@ -48,7 +48,10 @@ impl add_links(steps: list[WorkflowStep]) {
             if i >= len(added) or not added[i] or source is None or target is None {
                 continue;
             }
-            if any([str(tr.get("to") or "") == jid(target) for tr in source.transitions]) {
+            if any([
+                str(tr.get("to") or "") == jid(target)
+                for tr in source.transitions
+            ]) {
                 continue;
             }
             github = str(line["link_github_labels"][i]);
@@ -59,7 +62,9 @@ impl add_links(steps: list[WorkflowStep]) {
                     "carries": str(line["link_carries"][i]),
                     "trigger": str(line["link_triggers"][i]),
                     "github_label": github,
-                    "keep_label": "yes" if line["link_keep_labels"][i] and github else "",
+                    "keep_label": "yes"
+                        if line["link_keep_labels"][i] and github
+                        else "",
                     "verdict": str(line["link_verdicts"][i]),
                 },
             ];
@@ -94,7 +99,11 @@ impl step_verdicts(holder: Root, step_id: str) -> list[list[any]] {
     for tr in from_step.transitions {
         said = str(tr.get("verdict", "")).strip();
         onto = resolve(str(tr.get("to") or ""));
-        if said and said != HOLD and isinstance(onto, WorkflowStep) and owned(holder, onto) {
+        if said
+            and said != HOLD
+            and isinstance(onto, WorkflowStep)
+            and owned(holder, onto)
+        {
             found.append([said, onto, tr]);
         }
     }
@@ -111,10 +120,15 @@ impl offered_verdicts(holder: Root, step_id: str) -> list[str] {
 }
 
 impl reviews_here(holder: Root, step_id: str) -> bool {
-    return any([v[2].get("trigger", "") == "pr_merged" for v in step_verdicts(holder, step_id)]);
+    return any([
+        v[2].get("trigger", "") == "pr_merged"
+        for v in step_verdicts(holder, step_id)
+    ]);
 }
 
-impl give_verdict(holder: Root, run_id: str, verdict: str, note: str) -> dict[str, any] {
+impl give_verdict(
+    holder: Root, run_id: str, verdict: str, note: str
+) -> dict[str, any] {
     run = open_run(holder, run_id);
     if run is None or run.status != "running" {
         return {"ok": False, "message": ENDED};
@@ -122,7 +136,10 @@ impl give_verdict(holder: Root, run_id: str, verdict: str, note: str) -> dict[st
     offered = offered_verdicts(holder, run.step_id);
     said = verdict.strip().lower();
     if said not in offered {
-        return {"ok": False, "message": "This step's verdicts are " + ", ".join(offered) + "."};
+        return {
+            "ok": False,
+            "message": "This step's verdicts are " + ", ".join(offered) + ".",
+        };
     }
     kept = note.strip();
     for secret in saved_secrets(holder) {
@@ -147,7 +164,9 @@ impl finish_words(holder: Root, run: AgentRun, edit: bool) -> str {
     rows: list[str] = [];
     for v in step_verdicts(holder, run.step_id) {
         label = str(v[2].get("label", "")).strip();
-        when = " once its pull request is merged" if v[2].get("trigger", "") == "pr_merged" else "";
+        when = " once its pull request is merged"
+            if v[2].get("trigger", "") == "pr_merged"
+            else "";
         rows.append(
             "- `"
                 + v[0]
@@ -168,30 +187,47 @@ impl finish_words(holder: Root, run: AgentRun, edit: bool) -> str {
         );
     }
     rows.append(
-        "- `" + HOLD + "`: the task stays on " + named + " for a person. Say what they need to do."
+        "- `"
+            + HOLD
+            + "`: the task stays on "
+            + named
+            + " for a person. Say what they need to do.",
     );
-    words = "# How to finish\n\nThis project runs on its own: nobody watches this run, and nobody "
-        + "answers its asks. When your work is done, call Flowline's finish_step tool once, with "
-        + "this task's id, one verdict and a comment in Markdown for the people who follow the "
+    words = "# How to finish\n\n"
+        "This project runs on its own: nobody watches this run, and nobody "
+        + "answers its asks. When your work is done, call Flowline's finish_step tool "
+            "once, with "
+        + "this task's id, one verdict and a comment in Markdown for the people who "
+            "follow the "
         + "task. The verdicts "
         + named
         + " offers:\n\n"
         + "\n".join(rows);
     if edit and after_merge(holder, run.step_id) {
         words = words
-            + "\n\nThe task's pull request is merged, and this checkout holds it. This is the "
-            + "task's one cleanup: a change you make to the files is pushed and opened as a "
-            + "second pull request, which is reviewed and merged before the task comes back "
-            + "here, when this step may only read. Give a verdict only when you make no change.";
+            + "\n\n"
+                "The task's pull request is merged, and this checkout holds it. This "
+                "is the "
+            + "task's one cleanup: a change you make to the files is pushed and opened "
+                "as a "
+            + "second pull request, which is reviewed and merged before the task comes "
+                "back "
+            + "here, when this step may only read. Give a verdict only when you make "
+                "no change.";
     } elif edit {
         words = words
-            + "\n\nA change you make to the files is pushed and opened as a pull request, which "
-            + "moves the task on by itself. Give a verdict only when you make no change.";
+            + "\n\n"
+                "A change you make to the files is pushed and opened as a pull "
+                "request, which "
+            + "moves the task on by itself. Give a verdict only when you make no "
+                "change.";
     }
     if edit {
         words = words
-            + " When you change files, do not call finish_step and do not mention it or this "
-            + "section: your last message is that pull request's description, for the person "
+            + " When you change files, do not call finish_step and do not mention it "
+                "or this "
+            + "section: your last message is that pull request's description, for the "
+                "person "
             + "who reviews it.";
     }
     return words;
@@ -202,7 +238,10 @@ impl before_words(holder: Root, run: AgentRun) -> str {
         if jid(r) == jid(run) or r.status != "done" {
             continue;
         }
-        if r.verdict in ["", HOLD] or r.step_id == run.step_id or not r.verdict_note.strip() {
+        if r.verdict in ["", HOLD]
+            or r.step_id == run.step_id
+            or not r.verdict_note.strip()
+        {
             return "";
         }
         was = resolve(r.step_id) if r.step_id else None;
@@ -223,7 +262,9 @@ impl follow_verdict(holder: Root, run: AgentRun, t: Task, what: str, now: str) -
     }
     said = what + " · " + run.verdict;
     if not on_its_own(holder, t) {
-        record_task_event(holder, t, said + " · Kept: the project does not run on its own", now);
+        record_task_event(
+            holder, t, said + " · Kept: the project does not run on its own", now
+        );
         return True;
     }
     at = resolve(run.step_id) if run.step_id else None;
@@ -254,7 +295,11 @@ impl follow_verdict(holder: Root, run: AgentRun, t: Task, what: str, now: str) -
             } elif refused or over {
                 stays = "Stayed on " + named + " · " + (refused or over);
             } elif merged {
-                stays = "Merges PR " + t.gh_repo + " #" + str(pull) + " once its checks pass";
+                stays = "Merges PR "
+                    + t.gh_repo
+                    + " #"
+                    + str(pull)
+                    + " once its checks pass";
                 merge_onto = jid(onto);
             } else {
                 left = t.step_id;

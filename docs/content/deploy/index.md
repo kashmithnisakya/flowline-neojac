@@ -2,24 +2,24 @@
 
 The earlier, jaclang build of flowline deployed as a Kubernetes application
 rendered by the Jac runtime itself, on a managed cluster with Postgres
-provisioned. The neojac build is one program beside Postgres.
+provisioned. The exojac build is one program beside Postgres.
 { .fl-lede }
 
 !!! warning "This section describes the jaclang deployment"
 
-    flowline now builds with neojac, and the deploy pages have not been
+    flowline now builds with exojac, and the deploy pages have not been
     carried over. The Kubernetes application, the gateway and the worker
     counts below belong to the earlier deployment, which ran the app on
-    jaclang. The neojac build is not deployable on jachammer, so the page of
+    jaclang. The exojac build is not deployable on jachammer, so the page of
     jachammer's deploy steps and its commands on the other pages were
     removed; they are in the repository's history.
 
-    What is verified for neojac: the app is one program, built with
-    `neojac build flowline`, configured by environment
+    What is verified for exojac: the app is one program, built with
+    `exojac build flowline`, configured by environment
     variables ([Configuration](../get-started/configuration.md)) and run
     beside Postgres 17
-    ([The database](../get-started/run-locally.md#the-database)). neojac
-    has a hosting command of its own, `neojac launch`; it has not been tried
+    ([The database](../get-started/run-locally.md#the-database)). exojac
+    has a hosting command of its own, `exojac launch`; it has not been tried
     with flowline.
 
 ## What gets deployed

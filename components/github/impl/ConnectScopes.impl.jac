@@ -13,9 +13,15 @@ impl ConnectScopes(coding: bool) -> JsxElement {
                     >
                         {
                             if row[0] == "write" {
-                                <IconLock key="lock" className="mt-0.5 shrink-0 text-subtle" />
+                                <IconLock
+                                    key="lock"
+                                    className="mt-0.5 shrink-0 text-subtle"
+                                />
                             } else {
-                                <IconCheck key="check" className="mt-0.5 shrink-0 text-subtle" />
+                                <IconCheck
+                                    key="check"
+                                    className="mt-0.5 shrink-0 text-subtle"
+                                />
                             }
                         }
                         <span>{row[1]}</span>

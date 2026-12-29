@@ -2,7 +2,9 @@ impl changeNote(now: int, before: int) -> str {
     if now == before {
         return "same as last week";
     }
-    return ("up " if now > before else "down ") + str(abs(now - before)) + " on last week";
+    return ("up " if now > before else "down ")
+        + str(abs(now - before))
+        + " on last week";
 }
 
 impl dataFrom(history: any) -> int {
@@ -81,7 +83,10 @@ impl withTrend(
     moved["note"] = changeNote(now, before);
     moved["hint"] = str(now) + " now, " + str(before) + " at the end of last week";
     if weekly {
-        moved["hint"] = str(now) + " so far this week, " + str(before) + " in all of last week";
+        moved["hint"] = str(now)
+            + " so far this week, "
+            + str(before)
+            + " in all of last week";
     }
     moved["weeks"] = weeks;
     moved["weeksLabel"] = weeksLabel(what, weeks);
@@ -94,7 +99,9 @@ impl lateFigure(overdue: int, late: int, dueState: str) -> dict[str, any] {
     if overdue == 0 {
         row["note"] = "nothing is late";
     } elif dueState == "ok" and late > 0 {
-        row["note"] = "oldest is " + str(late) + (" day late" if late == 1 else " days late");
+        row["note"] = "oldest is "
+            + str(late)
+            + (" day late" if late == 1 else " days late");
         row["noteAlarm"] = True;
     }
     return row;
@@ -114,7 +121,9 @@ impl figureRows(
     waiting = loading and not known;
     doneRow = plainFigure("Done this week", str(done), waiting);
     addedRow = plainFigure(
-        "Added this week", str(added) if added >= 0 else ("-" if addedFailed else "…"), waiting
+        "Added this week",
+        str(added) if added >= 0 else ("-" if addedFailed else "…"),
+        waiting,
     );
     openRow = plainFigure("Open", str(openNow), waiting);
     if known and not firstWeek(history) {

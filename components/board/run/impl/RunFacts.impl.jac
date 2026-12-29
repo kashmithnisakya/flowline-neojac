@@ -18,7 +18,11 @@ impl RunFacts(run: AgentRunView) -> JsxElement {
     );
 
     shown = runFacts(run, clock);
-    return <p className="num text-meta text-text-tertiary" hidden={len(shown) == 0} data-run-facts>
+    return <p
+        className="num text-meta text-text-tertiary"
+        hidden={len(shown) == 0}
+        data-run-facts
+    >
         {
             for (i, fact) in enumerate(shown) {
                 <span key={fact}>

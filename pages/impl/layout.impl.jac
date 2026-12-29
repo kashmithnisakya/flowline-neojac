@@ -136,7 +136,11 @@ impl layout -> JsxLayout {
         lambda {
             wasPop = popped.current;
             popped.current = False;
-            if prevPath.current and prevPath.current != path and not wasPop and not loc.hash {
+            if prevPath.current
+                and prevPath.current != path
+                and not wasPop
+                and not loc.hash
+            {
                 w: any = window;
                 w.scrollTo({"top": 0, "left": 0, "behavior": "instant"});
             }
@@ -258,7 +262,12 @@ impl layout -> JsxLayout {
             docked={wide and not chatOver}
             narrow={narrow}
         />
-        <TabBar path={path} chatOpen={chatOpen} settingsOpen={settingsOpen} onChat={toggleChat} />
+        <TabBar
+            path={path}
+            chatOpen={chatOpen}
+            settingsOpen={settingsOpen}
+            onChat={toggleChat}
+        />
         <SettingsWindow
             open={settingsOpen}
             section={settingsSection}
@@ -270,8 +279,14 @@ impl layout -> JsxLayout {
             onAsked={lambda { settingsAsk = ""; }}
             onSignOut={logout}
         />
-        <CommandPalette open={paletteOpen} onOpenChange={lambda (o: bool) { paletteOpen = o; }} />
-        <KeyboardSheet open={keysOpen} onOpenChange={lambda (o: bool) { keysOpen = o; }} />
+        <CommandPalette
+            open={paletteOpen}
+            onOpenChange={lambda (o: bool) { paletteOpen = o; }}
+        />
+        <KeyboardSheet
+            open={keysOpen}
+            onOpenChange={lambda (o: bool) { keysOpen = o; }}
+        />
         <Shortcuts
             onPalette={openPalette}
             onChat={toggleChat}

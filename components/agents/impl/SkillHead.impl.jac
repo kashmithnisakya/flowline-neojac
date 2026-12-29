@@ -25,8 +25,12 @@ impl SkillHead(
         <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
             <div className="min-w-0 flex-1 basis-48">
                 <h2 id="skill-title" className="section-title">{agent.name}</h2>
-                <p className="meta" data-skill-source={"edited" if edited else "flowline"}>
-                    {"Skill file. " + ("Edited by you" if edited else "Flowline's version")}
+                <p
+                    className="meta"
+                    data-skill-source={"edited" if edited else "flowline"}
+                >
+                    {"Skill file. "
+                        + ("Edited by you" if edited else "Flowline's version")}
                 </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -69,7 +73,9 @@ impl SkillHead(
                 <SkillMenu agent={agent} onReplace={onReplace} />
             </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 text-ui text-text-secondary">
+        <div
+            className="flex flex-wrap items-center gap-x-2 gap-y-3 text-ui text-text-secondary"
+        >
             <label htmlFor="skill-model">
                 Runs on <span
                     data-skill-agent={agent.runner}

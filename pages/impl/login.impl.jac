@@ -44,7 +44,9 @@ impl page -> JsxPage {
             emailProblem = "Enter a full email address, like you@company.com.";
         }
         if not pw {
-            passwordProblem = "Choose a password." if signingUp else "Enter your password.";
+            passwordProblem = "Choose a password."
+                if signingUp
+                else "Enter your password.";
         } elif signingUp and len(pw) < MIN_PASSWORD {
             passwordProblem = "Use at least " + str(MIN_PASSWORD) + " characters.";
         }
@@ -52,7 +54,9 @@ impl page -> JsxPage {
         passwordError = passwordProblem;
         if emailProblem or passwordProblem {
             doc: any = document;
-            target: any = doc.getElementById("auth-email" if emailProblem else "auth-password");
+            target: any = doc.getElementById(
+                "auth-email" if emailProblem else "auth-password"
+            );
             if target {
                 target.focus();
             }
@@ -93,7 +97,9 @@ impl page -> JsxPage {
         passwordError = "";
         expired = False;
         w: any = window;
-        w.history.replaceState(None, "", "/login?mode=signup" if next == "signup" else "/login");
+        w.history.replaceState(
+            None, "", "/login?mode=signup" if next == "signup" else "/login"
+        );
     }
 
     signup = mode == "signup";
@@ -110,10 +116,14 @@ impl page -> JsxPage {
                 <div>
                     <h1
                         className="text-display leading-[1.04] font-bold tracking-[-0.03em] text-balance"
-                    >{"Start your first flow line." if signup else "Sign in to Flowline"}</h1>
+                    >
+                        {"Start your first flow line."
+                            if signup
+                            else "Sign in to Flowline"}
+                    </h1>
                     <p className="mt-1.5 text-reading text-text-secondary">
-                        {"Next you name your workspace, and Flowline gives it a flow line of seven "
-                            "steps."
+                        {"Next you name your workspace, and Flowline gives it a flow "
+                            "line of seven steps."
                             if signup
                             else "Your board and log are where you left them."}
                     </p>
@@ -128,7 +138,10 @@ impl page -> JsxPage {
                         </p>
                     }
                 }
-                <div data-auth-card="true" className="surface grid gap-4 rounded-xl p-6 max-sm:p-4">
+                <div
+                    data-auth-card="true"
+                    className="surface grid gap-4 rounded-xl p-6 max-sm:p-4"
+                >
                     <SsoButtons
                         operation={"register" if signup else "login"}
                         onFailure={lambda (msg: str) { error = msg; }}
@@ -179,7 +192,10 @@ impl page -> JsxPage {
                                     key="err"
                                     role="alert"
                                     className="flex items-start gap-2 text-ui text-destructive"
-                                ><WarnIcon className="mt-0.5 shrink-0" /><span>{error}</span></p>
+                                >
+                                    <WarnIcon className="mt-0.5 shrink-0" />
+                                    <span>{error}</span>
+                                </p>
                             }
                         }
                         <Button

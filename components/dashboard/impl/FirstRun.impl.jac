@@ -15,10 +15,17 @@ impl FirstRun(title: str, items: list[dict[str, any]]) -> JsxElement {
                             className={"text-success" if it["done"] else "text-input"}
                             role="img"
                             aria-label={"Done" if it["done"] else "Not done yet"}
-                        ><KindGlyph kind={"done" if it["done"] else "start"} size={16} /></span>
+                        >
+                            <KindGlyph
+                                kind={"done" if it["done"] else "start"}
+                                size={16}
+                            />
+                        </span>
                         <div className="min-w-0">
                             <p className="font-medium">{it["title"]}</p>
-                            <p className="text-meta text-muted-foreground">{it["detail"]}</p>
+                            <p className="text-meta text-muted-foreground">
+                                {it["detail"]}
+                            </p>
                         </div>
                         {
                             if it["done"] and not it["action"] {

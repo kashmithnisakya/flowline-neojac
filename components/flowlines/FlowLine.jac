@@ -1,4 +1,5 @@
-"""The flow line view: stations left to right in the board's order, its arrows as lines, arcs and hooks."""
+"""The flow line view: stations left to right in the board's order, its arrows as lines,
+arcs and hooks."""
 
 import from "react" { useEffect }
 

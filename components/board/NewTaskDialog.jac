@@ -1,4 +1,5 @@
-"""The new-task dialog: a title, notes and chips for where the task lands and when it is due."""
+"""The new-task dialog: a title, notes and chips for where the task lands and when it is
+due."""
 
 import from "sonner" { toast }
 

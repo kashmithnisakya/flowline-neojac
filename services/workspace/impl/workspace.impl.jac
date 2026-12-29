@@ -32,7 +32,10 @@ impl workspace_view(holder: Root) -> WorkspaceView {
             }
         }
     }
-    filter_sets: list[FilterSetView] = [filter_set_view(fs) for fs in filter_sets_of(holder)];
+    filter_sets: list[FilterSetView] = [
+        filter_set_view(fs)
+        for fs in filter_sets_of(holder)
+    ];
     filter_sets.sort(key=lambda (fv: FilterSetView) { fv.id });
     filter_sets.sort(key=lambda (fv: FilterSetView) { fv.name.lower() });
     flow_name = "Flow line";

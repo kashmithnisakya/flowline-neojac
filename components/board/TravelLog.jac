@@ -1,4 +1,5 @@
-"""Travel: one task's log entries, newest first, each a dot, a sentence and when it happened in words."""
+"""Travel: one task's log entries, newest first, each a dot, a sentence and when it
+happened in words."""
 
 glob DAY_SHORT: list[str] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
      FALLBACK_DAYS: int = 180;

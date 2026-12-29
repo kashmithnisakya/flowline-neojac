@@ -83,7 +83,11 @@ impl RoadmapSnapshot.gather with Project entry {
 }
 
 impl RoadmapSnapshot.plan(
-    holder: Root, open: list[Task], recent: list[Task], only: str, counts: dict[str, int]
+    holder: Root,
+    open: list[Task],
+    recent: list[Task],
+    only: str,
+    counts: dict[str, int],
 ) -> RoadmapData {
     lo = iso_day(self.from_date);
     hi = iso_day(self.to_date);

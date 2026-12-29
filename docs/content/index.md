@@ -14,7 +14,7 @@ hide:
 
     ---
 
-    Install neojac, pull dependencies and serve the app on
+    Install exojac, pull dependencies and serve the app on
     `127.0.0.1:8000` in a few minutes.
 
     [:octicons-arrow-right-24: Get started](get-started/index.md)
@@ -96,7 +96,7 @@ the standup note is already there. Dated tasks are followed on a roadmap.
 
 ## How the pieces fit
 
-flowline is one Jac project, built by neojac into one program. That program
+flowline is one Jac project, built by exojac into one program. That program
 serves the React client and the walker API, and keeps a graph per account in
 its store, Postgres: `jac.toml` names the Postgres store plugin.
 
@@ -131,7 +131,7 @@ the webhook receiver only queues, and each workspace applies its own queue.
 
 | You want to | Start here |
 | --- | --- |
-| Run the app on your machine | [Install neojac](get-started/install-jac.md), then [Run locally](get-started/run-locally.md) |
+| Run the app on your machine | [Install exojac](get-started/install-jac.md), then [Run locally](get-started/run-locally.md) |
 | Turn on Google or GitHub sign-in | [Single sign-on](get-started/sso.md) |
 | Connect a GitHub App | [Connect GitHub](get-started/github-app.md) |
 | Build against the API | [API overview](api/index.md) |

@@ -1,5 +1,8 @@
 impl WhatIsSent -> JsxElement {
-    makers = [str(makerOf(str(a["key"]))["name"]) + " for " + str(a["name"]) for a in ACP_AGENTS];
+    makers = [
+        str(makerOf(str(a["key"]))["name"]) + " for " + str(a["name"])
+        for a in ACP_AGENTS
+    ];
     return <div className="flex flex-col gap-2 text-ui">
         <p className="font-medium">
                 For an agent, only while it runs on a task:
@@ -46,7 +49,8 @@ impl WhatIsSent -> JsxElement {
 impl asksWords(name: str, asks: bool) -> str {
     if asks {
         return name
-            + " runs commands that only read without asking, and asks on the task before anything "
+            + " runs commands that only read without asking, and asks on the task "
+                "before anything "
             + "else. Off Building, that ask is refused.";
     }
     return name + " asks nothing before an edit or a command: the sandbox holds it.";

@@ -18,7 +18,11 @@ impl run_repo(holder: Root, t: Task, a: Agent) -> str {
 }
 
 impl open_pull_of(t: Task, full_name: str) -> int {
-    if t.pr_number > 0 and full_name and t.gh_repo == full_name and t.pr_state in OPEN_PULL {
+    if t.pr_number > 0
+        and full_name
+        and t.gh_repo == full_name
+        and t.pr_state in OPEN_PULL
+    {
         return t.pr_number;
     }
     return 0;
@@ -57,7 +61,11 @@ impl follow_up_of(
 }
 
 impl rounds_used(number: int, used: int) -> str {
-    return "PR #" + str(number) + " has had " + str(used) + " follow-ups, so a person decides";
+    return "PR #"
+        + str(number)
+        + " has had "
+        + str(used)
+        + " follow-ups, so a person decides";
 }
 
 impl pushed_head(holder: Root, t: Task, number: int, full_name: str) -> str {
@@ -89,7 +97,9 @@ impl rounds_over(holder: Root, t: Task, onto: WorkflowStep) -> str {
 impl after_merge(holder: Root, step_id: str) -> bool {
     for s in steps_of(holder) {
         for tr in s.transitions {
-            if str(tr.get("to") or "") == step_id and tr.get("trigger", "") == "pr_merged" {
+            if str(tr.get("to") or "") == step_id
+                and tr.get("trigger", "") == "pr_merged"
+            {
                 return True;
             }
         }
@@ -132,7 +142,10 @@ impl edits_on(holder: Root, t: Task, step_id: str, a: Agent, run_id: str = "") -
 
 impl contents_short(holder: Root) -> bool {
     for c in [holder --> [?:GithubConnection]] {
-        if c.installation_id > 0 and c.status == "ok" and c.contents in ["none", "read"] {
+        if c.installation_id > 0
+            and c.status == "ok"
+            and c.contents in ["none", "read"]
+        {
             return True;
         }
     }
@@ -156,11 +169,15 @@ impl why_not(holder: Root, t: Task, a: Agent, step_id: str) -> str {
             else "";
     }
     several = [p for p in [t <-- [?:Project]] if len([p ->:HasRepo:-> [?:Repo]]) > 1];
-    return "the project has no main repository" if several and not t.gh_repo else "no repository";
+    return "the project has no main repository"
+        if several and not t.gh_repo
+        else "no repository";
 }
 
 impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str {
-    wanted = agents_on_step(holder, step, t.project_id) if agents_started(holder) else [];
+    wanted = agents_on_step(holder, step, t.project_id)
+        if agents_started(holder)
+        else [];
     if not wanted {
         return "";
     }
@@ -221,4 +238,8 @@ impl queue_agents(holder: Root, t: Task, step: WorkflowStep, stamp: str) -> str 
         tail = tail + " · AI " + ", ".join(skipped[why]) + " skipped: " + why;
     }
     return tail;
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.agents");
 }

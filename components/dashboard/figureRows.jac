@@ -1,4 +1,5 @@
-"""The Overview's four figures as rows: each value, how it moved on last week and its last eight weeks."""
+"""The Overview's four figures as rows: each value, how it moved on last week and its
+last eight weeks."""
 
 glob:pub SPARK_WEEKS: int = 8;
 

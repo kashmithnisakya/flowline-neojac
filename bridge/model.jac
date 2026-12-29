@@ -1,4 +1,5 @@
-"""The agent's way to its model: a door on 127.0.0.1 that puts on each request the key only the bridge holds."""
+"""The agent's way to its model: a door on 127.0.0.1 that puts on each request the key
+only the bridge holds."""
 
 import asyncio;
 import base64;

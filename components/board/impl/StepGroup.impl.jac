@@ -42,7 +42,10 @@ impl StepGroup(
         />
         {
             if open and not fold {
-                <div key="rows" className="flex flex-col divide-y divide-border/55 pl-6">
+                <div
+                    key="rows"
+                    className="flex flex-col divide-y divide-border/55 pl-6"
+                >
                     {
                         if len(tasks) > 0 {
                             <ul
@@ -73,7 +76,9 @@ impl StepGroup(
                     }
                     {
                         if len(tasks) == 0 {
-                            <p key="empty" className="py-3 pl-8 text-ui text-subtle">{empty}</p>
+                            <p key="empty" className="py-3 pl-8 text-ui text-subtle">
+                                {empty}
+                            </p>
                         }
                     }
                     {footer}

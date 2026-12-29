@@ -9,7 +9,9 @@ impl RoadmapRow(
     today: str = win["today"];
     late = dueTone(t.due_date, t.status, today) == "overdue";
     lateWords = dueLabel(t.due_date, t.status, today) if late else "";
-    dates = prettyDay(first) if first == last else prettyDay(first) + " to " + prettyDay(last);
+    dates = prettyDay(first)
+        if first == last
+        else prettyDay(first) + " to " + prettyDay(last);
     stuck = blocked and t.status != "Done";
     flags = (", " + lateWords if late else "") + (", blocked" if stuck else "");
     behind = daysUntil(today, t.due_date) if late else 0;
@@ -17,7 +19,10 @@ impl RoadmapRow(
     if t.status == "Done" {
         words = "✓ " + t.title;
     } elif late {
-        words = t.title + " · " + str(behind) + (" day late" if behind == 1 else " days late");
+        words = t.title
+            + " · "
+            + str(behind)
+            + (" day late" if behind == 1 else " days late");
     }
     return <button
         type="button"

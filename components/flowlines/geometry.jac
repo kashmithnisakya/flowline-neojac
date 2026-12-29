@@ -1,4 +1,5 @@
-"""The flow line canvas's geometry, shared by the drawing and the page's fit and pan so the two cannot drift apart."""
+"""The flow line canvas's geometry, shared by the drawing and the page's fit and pan so
+the two cannot drift apart."""
 
 glob NODE_W: float = 176.0,
      ZOOM_MIN: float = 0.3,
@@ -27,4 +28,6 @@ def nodeHeight(detail: str, shown: int, more: bool) -> float;
 def overlapArea(a: list[float], b: list[float]) -> float;
 def polySamples(pts: list[float]) -> list[list[float]];
 
-def placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[dict[str, any]];
+def placeChips(
+    links: list[dict[str, any]], nodes: list[list[float]]
+) -> list[dict[str, any]];

@@ -1,4 +1,5 @@
-"""Every node, edge and obj the app persists or reports, and the readers of the data graph."""
+"""Every node, edge and obj the app persists or reports, and the readers of the data
+graph."""
 
 import from stdjac { jobj }
 
@@ -784,7 +785,9 @@ def days_between(holder: Root, since: str, until: str) -> list[LogDay];
 def day_entries(day: LogDay, start: int, stop: int) -> list[LogEntry];
 def day_task_entries(day: LogDay, tid: str) -> list[LogEntry];
 def day_import_lines(day: LogDay, full_name: str) -> list[LogEntry];
-def task_entries_between(holder: Root, tid: str, since: str, until: str) -> list[LogEntry];
+def task_entries_between(
+    holder: Root, tid: str, since: str, until: str
+) -> list[LogEntry];
 def blocked_lines(holder: Root, tid: str, since: str, until: str) -> list[LogEntry];
 def entry_key(at: str, date: str, id: str) -> str;
 def tally_entry(day: LogDay, row: LogEntry, delta: int);

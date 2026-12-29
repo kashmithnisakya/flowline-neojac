@@ -1,6 +1,6 @@
 # What to check before a UI change is done
 
-Run these on the built program (`neojac build flowline`, then serve it), not
+Run these on the built program (`exojac build flowline`, then serve it), not
 on a mental model of the code. Skip a row only when the change cannot reach
 it, and say in the PR what was skipped.
 

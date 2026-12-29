@@ -1,4 +1,5 @@
-"""The events of a coding run or a chat: what its agent did, numbered, and read a page at a time."""
+"""The events of a coding run or a chat: what its agent did, numbered, and read a page
+at a time."""
 
 import from stdjac { encode }
 

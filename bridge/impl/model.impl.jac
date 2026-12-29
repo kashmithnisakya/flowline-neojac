@@ -22,7 +22,10 @@ impl passed_on(rows: list[bytes]) -> list[bytes] {
 }
 
 impl answer(status: str) -> bytes {
-    return f"HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode();
+    return f"HTTP/1.1 {status}\r\n"
+        f"Content-Length: 0\r\n"
+        f"Connection: close\r\n"
+        f"\r\n".encode();
 }
 
 impl made_door(lend: dict[str, any], proxy_key: str) -> Door {
@@ -51,7 +54,9 @@ impl Door.reach -> tuple[asyncio.StreamReader, asyncio.StreamWriter] {
     tls = ssl.create_default_context() if to.scheme == "https" else None;
     if not self.proxy {
         return await asyncio.wait_for(
-            asyncio.open_connection(host, port, ssl=tls, server_hostname=host if tls else None),
+            asyncio.open_connection(
+                host, port, ssl=tls, server_hostname=host if tls else None
+            ),
             DOOR_CONNECT_SECONDS,
         );
     }
@@ -85,11 +90,16 @@ impl Door.serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
         (method, target, _) = rows[0].decode("ascii").split(" ");
         to = urlsplit(self.to);
         if not target.startswith(to.path.rstrip("/") + "/") {
-            print(f"bridge: the model's door refused {ascii(target)[:200]}", file=sys.stderr);
+            print(
+                f"bridge: the model's door refused {ascii(target)[:200]}",
+                file=sys.stderr,
+            );
             writer.write(answer("403 Forbidden"));
             return;
         }
-        if not hmac.compare_digest(presented(rows[1:]).encode(), self.stand_in.encode()) {
+        if not hmac.compare_digest(
+            presented(rows[1:]).encode(), self.stand_in.encode()
+        ) {
             writer.write(answer("401 Unauthorized"));
             return;
         }
@@ -97,7 +107,10 @@ impl Door.serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
         try {
             (back, out) = await self.reach();
         } except (OSError, ValueError) as why {
-            print(f"bridge: the model could not be reached: {type(why).__name__}", file=sys.stderr);
+            print(
+                f"bridge: the model could not be reached: {type(why).__name__}",
+                file=sys.stderr,
+            );
             writer.write(answer("502 Bad Gateway"));
             return;
         }

@@ -1,4 +1,5 @@
-"""The computed swimlane layout of the flow line: a lane per owner role, a column per depth, and the wires between."""
+"""The computed swimlane layout of the flow line: a lane per owner role, a column per
+depth, and the wires between."""
 
 glob LANE_GUTTER: float = 176.0,
      LANE_COL_W: float = 208.0,
@@ -22,7 +23,9 @@ def:pub laneLayout(
     zoomHint: float = 0.0,
 ) -> dict[str, any];
 def:pub laneFitCap(boxH: float, naturalH: float) -> float;
-def:pub laneGaps(steps: list[StepView], colOf: dict[str, int], cols: int, z: float) -> list[float];
+def:pub laneGaps(
+    steps: list[StepView], colOf: dict[str, int], cols: int, z: float
+) -> list[float];
 def:pub laneRects(
     steps: list[StepView],
     positions: dict[str, list[float]],
@@ -52,5 +55,8 @@ def laneChannel(
     b: str,
 ) -> float;
 def:pub laneWires(
-    steps: list[StepView], rects: dict[str, list[float]], colGap: float, colOf: dict[str, int]
+    steps: list[StepView],
+    rects: dict[str, list[float]],
+    colGap: float,
+    colOf: dict[str, int],
 ) -> list[dict[str, any]];

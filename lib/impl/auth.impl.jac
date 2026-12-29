@@ -54,11 +54,16 @@ impl jacLogin(email: str, password: str) -> bool {
 impl jacSignup(email: str, password: str) -> dict[str, any] {
     action = await way("register");
     if action is None {
-        return {"success": False, "status": 403, "error": "this app makes no new accounts"};
+        return {
+            "success": False,
+            "status": 403,
+            "error": "this app makes no new accounts",
+        };
     }
     try {
         await sign_in_with(
-            action, {"username": usernameFor(email), "email": email, "password": password}
+            action,
+            {"username": usernameFor(email), "email": email, "password": password},
         );
         return {"success": True, "status": 200, "error": ""};
     } except RemoteError as e {

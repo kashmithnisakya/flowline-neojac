@@ -40,7 +40,9 @@ impl page -> JsxPage {
                 fProject = str(e.detail or "") or defaultProject(projects);
             };
             window.addEventListener("flowline:project", onProject);
-            return lambda { window.removeEventListener("flowline:project", onProject); };
+            return lambda {
+                window.removeEventListener("flowline:project", onProject);
+            };
         },
         [],
     );
@@ -48,7 +50,9 @@ impl page -> JsxPage {
         lambda -> any {
             onRefresh = lambda { launch(loadRoadmap()); };
             window.addEventListener("flowline:refresh", onRefresh);
-            return lambda { window.removeEventListener("flowline:refresh", onRefresh); };
+            return lambda {
+                window.removeEventListener("flowline:refresh", onRefresh);
+            };
         },
         [fit, windowStart, windowWeeks, fProject],
     );
@@ -118,7 +122,9 @@ impl page -> JsxPage {
         return data["from_date"] if fit and data else windowStart;
     }
     def weekCount -> int {
-        return weeksIn(data["from_date"], data["to_date"]) if fit and data else windowWeeks;
+        return weeksIn(data["from_date"], data["to_date"])
+            if fit and data
+            else windowWeeks;
     }
     def showWeeks(first: str, weeks: int) {
         windowStart = first;
@@ -396,7 +402,11 @@ impl page -> JsxPage {
     }
     emptyText = "Nothing in "
         + (projectName or "this project")
-        + (" is scheduled yet." if fit and outside == 0 else " is scheduled in these weeks.");
+        + (
+            " is scheduled yet."
+                if fit and outside == 0
+                else " is scheduled in these weeks."
+        );
     emptyAction = "new";
     if not fProject {
         emptyText = "The roadmap shows one project's tasks. Add a project to start.";
@@ -405,7 +415,9 @@ impl page -> JsxPage {
         emptyAction = "fit";
     } elif unscheduled > 0 {
         emptyText = (
-            "1 open task has" if unscheduled == 1 else str(unscheduled) + " open tasks have"
+            "1 open task has"
+                if unscheduled == 1
+                else str(unscheduled) + " open tasks have"
         )
             + " no dates yet. Dates are set in the task sheet on the board.";
         emptyAction = "board";
@@ -472,7 +484,12 @@ impl page -> JsxPage {
     }
 
     return <div className="flex min-w-0 flex-col gap-3 max-lg:[--line-h:2.75rem]">
-        <ProjectHead projects={activeProjects} project={fProject} view="roadmap" lined={True}>
+        <ProjectHead
+            projects={activeProjects}
+            project={fProject}
+            view="roadmap"
+            lined={True}
+        >
             {
                 if shared and fProject {
                     <LineBar
@@ -516,7 +533,11 @@ impl page -> JsxPage {
                         busy={loading}
                     />
                 } else {
-                    <div key="body" className="flex min-w-0 flex-col gap-3" aria-busy={loading}>
+                    <div
+                        key="body"
+                        className="flex min-w-0 flex-col gap-3"
+                        aria-busy={loading}
+                    >
                         {weeksView(groups, 0)}
                         {
                             if bool(data["truncated"]) {

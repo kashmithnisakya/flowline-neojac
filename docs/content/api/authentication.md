@@ -1,7 +1,7 @@
 # Authentication
 
 Accounts, sessions and sign-in are provided by the accounts plugin
-neojac builds into the server, not by flowline's walkers. One account is one
+exojac builds into the server, not by flowline's walkers. One account is one
 organization, and its token is what scopes every walker call to that
 organization's graph.
 { .fl-lede }
@@ -138,7 +138,7 @@ The plugin also serves a mailed link that checks an account's address
 shows no page (`/__jac/auth/device`). The mailed links exist only where the
 server is set up to send mail; flowline's UI offers none of them today, and
 the routes refuse with `this app mails no links` until mail is configured.
-`neojac docs apps/server` describes them.
+`exojac docs apps/server` describes them.
 
 !!! note "The account is the organization"
 

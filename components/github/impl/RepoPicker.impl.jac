@@ -34,13 +34,16 @@ impl RepoPicker(
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="repo-project">Issues land in</Label>
                     <Select value={projectId} onValueChange={onProject}>
-                        <SelectTrigger id="repo-project" className="h-8 max-lg:min-h-11">
-                            <SelectValue placeholder="Pick a project" />
-                        </SelectTrigger>
+                        <SelectTrigger
+                            id="repo-project"
+                            className="h-8 max-lg:min-h-11"
+                        ><SelectValue placeholder="Pick a project" /></SelectTrigger>
                         <SelectContent>
                             {
                                 for p in projects {
-                                    <SelectItem key={jid(p)} value={jid(p)}>{p.name}</SelectItem>
+                                    <SelectItem key={jid(p)} value={jid(p)}>
+                                        {p.name}
+                                    </SelectItem>
                                 }
                             }
                         </SelectContent>
@@ -65,7 +68,9 @@ impl RepoPicker(
                                         className="flex items-center gap-3 px-3 py-3"
                                     >
                                         <Skeleton className="h-4 w-40 max-w-full" />
-                                        <Skeleton className="ml-auto h-7 w-16 shrink-0" />
+                                        <Skeleton
+                                            className="ml-auto h-7 w-16 shrink-0"
+                                        />
                                     </div>
                                 }
                             }
@@ -83,8 +88,8 @@ impl RepoPicker(
                                     </p>
                                         <p
                                             className="max-w-sm text-ui text-muted-foreground"
-                                        >{"Only repositories you granted the App show up. Grant "
-                                                "more from your "}<a
+                                        >{"Only repositories you granted the App show "
+                                                "up. Grant more from your "}<a
                                                 href="https://github.com/settings/installations"
                                                 target="_blank"
                                                 rel="noreferrer"
@@ -117,7 +122,9 @@ impl RepoPicker(
                                             className="flex items-center gap-3 px-3 py-3"
                                         >
                                             <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-2">
+                                                <div
+                                                    className="flex items-center gap-2"
+                                                >
                                                     <span
                                                         className="num truncate text-ui font-medium"
                                                     >{r.full_name}</span>
@@ -146,7 +153,9 @@ impl RepoPicker(
                                                     <span
                                                         key="on"
                                                         className="flex shrink-0 items-center gap-1 text-meta text-muted-foreground"
-                                                    ><IconCheck className="text-success" />
+                                                    ><IconCheck
+                                                            className="text-success"
+                                                        />
                                                 Added
                                             </span>
                                                 } else {
@@ -160,7 +169,9 @@ impl RepoPicker(
                                                         title={"" if projectId else "Pick the project its issues land in first"}
                                                     >
                                                         {
-                                                            if attaching == r.full_name {
+                                                            if attaching
+                                                                == r.full_name
+                                                            {
                                                                 <Spinner key="sp" />
                                                             }
                                                         }

@@ -32,9 +32,10 @@ impl FilterSheet(
             <div
                 className="flex items-center gap-2 border-t px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
             >
-                <span data-panel-count="true" className="num text-meta text-muted-foreground">
-                    {countLabel}
-                </span>
+                <span
+                    data-panel-count="true"
+                    className="num text-meta text-muted-foreground"
+                >{countLabel}</span>
                 <Button
                     variant="ghost"
                     className="ml-auto h-11 aria-disabled:opacity-50"

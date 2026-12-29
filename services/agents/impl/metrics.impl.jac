@@ -1,5 +1,11 @@
 impl note_run(
-    key: str, outcome: str, ms: int, workspace: str, tokens_in: int, tokens_out: int, cost: float
+    key: str,
+    outcome: str,
+    ms: int,
+    workspace: str,
+    tokens_in: int,
+    tokens_out: int,
+    cost: float,
 ) {
     try {
         RUNS.labels(key=key, outcome=outcome).inc();
@@ -14,7 +20,7 @@ impl note_run(
             COST.labels(workspace=workspace).inc(cost);
         }
     } except Exception as e {
-        log.warning("ai metrics: " + str(e));
+        log().warning("ai metrics: " + str(e));
     }
 }
 
@@ -40,6 +46,12 @@ impl metrics(asked: Request) -> Response {
         );
     }
     return Response(
-        status=200, ctype="text/plain; version=0.0.4; charset=utf-8", body=generate_latest()
+        status=200,
+        ctype="text/plain; version=0.0.4; charset=utf-8",
+        body=generate_latest(),
     );
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.agents");
 }

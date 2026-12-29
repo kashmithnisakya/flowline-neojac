@@ -302,7 +302,9 @@ impl run_event_view(e: RunEvent) -> RunEventView {
 }
 
 impl role_view(r: Role) -> RoleView {
-    return RoleView(id=jid(r), name=r.name, blurb=r.blurb, color=r.color, sort_order=r.sort_order);
+    return RoleView(
+        id=jid(r), name=r.name, blurb=r.blurb, color=r.color, sort_order=r.sort_order
+    );
 }
 
 impl repo_view(r: Repo) -> RepoView {
@@ -527,11 +529,14 @@ impl day_import_lines(day: LogDay, full_name: str) -> list[LogEntry] {
     return [day --> [?:LogEntry, repo == full_name, task_id == ""]];
 }
 
-impl task_entries_between(holder: Root, tid: str, since: str, until: str) -> list[LogEntry] {
+impl task_entries_between(
+    holder: Root, tid: str, since: str, until: str
+) -> list[LogEntry] {
     out: list[LogEntry] = [];
     for box in [holder --> [?:Logs]] {
         out.extend(
-            [box --> [?:LogDay, date >= since, date <= until] --> [?:LogEntry, task_id == tid]]
+            [box --> [?:LogDay, date >= since, date <= until] --> [?:LogEntry, task_id
+                == tid]],
         );
     }
     return out;
@@ -608,7 +613,9 @@ impl open_tasks(holder: Root) -> list[Task] {
 impl done_since(holder: Root, since: str) -> list[Task] {
     out: list[Task] = [];
     for box in [holder --> [?:Projects]] {
-        out.extend([box --> [?:Project] --> [?:Task, status == "Done", done_at >= since]]);
+        out.extend(
+            [box --> [?:Project] --> [?:Task, status == "Done", done_at >= since]]
+        );
     }
     return out;
 }
@@ -619,7 +626,9 @@ impl done_before(holder: Root, cutoff: str) -> list[Task] {
         return out;
     }
     for box in [holder --> [?:Projects]] {
-        out.extend([box --> [?:Project] --> [?:Task, status == "Done", done_at < cutoff]]);
+        out.extend(
+            [box --> [?:Project] --> [?:Task, status == "Done", done_at < cutoff]]
+        );
     }
     return out;
 }
@@ -631,7 +640,8 @@ impl done_before_in(holder: Root, cutoff: str, said: str) -> list[Task] {
     }
     for box in [holder --> [?:Projects]] {
         out.extend(
-            [box --> [?:Project] --> [?:Task, status == "Done", done_at < cutoff, category == said]]
+            [box --> [?:Project] --> [?:Task, status == "Done", done_at
+                < cutoff, category == said]],
         );
     }
     return out;
@@ -648,7 +658,9 @@ impl done_tasks(holder: Root) -> list[Task] {
 impl done_tasks_in(holder: Root, said: str) -> list[Task] {
     out: list[Task] = [];
     for box in [holder --> [?:Projects]] {
-        out.extend([box --> [?:Project] --> [?:Task, status == "Done", category == said]]);
+        out.extend(
+            [box --> [?:Project] --> [?:Task, status == "Done", category == said]]
+        );
     }
     return out;
 }
@@ -689,7 +701,10 @@ impl project_done_before(p: Project, cutoff: str) -> list[Task] {
 impl done_since_count(holder: Root, since: str) -> int {
     n = 0;
     for box in [holder --> [?:Projects]] {
-        n = n + len([box --> [?:Project] --> [?:Task, status == "Done", done_at >= since]]);
+        n = n
+            + len(
+                [box --> [?:Project] --> [?:Task, status == "Done", done_at >= since]]
+            );
     }
     return n;
 }
@@ -725,14 +740,16 @@ impl done_in_window(holder: Root, lo: str, hi: str) -> list[Task] {
     for box in [holder --> [?:Projects]] {
         found: list[Task] = [];
         found.extend(
-            [box --> [?:Project] --> [?:Task, status == "Done", due_date >= lo, due_date <= hi]]
+            [box --> [?:Project] --> [?:Task, status == "Done", due_date >= lo, due_date
+                <= hi]],
         );
         found.extend(
-            [box --> [?:Project] --> [?:Task, status == "Done", start_date >= lo, start_date <= hi]]
+            [box --> [?:Project] --> [?:Task, status == "Done", start_date
+                >= lo, start_date <= hi]],
         );
         found.extend(
-            [box --> [?:Project] --> [?:Task, status == "Done", start_date != "", start_date
-                < lo, due_date > hi]],
+            [box --> [?:Project] --> [?:Task, status == "Done", start_date
+                != "", start_date < lo, due_date > hi]],
         );
         for t in found {
             if jid(t) not in seen {
@@ -767,7 +784,8 @@ impl tasks_by_issue(holder: Root, full_name: str, numbers: list[int]) -> list[Ta
         for box in [holder --> [?:Projects]] {
             for n in numbers {
                 out.extend(
-                    [box --> [?:Project] --> [?:Task, gh_repo == full_name, gh_issue_number == n]]
+                    [box --> [?:Project] --> [?:Task, gh_repo
+                        == full_name, gh_issue_number == n]],
                 );
             }
         }
@@ -798,7 +816,8 @@ impl tasks_by_pr(holder: Root, full_name: str, numbers: list[int]) -> list[Task]
         for box in [holder --> [?:Projects]] {
             for n in numbers {
                 out.extend(
-                    [box --> [?:Project] --> [?:Task, gh_repo == full_name, pr_number == n]]
+                    [box --> [?:Project] --> [?:Task, gh_repo == full_name, pr_number
+                        == n]],
                 );
             }
         }
@@ -810,8 +829,8 @@ impl tasks_by_pr(holder: Root, full_name: str, numbers: list[int]) -> list[Task]
         wanted[n] = True;
     }
     for box in [holder --> [?:Projects]] {
-        for t in [box --> [?:Project] --> [?:Task, gh_repo == full_name, pr_number >= lo, pr_number
-            <= hi]] {
+        for t in [box --> [?:Project] --> [?:Task, gh_repo == full_name, pr_number
+            >= lo, pr_number <= hi]] {
             if t.pr_number in wanted {
                 out.append(t);
             }
@@ -820,7 +839,9 @@ impl tasks_by_pr(holder: Root, full_name: str, numbers: list[int]) -> list[Task]
     return out;
 }
 
-impl tasks_by_pr_link(holder: Root, links: list[str], numbers: list[int]) -> list[Task] {
+impl tasks_by_pr_link(
+    holder: Root, links: list[str], numbers: list[int]
+) -> list[Task] {
     out: list[Task] = [];
     if not links {
         return out;
@@ -833,7 +854,9 @@ impl tasks_by_pr_link(holder: Root, links: list[str], numbers: list[int]) -> lis
     if numbers {
         (lo, hi) = number_range(numbers);
         for box in [holder --> [?:Projects]] {
-            found.extend([box --> [?:Project] --> [?:Task, pr_number >= lo, pr_number <= hi]]);
+            found.extend(
+                [box --> [?:Project] --> [?:Task, pr_number >= lo, pr_number <= hi]]
+            );
         }
     }
     for t in found {
@@ -856,8 +879,8 @@ impl children_of(holder: Root, full_name: str, number: int) -> list[Task] {
     out: list[Task] = [];
     for box in [holder --> [?:Projects]] {
         out.extend(
-            [box --> [?:Project] --> [?:Task, gh_parent_repo == full_name, gh_parent_number
-                == number]],
+            [box --> [?:Project] --> [?:Task, gh_parent_repo
+                == full_name, gh_parent_number == number]],
         );
     }
     return out;
@@ -887,7 +910,9 @@ impl step_column_peak(holder: Root, step: str) -> list[Task] {
 impl step_column_below(holder: Root, step: str, bound: float) -> list[Task] {
     out: list[Task] = [];
     for box in [holder --> [?:Projects]] {
-        out.extend([box --> [?:Project] --> [?:Task, step_id == step, sort_order < bound]]);
+        out.extend(
+            [box --> [?:Project] --> [?:Task, step_id == step, sort_order < bound]]
+        );
     }
     out.sort(key=lambda (t: Task) { -t.sort_order });
     return out[:2];
@@ -896,7 +921,9 @@ impl step_column_below(holder: Root, step: str, bound: float) -> list[Task] {
 impl step_column_above(holder: Root, step: str, bound: float) -> list[Task] {
     out: list[Task] = [];
     for box in [holder --> [?:Projects]] {
-        out.extend([box --> [?:Project] --> [?:Task, step_id == step, sort_order > bound]]);
+        out.extend(
+            [box --> [?:Project] --> [?:Task, step_id == step, sort_order > bound]]
+        );
     }
     out.sort(key=lambda (t: Task) { t.sort_order });
     return out[:2];
@@ -919,7 +946,8 @@ impl status_column_below(holder: Root, col: str, bound: float) -> list[Task] {
     out: list[Task] = [];
     for box in [holder --> [?:Projects]] {
         out.extend(
-            [box --> [?:Project] --> [?:Task, status == col, step_id == "", sort_order < bound]]
+            [box --> [?:Project] --> [?:Task, status == col, step_id == "", sort_order
+                < bound]],
         );
     }
     out.sort(key=lambda (t: Task) { -t.sort_order });
@@ -930,7 +958,8 @@ impl status_column_above(holder: Root, col: str, bound: float) -> list[Task] {
     out: list[Task] = [];
     for box in [holder --> [?:Projects]] {
         out.extend(
-            [box --> [?:Project] --> [?:Task, status == col, step_id == "", sort_order > bound]]
+            [box --> [?:Project] --> [?:Task, status == col, step_id == "", sort_order
+                > bound]],
         );
     }
     out.sort(key=lambda (t: Task) { t.sort_order });

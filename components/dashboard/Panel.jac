@@ -1,9 +1,10 @@
-"""The Overview's panel: a solid surface with a title row over its body, and a one-line empty state for it."""
+"""The Overview's panel: a solid surface with a title row over its body, and a one-line
+empty state for it."""
 
 import from "@jac/runtime" { Link }
 
-glob:pub PANEL_LINK: str = "meta underline decoration-border-strong underline-offset-[3px] "
-    "hover:text-text-primary";
+glob:pub PANEL_LINK: str = "meta underline decoration-border-strong "
+    "underline-offset-[3px] hover:text-text-primary";
 
 def:pub Panel(
     id: str,

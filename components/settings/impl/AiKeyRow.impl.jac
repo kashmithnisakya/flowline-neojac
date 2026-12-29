@@ -5,12 +5,15 @@ impl agentOf(provider: ProviderView) -> str {
 impl usedBy(provider: ProviderView) -> str {
     roles = "";
     if provider.roles > 0 {
-        roles = countWord(provider.roles) + (" role" if provider.roles == 1 else " roles");
+        roles = countWord(provider.roles)
+            + (" role" if provider.roles == 1 else " roles");
     }
     chat = "the chat" if provider.name == makerOf(CHAT_AGENT)["name"] else "";
     said = " and ".join([part for part in [roles, chat] if part]);
     if not said {
-        return "For roles that run on " + agentOf(provider) + ". Choose it on the Agents page.";
+        return "For roles that run on "
+            + agentOf(provider)
+            + ". Choose it on the Agents page.";
     }
     return ("Runs " if provider.connected else "For ") + said + ".";
 }
@@ -37,7 +40,9 @@ impl AiKeyRow(
             if what == "save" and starts {
                 result = await (root spawn StartAgents(api_key=key));
             } elif what == "save" {
-                result = await (root spawn SaveProviderKey(provider=provider.key, api_key=key));
+                result = await (
+                    root spawn SaveProviderKey(provider=provider.key, api_key=key)
+                );
             } elif what == "test" {
                 result = await (root spawn TestProvider(provider=provider.key));
             } else {
@@ -45,7 +50,9 @@ impl AiKeyRow(
             }
             answer: any = result.reports[0] if result.reports else None;
             if what == "remove" {
-                stopped = "The roles on " + agentOf(provider) if others > 0 else "Your agents";
+                stopped = "The roles on " + agentOf(provider)
+                    if others > 0
+                    else "Your agents";
                 toast.success(
                     "Key removed. " + stopped + " have stopped."
                         if started and provider.roles > 0
@@ -65,7 +72,9 @@ impl AiKeyRow(
                     await (root spawn TestProvider(provider=provider.key));
                 }
             } else {
-                toast.error(answer["message"] if answer else "Could not reach the provider");
+                toast.error(
+                    answer["message"] if answer else "Could not reach the provider"
+                );
             }
             await onChanged();
         } except Exception as e {
@@ -103,14 +112,17 @@ impl AiKeyRow(
                     size="sm"
                     aria-expanded={changing}
                     onClick={lambda { changing = not changing; }}
-                >{("Change" if saved else "Add key") if not changing else "Close"}</Button>
+                >
+                    {("Change" if saved else "Add key") if not changing else "Close"}
+                </Button>
             </div>
         </SettingRow>
         {
             if changing {
                 <div key="change" className="flex flex-col gap-3 border-t px-4 py-3">
                     <p className="text-meta text-pretty text-text-secondary">
-                        {keyTerms(provider.name) + " Sealed when saved, never shown again."}
+                        {keyTerms(provider.name)
+                            + " Sealed when saved, never shown again."}
                     </p>
                     <KeyField
                         provider={provider.key}

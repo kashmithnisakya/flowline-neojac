@@ -89,7 +89,8 @@ impl readBoardFilters -> dict[str, any] {
 impl keepBoardFilters(filters: dict[str, str], setId: str, name: str) {
     try {
         localStorage.setItem(
-            BOARD_FILTERS_KEY, JSON.stringify({"filters": filters, "set": setId, "name": name})
+            BOARD_FILTERS_KEY,
+            JSON.stringify({"filters": filters, "set": setId, "name": name}),
         );
     } except Exception as e {
         return;

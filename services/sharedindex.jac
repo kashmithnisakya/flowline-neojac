@@ -1,4 +1,5 @@
-"""What Flowline keeps for no one workspace: installations, queued deliveries, repo lists, leases and tokens."""
+"""What Flowline keeps for no one workspace: installations, queued deliveries, repo
+lists, leases and tokens."""
 
 import json;
 import time;
@@ -6,7 +7,7 @@ import secrets;
 import logging;
 import from stdjac { jobj, commit, StoreConflict }
 
-glob index_log: logging.Logger = logging.getLogger("flowline.index");
+def index_log -> logging.Logger;
 
 node Installations {}
 
@@ -98,14 +99,21 @@ def due_installations(limit: int = 0) -> list[dict[str, any]];
 def touch_installation(installation_id: int, seen_at: str);
 def note_sync_at(installation_id: int);
 def installation_seen_at(installation_id: int) -> str;
-def enqueue_delivery(installation_id: int, delivery_id: str, payload: dict[str, any]) -> str;
+def enqueue_delivery(
+    installation_id: int, delivery_id: str, payload: dict[str, any]
+) -> str;
 def pending_deliveries(installation_id: int, limit: int) -> list[dict[str, any]];
 def mark_delivered(delivery_id: str, applied_at: str, outcome: str);
 def purge_deliveries(installation_id: int, before: str);
 def drop_deliveries(installation_id: int);
 def list_key(repo_id: str, kind: str, state: str) -> str;
 def store_repo_list(
-    repo_id: str, kind: str, state: str, items: list[dict[str, any]], has_more: bool, synced_at: str
+    repo_id: str,
+    kind: str,
+    state: str,
+    items: list[dict[str, any]],
+    has_more: bool,
+    synced_at: str,
 ) -> bool;
 def read_repo_list(repo_id: str, kind: str, state: str) -> dict[str, any];
 def drop_repo_lists(repo_id: str);

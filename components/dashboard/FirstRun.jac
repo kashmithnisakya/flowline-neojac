@@ -1,4 +1,5 @@
-"""The Overview's first-run checklist: the page body while nothing can be counted, a side panel after that."""
+"""The Overview's first-run checklist: the page body while nothing can be counted, a
+side panel after that."""
 
 import from "@jac/runtime" { Link }
 

@@ -90,7 +90,8 @@ test "a request line names where it goes" {
     tunnel = wanted(b"CONNECT a.test:443 HTTP/1.1");
     assert (tunnel.host, tunnel.port, tunnel.line) == ("a.test", 443, b"");
     plain = wanted(b"POST http://a.test:81/x?y=1 HTTP/1.1");
-    assert (plain.host, plain.port, plain.line) == ("a.test", 81, b"POST /x?y=1 HTTP/1.1");
+    assert (plain.host, plain.port, plain.line)
+        == ("a.test", 81, b"POST /x?y=1 HTTP/1.1");
     for bad in [
         b"GET / HTTP/1.1",
         b"GET https://a.test/ HTTP/1.1",
@@ -125,12 +126,16 @@ test "a private address is not public" {
 }
 
 test "a plain request is made to close, without the proxy's own headers" {
-    sent = one_request(b"Host: a\r\nProxy-Authorization: x\r\nConnection: keep-alive\r\n\r\n");
+    sent = one_request(
+        b"Host: a\r\nProxy-Authorization: x\r\nConnection: keep-alive\r\n\r\n"
+    );
     assert sent == b"Host: a\r\nConnection: close\r\n\r\n";
 }
 
 test "Flowline is reached at a private address" {
-    (got, seen) = asyncio.run(say("GET http://flowline.test:PORT/x HTTP/1.1\r\nHost: f\r\n\r\n"));
+    (got, seen) = asyncio.run(
+        say("GET http://flowline.test:PORT/x HTTP/1.1\r\nHost: f\r\n\r\n")
+    );
     assert got.endswith("hi"), got;
     assert seen == [b"GET /x HTTP/1.1\r\nHost: f\r\nConnection: close\r\n\r\n"];
 }
@@ -152,12 +157,15 @@ test "everything else is refused, and nothing is reached" {
         ("nonsense", "400"),
     ] {
         (got, seen) = asyncio.run(say("CONNECT " + asked + " HTTP/1.1\r\n\r\n"));
-        assert got.startswith("HTTP/1.1 " + status + " ") and not seen, asked + " " + got;
+        assert got.startswith("HTTP/1.1 " + status + " ") and not seen, asked
+            + " "
+            + got;
     }
 }
 
 def basic(user: str, key: str) -> str {
-    return "Proxy-Authorization: Basic " + base64.b64encode((user + ":" + key).encode()).decode();
+    return "Proxy-Authorization: Basic "
+        + base64.b64encode((user + ":" + key).encode()).decode();
 }
 
 test "an address given with a key's digest needs that key" {
@@ -167,15 +175,23 @@ test "an address given with a key's digest needs that key" {
         ("Proxy-Authorization: Bearer right-key\r\n", "407"),
         (basic("flowline", "right-key") + "\r\n", "502"),
     ] {
-        (got, seen) = asyncio.run(say("CONNECT gone.test:444 HTTP/1.1\r\n" + sent + "\r\n"));
-        assert got.startswith("HTTP/1.1 " + status + " ") and not seen, sent + " " + got;
+        (got, seen) = asyncio.run(
+            say("CONNECT gone.test:444 HTTP/1.1\r\n" + sent + "\r\n")
+        );
+        assert got.startswith("HTTP/1.1 " + status + " ") and not seen, sent
+            + " "
+            + got;
         assert ("Proxy-Authenticate: Basic" in got) == (status == "407"), got;
     }
 }
 
 test "a key is read from the proxy's own header alone" {
     assert presented_key(b"Host: a\r\n" + basic("u", "k:2").encode()) == "k:2";
-    for bad in [b"Host: a", b"Proxy-Authorization: Basic !!", b"Proxy-Authorization: Digest x"] {
+    for bad in [
+        b"Host: a",
+        b"Proxy-Authorization: Basic !!",
+        b"Proxy-Authorization: Digest x",
+    ] {
         assert presented_key(bad) == "", str(bad);
     }
     assert key_problem(hashlib.sha256(b"k").hexdigest(), "k") == "";

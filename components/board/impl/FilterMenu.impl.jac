@@ -19,7 +19,9 @@ impl FilterMenu(
     typed = "priority:high due:overdue";
     for f in facets {
         if f["key"] == "role" and len(f["options"]) > 0 {
-            typed = "role:" + str(f["options"][0][1]).split(" ")[0].lower() + " due:overdue";
+            typed = "role:"
+                + str(f["options"][0][1]).split(" ")[0].lower()
+                + " due:overdue";
         }
     }
     return <Popover open={open} onOpenChange={onOpenChange}>
@@ -39,7 +41,9 @@ impl FilterMenu(
                 Filter
                 {
                 if picked > 0 {
-                    <span key="n" className="num text-text-tertiary">{str(picked)}</span>
+                    <span key="n" className="num text-text-tertiary">
+                        {str(picked)}
+                    </span>
                 }
             }</PopoverTrigger>
         <PopoverContent

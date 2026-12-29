@@ -34,7 +34,9 @@ impl McpSection -> JsxElement {
                 made = answer["token"];
                 await load();
             } else {
-                toast.error(answer["message"] if answer else "Could not make that token");
+                toast.error(
+                    answer["message"] if answer else "Could not make that token"
+                );
             }
         } except Exception as e {
             toast.error("Could not make that token");
@@ -79,7 +81,11 @@ impl McpSection -> JsxElement {
                 hint="Give an AI client this address and one of the tokens below as its bearer token."
             >
                 <div className="w-full sm:w-[320px]">
-                    <CopyLine value={address} label="Copy the address" said="Address copied" />
+                    <CopyLine
+                        value={address}
+                        label="Copy the address"
+                        said="Address copied"
+                    />
                 </div>
             </SettingRow>
             {
@@ -88,7 +94,10 @@ impl McpSection -> JsxElement {
                         <Skeleton className="h-8 w-full" />
                     </div>
                 } elif len(tokens) == 0 {
-                    <p key="none" className="border-t px-4 py-3 text-ui text-muted-foreground">
+                    <p
+                        key="none"
+                        className="border-t px-4 py-3 text-ui text-muted-foreground"
+                    >
                         No tokens yet. Make one to let an AI client read this workspace, or read and change its tasks.
                     </p>
                 } else {

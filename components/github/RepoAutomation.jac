@@ -1,4 +1,5 @@
-"""A repository's five automation switches, each saying what it will do and whether it writes to GitHub."""
+"""A repository's five automation switches, each saying what it will do and whether it
+writes to GitHub."""
 
 def:pub RepoAutomation(
     repo: RepoView,

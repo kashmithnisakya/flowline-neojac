@@ -77,7 +77,10 @@ impl TaskDialog(
             failedFor = tid;
             return;
         }
-        checklist = [{"id": c.id, "text": c.text, "done": c.done} for c in view.checklist];
+        checklist = [
+            {"id": c.id, "text": c.text, "done": c.done}
+            for c in view.checklist
+        ];
         baseNotesRef.current = view.notes;
         if onLoaded {
             launch(onLoaded(view));
@@ -85,7 +88,10 @@ impl TaskDialog(
         detailsFor = tid;
     }
     def absorbChecklist(view: TaskView) {
-        checklist = [{"id": c.id, "text": c.text, "done": c.done} for c in view.checklist];
+        checklist = [
+            {"id": c.id, "text": c.text, "done": c.done}
+            for c in view.checklist
+        ];
         if onChecklist {
             launch(onChecklist(view));
         }
@@ -162,7 +168,9 @@ impl TaskDialog(
                         active: any = document.activeElement;
                         box: any = document.querySelector("[data-task-sheet]");
                         if switchLabel or closing {
-                            btn: any = document.querySelector("[data-switch-save]:not(:disabled)")
+                            btn: any = document.querySelector(
+                                "[data-switch-save]:not(:disabled)"
+                            )
                                 or document.querySelector("[data-switch-stay]");
                             if btn {
                                 btn.focus({"preventScroll": True});
@@ -238,7 +246,13 @@ impl TaskDialog(
     detailsShown = not (editing and taskId) or detailsFor == taskId;
     detailsFailed = not detailsShown and failedFor == taskId;
     prOk = not form["pr"].strip() or is_pr_link(form["pr"]);
-    canSave = (not saving and bool(form["title"].strip()) and hasProject and detailsShown and prOk);
+    canSave = (
+        not saving
+        and bool(form["title"].strip())
+        and hasProject
+        and detailsShown
+        and prOk
+    );
     colors: list[str] = [];
     for k in columnKeys {
         found = LEGACY_COLOR[k] if k in LEGACY_COLOR else "slate";
@@ -273,7 +287,9 @@ impl TaskDialog(
             }
         }
     }
-    hereLabel = columnLabels[hereIdx] if hereIdx >= 0 and hereIdx < len(columnLabels) else "";
+    hereLabel = columnLabels[hereIdx]
+        if hereIdx >= 0 and hereIdx < len(columnLabels)
+        else "";
     hereColor = colors[hereIdx] if hereIdx >= 0 else "slate";
     hereStep: list[StepView] = [s for s in steps if s.id == hereKey];
     whereLine = "";
@@ -294,10 +310,13 @@ impl TaskDialog(
         if hereDone or len(form["due_date"]) < 10
         else 0 - daysUntil(form["due_date"], todayIso());
     datesCrossed = bool(
-        form["start_date"] and form["due_date"] and form["start_date"] > form["due_date"]
+        form["start_date"]
+            and form["due_date"]
+            and form["start_date"] > form["due_date"],
     );
     def showsField(key: str) -> bool {
-        return key in revealed or (key != "project" and bool(str(form[key] or "").strip()));
+        return key in revealed
+            or (key != "project" and bool(str(form[key] or "").strip()));
     }
     def isDirty -> bool {
         base: any = savedForm or baseRef.current;
@@ -383,7 +402,9 @@ impl TaskDialog(
         if not o {
             window.setTimeout(
                 lambda {
-                    menuButton: any = document.querySelector("[data-task-sheet] [data-sheet-more]");
+                    menuButton: any = document.querySelector(
+                        "[data-task-sheet] [data-sheet-more]"
+                    );
                     if menuButton {
                         menuButton.focus({"preventScroll": True});
                     }
@@ -429,7 +450,10 @@ impl TaskDialog(
         tag = str(active.tagName or "").lower() if active else "";
         if active and active.closest("[data-checklist-new], [data-checklist-rename]") {
             e.preventDefault();
-        } elif (tag == "input" or tag == "textarea") and sheet and not sheet.contains(active) {
+        } elif (tag == "input" or tag == "textarea")
+            and sheet
+            and not sheet.contains(active)
+        {
             e.preventDefault();
         } elif isDirty() {
             e.preventDefault();
@@ -515,9 +539,10 @@ impl TaskDialog(
                                         <SelectValue placeholder="Pick a step" />
                                         {
                                             if hereOwner {
-                                                <span key="owner" className="min-w-0 truncate">
-                                                    {"· " + hereOwner}
-                                                </span>
+                                                <span
+                                                    key="owner"
+                                                    className="min-w-0 truncate"
+                                                >{"· " + hereOwner}</span>
                                             }
                                         }
                                     </SelectTrigger>
@@ -591,7 +616,10 @@ impl TaskDialog(
                                     value={form["priority"]}
                                     onValueChange={lambda (v: str) { onField("priority", v) }}
                                 >
-                                    <SelectTrigger className={GHOST_SELECT} aria-label="Priority">
+                                    <SelectTrigger
+                                        className={GHOST_SELECT}
+                                        aria-label="Priority"
+                                    >
                                         <SelectValue placeholder="Priority" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -742,7 +770,9 @@ impl TaskDialog(
                                                 aria-label="Project"
                                                 title={projectName or None}
                                             >
-                                                <SelectValue placeholder="Pick a project">
+                                                <SelectValue
+                                                    placeholder="Pick a project"
+                                                >
                                                     <span className="min-w-0 truncate">
                                                         {projectName}
                                                     </span>
@@ -818,9 +848,9 @@ impl TaskDialog(
                                 }}
                             >
                                 <span className="flex-none">Part of</span>
-                                <span className="min-w-0 flex-1 truncate text-foreground">
-                                    {parentLabel}
-                                </span>
+                                <span
+                                    className="min-w-0 flex-1 truncate text-foreground"
+                                >{parentLabel}</span>
                             </button>
                         }
                     }

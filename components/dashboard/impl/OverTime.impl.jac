@@ -16,7 +16,11 @@ impl OverTime(
     children: any = None,
 ) -> JsxElement {
     start = dataFrom(history);
-    labels = [prettyDay(w) for (i, w) in enumerate(history.weeks if history else []) if i >= start];
+    labels = [
+        prettyDay(w)
+        for (i, w) in enumerate(history.weeks if history else [])
+        if i >= start
+    ];
     scope = fromWeek(history.scope if history else [], start);
     done = fromWeek(history.done if history else [], start);
     filled = total(scope) > 0;
@@ -42,7 +46,11 @@ impl OverTime(
                 } elif not history {
                     <Skeleton key="sk" className="h-72 w-full rounded-xl" />
                 } elif not filled {
-                    <Panel key="empty" id="over-time-empty" title="No tasks in this range yet">
+                    <Panel
+                        key="empty"
+                        id="over-time-empty"
+                        title="No tasks in this range yet"
+                    >
                         <p className="text-ui text-text-secondary">
                             The charts fill in as tasks are added and moved to Done.
                         </p>

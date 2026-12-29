@@ -7,7 +7,11 @@ import time;
 glob KEY: str = "sk-model-key-1234",
      STAND_IN: str = "sk-ant-flowline-",
      CODEX: dict[str, any] = {
-         "command": ["python3", os.path.abspath("tests/smoke/fake_agent.py"), "codex-acp"],
+         "command": [
+             "python3",
+             os.path.abspath("tests/smoke/fake_agent.py"),
+             "codex-acp",
+         ],
          "env": {},
          "sign_in": {"method": "api-key", "key": KEY},
          "ask_mode": "agent-full-access",
@@ -130,7 +134,9 @@ obj Desk {
         }
         writer.write(
             (
-                f"HTTP/1.1 {status} X\r\nRetry-After: 1\r\nContent-Length: {len(body)}\r\n"
+                f"HTTP/1.1 {status} X\r\n"
+                f"Retry-After: 1\r\n"
+                f"Content-Length: {len(body)}\r\n"
                 + "Connection: close\r\n\r\n"
                 + body
             ).encode(),
@@ -167,7 +173,9 @@ def lent(key: str = KEY) -> dict[str, any] {
 }
 
 def sh(folder: str, script: str) -> str {
-    done = subprocess.run(["sh", "-ec", script], cwd=folder, capture_output=True, text=True);
+    done = subprocess.run(
+        ["sh", "-ec", script], cwd=folder, capture_output=True, text=True
+    );
     assert done.returncode == 0, str(done.stderr);
     return str(done.stdout);
 }
@@ -323,25 +331,33 @@ test "an ask to edit is refused, and nothing changes" {
 }
 
 test "an edit run makes the change it was allowed, and says which ones it was refused" {
-    t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy={"edit": True, "mode": "apply"}));
+    t = asyncio.run(
+        play("scenario: ask-to-edit", Desk(), policy={"edit": True, "mode": "apply"})
+    );
     assert t.edited == "a\nedited\n" and t.desk.words("step", "body") == [];
     assert (t.desk.results[0]["changed"], t.desk.results[0]["files"]) == (True, 1);
     t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy={"edit": True}));
     assert t.edited == "a\n";
     assert t.desk.words("step", "body") == ["Refused: nobody answered in time."];
     t = asyncio.run(
-        play("scenario: ask-to-edit-git", Desk(), policy={"edit": True, "mode": "apply"})
+        play(
+            "scenario: ask-to-edit-git", Desk(), policy={"edit": True, "mode": "apply"}
+        ),
     );
-    assert t.desk.words("step", "body") == ["Refused: nothing under .git is the agent's."];
+    assert t.desk.words("step", "body") == [
+        "Refused: nothing under .git is the agent's.",
+    ];
     assert t.desk.words("step", "status")[-1] == "failed";
 }
 
-test "an edit in suggest mode goes to a person, with its diff and the agent's once options" {
+test "an edit in suggest mode goes to a person, with its diff and the agent's once "
+    "options" {
     desk = Desk(answer="allow-once");
     t = asyncio.run(play("scenario: ask-to-edit", desk, policy={"edit": True}));
     assert len(desk.asks) == 1, str(desk.asks);
     ask = desk.asks[0];
-    assert (ask["ref"], ask["tool"], ask["title"]) == ("call_1", "edit", "Edit calc.py");
+    assert (ask["ref"], ask["tool"], ask["title"])
+        == ("call_1", "edit", "Edit calc.py");
     assert ask["body"] == "--- calc.py\n+++ calc.py\n-a\n+a\n+edited", ask["body"];
     assert ask["options"] == [
         {"id": "allow-once", "name": "Yes", "kind": "allow_once"},
@@ -353,8 +369,11 @@ test "an edit in suggest mode goes to a person, with its diff and the agent's on
 }
 
 test "a person's no keeps the edit out, and an answer to another ask is not taken" {
-    t = asyncio.run(play("scenario: ask-to-edit", Desk(answer="reject"), policy={"edit": True}));
-    assert t.edited == "a\n" and t.desk.words("step", "body") == ["Refused: a person said no."];
+    t = asyncio.run(
+        play("scenario: ask-to-edit", Desk(answer="reject"), policy={"edit": True})
+    );
+    assert t.edited == "a\n"
+        and t.desk.words("step", "body") == ["Refused: a person said no."];
     stray = Desk(answer="allow-once", answer_ref="call_9");
     t = asyncio.run(play("scenario: ask-to-edit", stray, policy={"edit": True}));
     assert t.edited == "a\n"
@@ -364,7 +383,13 @@ test "a person's no keeps the edit out, and an answer to another ask is not take
 test "a wait for a person does not count against the run's time" {
     desk = Desk(answer="allow-once", answer_after=4.0);
     t = asyncio.run(
-        play("scenario: ask-to-edit", desk, policy={"edit": True}, minutes=0.05, ask_minutes=1.0)
+        play(
+            "scenario: ask-to-edit",
+            desk,
+            policy={"edit": True},
+            minutes=0.05,
+            ask_minutes=1.0,
+        ),
     );
     assert t.took > 4.0 and desk.results[0]["stop"] == "end_turn", t.shown;
     assert t.edited == "a\nedited\n";
@@ -372,7 +397,9 @@ test "a wait for a person does not count against the run's time" {
 
 test "a cancel while the agent waits answers its ask, and ends the run" {
     desk = Desk(cancel_after=3);
-    t = asyncio.run(play("scenario: ask-to-edit", desk, policy={"edit": True}, ask_minutes=1.0));
+    t = asyncio.run(
+        play("scenario: ask-to-edit", desk, policy={"edit": True}, ask_minutes=1.0)
+    );
     assert len(desk.asks) == 1 and t.edited == "a\n", t.shown;
     assert desk.results[0]["stop"] == "cancelled" and t.took < 30.0, t.shown;
 }
@@ -389,7 +416,8 @@ test "a chat never edits, whatever its job says" {
     desk = Desk(prompts=[{"n": 1, "text": "scenario: ask-to-edit"}]);
     chat = {"took": 0, "idle_minutes": 0.02, "cloned": True};
     t = asyncio.run(play("", desk, chat=chat, policy={"edit": True, "mode": "apply"}));
-    assert t.edited == "a\n" and desk.words("step", "body") == ["Refused: this run may only read."];
+    assert t.edited == "a\n"
+        and desk.words("step", "body") == ["Refused: this run may only read."];
 }
 
 test "a change made without asking is reported from git" {
@@ -402,10 +430,12 @@ test "an edit run in apply mode commits its change and pushes its own branch" {
     t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy=APPLY, repo=PUSHING));
     done = t.desk.results[0];
     assert t.code == 0 and done["stop"] == "end_turn" and done["error"] == "", t.shown;
-    assert (done["push"], done["branch"], done["base"]) == ("pushed", "flowline/task-1", "trunk");
+    assert (done["push"], done["branch"], done["base"])
+        == ("pushed", "flowline/task-1", "trunk");
     assert (done["changed"], done["files"]) == (True, 1);
     rows = t.pushed.split("\n");
-    assert rows[0] == "|".join([done["head_sha"], BOT, BOT_MAIL, "Add a multiply function"]);
+    assert rows[0]
+        == "|".join([done["head_sha"], BOT, BOT_MAIL, "Add a multiply function"]);
     assert rows[1:3] == ["a", "edited"], t.pushed;
     assert t.desk.words("notice", "title")[-1]
         == "Pushed 1 changed file to flowline/task-1, commit " + done["head_sha"][:7];
@@ -414,21 +444,29 @@ test "an edit run in apply mode commits its change and pushes its own branch" {
 
 test "in suggest mode the push waits for a person, who sees the whole change" {
     desk = Desk(answer="allow-once", answers={"push": "push"});
-    t = asyncio.run(play("scenario: ask-to-edit", desk, policy={"edit": True}, repo=PUSHING));
+    t = asyncio.run(
+        play("scenario: ask-to-edit", desk, policy={"edit": True}, repo=PUSHING)
+    );
     assert [a["ref"] for a in desk.asks] == ["call_1", "push"], str(desk.asks);
     held = desk.asks[1];
     assert held["tool"] == "push";
-    assert held["title"] == "Push 1 changed file to flowline/task-1 and open a pull request";
-    assert held["body"] == "--- calc.py\n+++ calc.py\n@@ -1 +1,2 @@\n a\n+edited", held["body"];
+    assert held["title"]
+        == "Push 1 changed file to flowline/task-1 and open a pull request";
+    assert held["body"]
+        == "--- calc.py\n+++ calc.py\n@@ -1 +1,2 @@\n a\n+edited", held["body"];
     assert [o["id"] for o in held["options"]] == ["push", "keep"];
     assert desk.results[0]["push"] == "pushed" and t.pushed, t.shown;
 }
 
 test "a person's no to the push keeps the branch at home" {
     desk = Desk(answer="allow-once", answers={"push": "keep"});
-    t = asyncio.run(play("scenario: ask-to-edit", desk, policy={"edit": True}, repo=PUSHING));
+    t = asyncio.run(
+        play("scenario: ask-to-edit", desk, policy={"edit": True}, repo=PUSHING)
+    );
     done = desk.results[0];
-    assert done["push"] == "declined" and "branch" not in done and t.pushed == "", t.shown;
+    assert done["push"] == "declined"
+        and "branch" not in done
+        and t.pushed == "", t.shown;
     assert (done["changed"], done["files"], done["error"]) == (True, 1, "");
     assert desk.words("notice", "title")[-1]
         == "A person said no to the push. Nothing left the sandbox.";
@@ -436,19 +474,27 @@ test "a person's no to the push keeps the branch at home" {
 
 test "a push git refuses fails with git's reason, and nothing else is pushed" {
     taken = "git checkout -q -b flowline/task-1 && printf 'z\\n' > calc.py"
-        + " && git -c user.name=t -c user.email=t@t.invalid commit -qam other && git checkout -q "
-            "trunk";
-    t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy=APPLY, repo=PUSHING, setup=taken));
+        + " && git -c user.name=t -c user.email=t@t.invalid commit -qam other && git "
+            "checkout -q trunk";
+    t = asyncio.run(
+        play("scenario: ask-to-edit", Desk(), policy=APPLY, repo=PUSHING, setup=taken)
+    );
     done = t.desk.results[0];
     assert done["push"] == "failed" and done["stop"] == "end_turn", t.shown;
-    assert done["error"].startswith("The push was refused: ! [rejected]"), done["error"];
+    assert done["error"].startswith(
+        "The push was refused: ! [rejected]"
+    ), done["error"];
     assert t.pushed.split("\n")[1] == "z", t.pushed;
 }
 
 test "a run that may not push, or changed nothing, pushes nothing" {
     t = asyncio.run(play("scenario: ask-to-edit", Desk(), policy=APPLY));
-    assert t.edited == "a\nedited\n" and t.pushed == "" and "push" not in t.desk.results[0];
-    t = asyncio.run(play("scenario: plan-and-read", Desk(), policy=APPLY, repo=PUSHING));
+    assert t.edited == "a\nedited\n"
+        and t.pushed == ""
+        and "push" not in t.desk.results[0];
+    t = asyncio.run(
+        play("scenario: plan-and-read", Desk(), policy=APPLY, repo=PUSHING)
+    );
     assert t.pushed == "" and "push" not in t.desk.results[0] and t.desk.asks == [];
     t = asyncio.run(play("scenario: ask-to-edit", Desk(), repo=PUSHING));
     assert t.pushed == "" and t.desk.results[0]["changed"] == False;
@@ -457,20 +503,29 @@ test "a run that may not push, or changed nothing, pushes nothing" {
 test "a change that holds a secret of the run's is never pushed" {
     t = asyncio.run(play("scenario: write-key", Desk(), policy=APPLY, repo=PUSHING));
     done = t.desk.results[0];
-    assert done["push"] == "failed" and done["error"] == HOLDS_SECRET and t.pushed == "", t.shown;
+    assert done["push"] == "failed"
+        and done["error"] == HOLDS_SECRET
+        and t.pushed == "", t.shown;
 }
 
 test "a binary file that holds a secret of the run's is never pushed" {
-    t = asyncio.run(play("scenario: write-key-binary", Desk(), policy=APPLY, repo=PUSHING));
+    t = asyncio.run(
+        play("scenario: write-key-binary", Desk(), policy=APPLY, repo=PUSHING)
+    );
     done = t.desk.results[0];
-    assert done["push"] == "failed" and done["error"] == HOLDS_SECRET and t.pushed == "", t.shown;
+    assert done["push"] == "failed"
+        and done["error"] == HOLDS_SECRET
+        and t.pushed == "", t.shown;
 }
 
 test "the push's ask says how big a binary file is" {
     desk = Desk(answers={"push": "keep"});
-    t = asyncio.run(play("scenario: write-binary", desk, policy={"edit": True}, repo=PUSHING));
+    t = asyncio.run(
+        play("scenario: write-binary", desk, policy={"edit": True}, repo=PUSHING)
+    );
     held = [a for a in desk.asks if a["ref"] == "push"];
-    assert held and held[0]["body"] == "--- logo.bin\n+++ logo.bin\n(a binary file, 3 KB)", str(
+    assert held
+        and held[0]["body"] == "--- logo.bin\n+++ logo.bin\n(a binary file, 3 KB)", str(
         desk.asks
     );
     assert desk.results[0]["push"] == "declined" and t.pushed == "", t.shown;
@@ -486,9 +541,11 @@ test "the push's token reaches git alone, and no file or text that leaves" {
 test "a pull request's run works on its head, and is told how to see its change" {
     head = "git checkout -q -b feature && printf 'pr\\n' > calc.py"
         + " && git -c user.name=t -c user.email=t@t.invalid commit -qam change"
-        + " && git update-ref refs/pull/7/head HEAD && git checkout -q trunk && git branch -qD "
-            "feature";
-    t = asyncio.run(play("scenario: tell-prompt", Desk(), repo={"pr_number": 7}, setup=head));
+        + " && git update-ref refs/pull/7/head HEAD && git checkout -q trunk && git "
+            "branch -qD feature";
+    t = asyncio.run(
+        play("scenario: tell-prompt", Desk(), repo={"pr_number": 7}, setup=head)
+    );
     assert t.edited == "pr\n", t.shown;
     assert t.desk.words("notice", "title")[0].startswith(
         "Cloned org/repo at pull request #7's head, commit "
@@ -545,23 +602,30 @@ test "a cost heard during the turn is held to its limit" {
 test "an agent that stops itself at its budget is told as the cost limit" {
     meta: dict[str, any] = {"claudeCode": {"options": {"maxBudgetUsd": 0.25}}};
     said: dict[str, any] = {"session_meta": meta};
-    t = asyncio.run(play("scenario: over-budget", Desk(), said, limits={"cost_cents": 25}));
+    t = asyncio.run(
+        play("scenario: over-budget", Desk(), said, limits={"cost_cents": 25})
+    );
     assert t.desk.results[0]["stop"] == "cost_limit";
     assert t.desk.results[0]["error"] == "Stopped at its cost limit of $0.25.";
     t = asyncio.run(play("scenario: over-budget", Desk(), said));
-    assert t.desk.results[0]["stop"] == "failed" and "budget" in t.desk.results[0]["error"];
+    assert t.desk.results[0]["stop"] == "failed"
+        and "budget" in t.desk.results[0]["error"];
 }
 
 test "Codex, which tells no cost, is held by its steps" {
     t = asyncio.run(
-        play("scenario: many-steps", Desk(), CODEX, limits={"steps": 3, "cost_cents": 1})
+        play(
+            "scenario: many-steps", Desk(), CODEX, limits={"steps": 3, "cost_cents": 1}
+        ),
     );
     assert t.desk.results[0]["stop"] == "step_limit";
     assert "cost" not in t.desk.results[0]["usage"];
 }
 
 test "the job's events limit is the one the run keeps to" {
-    t = asyncio.run(play("scenario: many-steps", Desk(), limits={"steps": 40, "events": 12}));
+    t = asyncio.run(
+        play("scenario: many-steps", Desk(), limits={"steps": 40, "events": 12})
+    );
     titles = [str(e.get("title") or "") for e in t.desk.taken];
     cut = titles.index("Too many steps to show. The rest is left out.");
     assert cut == 12 and t.desk.results[0]["stop"] == "step_limit";
@@ -597,11 +661,14 @@ test "a Flowline that is down or busy loses nothing" {
 test "a missing key and an agent that dies are told apart" {
     t = asyncio.run(play("scenario: plan-and-read", Desk(), agent={"env": {}}));
     assert t.desk.results[0]["stop"] == "failed";
-    assert t.desk.results[0]["error"] == "The coding agent could not sign in. Check the model key.";
+    assert t.desk.results[0]["error"]
+        == "The coding agent could not sign in. Check the model key.";
     t = asyncio.run(play("scenario: die", Desk()));
     assert t.desk.results[0]["error"] == "The coding agent stopped by itself.";
     t = asyncio.run(play("x", Desk(), agent={"command": ["no-such-agent"]}));
-    assert t.desk.results[0]["error"].startswith("The coding agent could not be started");
+    assert t.desk.results[0]["error"].startswith(
+        "The coding agent could not be started"
+    );
 }
 
 test "an agent that signs in over the protocol gets its key there, and nowhere else" {
@@ -619,11 +686,14 @@ test "a sign-in that is missing or refused is the same trouble as a missing key"
     t = asyncio.run(play("scenario: plan-and-read", Desk(), {**CODEX, "sign_in": {}}));
     assert t.desk.results[0]["error"] == said;
     refused: dict[str, any] = {"method": "api-key", "key": "sk-refused-1234"};
-    t = asyncio.run(play("scenario: plan-and-read", Desk(), {**CODEX, "sign_in": refused}));
+    t = asyncio.run(
+        play("scenario: plan-and-read", Desk(), {**CODEX, "sign_in": refused})
+    );
     assert t.desk.results[0]["error"] == said and "sk-refused" not in t.shown;
 }
 
-test "the checkout is readable to the agent's group and writable to nobody but the bridge" {
+test "the checkout is readable to the agent's group and writable to nobody but the "
+    "bridge" {
     t = asyncio.run(play("scenario: tell-surroundings", Desk()));
     seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
     assert [int(mode, 8) & 0o022 for mode in seen["work"]] == [0, 0];
@@ -638,10 +708,13 @@ test "the checkout is readable to the agent's group and writable to nobody but t
 test "a repository that cannot be cloned is reported" {
     t = asyncio.run(play("x", Desk(), repo={"clone_url": "file:///nowhere/at/all"}));
     assert t.code == 0 and t.desk.results[0]["stop"] == "failed";
-    assert t.desk.results[0]["error"].startswith("The repository could not be cloned: ");
+    assert t.desk.results[0]["error"].startswith(
+        "The repository could not be cloned: "
+    );
     marker = os.path.join(tempfile.mkdtemp(), "ran");
     t = asyncio.run(play("x", Desk(), repo={"clone_url": "ext::touch " + marker}));
-    assert "could not be cloned" in t.desk.results[0]["error"] and not os.path.exists(marker);
+    assert "could not be cloned" in t.desk.results[0]["error"]
+        and not os.path.exists(marker);
 }
 
 test "the agent gets its key and its own token, and neither is sent on" {
@@ -649,30 +722,37 @@ test "the agent gets its key and its own token, and neither is sent on" {
     assert KEY not in t.shown and "The key is [hidden]" in t.shown;
     t = asyncio.run(play("scenario: tell-surroundings", Desk()));
     seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
-    assert "ANTHROPIC_API_KEY" in seen["env"] and "FLOWLINE_CLONE_TOKEN" not in seen["env"];
+    assert "ANTHROPIC_API_KEY" in seen["env"]
+        and "FLOWLINE_CLONE_TOKEN" not in seen["env"];
     assert seen["mode"] == "default";
-    assert seen["servers"][0]["url"].endswith("/mcp") and seen["servers"][0]["type"] == "http";
+    assert seen["servers"][0]["url"].endswith("/mcp")
+        and seen["servers"][0]["type"] == "http";
     assert seen["token"] == ["nekot_tnega_rlf reraeB"];
     assert "flr_bridge_token" not in t.shown and "flr_agent_token" not in t.shown;
 }
 
-test "a lent key reaches the model through the door, and the agent holds only a stand-in" {
+test "a lent key reaches the model through the door, and the agent holds only a "
+    "stand-in" {
     t = asyncio.run(play("scenario: tell-surroundings", Desk(), lent()));
     assert t.desk.results[0]["error"] == "";
     seen: dict[str, any] = json.loads(t.desk.results[0]["summary"]);
-    assert "ANTHROPIC_API_KEY" in seen["env"] and seen["base"].startswith("http://127.0.0.1:");
+    assert "ANTHROPIC_API_KEY" in seen["env"]
+        and seen["base"].startswith("http://127.0.0.1:");
     assert "NO_PROXY" in seen["env"] and seen["key"][1] == STAND_IN;
     assert seen["key"][0] != hashlib.sha256(KEY.encode()).hexdigest();
     assert t.desk.model_keys == [KEY];
     head = t.desk.model_heads[0].lower();
     assert "host: 127.0.0.1:" in head and "connection: close" in head;
     t = asyncio.run(play("scenario: tell-secrets", Desk(), lent()));
-    assert "The key is [hidden]" in t.shown and STAND_IN not in t.shown and KEY not in t.shown;
+    assert "The key is [hidden]" in t.shown
+        and STAND_IN not in t.shown
+        and KEY not in t.shown;
 }
 
 test "a key the model refuses through the door is the same trouble as a missing key" {
     t = asyncio.run(play("scenario: plan-and-read", Desk(), lent("sk-refused-1234")));
-    assert t.desk.results[0]["error"] == "The coding agent could not sign in. Check the model key.";
+    assert t.desk.results[0]["error"]
+        == "The coding agent could not sign in. Check the model key.";
     assert "sk-refused" not in t.shown;
 }
 
@@ -696,7 +776,8 @@ async def through_door(desk: Desk, heads: list[str]) -> list[str] {
     return said;
 }
 
-test "the door takes only its stand-in, only on the model's paths, and sends no other key on" {
+test "the door takes only its stand-in, only on the model's paths, and sends no other "
+    "key on" {
     desk = Desk();
     mine = STAND_IN + "test";
     said = asyncio.run(
@@ -714,10 +795,15 @@ test "the door takes only its stand-in, only on the model's paths, and sends no 
         ),
     );
     assert said[0] == "HTTP/1.1 200 X" and said[2] == "HTTP/1.1 200 X";
-    assert said[1] == "HTTP/1.1 401 Unauthorized" and said[3] == "HTTP/1.1 403 Forbidden";
+    assert said[1] == "HTTP/1.1 401 Unauthorized"
+        and said[3] == "HTTP/1.1 403 Forbidden";
     assert said[4] == "HTTP/1.1 400 Bad Request";
     assert desk.model_keys == [KEY, KEY];
-    assert not [h for h in desk.model_heads if "theirs" in h or mine in h or "uthorization" in h];
+    assert not [
+        h
+        for h in desk.model_heads
+        if "theirs" in h or mine in h or "uthorization" in h
+    ];
 }
 
 test "a setting that is no secret reaches the agent and is not hidden" {
@@ -729,7 +815,9 @@ test "a setting that is no secret reaches the agent and is not hidden" {
 
 test "what the job asks of the session goes out with it" {
     meta: dict[str, any] = {"claudeCode": {"options": {"settingSources": []}}};
-    t = asyncio.run(play("scenario: tell-surroundings", Desk(), {"session_meta": meta}));
+    t = asyncio.run(
+        play("scenario: tell-surroundings", Desk(), {"session_meta": meta})
+    );
     assert json.loads(t.desk.results[0]["summary"])["meta"] == meta;
     t = asyncio.run(play("scenario: tell-surroundings", Desk()));
     assert json.loads(t.desk.results[0]["summary"])["meta"] is None;
@@ -753,7 +841,9 @@ obj Guard {
             }
         }
         writer.write(
-            b"HTTP/1.1 401 X\r\nWWW-Authenticate: Basic realm=\"g\"\r\nContent-Length: 0\r\n"
+            b"HTTP/1.1 401 X\r\n"
+            b"WWW-Authenticate: Basic realm=\"g\"\r\n"
+            b"Content-Length: 0\r\n"
                 + b"Connection: close\r\n\r\n",
         );
         await writer.drain();
@@ -765,36 +855,50 @@ async def knock(guard: Guard) -> Trial {
     server = await asyncio.start_server(guard.ask_for_it, "127.0.0.1", 0);
     port = str(server.sockets[0].getsockname()[1]);
     address = "http://127.0.0.1:" + port + "/org/repo.git";
-    return await play("x", Desk(), repo={"clone_url": address, "clone_token": "ghs_clone_token"});
+    return await play(
+        "x", Desk(), repo={"clone_url": address, "clone_token": "ghs_clone_token"}
+    );
 }
 
 test "a clone token goes to the repository's own host, and is kept nowhere" {
     guard = Guard();
     t = asyncio.run(knock(guard));
-    assert guard.given == ["Authorization: Basic eC1hY2Nlc3MtdG9rZW46Z2hzX2Nsb25lX3Rva2Vu"];
+    assert guard.given == [
+        "Authorization: Basic eC1hY2Nlc3MtdG9rZW46Z2hzX2Nsb25lX3Rva2Vu",
+    ];
     assert t.desk.results[0]["stop"] == "failed" and "ghs_clone_token" not in t.shown;
     t = asyncio.run(
         play("scenario: plan-and-read", Desk(), repo={"clone_token": "ghs_clone_token"})
     );
     assert t.desk.results[0]["stop"] == "end_turn";
-    assert "[remote" in t.config and "ghs_clone_token" not in t.config and "helper" not in t.config;
+    assert "[remote" in t.config
+        and "ghs_clone_token" not in t.config
+        and "helper" not in t.config;
 }
 
 test "a token past its age is asked for again, and one that is not is never" {
     young = {"clone_token": "ghs_clone_token", "fresh_seconds": 600};
     t = asyncio.run(play("scenario: plan-and-read", Desk(), repo=young));
     assert t.desk.results[0]["stop"] == "end_turn" and t.desk.fresh_asks == 0;
-    t = asyncio.run(play("scenario: plan-and-read", Desk(), repo={"fresh_seconds": 0.01}));
+    t = asyncio.run(
+        play("scenario: plan-and-read", Desk(), repo={"fresh_seconds": 0.01})
+    );
     assert t.desk.fresh_asks == 0;
     old = {"clone_token": "ghs_clone_token", "fresh_seconds": 0.01};
-    t = asyncio.run(play("scenario: plan-and-read", Desk(fresh="ghs_fresh_token"), repo=old));
+    t = asyncio.run(
+        play("scenario: plan-and-read", Desk(fresh="ghs_fresh_token"), repo=old)
+    );
     assert t.desk.results[0]["stop"] == "end_turn" and t.desk.fresh_asks >= 1;
     assert "ghs_fresh_token" not in t.shown and "ghs_clone_token" not in t.shown;
 }
 
 test "a fresh token is kept for git and hidden from then on" {
     line = Line(
-        base="http://127.0.0.1:9", token="t", attempt=1, git_token="ghs_old_token", fresh_after=1.0
+        base="http://127.0.0.1:9",
+        token="t",
+        attempt=1,
+        git_token="ghs_old_token",
+        fresh_after=1.0,
     );
     relay = Relay(seq=0, folder="/");
     line.heard({"repo_token": None}, relay);
@@ -806,9 +910,14 @@ test "a fresh token is kept for git and hidden from then on" {
 
 test "a chat answers two messages in one session, the rules before the first only" {
     desk = Desk(
-        prompts=[{"n": 1, "text": "scenario: tell-prompt"}, {"n": 2, "text": "scenario: count"}]
+        prompts=[
+            {"n": 1, "text": "scenario: tell-prompt"},
+            {"n": 2, "text": "scenario: count"},
+        ],
     );
-    t = asyncio.run(play("", desk, chat={"took": 0, "preface": "Rules. ", "idle_minutes": 0.02}));
+    t = asyncio.run(
+        play("", desk, chat={"took": 0, "preface": "Rules. ", "idle_minutes": 0.02})
+    );
     assert t.code == 0 and desk.ready;
     said = desk.words("message", "body");
     assert said == ["Rules. scenario: tell-prompt", "Prompt 2 of this session."];
@@ -821,7 +930,10 @@ test "a chat answers two messages in one session, the rules before the first onl
 
 test "Stop cancels the answer, and the chat goes on" {
     desk = Desk(
-        prompts=[{"n": 1, "text": "scenario: never-finish"}, {"n": 2, "text": "scenario: count"}],
+        prompts=[
+            {"n": 1, "text": "scenario: never-finish"},
+            {"n": 2, "text": "scenario: count"},
+        ],
         halt_taken=1,
     );
     t = asyncio.run(play("", desk, chat={"took": 0, "idle_minutes": 0.02}));
@@ -832,7 +944,9 @@ test "Stop cancels the answer, and the chat goes on" {
 
 test "a chat takes no message it already answered, and clones when asked" {
     desk = Desk(prompts=[{"n": 1, "text": "x"}, {"n": 2, "text": "scenario: count"}]);
-    t = asyncio.run(play("", desk, chat={"took": 1, "idle_minutes": 0.02, "cloned": True}));
+    t = asyncio.run(
+        play("", desk, chat={"took": 1, "idle_minutes": 0.02, "cloned": True})
+    );
     assert desk.words("notice", "title")[0].startswith("Cloned org/repo at trunk");
     assert desk.words("turn", "ref") == ["2"];
     assert desk.words("message", "body") == ["Prompt 1 of this session."];

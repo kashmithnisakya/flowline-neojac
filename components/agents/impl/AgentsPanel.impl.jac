@@ -88,7 +88,8 @@ impl AgentsPanel(
         if text {
             launch(keep(a, {"prompt": text}, "Saved the " + a.name + "'s skill file"));
         } else {
-            refused = "A skill file can't be empty. Write something, or discard the change.";
+            refused = "A skill file can't be empty. Write something, or discard the "
+                "change.";
         }
     }
     def pick(id: str) {
@@ -99,13 +100,19 @@ impl AgentsPanel(
     }
 
     if failKind {
-        return <LoadFailed title="Could not load the agents" kind={failKind} onRetry={onReload} />;
+        return <LoadFailed
+            title="Could not load the agents"
+            kind={failKind}
+            onRetry={onReload}
+        />;
     }
     if loading or not stepsIn {
         return <Skeleton className="h-96 w-full" />;
     }
     if len(agents) == 0 {
-        return <div className="surface flex flex-col items-center gap-2 px-6 py-12 text-center">
+        return <div
+            className="surface flex flex-col items-center gap-2 px-6 py-12 text-center"
+        >
             <p className="text-reading font-semibold">No agents yet</p>
             <p className="max-w-md text-reading text-muted-foreground">
                     Flowline makes one agent for each role that owns a step of the flow line.

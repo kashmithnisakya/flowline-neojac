@@ -3,14 +3,16 @@ impl files_changed(n: int) -> str {
 }
 
 impl pull_news(name: str) -> dict[str, any] {
-    with pulling {
-        return dict(pulls.get(name, {}));
+    news: dict[str, any] = {};
+    with PULLS as book {
+        news = dict(book.news.get(name, {}));
     }
+    return news;
 }
 
 impl forget_pull(name: str) {
-    with pulling {
-        pulls.pop(name, None);
+    with PULLS as book {
+        book.news.pop(name, None);
     }
 }
 
@@ -90,20 +92,24 @@ impl pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any] {
 }
 
 impl ask_pull(name: str, ask: dict[str, any]) {
-    with pulling {
-        held = pulls.get(name, {});
-        pulls[name] = {
+    with PULLS as book {
+        held = book.news.get(name, {});
+        book.news[name] = {
             "state": "asked",
             "tries": int(held.get("tries") or 0) + 1,
             "at": time.monotonic(),
         };
     }
     threading.Thread(
-        target=open_on_thread, args=(name, ask), name="pull-request", daemon=True
+        target=open_on_thread,
+        args=(name, json.dumps(ask)),
+        name="pull-request",
+        daemon=True,
     ).start();
 }
 
-impl open_on_thread(name: str, ask: dict[str, any]) {
+impl open_on_thread(name: str, ask_text: str) {
+    ask: dict[str, any] = json.loads(ask_text);
     got: dict[str, any] = {};
     try {
         got = open_pull(
@@ -116,18 +122,15 @@ impl open_on_thread(name: str, ask: dict[str, any]) {
             str(ask["label"]),
         );
     } except Exception as e {
-        log.warning("pull request " + name + " raised " + type(e).__name__);
+        log().warning("pull request " + name + " raised " + type(e).__name__);
         got = {"ok": False, "why": "GitHub did not open the pull request."};
     }
-    with pulling {
-        held = pulls.get(name);
-        if held is None {
-            return;
-        }
-        if got.get("ok") {
-            pulls[name] = {**held, **got, "state": "open"};
-        } else {
-            pulls[name] = {
+    with PULLS as book {
+        held = book.news.get(name);
+        if held is not None and got.get("ok") {
+            book.news[name] = {**held, **got, "state": "open"};
+        } elif held is not None {
+            book.news[name] = {
                 **held,
                 "state": "failed",
                 "why": str(got.get("why") or ""),
@@ -138,7 +141,12 @@ impl open_on_thread(name: str, ask: dict[str, any]) {
 }
 
 impl link_pull(
-    holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str, verb: str = "opened"
+    holder: Root,
+    run: AgentRun,
+    t: Task,
+    news: dict[str, any],
+    now: str,
+    verb: str = "opened",
 ) {
     number = int(news["number"]);
     t.pr_link = str(news.get("url") or "");
@@ -176,9 +184,17 @@ impl link_pull(
     }
     if stays {
         t.updated_at = now;
-        record_task_event(holder, t, what + " · Stayed on " + named + " · " + stays, now);
+        record_task_event(
+            holder, t, what + " · Stayed on " + named + " · " + stays, now
+        );
         return;
     }
     land_on_step(holder, t, arrows[0][0], what, now, {}, "", True);
-    plan_post(holder, run, t, RunPost(moved_from=run.step_id, moved_to=jid(arrows[0][0])));
+    plan_post(
+        holder, run, t, RunPost(moved_from=run.step_id, moved_to=jid(arrows[0][0]))
+    );
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.agents");
 }

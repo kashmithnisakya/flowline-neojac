@@ -7,15 +7,15 @@ on and where the data goes.
 ## Install dependencies
 
 ```bash
-neojac install
+exojac install
 ```
 
-`neojac install` reads `[dependencies.pypi]` (Python packages such as
+`exojac install` reads `[dependencies.pypi]` (Python packages such as
 `requests`, `pyjwt` and `cryptography`), the npm tree `[npm."eco/web"]`
 (React, Radix, Tailwind and friends) and the Postgres store plugin under
 `[packages]` from `jac.toml`, and records exactly what it installed in
 `jac.lock`. The Python packages go into `.jac/venv`; the npm tree is installed
-in `eco/web/`, where neojac writes `package.json` and `package-lock.json` from
+in `eco/web/`, where exojac writes `package.json` and `package-lock.json` from
 `jac.toml`; the plugin is fetched into `eco/jac/` (all three are gitignored).
 Run it again whenever those tables change.
 
@@ -73,10 +73,10 @@ server.
 === "Build and run"
 
     ```bash
-    neojac run flowline
+    exojac run flowline
     ```
 
-    Builds the app as `neojac build flowline` does, then runs it. One program
+    Builds the app as `exojac build flowline` does, then runs it. One program
     serves the client's pages and the API on one address,
     `http://127.0.0.1:8000`. This is the form the smoke gates drive and the
     form a deployment runs.
@@ -87,14 +87,14 @@ server.
     packages under `lib/`. Once built, the program starts on its own:
 
     ```bash
-    neojac build flowline
+    exojac build flowline
     dist/flowline-linux-x86_64/flowline
     ```
 
 === "Rebuild as you edit"
 
     ```bash
-    neojac dev flowline
+    exojac dev flowline
     ```
 
     Builds the app, starts it, and from then on builds again what each edit
@@ -113,7 +113,7 @@ Stop either with ++ctrl+c++.
 The app listens on `127.0.0.1:8000` unless `JAC_FLOWLINE_LISTEN` says otherwise:
 
 ```bash
-JAC_FLOWLINE_LISTEN=0.0.0.0:8080 neojac run flowline
+JAC_FLOWLINE_LISTEN=0.0.0.0:8080 exojac run flowline
 ```
 
 An address it cannot listen on is said in one line and the program stops
@@ -174,7 +174,7 @@ the variable set.
 | `flowline can't start ...: the server does not ask for a SCRAM-SHA-256 password` | The database lets the user in with no password (`trust`). Give the user a password and a `scram-sha-256` line in `pg_hba.conf`. |
 | `flowline can't start with the data it kept in ...`, for another reason | A node type changed under kept data. Give the new field a default. |
 | Data seems to vanish after building on another machine | The default data directory is an absolute path from the build. Set `JAC_FLOWLINE_DATA`. |
-| `neojac check flowline` passes but the build fails in Vite | The bundler resolves what the checker does not, such as an npm import. Read the build's output. |
+| `exojac check flowline` passes but the build fails in Vite | The bundler resolves what the checker does not, such as an npm import. Read the build's output. |
 | A page renders with no styling | Tailwind only scans the directories `styles/global.css` names with `@source`. Add the new directory there. |
 | A walker answers `500` and the reply says only `<name> failed` | The exception and the calls it passed through are printed on the server's output. |
 | GitHub's deliveries are all answered `401` | `GITHUB_APP_WEBHOOK_SECRET` is empty or differs from the App's secret. See [Connect GitHub](github-app.md). |

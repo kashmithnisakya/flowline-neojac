@@ -34,14 +34,19 @@ impl StartCard(
         </div>
         {
             if shown {
-                <div key="sent" id="start-sent" className="border-y py-3"><WhatIsSent /></div>
+                <div key="sent" id="start-sent" className="border-y py-3">
+                    <WhatIsSent />
+                </div>
             }
         }
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
             <RunnerTabs picked={picked} onPick={lambda (key: str) { picked = key; }} />
             {
                 if held is not None {
-                    <div key="saved" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <div
+                        key="saved"
+                        className="flex flex-wrap items-center gap-x-4 gap-y-2"
+                    >
                         <Button
                             aria-disabled={busy}
                             onClick={lambda {
@@ -50,9 +55,16 @@ impl StartCard(
                                 }
                             }}
                         >{"Starting…" if busy else "Start agents"}</Button>
-                        <div className="flex items-center gap-2 text-meta text-text-secondary">
-                            <span className="num">{maker + " key ends in " + held.key_last}</span>
-                            <Button variant="ghost" onClick={lambda { onKey() }}>Change key</Button>
+                        <div
+                            className="flex items-center gap-2 text-meta text-text-secondary"
+                        >
+                            <span className="num">
+                                {maker + " key ends in " + held.key_last}
+                            </span>
+                            <Button
+                                variant="ghost"
+                                onClick={lambda { onKey() }}
+                            >Change key</Button>
                         </div>
                     </div>
                 } else {

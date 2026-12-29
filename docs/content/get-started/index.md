@@ -9,10 +9,10 @@ coding agents) is optional and switches on through environment variables.
 
 | Need | Why |
 | --- | --- |
-| macOS or Linux with `bash` and `curl` | The neojac installer is a shell script that downloads a native binary |
+| macOS or Linux with `bash` and `curl` | The exojac installer is a shell script that downloads a native binary |
 | `git` | To clone the repo |
 | Postgres 17 or newer | The app keeps its graph there ([The database](run-locally.md#the-database)) |
-| Nothing else | `neojac` carries its own CPython and Node, and `neojac install` fetches the Python and npm packages and the store plugin `jac.toml` lists |
+| Nothing else | `exojac` carries its own CPython and Node, and `exojac install` fetches the Python and npm packages and the store plugin `jac.toml` lists |
 
 !!! tip "Optional credentials"
 
@@ -25,25 +25,25 @@ coding agents) is optional and switches on through environment variables.
 
 ## Quickstart
 
-1.  **Install neojac**
+1.  **Install exojac**
 
     ```bash
-    curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v0.6.13/install.sh \
-      | bash -s -- --version 0.6.13
+    curl -fsSL https://github.com/exojac/exojac/releases/download/v0.8.8/install.sh \
+      | bash -s -- --version 0.8.8
     ```
 
     `jac.toml` says the oldest release the project builds with
-    (`neojac = "{{ jac_version }}"`), and CI formats, checks and builds with
-    the exact release named by `NEOJAC_VERSION` in
+    (`exojac = "{{ jac_version }}"`), and CI formats, checks and builds with
+    the exact release named by `EXOJAC_VERSION` in
     `.github/workflows/ci.yml`, so match that one locally.
-    See [Install neojac](install-jac.md).
+    See [Install exojac](install-jac.md).
 
 2.  **Clone and install dependencies**
 
     ```bash
     git clone https://github.com/kashmithnisakya/flowline-neojac.git
     cd flowline-neojac
-    neojac install
+    exojac install
     ```
 
 3.  **Build and serve**
@@ -51,7 +51,7 @@ coding agents) is optional and switches on through environment variables.
     ```bash
     export DATABASE_URL=postgresql://flowline:<password>@127.0.0.1:5432/flowline
     export JAC_STORE_TLS=off      # only for a database that speaks no TLS
-    neojac run flowline
+    exojac run flowline
     ```
 
     The first build compiles the server and bundles the client, then prints

@@ -25,7 +25,11 @@ impl ChartTip(
                         if r["color"] {
                             <SeriesKey key="k" color={r["color"]} bar={r["bar"]} />
                         } else {
-                            <span key="k" aria-hidden="true" className="w-3.5 shrink-0" />
+                            <span
+                                key="k"
+                                aria-hidden="true"
+                                className="w-3.5 shrink-0"
+                            />
                         }
                     }
                     <span className="num font-semibold">{str(r["value"])}</span>

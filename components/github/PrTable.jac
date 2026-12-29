@@ -1,4 +1,5 @@
-"""One page of a repository's pull requests, read-only, saying which already belong to a task."""
+"""One page of a repository's pull requests, read-only, saying which already belong to a
+task."""
 
 import from "@jac/runtime" { Link }
 

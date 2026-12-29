@@ -24,9 +24,11 @@ impl SkillMenu(agent: AgentView, onReplace: Callable[[str], any]) -> JsxElement 
         />
         <DropdownMenu>
             <DropdownMenuTrigger asChild={True}>
-                <Button variant="outline" size="icon" aria-label="More for this skill file">
-                    <PageIcon name="more" size={16} />
-                </Button>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="More for this skill file"
+                ><PageIcon name="more" size={16} /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
@@ -43,7 +45,9 @@ impl SkillMenu(agent: AgentView, onReplace: Callable[[str], any]) -> JsxElement 
                 <DropdownMenuItem onSelect={lambda { fileRef.current.click(); }}>
                         Replace with a .md file
                     </DropdownMenuItem>
-                <DropdownMenuItem onSelect={lambda { downloadSkill(agent.name, agent.prompt); }}>
+                <DropdownMenuItem
+                    onSelect={lambda { downloadSkill(agent.name, agent.prompt); }}
+                >
                         Download as a .md file
                     </DropdownMenuItem>
                 {

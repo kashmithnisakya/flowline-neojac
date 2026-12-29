@@ -1,5 +1,6 @@
 impl now_iso -> str {
-    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat() + "Z";
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat()
+        + "Z";
 }
 
 impl minutes_since(stamp: str) -> float {
@@ -85,7 +86,9 @@ impl role_named(roles: list[Role], said: str) -> Role | None {
     return None;
 }
 
-impl page_bounds(page: int, page_size: int, fallback: int, cap: int) -> tuple[int, int, int, int] {
+impl page_bounds(
+    page: int, page_size: int, fallback: int, cap: int
+) -> tuple[int, int, int, int] {
     size = page_size if page_size > 0 else fallback;
     if size > cap {
         size = cap;

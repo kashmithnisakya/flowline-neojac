@@ -81,13 +81,17 @@ impl SsoButtons(operation: str, onFailure: Callable[[str], any]) -> JsxElement {
         } except Exception as e {
             localStorage.removeItem("flowline_session");
             pending = "";
-            launch(onFailure(label + " sign-in isn't set up on this server. Use email instead."));
+            launch(
+                onFailure(
+                    label + " sign-in isn't set up on this server. Use email instead."
+                ),
+            );
         }
     }
 
-    btn = "flex h-10 w-full items-center justify-center gap-2 rounded-md border border-input "
-        "bg-card px-3 text-reading font-semibold transition-colors duration-150 hover:bg-accent "
-        "disabled:pointer-events-none disabled:opacity-60";
+    btn = "flex h-10 w-full items-center justify-center gap-2 rounded-md border "
+        "border-input bg-card px-3 text-reading font-semibold transition-colors "
+        "duration-150 hover:bg-accent disabled:pointer-events-none disabled:opacity-60";
 
     return <div className={"grid gap-2" if len(found) > 0 else "hidden"}>
         {

@@ -41,7 +41,9 @@ impl FailureActions(
     kind: str, onRetry: any, retrying: bool, outHref: str, outLabel: str
 ) -> JsxElement {
     if kind == "offline" and onRetry {
-        return <p className="flex items-center gap-2 text-meta text-muted-foreground"><Spinner />
+        return <p
+            className="flex items-center gap-2 text-meta text-muted-foreground"
+        ><Spinner />
             Waiting for your connection
         </p>;
     }
@@ -78,7 +80,9 @@ impl FailureActions(
     </div>;
 }
 
-impl PlainFailed(title: str, kind: str, onRetry: any, retrying: bool, offline: bool) -> JsxElement {
+impl PlainFailed(
+    title: str, kind: str, onRetry: any, retrying: bool, offline: bool
+) -> JsxElement {
     return <div
         data-load-failed="plain"
         role="alert"
@@ -135,7 +139,10 @@ impl LoadFailed(
             offline={offline}
         />;
     }
-    return <div className={PANEL + " " + (PANEL_OFFLINE if offline else PANEL_ERROR)} role="alert">
+    return <div
+        className={PANEL + " " + (PANEL_OFFLINE if offline else PANEL_ERROR)}
+        role="alert"
+    >
         {
             if offline {
                 <OfflineIcon key="off" size={28} className="text-warning" />

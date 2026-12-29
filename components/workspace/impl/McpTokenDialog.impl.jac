@@ -13,12 +13,15 @@ impl McpTokenDialog(
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="bg-card">
             <DialogHeader>
-                <DialogTitle>{"Copy your token" if made else "New access token"}</DialogTitle>
+                <DialogTitle>
+                    {"Copy your token" if made else "New access token"}
+                </DialogTitle>
                 <DialogDescription>
-                    {"It is not shown again. Flowline keeps only what it needs to recognise it."
+                    {"It is not shown again. Flowline keeps only what it needs to "
+                        "recognise it."
                         if made
-                        else "An AI client with this token reads this workspace. With read and "
-                            "write it also adds, changes and moves tasks."}
+                        else "An AI client with this token reads this workspace. With "
+                            "read and write it also adds, changes and moves tasks."}
                 </DialogDescription>
             </DialogHeader>
             {
@@ -70,7 +73,10 @@ impl McpTokenDialog(
             <DialogFooter>
                 {
                     if made {
-                        <Button key="done" onClick={lambda { onOpenChange(False) }}>Done</Button>
+                        <Button
+                            key="done"
+                            onClick={lambda { onOpenChange(False) }}
+                        >Done</Button>
                     } else {
                         <Button
                             key="cancel"

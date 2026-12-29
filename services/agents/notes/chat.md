@@ -15,9 +15,19 @@ refuses every ask, so the rules say so rather than leave the agent to find out. 
 person's words are enough for a write. The rules are not what limits the
 agent: `chat_refusal` in services/mcp/server is.
 
-## chat_starting
+## ChatStarts
 
-A sandbox's name to "asked", "up" or "down", as `starting` is for coding runs.
+A sandbox's name to "asked", "up" or "down" (`starting`), as `Starts.starting`
+is for coding runs.
+
+## CHAT_STARTS
+
+The one `ChatStarts` the tick and the start threads share, read inside
+`with CHAT_STARTS as held`.
+
+## chat_said
+
+What the start of one chat sandbox came to, read under the guard.
 
 ## chat_problem
 

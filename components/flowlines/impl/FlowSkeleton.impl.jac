@@ -14,7 +14,9 @@ impl FlowSkeleton(canvasH: str, showKey: bool = True) -> JsxElement {
                                     />
                                 }
                             }
-                            <div className="flex w-24 shrink-0 flex-col items-center gap-2">
+                            <div
+                                className="flex w-24 shrink-0 flex-col items-center gap-2"
+                            >
                                 <span
                                     aria-hidden="true"
                                     className="size-6 rounded-full border-2 border-border-strong bg-card"

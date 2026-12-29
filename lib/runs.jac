@@ -1,4 +1,5 @@
-"""A coding run in the browser: its words, the events read so far, and those events as a plan and a timeline."""
+"""A coding run in the browser: its words, the events read so far, and those events as a
+plan and a timeline."""
 
 import from stdjac { decode }
 
@@ -44,6 +45,8 @@ async def:pub answerAsk(runId: str, ref: str, option: str) -> str;
 async def:pub actOn(runId: str, retry: bool) -> bool;
 def:pub sameWords(one: str, other: str) -> bool;
 async def:pub eventsAfter(runId: str, after: int) -> RunEventPage;
-def:pub mergeEvents(held: list[RunEventView], fresh: list[RunEventView]) -> list[RunEventView];
+def:pub mergeEvents(
+    held: list[RunEventView], fresh: list[RunEventView]
+) -> list[RunEventView];
 def:pub planOf(rows: list[RunEventView], attempt: int) -> list[PlanEntry];
 def:pub timeline(rows: list[RunEventView]) -> list[RunMoment];

@@ -8,7 +8,10 @@ impl AiState(
     onAct: Callable[[], any],
 ) -> JsxElement {
     stopped = state not in ["", "on"];
-    facts = [["Model", model], [maker + " key", "ends in " + keyLast if keyLast else ""]];
+    facts = [
+        ["Model", model],
+        [maker + " key", "ends in " + keyLast if keyLast else ""],
+    ];
     return <section
         className={"surface flex min-h-12 shrink-0 flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3" + (" border-warning/60" if stopped else "")}
         aria-labelledby="ai-state-title"
@@ -17,9 +20,15 @@ impl AiState(
         <div className="min-w-0 flex-1 basis-60" aria-busy={state == ""}>
             {
                 if state {
-                    <h2 key="title" id="ai-state-title" className="section-title">{words.title}</h2>
+                    <h2 key="title" id="ai-state-title" className="section-title">
+                        {words.title}
+                    </h2>
                 } else {
-                    <h2 key="wait" id="ai-state-title" className="flex h-6 items-center">
+                    <h2
+                        key="wait"
+                        id="ai-state-title"
+                        className="flex h-6 items-center"
+                    >
                         <span className="sr-only">Checking your agents</span>
                         <Skeleton className="h-4 w-48" />
                     </h2>
@@ -49,11 +58,16 @@ impl AiState(
                         {
                             for f in facts {
                                 <div key={f[0]} data-ai-fact={f[0]}>
-                                    <dt className="text-meta text-text-secondary">{f[0]}</dt>
+                                    <dt className="text-meta text-text-secondary">
+                                        {f[0]}
+                                    </dt>
                                     <dd className="num text-ui font-medium">
                                         {
                                             if loading or not f[1] {
-                                                <Skeleton key="wait" className="my-0.5 h-4 w-20" />
+                                                <Skeleton
+                                                    key="wait"
+                                                    className="my-0.5 h-4 w-20"
+                                                />
                                             } else {
                                                 <span key="said">{f[1]}</span>
                                             }

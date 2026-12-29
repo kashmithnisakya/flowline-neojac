@@ -1,13 +1,24 @@
 impl ChatHistory(
-    chats: list[ChatLine], loaded: bool, current: str, onPick: Callable[[str], any], agent: str = ""
+    chats: list[ChatLine],
+    loaded: bool,
+    current: str,
+    onPick: Callable[[str], any],
+    agent: str = "",
 ) -> JsxElement {
-    said = "Loading the chats…" if not loaded else ("No chats yet." if len(chats) == 0 else "");
+    said = "Loading the chats…"
+        if not loaded
+        else ("No chats yet." if len(chats) == 0 else "");
     return <div className="grid gap-3">
         {
             if said {
                 <p key="said" className="text-meta text-muted-foreground">{said}</p>
             } else {
-                <ul key="list" data-chat-list="true" className="grid gap-1" aria-label="Chats">
+                <ul
+                    key="list"
+                    data-chat-list="true"
+                    className="grid gap-1"
+                    aria-label="Chats"
+                >
                     {
                         for c in chats {
                             <li key={c.id}>
@@ -33,9 +44,11 @@ impl ChatHistory(
         }
         {
             if agent {
-                <p key="agent" data-chat-agent="true" className="text-meta text-muted-foreground">
-                    {"Every chat runs on " + agent + "."}
-                </p>
+                <p
+                    key="agent"
+                    data-chat-agent="true"
+                    className="text-meta text-muted-foreground"
+                >{"Every chat runs on " + agent + "."}</p>
             }
         }
     </div>;

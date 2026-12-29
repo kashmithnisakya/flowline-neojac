@@ -1,4 +1,5 @@
-"""One coding run in the task sheet as a card: its head opens what the agent did, step by step."""
+"""One coding run in the task sheet as a card: its head opens what the agent did, step
+by step."""
 
 import from "react" { useEffect }
 

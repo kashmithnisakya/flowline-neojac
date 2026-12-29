@@ -1,4 +1,5 @@
-"""Text widths for the flow line drawings, measured on a canvas in the fonts the stations and labels use."""
+"""Text widths for the flow line drawings, measured on a canvas in the fonts the
+stations and labels use."""
 
 glob:pub CHIP_FONT: str = "12px 'Geist Variable', Arial, sans-serif",
          NAME_FONT: str = "600 13px 'Geist Variable', Arial, sans-serif",

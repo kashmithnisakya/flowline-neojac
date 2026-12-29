@@ -1,6 +1,11 @@
-"""The left sidebar at lg and up: the workspace menu, search, Overview, Agents, the projects, and Settings."""
+"""The left sidebar at lg and up: the workspace menu, search, Overview, Agents, the
+projects, and Settings."""
 
-glob OVERVIEW: dict[str, str] = {"key": "overview", "label": "Overview", "to": "/overview"};
+glob OVERVIEW: dict[str, str] = {
+    "key": "overview",
+    "label": "Overview",
+    "to": "/overview",
+};
 
 def:pub Sidebar(
     path: str,

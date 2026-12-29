@@ -38,7 +38,9 @@ impl BoardActions(
                     disabled={syncing}
                     className={ICON_BUTTON}
                     onClick={onSync}
-                >{<Spinner /> if syncing else <PageIcon name="sync" size={18} />}</button>
+                >
+                    {<Spinner /> if syncing else <PageIcon name="sync" size={18} />}
+                </button>
             }
         }
         {
@@ -71,7 +73,10 @@ impl BoardActions(
             onClick={onNew}
         >
                 New task
-                <span aria-hidden="true" className="kbd kbd-on-accent ml-0.5 max-md:hidden">
+                <span
+                aria-hidden="true"
+                className="kbd kbd-on-accent ml-0.5 max-md:hidden"
+            >
                     N
                 </span></Button>
     </>;

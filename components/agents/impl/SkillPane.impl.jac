@@ -60,7 +60,11 @@ impl SkillPane(
                         onChange={lambda (e: any) { onText(e.target.value) }}
                     />
                 } else {
-                    <Markdown key="read" text={text} className="max-w-[66ch] text-reading" />
+                    <Markdown
+                        key="read"
+                        text={text}
+                        className="max-w-[66ch] text-reading"
+                    />
                 }
             }
             {

@@ -8,7 +8,9 @@ impl ChatComposer(
     onSend: Callable[[], any],
 ) -> JsxElement {
     ready = bool(draft.strip()) and not busy;
-    return <div className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    return <div
+        className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+    >
         <div
             data-chat-box="true"
             className="field-halo rounded-2xl border border-input bg-card p-2"

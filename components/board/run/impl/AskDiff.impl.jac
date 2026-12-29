@@ -59,7 +59,9 @@ impl AskDiff(body: str) -> JsxElement {
                     }
                 </div>
             } else {
-                <pre key="command" className="whitespace-pre-wrap break-all font-mono">{body}</pre>
+                <pre key="command" className="whitespace-pre-wrap break-all font-mono">
+                    {body}
+                </pre>
             }
         }
     </div>;

@@ -1,10 +1,17 @@
-"""The flow line walkers: read a workspace's steps and their work, and seed the one flow line."""
+"""The flow line walkers: read a workspace's steps and their work, and seed the one flow
+line."""
 
 def flow_pool(holder: Root, project_id: str, done_days: int) -> list[Task];
 def landing_step(t: Task, known: list[str], first_of_kind: dict[str, str]) -> str;
 
 def transition(
-    to: str, label: str, carries: str, trigger: str, github: str, keep: bool, verdict: str = ""
+    to: str,
+    label: str,
+    carries: str,
+    trigger: str,
+    github: str,
+    keep: bool,
+    verdict: str = "",
 ) -> dict[str, str];
 
 def read_flow_line_meta(box: WorkflowSteps) -> dict[str, str];

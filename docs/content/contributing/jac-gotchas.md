@@ -1,8 +1,8 @@
 # Jac gotchas
 
-Traps that already cost real debugging time in this codebase on neojac. Most
-pass `neojac check` and only show at run time or in the browser. Read
-`neojac docs start/primer` before writing `.jac`: the syntax looks like Python
+Traps that already cost real debugging time in this codebase on exojac. Most
+pass `exojac check` and only show at run time or in the browser. Read
+`exojac docs start/primer` before writing `.jac`: the syntax looks like Python
 and JSX but is neither.
 { .fl-lede }
 
@@ -53,11 +53,11 @@ and serves the pages.
   of 120 characters at most (E2377, E2373); no declaration has one. A comment
   in a module stops the build as a type error does. What it would say goes in `notes/<module>.md` beside the
   module, under a `## Name` heading (`## Name.field` for a member);
-  `neojac fmt --fix .` moves a comment there for you (`[fmt] notes = true`).
+  `exojac fmt --fix .` moves a comment there for you (`[fmt] notes = true`).
   These docs read their descriptions from the same notes.
 - **Every body is in the module's impl annex**, `impl/<module>.impl.jac`.
   The module holds declarations only, so it reads as an interface.
-  `neojac fmt --fix .` moves an inline body out.
+  `exojac fmt --fix .` moves an inline body out.
 - **An `impl` of an ability restates its event**:
 
     ```jac
@@ -207,7 +207,7 @@ and serves the pages.
 ## Defences written for the earlier runtime
 
 The client code still guards against these traps, which were met on the Jac
-runtime the app ran on before neojac. None has been checked again on neojac,
+runtime the app ran on before exojac. None has been checked again on exojac,
 so leave the guards in place and test before relying on either behaviour.
 
 - A computed key in a dict-literal spread (`{**form, key: v}`): the code

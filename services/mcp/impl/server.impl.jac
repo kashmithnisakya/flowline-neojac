@@ -5,7 +5,9 @@ impl caller_of(token: str) -> Caller | None {
         if holder is None {
             return None;
         }
-        return Caller(holder=holder, id=jid(row), may_write=row.scope == "write", access=row);
+        return Caller(
+            holder=holder, id=jid(row), may_write=row.scope == "write", access=row
+        );
     }
     talk = read_run_token(token, "chat");
     if talk is not None {
@@ -18,18 +20,29 @@ impl caller_of(token: str) -> Caller | None {
     }
     lent = read_run_token(token, "agent");
     holder = workspace_root(lent.root_jid) if lent is not None else None;
-    run = open_run(holder, lent.run_jid) if lent is not None and holder is not None else None;
+    run = open_run(holder, lent.run_jid)
+        if lent is not None and holder is not None
+        else None;
     if lent is None or holder is None or run is None or run.cancel or not run.task_id {
         return None;
     }
     return Caller(
-        holder=holder, id=jid(lent), may_write=True, run_task=run.task_id, run_id=lent.run_jid
+        holder=holder,
+        id=jid(lent),
+        may_write=True,
+        run_task=run.task_id,
+        run_id=lent.run_jid,
     );
 }
 
-impl reply(status: int, said: dict[str, any], headers: dict[str, str] = {}) -> Response {
+impl reply(
+    status: int, said: dict[str, any], headers: dict[str, str] = {}
+) -> Response {
     return Response(
-        status=status, ctype="application/json", headers=headers, body=json.dumps(said).encode()
+        status=status,
+        ctype="application/json",
+        headers=headers,
+        body=json.dumps(said).encode(),
     );
 }
 
@@ -113,7 +126,8 @@ impl headers_problem(asked: Request, method: str, params: dict[str, any]) -> str
     if isinstance(meta, dict) {
         stated = meta.get("io.modelcontextprotocol/protocolVersion");
         if stated is not None and stated != MCP_VERSION {
-            return "Header mismatch: MCP-Protocol-Version is not the request's protocol version";
+            return "Header mismatch: MCP-Protocol-Version is not the request's "
+                "protocol version";
         }
     }
     return "";
@@ -142,10 +156,14 @@ impl instructions(run_task: str) -> str {
     }
     return "Flowline is the task tracker this run's task comes from. The task's id is "
         + run_task
-        + ": get_task reads it, with its notes and its checklist, as it is now. The other tools "
-        + "that read cover this task's project only. The tools that write take this task's id "
-        + "only, and none of them moves it to another step itself: finish_step gives the run's "
-        + "verdict, which moves it once the run ends on a project that runs on its own. Tick a "
+        + ": get_task reads it, with its notes and its checklist, as it is now. The "
+            "other tools "
+        + "that read cover this task's project only. The tools that write take this "
+            "task's id "
+        + "only, and none of them moves it to another step itself: finish_step gives "
+            "the run's "
+        + "verdict, which moves it once the run ends on a project that runs on its "
+            "own. Tick a "
         + "checklist item only once its work is done.";
 }
 
@@ -197,8 +215,8 @@ impl tools_for(who: Caller) -> list[dict[str, any]] {
             fields: dict[str, any] = schema["properties"];
             schema["properties"] = {k: fields[k] for k in CHAT_FIELDS};
             t["inputSchema"] = schema;
-            t["description"] = "Set a task's due date or its pull request link, which a step may "
-                "need before it takes the task.";
+            t["description"] = "Set a task's due date or its pull request link, which "
+                "a step may need before it takes the task.";
         }
         if t["annotations"]["readOnlyHint"] or t["name"] in CHAT_WRITES {
             shown.append(t);
@@ -224,7 +242,9 @@ impl chat_refusal(chat: ChatSession, name: str, args: dict[str, any]) -> str {
     return "";
 }
 
-impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> Response {
+impl answer_call(
+    who: Caller, id: any, params: dict[str, any], modern: bool
+) -> Response {
     refused = 400 if modern else 200;
     name = params.get("name");
     args = params.get("arguments");
@@ -232,20 +252,26 @@ impl answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> 
         args = {};
     }
     if not isinstance(name, str) or not name or not isinstance(args, dict) {
-        return rpc_error(refused, id, -32602, "tools/call takes a tool's name and its arguments");
+        return rpc_error(
+            refused, id, -32602, "tools/call takes a tool's name and its arguments"
+        );
     }
     held = chat_refusal(who.chat, name, args) if who.chat is not None else "";
     if held {
         return rpc_result(id, tool_result({"ok": False, "message": held}), modern);
     }
-    outcome = call_tool(who.holder, name, args, who.may_write, who.run_task, who.run_id);
+    outcome = call_tool(
+        who.holder, name, args, who.may_write, who.run_task, who.run_id
+    );
     if outcome.get("unknown") {
         return rpc_error(refused, id, -32602, str(outcome.get("message") or ""));
     }
     return rpc_result(id, tool_result(outcome), modern);
 }
 
-impl dispatch(who: Caller, id: any, method: str, params: dict[str, any], modern: bool) -> Response {
+impl dispatch(
+    who: Caller, id: any, method: str, params: dict[str, any], modern: bool
+) -> Response {
     if method == "tools/list" {
         said: dict[str, any] = {"tools": tools_for(who)};
         if modern {
@@ -271,7 +297,9 @@ impl dispatch(who: Caller, id: any, method: str, params: dict[str, any], modern:
         id,
         -32601,
         "Method not found: " + method[:64],
-        {"supported": [MCP_VERSION] + LEGACY_VERSIONS} if method == "initialize" else {},
+        {"supported": [MCP_VERSION] + LEGACY_VERSIONS}
+            if method == "initialize"
+            else {},
     );
 }
 
@@ -279,8 +307,12 @@ impl mcp_post(asked: Request) -> Response {
     if len(asked.body) > MAX_BODY_BYTES {
         return rpc_error(413, None, -32600, "The request is too large");
     }
-    if not origin_allowed(asked.headers.get("origin", ""), asked.headers.get("host", "")) {
-        return rpc_error(403, None, -32600, "This origin may not call the MCP endpoint");
+    if not origin_allowed(
+        asked.headers.get("origin", ""), asked.headers.get("host", "")
+    ) {
+        return rpc_error(
+            403, None, -32600, "This origin may not call the MCP endpoint"
+        );
     }
     who = caller_of(bearer_of(asked.headers.get("authorization", "")));
     if who is None {
@@ -330,7 +362,9 @@ impl mcp_post(asked: Request) -> Response {
         return rpc_error(400, None, -32700, "The request is not JSON");
     }
     if isinstance(message, list) {
-        return rpc_error(400, None, -32600, "Send one request at a time: a batch is not taken");
+        return rpc_error(
+            400, None, -32600, "Send one request at a time: a batch is not taken"
+        );
     }
     if not isinstance(message, dict)
         or message.get("jsonrpc") != "2.0"
@@ -344,7 +378,9 @@ impl mcp_post(asked: Request) -> Response {
     }
     id = message["id"];
     if not (isinstance(id, str) or isinstance(id, int)) or isinstance(id, bool) {
-        return rpc_error(400, None, -32600, "A request's id is a string or a whole number");
+        return rpc_error(
+            400, None, -32600, "A request's id is a string or a whole number"
+        );
     }
     params = message.get("params");
     if params is None {
@@ -389,4 +425,8 @@ impl mcp_get(asked: Request) -> Response {
 
 impl mcp_delete(asked: Request) -> Response {
     return not_allowed();
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.mcp");
 }

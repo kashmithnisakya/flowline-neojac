@@ -1,6 +1,6 @@
 # The Flowline server: the built program and the docker client, no settings. Every value is read
 # from the environment as it starts, so one image serves any deployment.
-#   neojac build flowline --target linux-x86_64 -o <out>/flowline     (linux-aarch64 on ARM)
+#   exojac build flowline --target linux-x86_64 -o <out>/flowline     (linux-aarch64 on ARM)
 #   docker build --platform linux/amd64 -t flowline -f docker/server.Dockerfile <out>/flowline
 # Both bases by digest, so every machine builds the same image. A new base is a new digest here.
 FROM docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker

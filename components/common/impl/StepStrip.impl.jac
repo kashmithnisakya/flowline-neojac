@@ -62,7 +62,11 @@ impl StepStrip(
                         key={key}
                         data-strip-step={key}
                         data-current={"true" if key == current else "false"}
-                    ><span style={{"width": str(loadShare(counts[i], peak)) + "%"}} /></span>
+                    >
+                        <span
+                            style={{"width": str(loadShare(counts[i], peak)) + "%"}}
+                        />
+                    </span>
                 }
             }
         </DropdownMenuTrigger>

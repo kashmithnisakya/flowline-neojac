@@ -63,12 +63,18 @@ impl stepChip(steps: list[StepView], stepId: str, status: str) -> dict[str, str]
         picked = ordered;
     }
     if len(picked) > 0 {
-        return {"name": picked[0].name, "color": picked[0].color, "kind": picked[0].kind};
+        return {
+            "name": picked[0].name,
+            "color": picked[0].color,
+            "kind": picked[0].kind,
+        };
     }
     return {"name": status or "Open", "color": KIND_COLORS[kind], "kind": kind};
 }
 
-impl workRow(id: str, title: str, meta: str, time: str, late: bool, status: str) -> dict[str, any] {
+impl workRow(
+    id: str, title: str, meta: str, time: str, late: bool, status: str
+) -> dict[str, any] {
     return {
         "id": id,
         "title": title,
@@ -84,7 +90,12 @@ impl workRow(id: str, title: str, meta: str, time: str, late: bool, status: str)
 
 impl dueRow(t: TaskRow, today: str) -> dict[str, any] {
     return workRow(
-        t.id, t.title, t.project_name, relDay(t.due_date, today), t.due_date < today, t.status
+        t.id,
+        t.title,
+        t.project_name,
+        relDay(t.due_date, today),
+        t.due_date < today,
+        t.status,
     );
 }
 

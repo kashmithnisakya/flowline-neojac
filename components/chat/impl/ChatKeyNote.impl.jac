@@ -11,8 +11,10 @@ impl ChatKeyNote(onKey: Callable[[], any]) -> JsxElement {
                 + maker
                 + " key."}
         </p>
-        <Button variant="outline" className="max-lg:min-h-11" onClick={lambda { onKey() }}>
-            {"Add an " + maker + " key"}
-        </Button>
+        <Button
+            variant="outline"
+            className="max-lg:min-h-11"
+            onClick={lambda { onKey() }}
+        >{"Add an " + maker + " key"}</Button>
     </div>;
 }

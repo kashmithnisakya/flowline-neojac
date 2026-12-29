@@ -1,4 +1,5 @@
-"""A month-grid date picker in place of the native input, whose trigger shows the date the way a person says it."""
+"""A month-grid date picker in place of the native input, whose trigger shows the date
+the way a person says it."""
 
 glob MONTHS: list[str] = [
          "January",

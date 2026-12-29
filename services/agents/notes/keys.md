@@ -15,11 +15,6 @@ What the bridge says when a provider refuses the key (`bridge/acp`). The two pro
 share no module, so the text is here again; the ACP gate runs a refused key through the
 built bridge, which fails if they part.
 
-## model_base
-
-Where a run reaches its provider's model. `FLOWLINE_ANTHROPIC_BASE` (or `_OPENAI_`) moves
-it, which the gates do to put a stub in its place.
-
 ## key_problem
 
 Why this key cannot be kept, or {}.

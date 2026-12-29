@@ -21,12 +21,17 @@ impl ProjectDialog(
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="bg-card">
             <DialogHeader>
-                <DialogTitle>{"Edit project" if editing else "New project"}</DialogTitle>
+                <DialogTitle>
+                    {"Edit project" if editing else "New project"}
+                </DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-2">
                 <div className="grid gap-2">
                     <Label>Name</Label>
-                    <Input value={name} onChange={lambda (e: any) { onName(e.target.value) }} />
+                    <Input
+                        value={name}
+                        onChange={lambda (e: any) { onName(e.target.value) }}
+                    />
                 </div>
                 <div className="grid gap-2">
                     <Label>Description</Label>
@@ -36,7 +41,9 @@ impl ProjectDialog(
                     />
                 </div>
                 <div className="grid gap-2">
-                    <Label>{"Repositories" if editing else "GitHub repository (optional)"}</Label>
+                    <Label>
+                        {"Repositories" if editing else "GitHub repository (optional)"}
+                    </Label>
                     {
                         if editing and len(repos) > 0 {
                             <ProjectRepos

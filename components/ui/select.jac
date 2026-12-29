@@ -2,7 +2,12 @@
 
 import from "radix-ui" { Select as SelectPrimitive }
 import from "@hugeicons/react" { HugeiconsIcon }
-import from "@hugeicons/core-free-icons" { UnfoldMoreIcon, Tick02Icon, ArrowUpIcon, ArrowDownIcon }
+import from "@hugeicons/core-free-icons" {
+    UnfoldMoreIcon,
+    Tick02Icon,
+    ArrowUpIcon,
+    ArrowDownIcon,
+}
 
 def:pub Select(**props: any) -> JsxElement;
 

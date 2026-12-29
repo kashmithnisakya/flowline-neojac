@@ -23,7 +23,10 @@ impl BurnUpChart(labels: list[str], scope: list[int], done: list[int]) -> JsxEle
             <div className="relative mr-10 h-44 flex-1">
                 <Gridlines />
                 <BurnUpPlot series={series} top={top} hover={hover} />
-                <div className="absolute inset-0 flex" onMouseLeave={lambda { hover = -1; }}>
+                <div
+                    className="absolute inset-0 flex"
+                    onMouseLeave={lambda { hover = -1; }}
+                >
                     {
                         for (i, lab) in enumerate(labels) {
                             <div

@@ -34,7 +34,9 @@ obj Relay {
     def notice(title: str);
     def refused(ref: str, why: str);
     def allowed(ref: str);
-    def ask_of(step: dict[str, any], offered: list[dict[str, str]], most: int) -> dict[str, any];
+    def ask_of(
+        step: dict[str, any], offered: list[dict[str, str]], most: int
+    ) -> dict[str, any];
     def hear(update: dict[str, any]);
     def hear_words(update: dict[str, any]);
     def hear_step(update: dict[str, any]);

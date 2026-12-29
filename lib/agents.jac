@@ -1,4 +1,5 @@
-"""Agents in the browser: the state they are in and its words, their coding agent, steps and skill file, and the one save."""
+"""Agents in the browser: the state they are in and its words, their coding agent, steps
+and skill file, and the one save."""
 
 import from stdjac { decode }
 

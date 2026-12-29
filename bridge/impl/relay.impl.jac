@@ -23,7 +23,10 @@ impl Relay.add(event: dict[str, str]) {
         return;
     }
     if self.made == self.most and clean["kind"] != "notice" {
-        clean = {"kind": "notice", "title": "Too many steps to show. The rest is left out."};
+        clean = {
+            "kind": "notice",
+            "title": "Too many steps to show. The rest is left out.",
+        };
     }
     self.made += 1;
     self.seq += 1;
@@ -67,8 +70,14 @@ impl ask_body(step: dict[str, any], folder: str) -> str {
             old = item.get("oldText");
             new = item.get("newText");
             lines = ["--- " + shown, "+++ " + shown];
-            lines.extend(["-" + row for row in (old if isinstance(old, str) else "").splitlines()]);
-            lines.extend(["+" + row for row in (new if isinstance(new, str) else "").splitlines()]);
+            lines.extend([
+                "-" + row
+                for row in (old if isinstance(old, str) else "").splitlines()
+            ]);
+            lines.extend([
+                "+" + row
+                for row in (new if isinstance(new, str) else "").splitlines()
+            ]);
             parts.append("\n".join(lines));
         }
     }
@@ -164,7 +173,10 @@ impl Relay.hear_plan(update: dict[str, any]) {
     }
     self.end_words();
     rows = [
-        {"text": str(e.get("content") or ""), "status": str(e.get("status") or "pending")}
+        {
+            "text": str(e.get("content") or ""),
+            "status": str(e.get("status") or "pending"),
+        }
         for e in entries
         if isinstance(e, dict)
     ];

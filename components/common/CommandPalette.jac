@@ -1,4 +1,5 @@
-"""The command palette: jump to a page, run an action, reopen a recent task or find one by title."""
+"""The command palette: jump to a page, run an action, reopen a recent task or find one
+by title."""
 
 import from "@jac/runtime" { navigate, useLocation }
 import from "react" { useEffect }
@@ -55,8 +56,16 @@ glob ACTIONS: list[dict[str, str]] = [
              "label": "Open chat",
              "keywords": "ask agent assistant question standup help",
          },
-         {"key": "keys", "label": "Keyboard shortcuts", "keywords": "keys hotkeys help"},
-         {"key": "theme", "label": "Switch theme", "keywords": "dark light mode appearance"},
+         {
+             "key": "keys",
+             "label": "Keyboard shortcuts",
+             "keywords": "keys hotkeys help",
+         },
+         {
+             "key": "theme",
+             "label": "Switch theme",
+             "keywords": "dark light mode appearance",
+         },
          {"key": "signout", "label": "Sign out", "keywords": "log out logout"},
      ],
      RECENT_KEY: str = "flowline-recent-tasks",

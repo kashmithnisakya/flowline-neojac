@@ -1,24 +1,21 @@
-"""The workspace's own model accounts: sealed keys agents run on, and the daily token budget their runs share."""
+"""The workspace's own model accounts: sealed keys agents run on, and the daily token
+budget their runs share."""
 
 import os;
 import base64;
 import hashlib;
 import logging;
-import requests;
 import from cryptography.fernet { Fernet }
 
-glob log: logging.Logger = logging.getLogger("flowline.keys"),
-     KEY_MIN: int = 8,
+glob KEY_MIN: int = 8,
      KEY_MAX: int = 400,
      TOKENS_MIN: int = 1000,
      TOKENS_MAX: int = 50000000,
      TEST_SECONDS: int = 8,
      SIGN_IN_FAILED: str = "The coding agent could not sign in. Check the model key.";
 
+def log -> logging.Logger;
 def refusal(error: str, message: str) -> dict[str, any];
-
-def provider_info(key: str) -> dict[str, any];
-def model_base(provider: str) -> str;
 
 def secrets_ready -> bool;
 

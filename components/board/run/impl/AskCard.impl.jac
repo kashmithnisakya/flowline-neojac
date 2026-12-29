@@ -48,9 +48,17 @@ impl AskCard(run: AgentRunView, onAnswered: Callable[[], any] = None) -> JsxElem
         }
     }
 
-    return <div ref={boxRef} data-ask={asked.ref} className="grid grid-cols-1 gap-2 border-t pt-3">
-        <p className="grid grid-cols-[14px_minmax(0,1fr)] items-start gap-x-2 font-medium">
-            <span className="flex h-4.5 items-center"><ToolGlyph tool={asked.tool} /></span>
+    return <div
+        ref={boxRef}
+        data-ask={asked.ref}
+        className="grid grid-cols-1 gap-2 border-t pt-3"
+    >
+        <p
+            className="grid grid-cols-[14px_minmax(0,1fr)] items-start gap-x-2 font-medium"
+        >
+            <span className="flex h-4.5 items-center">
+                <ToolGlyph tool={asked.tool} />
+            </span>
             <span className="break-words">{askTitle(asked)}</span>
         </p>
         <AskDiff body={asked.body} />

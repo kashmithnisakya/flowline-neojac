@@ -1,4 +1,5 @@
-"""Step kinds and colours for every flow line surface: labels, colour classes, and the words for owners and entry rules."""
+"""Step kinds and colours for every flow line surface: labels, colour classes, and the
+words for owners and entry rules."""
 
 glob:pub KIND_LABEL: dict[str, str] = {
              "start": "Start",
@@ -97,4 +98,6 @@ def:pub ruleWords(step: StepView) -> str;
 def:pub nodeCount(step: StepView) -> str;
 def:pub stationMeta(step: StepView) -> str;
 def:pub sentence(text: str) -> str;
-def:pub moveRefusal(steps: list[StepView], stepId: str, fromStep: str, due: str, pr: str) -> str;
+def:pub moveRefusal(
+    steps: list[StepView], stepId: str, fromStep: str, due: str, pr: str
+) -> str;

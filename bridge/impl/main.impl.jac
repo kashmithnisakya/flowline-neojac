@@ -5,7 +5,11 @@ impl command(asked: list[str]) -> int {
     if len(asked) >= 2 and asked[0] == "egress" {
         return keep_door(asked[1], asked[2:]);
     }
-    print("usage: bridge run <job file> <work folder> [<agent's user>]", file=sys.stderr);
-    print("       bridge egress <Flowline's host:port> <host:port>...", file=sys.stderr);
+    print(
+        "usage: bridge run <job file> <work folder> [<agent's user>]", file=sys.stderr
+    );
+    print(
+        "       bridge egress <Flowline's host:port> <host:port>...", file=sys.stderr
+    );
     return 2;
 }

@@ -101,7 +101,9 @@ impl page -> JsxPage {
         lambda -> any {
             onRefresh = lambda { launch(loadAll()); };
             window.addEventListener("flowline:refresh", onRefresh);
-            return lambda { window.removeEventListener("flowline:refresh", onRefresh); };
+            return lambda {
+                window.removeEventListener("flowline:refresh", onRefresh);
+            };
         },
         [counts],
     );
@@ -116,14 +118,18 @@ impl page -> JsxPage {
     }
     async def fetchDue -> any {
         result = await (
-            root spawn ListTasks(scope="working", sort="due", done_days=1, page_size=100)
+            root spawn ListTasks(
+                scope="working", sort="due", done_days=1, page_size=100
+            )
         );
         got: TaskPage | None = result.reports[0] if result.reports else None;
         return got;
     }
     async def fetchHistory(projectId: str, weeks: int) -> any {
         result = await (
-            root spawn TaskHistory(project_id=projectId, monday=mondayOf(todayIso()), weeks=weeks)
+            root spawn TaskHistory(
+                project_id=projectId, monday=mondayOf(todayIso()), weeks=weeks
+            )
         );
         return result.reports[0] if result.reports else None;
     }
@@ -255,7 +261,9 @@ impl page -> JsxPage {
     todayIdx = daysUntil(today, monday);
     sunday = shiftDay(monday, 6);
     activeProjects = [p for p in projects if p.active];
-    doneSpark = counts.done_by_week if counts and len(counts.done_by_week) == 4 else [0, 0, 0, 0];
+    doneSpark = counts.done_by_week
+        if counts and len(counts.done_by_week) == 4
+        else [0, 0, 0, 0];
     openCount = counts.open if counts else 0;
     doneEver = countAll(doneSpark);
     for pt in (counts.projects if counts else []) {
@@ -282,7 +290,9 @@ impl page -> JsxPage {
         flagged.append(t.id);
         if t.status == "Blocked" {
             shown.append(t.id);
-            info: BlockedItem | None = blockedInfo[t.id] if t.id in blockedInfo else None;
+            info: BlockedItem | None = blockedInfo[t.id]
+                if t.id in blockedInfo
+                else None;
             blockedRows.append(
                 withBlocked(
                     workRow(t.id, t.title, t.project_name, "", False, t.status),
@@ -337,7 +347,9 @@ impl page -> JsxPage {
         }
         if t.due_date < today and t.project_id {
             overdueByProject[t.project_id] = (
-                overdueByProject[t.project_id] if t.project_id in overdueByProject else 0
+                overdueByProject[t.project_id]
+                    if t.project_id in overdueByProject
+                    else 0
             )
                 + 1;
         }
@@ -370,7 +382,9 @@ impl page -> JsxPage {
                 r.project,
                 relDay(due, today)
                     if dated
-                    else ("waiting " + plural(waited, "day", "days") if waited > 0 else ""),
+                    else (
+                        "waiting " + plural(waited, "day", "days") if waited > 0 else ""
+                    ),
                 dated and due < today,
                 "Review",
             ),
@@ -420,7 +434,9 @@ impl page -> JsxPage {
     groups: list[dict[str, any]] = [];
     if len(overdueRows) > 0 or hiddenAttention > 0 {
         groups.append(
-            group("overdue", "Overdue", "alarm", overdueRows, hiddenAttention, "overdue")
+            group(
+                "overdue", "Overdue", "alarm", overdueRows, hiddenAttention, "overdue"
+            ),
         );
     }
     if len(blockedRows) > 0 {
@@ -428,16 +444,32 @@ impl page -> JsxPage {
     }
     if len(reviewRows) > 0 {
         groups.append(
-            group("review", "Waiting on review", "amber", reviewRows, 0, "waiting on review")
+            group(
+                "review",
+                "Waiting on review",
+                "amber",
+                reviewRows,
+                0,
+                "waiting on review",
+            ),
         );
     }
     if len(weekDueRows) > 0 {
         groups.append(
-            group("due", "Due this week", "sky", weekDueRows, -1 if dueCut else 0, "due this week")
+            group(
+                "due",
+                "Due this week",
+                "sky",
+                weekDueRows,
+                -1 if dueCut else 0,
+                "due this week",
+            ),
         );
     }
     if len(quietRows) > 0 {
-        groups.append(group("quiet", "Gone quiet", "muted", quietRows, 0, "gone quiet"));
+        groups.append(
+            group("quiet", "Gone quiet", "muted", quietRows, 0, "gone quiet")
+        );
     }
     for g in groups {
         for row in g["rows"] {
@@ -494,7 +526,8 @@ impl page -> JsxPage {
             }
         }
         openN = tally["total"] - tally["done"];
-        alarm = tally["blocked"] + (overdueByProject[pid] if pid in overdueByProject else 0);
+        alarm = tally["blocked"]
+            + (overdueByProject[pid] if pid in overdueByProject else 0);
         if alarm > openN {
             alarm = openN;
         }
@@ -519,7 +552,10 @@ impl page -> JsxPage {
                 try {
                     localStorage.setItem(
                         OVERVIEW_SHAPE_KEY,
-                        JSON.stringify({"groups": groupRows, "projects": len(activeProjects)}),
+                        JSON.stringify({
+                            "groups": groupRows,
+                            "projects": len(activeProjects),
+                        }),
                     );
                 } except Exception as e {
                     groupRows = groupRows;
@@ -572,7 +608,8 @@ impl page -> JsxPage {
             "title": "Connect GitHub",
             "detail": ("Connected as @" + ghLogin + ".")
                 if ghConnected and ghLogin
-                else "Optional. Import issues and let a merged pull request move its card.",
+                else "Optional. Import issues and let a merged pull request move its "
+                    "card.",
             "done": ghConnected,
             "action": "" if ghConnected else "Connect",
             "to": "/workspace?tab=github",
@@ -590,8 +627,8 @@ impl page -> JsxPage {
     }
     sideChecklist = not early and doneEver == 0 and sharedLoaded and requiredOpen > 0;
     checklistTitle = "Get " + (orgName or "your workspace") + " moving";
-    earlyNote = "Figures and charts appear once there is a task. Until then there is nothing to "
-        "count, so nothing is shown.";
+    earlyNote = "Figures and charts appear once there is a task. Until then there is "
+        "nothing to count, so nothing is shown.";
 
     historyProjects = [[jid(p), p.name] for p in activeProjects];
     shape = cachedShape();
@@ -619,7 +656,11 @@ impl page -> JsxPage {
             <Headline parts={[]} placeholder={True} />
             <OverviewFigures figures={[]} placeholder={True} />
             <div className={zones}>
-                <NeedsYou groups={[]} placeholder={True} placeholderRows={shape["groups"]} />
+                <NeedsYou
+                    groups={[]}
+                    placeholder={True}
+                    placeholderRows={shape["groups"]}
+                />
                 <div className={side}><ThroughputChart days={[]} pending={True} /></div>
             </div>
             {overTime(True)}
@@ -653,7 +694,11 @@ impl page -> JsxPage {
                     <div key="first" className={zones + " @min-[60rem]:items-start"}>
                         {
                             if sharedLoaded {
-                                <FirstRun key="list" title={checklistTitle} items={checklist} />
+                                <FirstRun
+                                    key="list"
+                                    title={checklistTitle}
+                                    items={checklist}
+                                />
                             } else {
                                 <div key="listsk" className="space-y-3">
                                     {

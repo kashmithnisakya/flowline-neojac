@@ -49,6 +49,29 @@ failing with a bare 500. Empty list means the app is fully configured.
 
 RS256 JWT signed with the app's private key, the credential that proves
 "I am this GitHub App". Max lifetime is 10 minutes; 9 leaves clock slack.
+Only `keep_app_jwt` calls it: `jwt` is a CPython module, which no thread
+may reach (E1308), so every other reader takes `held_jwt()`.
+
+## APP_JWT
+
+The one App JWT this server signs, and when. A `Shared` holder, so the
+sync's thread and the lanes' threads read what the loop thread wrote.
+
+## JWT_FRESH
+
+How old the held JWT may be before `keep_app_jwt` signs another. A reader
+takes it for two minutes past that, well inside its nine.
+
+## held_jwt
+
+The App JWT for a thread to use, or `""` when none is fresh, which a caller
+reads as GitHub not being set up.
+
+## keep_app_jwt
+
+Signs a new App JWT once the held one is `JWT_FRESH` old. A scheduled
+function runs on the loop thread, first as the server starts, so there is
+one before the first request and a fresh one every minute after.
 
 ## installation_token
 

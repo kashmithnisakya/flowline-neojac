@@ -1,4 +1,5 @@
-"""The GitHub webhook receiver, which only queues a delivery, and the drain that applies it in its workspace."""
+"""The GitHub webhook receiver, which only queues a delivery, and the drain that applies
+it in its workspace."""
 
 import os;
 import json;
@@ -6,8 +7,7 @@ import hmac;
 import logging;
 import from stdjac { Request, Response }
 
-glob log: logging.Logger = logging.getLogger("flowline.github"),
-     MAX_BODY_BYTES: int = 2097152,
+glob MAX_BODY_BYTES: int = 2097152,
      QUEUED_EVENTS: list[str] = [
          "issues",
          "pull_request",
@@ -17,6 +17,7 @@ glob log: logging.Logger = logging.getLogger("flowline.github"),
          "installation_repositories",
      ];
 
+def log -> logging.Logger;
 def outcome(kind: str, detail: str = "") -> dict[str, any];
 def answer(status: int, said: dict[str, any]) -> Response;
 def signed(secret: str, body: bytes, signature: str) -> bool;

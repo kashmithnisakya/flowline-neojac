@@ -59,9 +59,10 @@ impl PhoneHeader(
                     <PhoneProject key="project" />
                 } else {
                     <>
-                        <Link to="/board" aria-label={(orgName or "flowline") + " home"}>
-                            <Mark />
-                        </Link>
+                        <Link
+                            to="/board"
+                            aria-label={(orgName or "flowline") + " home"}
+                        ><Mark /></Link>
                         <span
                             data-phone-title="true"
                             data-folded={"true" if folded else "false"}

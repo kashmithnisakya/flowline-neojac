@@ -1,4 +1,5 @@
-"""The sheet over the flow line for one step: the work sitting there, then its AI, settings and rules."""
+"""The sheet over the flow line for one step: the work sitting there, then its AI,
+settings and rules."""
 
 def:pub StepTasksPanel(
     step: StepView,

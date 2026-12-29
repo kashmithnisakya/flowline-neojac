@@ -27,7 +27,9 @@ impl AiLimitRow(
                 window.setTimeout(lambda { kept = False; }, 2000);
                 await onSaved();
             } else {
-                toast.error(answer["message"] if answer else "Could not save the limit");
+                toast.error(
+                    answer["message"] if answer else "Could not save the limit"
+                );
                 budget = str(dailyTokens);
             }
         } except Exception as e {

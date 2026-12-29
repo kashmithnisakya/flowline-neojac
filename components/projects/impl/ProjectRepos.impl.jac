@@ -14,7 +14,9 @@ impl ProjectRepos(
                         data-project-repo={r.full_name}
                         className="flex items-center gap-2 px-3 py-1 max-lg:min-h-11"
                     >
-                        <span className="num min-w-0 flex-1 truncate text-ui">{r.full_name}</span>
+                        <span className="num min-w-0 flex-1 truncate text-ui">
+                            {r.full_name}
+                        </span>
                         {
                             if several {
                                 <Button
