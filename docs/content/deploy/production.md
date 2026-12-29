@@ -6,19 +6,19 @@ cost a broken deploy to learn.
 
 !!! warning "This page describes the jaclang deployment"
 
-    flowline now builds with neojac, and this page has not been carried over.
+    flowline now builds with exojac, and this page has not been carried over.
     The variables below are the earlier deployment's (several, such as `HOST`,
     `JAC_BRIDGE_TOKEN` and `JAC_SERVE_WORKERS`, are read by nothing in a
-    neojac build), and the `jac.toml` tables it explains (`[serve]`,
-    `[scale]`, `[placement]`) no longer exist. The variables a neojac build
+    exojac build), and the `jac.toml` tables it explains (`[serve]`,
+    `[scale]`, `[placement]`) no longer exist. The variables an exojac build
     reads are on [Configuration](../get-started/configuration.md).
 
-    What is verified for neojac: the app is one program, built with
-    `neojac build flowline`, configured by environment
+    What is verified for exojac: the app is one program, built with
+    `exojac build flowline`, configured by environment
     variables ([Configuration](../get-started/configuration.md)) and run
     beside Postgres 17
-    ([The database](../get-started/run-locally.md#the-database)). neojac
-    has a hosting command of its own, `neojac launch`; it has not been tried
+    ([The database](../get-started/run-locally.md#the-database)). exojac
+    has a hosting command of its own, `exojac launch`; it has not been tried
     with flowline.
 
 ## Environment

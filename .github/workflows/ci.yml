@@ -1,4 +1,4 @@
-# Check, format-check and build the app with the neojac release pinned below,
+# Check, format-check and build the app with the exojac release pinned below,
 # then boot the built program and drive it over HTTP and in a real browser,
 # on Postgres: jac.toml names the Postgres store plugin. Format with the same
 # release this job installs: the formatter's output is the release's.
@@ -17,41 +17,43 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NEOJAC_VERSION: "0.6.13"
+  EXOJAC_VERSION: "0.8.8"
+  # No usage counts leave the runners.
+  EXOJAC_TELEMETRY: "off"
 
 jobs:
   check:
-    name: neojac check / fmt
+    name: exojac check / fmt
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install neojac ${{ env.NEOJAC_VERSION }}
+      - name: Install exojac ${{ env.EXOJAC_VERSION }}
         run: |
-          curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v"$NEOJAC_VERSION"/install.sh \
-            | bash -s -- --version "$NEOJAC_VERSION"
+          curl -fsSL https://github.com/exojac/exojac/releases/download/v"$EXOJAC_VERSION"/install.sh \
+            | bash -s -- --version "$EXOJAC_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: neojac --version
-        run: neojac --version
+      - name: exojac --version
+        run: exojac --version
 
       # The PyPI packages jac.toml lists (the check resolves imports in them)
       # and the Postgres store plugin, a git package.
-      - name: neojac install
-        run: neojac install
+      - name: exojac install
+        run: exojac install
 
-      - name: Check (neojac check flowline)
-        run: neojac check flowline
+      - name: Check (exojac check flowline)
+        run: exojac check flowline
 
       # The program that runs inside a sandbox shares no module with the app.
-      - name: Check (neojac check bridge)
+      - name: Check (exojac check bridge)
         if: ${{ !cancelled() }}
-        run: neojac check bridge
+        run: exojac check bridge
 
       # Still runs when the check fails, so one run reports both.
-      - name: Format check (neojac fmt --check)
+      - name: Format check (exojac fmt --check)
         if: ${{ !cancelled() }}
-        run: neojac fmt --check .
+        run: exojac fmt --check .
 
       # A type size off the scale in our own sources (#86). Plain Python.
       - name: Scale check (tests/smoke/scale_check.py)
@@ -59,14 +61,14 @@ jobs:
         run: python3 tests/smoke/scale_check.py
 
       # With no CPython beside it, so the sandbox's image needs no runtime.
-      - name: The bridge builds to one file (neojac build bridge)
+      - name: The bridge builds to one file (exojac build bridge)
         if: ${{ !cancelled() }}
-        run: neojac build bridge && test -f dist/bridge-linux-x86_64
+        run: exojac build bridge && test -f dist/bridge-linux-x86_64
 
       # What a sandbox may reach, and whole runs against tests/smoke/fake_agent.py.
-      - name: Bridge tests (neojac test bridge)
+      - name: Bridge tests (exojac test bridge)
         if: ${{ !cancelled() }}
-        run: neojac test bridge
+        run: exojac test bridge
 
   # Does the app come up and answer? Builds the native program and its pages,
   # starts it beside a GitHub stand-in, and runs the API gates and the browser
@@ -92,21 +94,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install neojac ${{ env.NEOJAC_VERSION }}
+      - name: Install exojac ${{ env.EXOJAC_VERSION }}
         run: |
-          curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v"$NEOJAC_VERSION"/install.sh \
-            | bash -s -- --version "$NEOJAC_VERSION"
+          curl -fsSL https://github.com/exojac/exojac/releases/download/v"$EXOJAC_VERSION"/install.sh \
+            | bash -s -- --version "$EXOJAC_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: neojac install
-        run: neojac install
+      - name: exojac install
+        run: exojac install
 
       # jac.toml names the Postgres store plugin, which the install above
       # fetched into eco/jac, so the program keeps its graph in the service
       # container's database.
       - name: Build
         run: |
-          neojac build flowline
+          exojac build flowline
           {
             echo "DATABASE_URL=postgresql://flowline:ci-postgres@127.0.0.1:5432/flowline"
             # The service container speaks no TLS.
@@ -115,7 +117,7 @@ jobs:
 
       # The program a coding run's sandbox starts, for the coding run gate.
       - name: Build the bridge
-        run: neojac build bridge
+        run: exojac build bridge
 
       # A local GitHub stand-in so the connect round trip, the poll and the
       # webhook receiver run with no credentials. The App JWT needs a real

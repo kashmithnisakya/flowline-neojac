@@ -1,6 +1,6 @@
-# Builds the server with the neojac release pinned below and attaches it,
+# Builds the server with the exojac release pinned below and attaches it,
 # with its checksum, to the GitHub release: the native program and what it
-# needs beside it, as neojac writes them into dist/, in one archive.
+# needs beside it, as exojac writes them into dist/, in one archive.
 # Environment values never ride in it (they are set where the program runs).
 # A published release also pushes the two images to Docker Hub (the `images` job).
 # Run it by hand to get the same files as a workflow artifact, and the images built
@@ -16,7 +16,9 @@ permissions:
   contents: write
 
 env:
-  NEOJAC_VERSION: "0.6.13"
+  EXOJAC_VERSION: "0.8.8"
+  # No usage counts leave the runners.
+  EXOJAC_TELEMETRY: "off"
 
 jobs:
   build:
@@ -27,21 +29,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install neojac ${{ env.NEOJAC_VERSION }}
+      - name: Install exojac ${{ env.EXOJAC_VERSION }}
         run: |
-          curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v"$NEOJAC_VERSION"/install.sh \
-            | bash -s -- --version "$NEOJAC_VERSION"
+          curl -fsSL https://github.com/exojac/exojac/releases/download/v"$EXOJAC_VERSION"/install.sh \
+            | bash -s -- --version "$EXOJAC_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: neojac install
-        run: neojac install
+      - name: exojac install
+        run: exojac install
 
       - name: Build
         id: build
         run: |
-          neojac build flowline
+          exojac build flowline
           art="$(ls -d dist/flowline-*/ | head -n 1)"
-          test -x "${art}flowline" || { echo "::error::neojac build produced no program"; exit 1; }
+          test -x "${art}flowline" || { echo "::error::exojac build produced no program"; exit 1; }
           platform="$(basename "$art" | sed 's/^flowline-//')"
           name="flowline-${{ github.event.release.tag_name || github.sha }}-${platform}.tar.gz"
           mkdir -p out
@@ -80,17 +82,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install neojac ${{ env.NEOJAC_VERSION }}
+      - name: Install exojac ${{ env.EXOJAC_VERSION }}
         run: |
-          curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v"$NEOJAC_VERSION"/install.sh \
-            | bash -s -- --version "$NEOJAC_VERSION"
+          curl -fsSL https://github.com/exojac/exojac/releases/download/v"$EXOJAC_VERSION"/install.sh \
+            | bash -s -- --version "$EXOJAC_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: neojac install
-        run: neojac install
+      - name: exojac install
+        run: exojac install
 
       - name: Build the bridge
-        run: neojac build bridge --target linux-x86_64 -o ctx/bridge/bridge-linux-x86_64
+        run: exojac build bridge --target linux-x86_64 -o ctx/bridge/bridge-linux-x86_64
 
       - uses: actions/download-artifact@v4
         with:

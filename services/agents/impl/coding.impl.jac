@@ -168,14 +168,14 @@ impl with_budget(meta: dict[str, any], path: list[str], cents: int) -> dict[str,
         return meta;
     }
     made: dict[str, any] = copy.deepcopy(meta);
-    spot: dict[str, any] = made;
-    for name in path[:-1] {
-        if not isinstance(spot.get(name), dict) {
-            spot[name] = {};
-        }
-        spot = spot[name];
+    if len(path) == 1 {
+        made[path[0]] = cents / 100;
+        return made;
     }
-    spot[path[-1]] = cents / 100;
+    below = made.get(path[0]);
+    made[path[0]] = with_budget(
+        below if isinstance(below, dict) else {}, path[1:], cents
+    );
     return made;
 }
 

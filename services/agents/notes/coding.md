@@ -191,8 +191,9 @@ is minted. A cancelled run is given none.
 
 ## with_budget
 
-A copy of the agent's session settings with the cost limit in dollars at `path`. The
-row's own dict is the glob's, so it is never written.
+A copy of the agent's session settings with the cost limit in dollars at `path`, built
+one level at a time: a nested dict given to a typed local is a copy in an exojac 0.8
+build, so a walk down a chain of locals wrote to nothing and no run was told its limit.
 
 ## limit_words
 

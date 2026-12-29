@@ -54,13 +54,13 @@ machine. A server without one has no coding agents and no chat.
     === "Intel or AMD"
 
         ```bash
-        neojac build bridge --target linux-x86_64
+        exojac build bridge --target linux-x86_64
         ```
 
     === "ARM, Apple silicon included"
 
         ```bash
-        neojac build bridge --target linux-aarch64
+        exojac build bridge --target linux-aarch64
         ```
 
 2.  **Build the image** from what that wrote to `dist/`. It holds the bridge,

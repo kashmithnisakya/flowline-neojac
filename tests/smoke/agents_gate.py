@@ -94,7 +94,7 @@ def stub(path, body):
 
 
 def server_workers():
-    # neojac serves an app from one process, with nothing above it to start it
+    # exojac serves an app from one process, with nothing above it to start it
     # again: FLOWLINE_GATE_RESTART names the command that starts the server
     # this gate was given, and acp_gate kills the server mid run with it.
     if not os.environ.get("FLOWLINE_GATE_RESTART"):

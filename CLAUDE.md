@@ -2,32 +2,32 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-`AGENTS.md` covers the neojac CLI basics (`neojac docs`, `neojac check`,
-`neojac browse`). This file covers what is specific to *this* app. **Read
-`neojac docs <page>` before writing `.jac`**: the syntax looks like Python/JSX
-but is neither, and neojac is a clean break from jaclang (the release the app
+`AGENTS.md` covers the exojac CLI basics (`exojac docs`, `exojac check`,
+`exojac browse`). This file covers what is specific to *this* app. **Read
+`exojac docs <page>` before writing `.jac`**: the syntax looks like Python/JSX
+but is neither, and exojac is a clean break from jaclang (the release the app
 was written for until December 2026).
 
 ## Commands
 
 ```bash
-neojac install                      # the PyPI and npm packages and the Postgres store plugin jac.toml lists
-neojac check flowline               # check the whole app: the server space and the site
-neojac check bridge && neojac test bridge       # the second program, which runs inside a sandbox
-neojac fmt --fix .                  # format and apply the fixes; CI runs `neojac fmt --check .`
-neojac run flowline                 # build and serve at 127.0.0.1:8000 (needs DATABASE_URL; accounts in .jac/data/flowline)
-neojac dev flowline                 # the same, rebuilding and restarting as you edit
-neojac build flowline               # dist/flowline-<os>-<arch>/: flowline (the pages are inside it), lib, libneojac-python.*
+exojac install                      # the PyPI and npm packages and the Postgres store plugin jac.toml lists
+exojac check flowline               # check the whole app: the server space and the site
+exojac check bridge && exojac test bridge       # the second program, which runs inside a sandbox
+exojac fmt --fix .                  # format and apply the fixes; CI runs `exojac fmt --check .`
+exojac run flowline                 # build and serve at 127.0.0.1:8000 (needs DATABASE_URL; accounts in .jac/data/flowline)
+exojac dev flowline                 # the same, rebuilding and restarting as you edit
+exojac build flowline               # dist/flowline-<os>-<arch>/: flowline (the pages are inside it), lib, libneojac-python.*
 JAC_FLOWLINE_LISTEN=127.0.0.1:8000 JAC_FLOWLINE_DATA=$PWD/.gate-data \
     dist/flowline-*/flowline        # serve the built program: the pages and the API on one origin
-neojac docs <page> | neojac docs search <text>  # the manual, and what defines a word or a diagnostic
+exojac docs <page> | exojac docs search <text>  # the manual, and what defines a word or a diagnostic
 ```
 
 Verification is a **hand-written gate suite** (`tests/smoke/`: seven API gates
 and a Playwright browser gate) plus **browser QA** (see Verification below).
 Only the `bridge` app has `test` blocks (`bridge/test/`). Flowline has none on
 purpose: on neojac 0.6.13 to 0.6.15 testing a module that reads `models` leaves
-records in the machine's cache that crash every later `neojac build flowline`
+records in the machine's cache that crash every later `exojac build flowline`
 ("is read where it is not held", jaseci-labs/neojac#310). `bridge` shares no
 module with Flowline, so its tests are safe.
 
@@ -38,7 +38,7 @@ export the file first.
 
 ```bash
 set -a; . ./.env; set +a
-neojac build flowline && JAC_FLOWLINE_LISTEN=127.0.0.1:8000 dist/flowline-*/flowline
+exojac build flowline && JAC_FLOWLINE_LISTEN=127.0.0.1:8000 dist/flowline-*/flowline
 ```
 
 `.env` (gitignored) holds the GitHub App's settings, `FLOWLINE_SECRETS_KEY`
@@ -57,7 +57,7 @@ restart a running program, and a program left running keeps its port:
 lsof -ti tcp:8000 -sTCP:LISTEN | xargs kill 2>/dev/null
 ```
 
-## What the move to neojac changed
+## What the move to exojac changed
 
 The sections below this one were written while the app ran on jaclang. What
 they say about the product and its data (the flow line, the board, tallies,
@@ -72,7 +72,8 @@ about the runtime is replaced by this list wherever the two disagree:
   `graph layers` puts every module in one of four layers, each with a
   docstring: `shared` (`models`, `constants`), `api` (`services.*`),
   `site` (`pages.*`, `components.*`, `lib.*`) and `sandbox`
-  (`bridge.*`, wired to no other layer), with `main` beside them; the edge
+  (`bridge.*`, wired to no other layer), with `main` beside them (`api` and
+  `site` nest smaller layers, E2380); the edge
   rules `Shared` and `Api` say `shared` feeds `api` and `site`, and `api`
   feeds `site`, so a wire the other way is E2099. A
   source has no `import` of a project module and no comment, and one
@@ -135,18 +136,46 @@ about the runtime is replaced by this list wherever the two disagree:
   `GRAFANA_ADMIN_PASSWORD`, and is not found while that is unset.
 - **Pages** are flat under `pages/` (no route groups); `pages/layout.jac`
   guards the signed-in ones.
-- **The release.** The sources are written for neojac 0.6.13
-  (`[project] neojac`, `NEOJAC_VERSION` in both workflows). 0.6.12 made a
-  layer's and a module's docstring required, which 0.6.5 and older refuse, so
-  no source builds on both sides of that line.
+- **The release.** The sources are written for exojac 0.8.8
+  (`[project] exojac`, `EXOJAC_VERSION` in both workflows, which also set
+  `EXOJAC_TELEMETRY=off`). exojac is neojac renamed at 0.8.5 (27 December
+  2026); the app moved from neojac 0.6.13 on 2026-12-29, and a neojac release
+  no longer builds it. Since 0.8 a level of `graph layers` holds 10 boxes at
+  most (E2380), so `api` and `site` nest layers of their own, and each line of
+  a module's, layer's or edge rule's docstring stays within 88 columns
+  (W3058; `exojac fmt --fix` wraps it).
+- **What a thread may reach (E1308).** A function a `threading.Thread` runs,
+  and all it calls, may not read a mutable module global (a dict or list
+  `glob`, `imm` too), a logger kept in a glob, or a module that embeds CPython
+  (`jwt`, `requests`). So the tables a lane or the sync reads are `comptime`
+  (`RUN_LIMITS`, `KIND_STATUS`, `AI_PROVIDERS`, `ACP_AGENTS`, `MERGE_ORDER` and
+  the rest), and a new one must be too; what a tick and its threads share is a
+  `threading.Shared` holder read inside `with` (`STARTS`, `CHAT_STARTS`,
+  `PULLS`, `POSTS`, `APP_JWT`), and a cache a `ConcurrentDict` (`TOKEN_CACHE`,
+  `BOT_IDS`, the fake host's `children`); a module's logger is `log()`, and
+  GitHub is called through `http_call` (native `urllib`, no `requests`). The
+  App JWT is signed on the loop thread by `keep_app_jwt` (a `@schedule` every
+  minute, first as the server starts) and read everywhere else with
+  `held_jwt()`. The GitHub sync runs whole on its own thread: the store serves
+  one thread at a time, so its graph work is allowed there.
+- **A nested dict or list given to a typed local is a copy** in an exojac
+  build (`inner: dict[str, any] = made["a"]`): a write to `inner` leaves
+  `made` as it was. An untyped local (`inner = made["a"]`) is the same object.
+  `with_budget` walked down typed locals, which neojac 0.6.13's build kept and
+  0.8.8's does not (no run was told its cost limit), so it now builds each
+  level and returns it. Write nested data that way, never through an alias.
 - **The store.** The root `jac.toml` names the Postgres store plugin
-  (`[packages] pgstore` at `rev = "v0.3.0"`, `[store] plugin = "pgstore"`,
+  (`[packages] pgstore`, `[store] plugin = "pgstore"`,
   schema `flowline`), so the choice holds for every build: there is no SQLite
   build and no `deploy/postgres` place (removed 2026-12-14). The plugin needs
   Postgres 17 or newer, a user that signs in with a password (SCRAM-SHA-256)
   and `DATABASE_URL`; `JAC_STORE_TLS=off` is for a local server without TLS.
   Only the graph is there: accounts stay in `accounts.db` in the data
-  directory. The plugin's v0.3.0 needs neojac 0.6.9 or newer. v0.2.2 did not
+  directory. `[packages] pgstore` names a commit on
+  `kashmithnisakya/neojac-postgres`: v0.3.0 plus the fix exojac 0.8 needs
+  (a thread that may not reach its caller's lists, E1308), offered upstream as
+  MusabMahmoodh/neojac-postgres#10. Move the pin back to an upstream release
+  once one carries it. v0.3.0 needs neojac 0.6.9 or newer. v0.2.2 did not
   build on 0.6.12 or newer, so the store was switched off for a day in
   December 2026 (PR #104) and the graph was `graph.db` in the data directory:
   nothing reads a `graph.db` left from then.
@@ -163,7 +192,7 @@ about the runtime is replaced by this list wherever the two disagree:
   `release.yml`, with the variable `DOCKERHUB_USERNAME` and the secret
   `DOCKERHUB_TOKEN`): `kashmithnisakya/flowline` from `docker/server.Dockerfile`
   and `kashmithnisakya/flowline-bridge` from `bridge/Dockerfile`. The server
-  image is made from the build job's Linux archive, since neojac does not
+  image is made from the build job's Linux archive, since exojac does not
   build a program that uses Python for another system (E5090).
   `k8s/` holds kustomize manifests for that image: one pod (`Recreate`, the
   accounts on a claim), an optional Postgres component, and an example overlay
@@ -216,7 +245,7 @@ about the runtime is replaced by this list wherever the two disagree:
   `getattr(e.nativeEvent, "isComposing", False)`.
 - **A lambda that gives a value has no `;` after its one expression.**
   `lambda (p: Project) { p.name.lower() }` gives the name. With the `;` the
-  body is a statement and the lambda gives `None`, and `neojac check` passes a
+  body is a statement and the lambda gives `None`, and `exojac check` passes a
   call written that way. As a sort key it raises on the second row (`'<' not
   supported between instances of 'NoneType'`), so a list of one hides it:
   `defaultProject` failed every workspace with two projects until 2026-12-15.
@@ -693,7 +722,7 @@ setup writes. The app asks for no personal name and tracks no people
   and stops the place a run works in, on the host `FLOWLINE_SANDBOX` names: `docker`, a container from `bridge/Dockerfile` (Docker 28 or newer,
   the bridge and the agent as two users), or `fake`, a plain subprocess for the gates
   that isolates nothing. What runs there is the app `bridge`, one file with no runtime
-  beside it: `neojac build bridge --target linux-x86_64` (or `linux-aarch64`), then
+  beside it: `exojac build bridge --target linux-x86_64` (or `linux-aarch64`), then
   `docker build -t flowline-bridge -f bridge/Dockerfile dist`; the fake host runs the
   one `FLOWLINE_BRIDGE` names. A container reaches only what `way_out` names, through
   `bridge/egress`; a new address goes there. GitHub is the bridge's git alone: the job's
@@ -1391,7 +1420,7 @@ File-based routing, one file a route, flat under `pages/`:
 ### Deploy sizing
 
 **This section describes the jaclang deployment (jac-scale, jachammer). None
-of it has been carried to neojac**: `jac.toml` has no `[apps]`, `[scale]` or
+of it has been carried to exojac**: `jac.toml` has no `[apps]`, `[scale]` or
 `[serve]` tables now, and the review service runs inside the one program.
 
 Two apps: `[apps.flowline]` (`kind = "web-app"`, `entry-point = "main"`) and
@@ -1445,8 +1474,8 @@ fixed by its #1808); the platform now resolves either spelling to the file.
 ## Jac gotchas that have already cost real debugging time
 
 These were met on jaclang (0.34 to 0.38). Each is kept because the code still
-carries its defence; none has been checked again on neojac except where "What
-the move to neojac changed" above says otherwise, so test before relying on
+carries its defence; none has been checked again on exojac except where "What
+the move to exojac changed" above says otherwise, so test before relying on
 one.
 
 - **A computed key does not survive a dict-literal spread.** `{**form, key: v}`
@@ -1626,7 +1655,7 @@ totals must equal a brute-force pass over
 `ListTasks(scope="all")` each time. Run it after touching a tally write
 point or a reader.
 
-**Browser QA**: `neojac browse` drives a browser (`open <url>`, `snapshot`,
+**Browser QA**: `exojac browse` drives a browser (`open <url>`, `snapshot`,
 `click @e5`, `fill @e3 text`, `errors`, `console`, `network requests`,
 `screenshot`). `errors` and `console` keep what earlier pages said, so pass
 `--clear` before the step being judged. Assert on rendered text, not just
@@ -1640,11 +1669,11 @@ needs a `::: walker <Name>` line on its `docs/content/api/` page, or the
 strict build fails. Build with `mkdocs build -f docs/mkdocs.yml --strict`.
 
 **CI** (`.github/workflows/ci.yml`) runs on every PR and on pushes to
-`main`/`dev`, with the neojac release named by `NEOJAC_VERSION` in the
-workflow. The `check` job runs `neojac install`, `neojac check` of `flowline`
-and of `bridge`, `neojac fmt --check .`, `tests/smoke/scale_check.py` (type sizes on
+`main`/`dev`, with the exojac release named by `EXOJAC_VERSION` in the
+workflow. The `check` job runs `exojac install`, `exojac check` of `flowline`
+and of `bridge`, `exojac fmt --check .`, `tests/smoke/scale_check.py` (type sizes on
 the scale, and the spacing ratchet), a build of `bridge` (it must be one file)
-and `neojac test bridge`. The `serve` job runs once, beside a Postgres 17
+and `exojac test bridge`. The `serve` job runs once, beside a Postgres 17
 service container (the root `jac.toml` names the Postgres store): it
 builds the program, starts it with `tests/smoke/serve.sh` beside
 `tests/smoke/github_stub.py` (a local stand-in for the few GitHub endpoints
@@ -1754,8 +1783,8 @@ gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit
 counts them apart. CI drives Chromium; `FLOWLINE_GATE_BROWSER=webkit` (or
 `firefox`) runs the browser gate in another engine. **Format with the release CI installs**: the formatter's
-output is the release's. `neojac check flowline` checks every module of the
-app's two spaces at once, but it does not bundle the site: `neojac build flowline` is
+output is the release's. `exojac check flowline` checks every module of the
+app's two spaces at once, but it does not bundle the site: `exojac build flowline` is
 what reports a page that fails in Vite, so build after touching wires or a
 page's imports of npm packages.
 

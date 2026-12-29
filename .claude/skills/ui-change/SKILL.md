@@ -66,8 +66,8 @@ A change is a number that moves, so get the number on unchanged `dev`.
 ## 5. Verify it
 
 Work through [verify.md](verify.md) on the built program, and take the same
-numbers as in step 2. Then `neojac fmt --check .`, `neojac check flowline` and
-`neojac build flowline` with the release CI installs.
+numbers as in step 2. Then `exojac fmt --check .`, `exojac check flowline` and
+`exojac build flowline` with the release CI installs.
 
 ## 6. Hold it in the gate
 

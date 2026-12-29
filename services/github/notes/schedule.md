@@ -47,7 +47,7 @@ time must not hold the head of the queue.
 
 ## sync_connected_workspaces
 
-neojac fixes a scheduled function's interval as the program compiles, and
+exojac fixes a scheduled function's interval as the program compiles, and
 Flowline's is a deployment's to choose (FLOWLINE_SYNC_INTERVAL_SECONDS). So
 the function is due every ten seconds, the least the knob allows, and does
 nothing until the chosen interval has passed since its last pass.

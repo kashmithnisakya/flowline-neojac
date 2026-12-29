@@ -68,7 +68,7 @@ False also when Docker does not answer.
 
 ## bridge_command
 
-The fake host's bridge: FLOWLINE_BRIDGE, the program `neojac build bridge` makes
+The fake host's bridge: FLOWLINE_BRIDGE, the program `exojac build bridge` makes
 for the server's own machine. Without it the fake host starts nothing.
 
 ## fake_start

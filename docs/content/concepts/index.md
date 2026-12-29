@@ -3,7 +3,7 @@
 flowline is a multi-tenant work tracker that follows a team's own flow line
 and keeps an activity log of every task, written as
 one Jac project. A graph-native backend of walkers and a React client compile
-from the same source tree, and neojac builds them into one program that
+from the same source tree, and exojac builds them into one program that
 serves both.
 { .fl-lede }
 
@@ -56,8 +56,8 @@ still has to be followed by hand.
 
 A module's declarations are in its `.jac` file, its bodies in
 `impl/<module>.impl.jac` beside it, and what would have been its comments in
-`notes/<module>.md`: the project keeps the rules neojac holds every project to,
-and `neojac check` refuses a comment, an inline body, a docstring on a
+`notes/<module>.md`: the project keeps the rules exojac holds every project to,
+and `exojac check` refuses a comment, an inline body, a docstring on a
 declaration, and a module whose file does not open with one saying what it
 owns.
 
@@ -141,7 +141,7 @@ and `total`. Two performance rules shaped every list walker:
   row never hops an edge (`hydrate_rows` reads it and names the project).
   The history scopes of
   `ListTasks` (`older`, `done`, `all`) are answered by
-  `services/tasks/history.jac`: neojac's store has no query language, so the
+  `services/tasks/history.jac`: exojac's store has no query language, so the
   scope, the filters and the sort are applied by the program to the tasks
   the scope reaches, and one page is hydrated. Never build a list by calling
   `to_view()` in a loop.

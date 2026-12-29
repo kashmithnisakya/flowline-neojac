@@ -2,7 +2,7 @@
 
 The tasks table's history scopes. Scope, filters and sort are picked per
 request, so a query is a list of predicates over a Task's fields and an order.
-neojac's store answers rows by their ids and has no query language, so the
+exojac's store answers rows by their ids and has no query language, so the
 predicates are applied here, in memory, to the tasks the base reaches. Every
 field a predicate or an order names is fixed in this module (text_of,
 number_of).
