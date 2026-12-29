@@ -1,4 +1,5 @@
-"""A strip that scrolls sideways: which of its sides have more to show, and an item kept clear of them."""
+"""A strip that scrolls sideways: which of its sides have more to show, and an item kept
+clear of them."""
 
 glob:pub STRIP_FADE: int = 24;
 

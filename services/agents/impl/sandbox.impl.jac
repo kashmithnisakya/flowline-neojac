@@ -1,12 +1,3 @@
-impl acp_agent(key: str) -> dict[str, any] {
-    for row in ACP_AGENTS {
-        if row["key"] == key {
-            return row;
-        }
-    }
-    return {};
-}
-
 impl own_address -> str {
     named = os.environ.get("JAC_AUTH_ORIGIN", "").strip().rstrip("/");
     at = os.environ.get("JAC_FLOWLINE_LISTEN", "").strip() or "127.0.0.1:8000";
@@ -19,7 +10,10 @@ impl sandbox_host -> str {
 }
 
 impl sandbox_name(run: str, attempt: int) -> str {
-    return "flowline-run-" + hashlib.sha256(run.encode()).hexdigest()[:16] + "-" + str(attempt);
+    return "flowline-run-"
+        + hashlib.sha256(run.encode()).hexdigest()[:16]
+        + "-"
+        + str(attempt);
 }
 
 impl start_sandbox(job: dict[str, any]) -> str {
@@ -55,7 +49,12 @@ impl stop_sandbox(name: str) {
 
 impl sandbox_alive(name: str) -> bool {
     if sandbox_host() == "docker" {
-        seen = docker(["inspect", "--type=container", "--format={{.State.Running}}", name]);
+        seen = docker([
+            "inspect",
+            "--type=container",
+            "--format={{.State.Running}}",
+            name,
+        ]);
         return str(seen["out"]).strip() == "true";
     }
     with guard {
@@ -108,7 +107,9 @@ impl fake_start(name: str, job: dict[str, any]) -> bool {
     with guard {
         children[name] = child;
     }
-    threading.Thread(target=fake_see_out, args=(name, child), name="sandbox", daemon=True).start();
+    threading.Thread(
+        target=fake_see_out, args=(name, child), name="sandbox", daemon=True
+    ).start();
     return True;
 }
 
@@ -197,7 +198,9 @@ impl docker(
     args: list[str], sent: bytes = b"", seconds: int | None = DOCKER_SECONDS
 ) -> dict[str, any] {
     try {
-        done = subprocess.run(["docker", *args], input=sent, capture_output=True, timeout=seconds);
+        done = subprocess.run(
+            ["docker", *args], input=sent, capture_output=True, timeout=seconds
+        );
         return {
             "ok": done.returncode == 0,
             "out": done.stdout.decode("utf-8", "replace"),
@@ -218,7 +221,11 @@ impl docker_ready -> bool {
         return False;
     }
     if int(first) < DOCKER_OLDEST {
-        log.warning("sandbox: Docker " + first + " cannot close a sandbox's network, it takes 28");
+        log.warning(
+            "sandbox: Docker "
+                + first
+                + " cannot close a sandbox's network, it takes 28",
+        );
         return False;
     }
     return True;
@@ -289,11 +296,16 @@ impl docker_start(name: str, job: dict[str, any]) -> bool {
     told = {
         **job,
         "flowline": seen_from_docker(str(job["flowline"])),
-        "repo": {**(job.get("repo") or {}), "proxy_key": secrets.token_urlsafe(PROXY_KEY_BYTES)},
+        "repo": {
+            **(job.get("repo") or {}),
+            "proxy_key": secrets.token_urlsafe(PROXY_KEY_BYTES),
+        },
     };
     reach = way_out(told);
     if not reach {
-        log.warning("sandbox " + name + ": an address it needs is missing from the job");
+        log.warning(
+            "sandbox " + name + ": an address it needs is missing from the job"
+        );
         return False;
     }
     if not docker_ready() {
@@ -302,11 +314,15 @@ impl docker_start(name: str, job: dict[str, any]) -> bool {
     for step in docker_steps(name, reach) {
         done = docker(step, job_archive(told) if step[0] == "cp" else b"");
         if not done["ok"] {
-            log.warning("sandbox " + name + ": docker " + step[0] + ": " + str(done["why"]));
+            log.warning(
+                "sandbox " + name + ": docker " + step[0] + ": " + str(done["why"])
+            );
             return False;
         }
     }
-    threading.Thread(target=docker_see_out, args=(name,), name="sandbox", daemon=True).start();
+    threading.Thread(
+        target=docker_see_out, args=(name,), name="sandbox", daemon=True
+    ).start();
     return True;
 }
 

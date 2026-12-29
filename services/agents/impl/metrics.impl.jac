@@ -1,5 +1,11 @@
 impl note_run(
-    key: str, outcome: str, ms: int, workspace: str, tokens_in: int, tokens_out: int, cost: float
+    key: str,
+    outcome: str,
+    ms: int,
+    workspace: str,
+    tokens_in: int,
+    tokens_out: int,
+    cost: float,
 ) {
     try {
         RUNS.labels(key=key, outcome=outcome).inc();
@@ -40,6 +46,8 @@ impl metrics(asked: Request) -> Response {
         );
     }
     return Response(
-        status=200, ctype="text/plain; version=0.0.4; charset=utf-8", body=generate_latest()
+        status=200,
+        ctype="text/plain; version=0.0.4; charset=utf-8",
+        body=generate_latest(),
     );
 }

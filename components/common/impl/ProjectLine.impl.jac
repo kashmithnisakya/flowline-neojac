@@ -23,7 +23,11 @@ impl ProjectLine(projects: list[Project], project: str) -> JsxElement {
                 <Chevron />
             </DropdownMenuTrigger>
         </h1>
-        <DropdownMenuContent align="start" collisionPadding={16} className="max-h-80 w-64">
+        <DropdownMenuContent
+            align="start"
+            collisionPadding={16}
+            className="max-h-80 w-64"
+        >
             <DropdownMenuRadioGroup value={project} onValueChange={pickProject}>
                 {
                     for p in projects {

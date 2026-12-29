@@ -1,4 +1,5 @@
-"""The resize grip on a board column's right edge: a drag or the arrow keys change that column's width."""
+"""The resize grip on a board column's right edge: a drag or the arrow keys change that
+column's width."""
 
 def:pub ColumnHandle(
     label: str,

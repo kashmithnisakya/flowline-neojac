@@ -1,12 +1,13 @@
-"""A run's verdict: the words its step offers, the one it gave through finish_step, and the move it makes."""
+"""A run's verdict: the words its step offers, the one it gave through finish_step, and
+the move it makes."""
 
 glob HOLD: str = "hold",
      SUMMARY: str = "summary",
      NOTE_MAX: int = 8000,
      HIDDEN: str = "[hidden]",
      ENDED: str = "This run is not running, so it gives no verdict now.",
-     NOT_ON_ITS_OWN: str = "Kept. This project does not run on its own, so the task stays where it "
-         "is.";
+     NOT_ON_ITS_OWN: str = "Kept. This project does not run on its own, so the task "
+         "stays where it is.";
 
 def ensure_verdicts(holder: Root);
 def add_links(steps: list[WorkflowStep]);

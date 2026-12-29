@@ -1,4 +1,6 @@
-impl StepHeadName(label: str, color: str, kind: str, count: int, note: str = "") -> JsxElement {
+impl StepHeadName(
+    label: str, color: str, kind: str, count: int, note: str = ""
+) -> JsxElement {
     return <>
         <StepIcon color={color} kind={kind} size={14} />
         <span className="flex min-w-0 items-baseline gap-2">

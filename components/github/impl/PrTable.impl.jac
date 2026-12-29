@@ -43,7 +43,9 @@ impl PrTable(
                     <div key={"sk-" + str(i)} className="flex items-center gap-3 py-2">
                         <Skeleton className="h-4 w-10 shrink-0" />
                         <Skeleton className="h-4 w-full max-w-80" />
-                        <Skeleton className="ml-auto hidden h-4 w-16 shrink-0 sm:block" />
+                        <Skeleton
+                            className="ml-auto hidden h-4 w-16 shrink-0 sm:block"
+                        />
                     </div>
                 }
             }
@@ -85,14 +87,18 @@ impl PrTable(
                         <th className="hidden md:table-cell">Author</th>
                         <th className="w-20">State</th>
                         <th className="hidden w-24 sm:table-cell">Updated</th>
-                        <th className="relative w-24"><span className="sr-only">Card</span></th>
+                        <th className="relative w-24">
+                            <span className="sr-only">Card</span>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
                     {
                         for r in rows {
                             <tr key={str(r.number)}>
-                                <td className="num text-muted-foreground">{"#" + str(r.number)}</td>
+                                <td className="num text-muted-foreground">
+                                    {"#" + str(r.number)}
+                                </td>
                                 <td className="min-w-48">
                                     <a
                                         href={r.html_url}
@@ -140,7 +146,10 @@ impl PrTable(
         <ul className="divide-y md:hidden">
             {
                 for r in rows {
-                    <li key={str(r.number)} className="flex items-start gap-3 px-3 py-3">
+                    <li
+                        key={str(r.number)}
+                        className="flex items-start gap-3 px-3 py-3"
+                    >
                         <div className="min-w-0 flex-1">
                             <a
                                 href={r.html_url}
@@ -157,7 +166,11 @@ impl PrTable(
                                             else r.state
                                     )
                                     + ((" · @" + r.author) if r.author else "")
-                                    + ((" · " + timeAgo(r.updated_at)) if r.updated_at else "")}
+                                    + (
+                                        (" · " + timeAgo(r.updated_at))
+                                            if r.updated_at
+                                            else ""
+                                    )}
                             </p>
                         </div>
                         {
@@ -178,7 +191,12 @@ impl PrTable(
         {
             if hasMore {
                 <div key="more" className="flex justify-center border-t py-2">
-                    <Button variant="ghost" size="sm" onClick={onLoadMore} disabled={loadingMore}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={onLoadMore}
+                        disabled={loadingMore}
+                    >
                         {
                             if loadingMore {
                                 <Spinner key="sp" />

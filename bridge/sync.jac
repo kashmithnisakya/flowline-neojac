@@ -1,4 +1,5 @@
-"""The bridge's two calls to Flowline: the sync that carries events out and messages in, and the result."""
+"""The bridge's two calls to Flowline: the sync that carries events out and messages in,
+and the result."""
 
 import asyncio;
 import json;

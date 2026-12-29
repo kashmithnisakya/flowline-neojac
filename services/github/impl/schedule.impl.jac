@@ -26,7 +26,9 @@ impl max_workspaces -> int {
 
 impl drop_dead_binding(installation_id: int, root_jid: str, why: str) {
     if release_binding(installation_id, root_jid) {
-        log.info("github sync: installation " + str(installation_id) + " unbound: " + why);
+        log.info(
+            "github sync: installation " + str(installation_id) + " unbound: " + why
+        );
     }
 }
 
@@ -40,7 +42,9 @@ impl sync_workspace(root_jid: str, installation_id: int) {
     try {
         c = connection_of(holder);
         if not isinstance(c, GithubConnection) or c.installation_id != installation_id {
-            drop_dead_binding(installation_id, root_jid, "the workspace no longer holds it");
+            drop_dead_binding(
+                installation_id, root_jid, "the workspace no longer holds it"
+            );
             return;
         }
         was = c.last_sync_at;
@@ -49,7 +53,9 @@ impl sync_workspace(root_jid: str, installation_id: int) {
         summary: dict[str, any] = w.reports[0] if w.reports else {};
         on_cooldown = str(summary.get("last_sync_at") or "") == was;
         if not summary.get("ok") {
-            log.warning(where + " skipped: " + str(summary.get("error") or "no report"));
+            log.warning(
+                where + " skipped: " + str(summary.get("error") or "no report")
+            );
         } elif summary.get("failure") {
             log.warning(where + " failed: " + str(summary.get("failure")));
         } else {
@@ -71,7 +77,11 @@ impl sync_workspace(root_jid: str, installation_id: int) {
                     + str(summary.get("lists") or 0)
                     + (", more pending" if summary.get("has_more") else "")
                     + (
-                        (", on cooldown (" + str(summary.get("cooldown_minutes") or 0) + " min)")
+                        (
+                            ", on cooldown ("
+                            + str(summary.get("cooldown_minutes") or 0)
+                            + " min)"
+                        )
                             if on_cooldown
                             else ""
                     ),
@@ -91,7 +101,9 @@ impl sync_connected_workspaces {
         return;
     }
     last_pass = now;
-    syncing = threading.Thread(target=sync_due_workspaces, name="github-sync", daemon=True);
+    syncing = threading.Thread(
+        target=sync_due_workspaces, name="github-sync", daemon=True
+    );
     syncing.start();
 }
 

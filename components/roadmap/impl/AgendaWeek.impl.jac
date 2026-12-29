@@ -1,4 +1,6 @@
-impl AgendaWeek(part: dict[str, any], today: str, onOpen: Callable[[str], any]) -> JsxElement {
+impl AgendaWeek(
+    part: dict[str, any], today: str, onOpen: Callable[[str], any]
+) -> JsxElement {
     rows: list[dict[str, any]] = part["items"];
     title: str = part["title"];
     dates: str = part["dates"];
@@ -12,7 +14,9 @@ impl AgendaWeek(part: dict[str, any], today: str, onOpen: Callable[[str], any]) 
         aria-label={title + (", " + dates if dates else "") + ", " + count}
         data-agenda-week={part["key"]}
     >
-        <div className="flex h-9 items-center gap-2 border-b border-border-subtle px-3 text-ui">
+        <div
+            className="flex h-9 items-center gap-2 border-b border-border-subtle px-3 text-ui"
+        >
             <span
                 className={("font-semibold " + tint) if len(rows) > 0 else "font-medium text-text-secondary"}
             >{title}</span>

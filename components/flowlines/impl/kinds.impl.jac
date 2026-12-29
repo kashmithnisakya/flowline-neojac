@@ -63,7 +63,9 @@ impl sentence(text: str) -> str {
     return said if last in [".", "?", "!"] else said + ".";
 }
 
-impl moveRefusal(steps: list[StepView], stepId: str, fromStep: str, due: str, pr: str) -> str {
+impl moveRefusal(
+    steps: list[StepView], stepId: str, fromStep: str, due: str, pr: str
+) -> str {
     if not stepId or stepId == fromStep {
         return "";
     }

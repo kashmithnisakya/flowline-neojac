@@ -1,4 +1,5 @@
-"""The sandbox's program: the bridge beside one coding agent, or the proxy its sandbox goes out through."""
+"""The sandbox's program: the bridge beside one coding agent, or the proxy its sandbox
+goes out through."""
 
 import sys;
 

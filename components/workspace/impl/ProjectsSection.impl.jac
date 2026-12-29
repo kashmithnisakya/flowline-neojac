@@ -72,7 +72,9 @@ impl ProjectsSection(
     }
     async def makeMain(repoId: str) {
         try {
-            result = await (root spawn SetMainRepo(project_id=editingId, repo_id=repoId));
+            result = await (
+                root spawn SetMainRepo(project_id=editingId, repo_id=repoId)
+            );
             answer: any = result.reports[0] if result.reports else None;
             if not answer or not answer["ok"] {
                 toast.error("Could not make that the main repository");
@@ -161,8 +163,8 @@ impl ProjectsSection(
             }
         }
     }
-    archiveBody = "It leaves the project pickers, so no one can pick it for a new task. Its tasks, "
-        "log entries and repositories keep pointing at it.";
+    archiveBody = "It leaves the project pickers, so no one can pick it for a new "
+        "task. Its tasks, log entries and repositories keep pointing at it.";
     if len(autoRepos) > 0 {
         archiveBody = archiveBody
             + " Import new issues is on for "

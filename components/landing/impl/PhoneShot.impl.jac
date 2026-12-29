@@ -36,20 +36,25 @@ impl PhoneShot -> JsxElement {
         <div
             className="pointer-events-none text-ui leading-[1.45] [--kind-knockout:var(--bg-canvas)]"
         >
-            <div className="flex h-12 items-center gap-2 px-4 text-section font-semibold"><span
-                    className="size-2.5 shrink-0 rounded-[3px] bg-project-1"
-                />
+            <div
+                className="flex h-12 items-center gap-2 px-4 text-section font-semibold"
+            ><span className="size-2.5 shrink-0 rounded-[3px] bg-project-1" />
                 Storefront
             </div>
             {
                 for i in PHONE_STEPS {
                     <div key={SHOT_STEPS[i].name}>
-                        <div className="flex h-11 items-center gap-2 border-t px-4 font-semibold">
-                            <StepIcon color={SHOT_STEPS[i].color} kind={SHOT_STEPS[i].kind} />
+                        <div
+                            className="flex h-11 items-center gap-2 border-t px-4 font-semibold"
+                        >
+                            <StepIcon
+                                color={SHOT_STEPS[i].color}
+                                kind={SHOT_STEPS[i].kind}
+                            />
                             {SHOT_STEPS[i].name}
-                            <span className="num text-meta font-normal text-text-tertiary">
-                                {str(SHOT_STEPS[i].count)}
-                            </span>
+                            <span
+                                className="num text-meta font-normal text-text-tertiary"
+                            >{str(SHOT_STEPS[i].count)}</span>
                             <span
                                 className="ml-auto truncate text-meta font-normal text-text-secondary"
                             >{SHOT_STEPS[i].owner}</span>

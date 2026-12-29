@@ -1,4 +1,5 @@
-"""The pull request a coding run's pushed branch becomes: opened on a thread, then linked and the task moved."""
+"""The pull request a coding run's pushed branch becomes: opened on a thread, then
+linked and the task moved."""
 
 import time;
 import logging;
@@ -22,5 +23,10 @@ def pull_ask(holder: Root, run: AgentRun, t: Task) -> dict[str, any];
 def ask_pull(name: str, ask: dict[str, any]);
 def open_on_thread(name: str, ask: dict[str, any]);
 def link_pull(
-    holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str, verb: str = "opened"
+    holder: Root,
+    run: AgentRun,
+    t: Task,
+    news: dict[str, any],
+    now: str,
+    verb: str = "opened",
 );

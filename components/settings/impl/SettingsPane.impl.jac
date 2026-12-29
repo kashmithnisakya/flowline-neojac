@@ -1,5 +1,9 @@
 impl SettingsPane(
-    section: str, ask: str, account: str, onAsked: Callable[[], any], onSignOut: Callable[[], any]
+    section: str,
+    ask: str,
+    account: str,
+    onAsked: Callable[[], any],
+    onSignOut: Callable[[], any],
 ) -> JsxElement {
     has projects: list[Project] = [],
         roles: list[RoleView] = [],
@@ -48,7 +52,12 @@ impl SettingsPane(
                     onAsked={onAsked}
                 />
             } elif section == "roles" {
-                <RolesSection key="roles" roles={roles} steps={steps} loading={loading} />
+                <RolesSection
+                    key="roles"
+                    roles={roles}
+                    steps={steps}
+                    loading={loading}
+                />
             } elif section == "ai" {
                 <AiSection key="ai" />
             } elif section == "github" {

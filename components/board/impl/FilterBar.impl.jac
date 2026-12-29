@@ -55,11 +55,22 @@ impl FilterBar(
         f
         for f in [
             facetOf("role", "Role", role, roleRows, onRole, 0, counting),
-            facetOf("priority", "Priority", priority, PRIORITY_ROWS, onPriority, 1, counting),
-            facetOf("due", "Due", due, DUE_CHOICES, onDue, 1, counting),
-            facetOf("estimate", "Estimate", estimate, ESTIMATE_ROWS, onEstimate, 1, counting),
             facetOf(
-                "category", "Category", category, cats, onCategory, 2, counting, spareCategories
+                "priority", "Priority", priority, PRIORITY_ROWS, onPriority, 1, counting
+            ),
+            facetOf("due", "Due", due, DUE_CHOICES, onDue, 1, counting),
+            facetOf(
+                "estimate", "Estimate", estimate, ESTIMATE_ROWS, onEstimate, 1, counting
+            ),
+            facetOf(
+                "category",
+                "Category",
+                category,
+                cats,
+                onCategory,
+                2,
+                counting,
+                spareCategories,
             ),
             facetOf("tag", "Tag", tag, tagRows, onTag, 2, counting),
         ]
@@ -120,7 +131,11 @@ impl FilterBar(
     }
     return <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-            <BoardSearch query={query} onQuery={onQuery} className="h-11 min-w-0 flex-1" />
+            <BoardSearch
+                query={query}
+                onQuery={onQuery}
+                className="h-11 min-w-0 flex-1"
+            />
             <Button
                 variant="outline"
                 className="h-11 shrink-0 gap-2"

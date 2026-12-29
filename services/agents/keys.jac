@@ -1,4 +1,5 @@
-"""The workspace's own model accounts: sealed keys agents run on, and the daily token budget their runs share."""
+"""The workspace's own model accounts: sealed keys agents run on, and the daily token
+budget their runs share."""
 
 import os;
 import base64;
@@ -16,9 +17,6 @@ glob log: logging.Logger = logging.getLogger("flowline.keys"),
      SIGN_IN_FAILED: str = "The coding agent could not sign in. Check the model key.";
 
 def refusal(error: str, message: str) -> dict[str, any];
-
-def provider_info(key: str) -> dict[str, any];
-def model_base(provider: str) -> str;
 
 def secrets_ready -> bool;
 

@@ -10,8 +10,8 @@ impl DeleteTaskDialog(
     lost = "Its notes and checklist are deleted with it, and it cannot be brought back.";
     if hasIssue {
         lost = lost
-            + " Its GitHub issue stays as it is, and a repository that imports issues can add it "
-                "again as a new task.";
+            + " Its GitHub issue stays as it is, and a repository that imports issues "
+                "can add it again as a new task.";
     }
     return <ConfirmDialog
         open={open}

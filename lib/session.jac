@@ -1,4 +1,5 @@
-"""Who is signed in and what their organization is called, read once per page load, and this browser's caches of both."""
+"""Who is signed in and what their organization is called, read once per page load, and
+this browser's caches of both."""
 
 glob ORG_KEY: str = "flowline-org",
      ACCOUNT_KEY: str = "flowline-account";

@@ -1,14 +1,15 @@
-"""The tools the MCP endpoint offers: each spawns an existing walker and shapes its report for a model."""
+"""The tools the MCP endpoint offers: each spawns an existing walker and shapes its
+report for a model."""
 
 import logging;
 
 glob tool_log: logging.Logger = logging.getLogger("flowline.mcp"),
      NO_TASK: str = "No task with that id in this workspace.",
-     NO_STEP: str = "No step with that id on this workspace's flow line. get_flow_line lists the "
-         "steps.",
+     NO_STEP: str = "No step with that id on this workspace's flow line. get_flow_line "
+         "lists the steps.",
      UNAVAILABLE: str = "Flowline could not do that right now. Try again.",
-     READ_ONLY: str = "This access token is read only. A workspace owner can make a read and write "
-         "token under Workspace, MCP.",
+     READ_ONLY: str = "This access token is read only. A workspace owner can make a "
+         "read and write token under Workspace, MCP.",
      NOT_IN_A_RUN: list[str] = ["create_task", "move_task"],
      RUN_ONLY: list[str] = ["finish_step"],
      BY_PROJECT: list[str] = ["get_flow_line", "get_board", "list_tasks"],
@@ -50,5 +51,10 @@ def run_project(holder: Root, run_task: str) -> str;
 def run_reads(name: str, args: dict[str, any], scope: str) -> str;
 def only_own(name: str, out: dict[str, any], scope: str) -> dict[str, any];
 def call_tool(
-    holder: Root, name: str, args: dict[str, any], may_write: bool, run_task: str, run_id: str = ""
+    holder: Root,
+    name: str,
+    args: dict[str, any],
+    may_write: bool,
+    run_task: str,
+    run_id: str = "",
 ) -> dict[str, any];

@@ -11,11 +11,16 @@ impl ChatLog(
 ) -> JsxElement {
     waiting = state == "starting" or state == "answering";
     fresh = len(turns) == 0 and not waiting;
-    start = "Starts from " + project + "." if project else "Starts from this workspace.";
+    start = "Starts from " + project + "."
+        if project
+        else "Starts from this workspace.";
     reads = "It reads " + repo + " too." if repo else "";
     tools = "Answers from your work, and creates or moves a task when you ask.";
     if fresh {
-        return <div data-chat-empty="true" className="grid min-h-full content-end gap-4">
+        return <div
+            data-chat-empty="true"
+            className="grid min-h-full content-end gap-4"
+        >
             <div className="grid gap-1">
                 <h3 data-chat-start="true" className="text-page font-semibold">
                     Ask about your work
@@ -34,7 +39,11 @@ impl ChatLog(
                     />
                 }
             }
-            <ul className="grid gap-2" aria-label="Questions to start with" hidden={needsKey}>
+            <ul
+                className="grid gap-2"
+                aria-label="Questions to start with"
+                hidden={needsKey}
+            >
                 {
                     for q in SUGGESTIONS {
                         <li key={q}>

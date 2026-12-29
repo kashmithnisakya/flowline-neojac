@@ -1,4 +1,5 @@
-"""One group of the Overview's worklist: a label saying why, its first rows, and a line for the rows it does not list."""
+"""One group of the Overview's worklist: a label saying why, its first rows, and a line
+for the rows it does not list."""
 
 import from "@jac/runtime" { Link }
 

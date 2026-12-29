@@ -1,7 +1,13 @@
-"""The GitHub section's first card while connected: the account, how fresh it is, and the actions on it."""
+"""The GitHub section's first card while connected: the account, how fresh it is, and
+the actions on it."""
 
 def:pub GithubConnNote(
-    avatar: str, login: str, liveNow: bool, lastEventAgo: str, syncLine: str, stamps: str
+    avatar: str,
+    login: str,
+    liveNow: bool,
+    lastEventAgo: str,
+    syncLine: str,
+    stamps: str,
 ) -> JsxElement;
 
 def:pub GithubConnActions(

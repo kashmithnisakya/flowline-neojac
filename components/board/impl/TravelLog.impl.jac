@@ -83,7 +83,11 @@ impl TravelLog(taskId: str, since: str = "", refreshKey: str = "") -> JsxElement
                         <span
                             aria-hidden="true"
                             className="flex h-[18px] items-center justify-center"
-                        ><span className="size-[7px] rounded-full bg-text-tertiary" /></span>
+                        >
+                            <span
+                                className="size-[7px] rounded-full bg-text-tertiary"
+                            />
+                        </span>
                         <span className="min-w-0 break-words">
                             {row.activity}
                             {

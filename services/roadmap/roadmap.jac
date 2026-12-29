@@ -1,4 +1,5 @@
-"""The roadmap's one read: every task whose start or due date touches the window, earliest first."""
+"""The roadmap's one read: every task whose start or due date touches the window,
+earliest first."""
 
 glob ROADMAP_MAX_ROWS: int = 400,
      WORKING_DONE_DAYS: int = 7,
@@ -33,6 +34,10 @@ walker:prot RoadmapSnapshot {
 
     can gather with Project entry;
     def plan(
-        holder: Root, open: list[Task], recent: list[Task], only: str, counts: dict[str, int]
+        holder: Root,
+        open: list[Task],
+        recent: list[Task],
+        only: str,
+        counts: dict[str, int],
     ) -> RoadmapData;
 }

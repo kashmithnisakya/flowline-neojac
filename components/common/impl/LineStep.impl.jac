@@ -32,12 +32,16 @@ impl LineStep(
         >
             <StepIcon color={color} kind={kind} size={14} />
             {label}
-            <span key={"n" + str(count)} className="num count-in font-normal text-text-tertiary">
-                {str(count)}
-            </span>
+            <span
+                key={"n" + str(count)}
+                className="num count-in font-normal text-text-tertiary"
+            >{str(count)}</span>
         </button>
         <span aria-hidden="true" className="line-load">
-            <span data-load={str(Math.round(share))} style={{"width": str(share) + "%"}} />
+            <span
+                data-load={str(Math.round(share))}
+                style={{"width": str(share) + "%"}}
+            />
         </span>
     </li>;
 }

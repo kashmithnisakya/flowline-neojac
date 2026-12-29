@@ -1,4 +1,6 @@
-impl BoardSearch(query: str, onQuery: Callable[[str], any], className: str = "") -> JsxElement {
+impl BoardSearch(
+    query: str, onQuery: Callable[[str], any], className: str = ""
+) -> JsxElement {
     return <label
         className={"field-halo flex items-center gap-1 rounded-md border border-input bg-card px-2 text-ui " + className}
     >

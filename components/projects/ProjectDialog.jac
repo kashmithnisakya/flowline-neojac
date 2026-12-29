@@ -1,4 +1,5 @@
-"""The dialog that creates or edits a project, including the repositories attached to it."""
+"""The dialog that creates or edits a project, including the repositories attached to
+it."""
 
 def:pub ProjectDialog(
     open: bool,

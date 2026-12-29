@@ -1,4 +1,5 @@
-"""The board's filter facets drawn together: three columns in the popover, two in the phone's sheet."""
+"""The board's filter facets drawn together: three columns in the popover, two in the
+phone's sheet."""
 
 def:pub facetOf(
     key: str,

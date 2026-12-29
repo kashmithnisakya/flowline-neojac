@@ -1,4 +1,5 @@
-"""The Overview worklist's rows and groups as plain data, and the count helpers they share with the page."""
+"""The Overview worklist's rows and groups as plain data, and the count helpers they
+share with the page."""
 
 glob:pub DAY_LABELS: list[str] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 def:pub relDay(iso: str, today: str) -> str;

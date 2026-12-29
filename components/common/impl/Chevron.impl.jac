@@ -5,7 +5,13 @@ impl Chevron(facing: str = "down") -> JsxElement {
     } elif facing == "right" {
         path = "m6.5 4.5 3.5 3.5-3.5 3.5";
     }
-    return <svg width={14} height={14} viewBox="0 0 16 16" aria-hidden="true" className="shrink-0">
+    return <svg
+        width={14}
+        height={14}
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        className="shrink-0"
+    >
         <path
             d={path}
             fill="none"

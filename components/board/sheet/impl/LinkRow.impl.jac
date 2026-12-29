@@ -61,9 +61,11 @@ impl LinkRow(
         </div>
         {
             if error {
-                <p key="error" role="alert" className="px-2 pt-1 text-meta text-destructive">
-                    {error}
-                </p>
+                <p
+                    key="error"
+                    role="alert"
+                    className="px-2 pt-1 text-meta text-destructive"
+                >{error}</p>
             }
         }
     </PropRow>;

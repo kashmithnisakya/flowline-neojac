@@ -1,10 +1,14 @@
-impl OnItsOwn(projectId: str, on: bool, onChanged: Callable[[], any] = None) -> JsxElement {
+impl OnItsOwn(
+    projectId: str, on: bool, onChanged: Callable[[], any] = None
+) -> JsxElement {
     has busy: bool = False;
 
     async def flip(wanted: bool) {
         busy = True;
         try {
-            result = await (root spawn SetOnItsOwn(project_id=projectId, on_its_own=wanted));
+            result = await (
+                root spawn SetOnItsOwn(project_id=projectId, on_its_own=wanted)
+            );
             if not result.reports {
                 toast.error("Could not change that project");
             }
@@ -23,7 +27,10 @@ impl OnItsOwn(projectId: str, on: bool, onChanged: Callable[[], any] = None) -> 
         data-on-its-own={"on" if on else "off"}
     >
         <div>
-            <label htmlFor="on-its-own" className="text-ui font-medium">Runs on its own</label>
+            <label
+                htmlFor="on-its-own"
+                className="text-ui font-medium"
+            >Runs on its own</label>
             <p className="mt-0.5 text-meta text-muted-foreground">
                 Each agent's verdict moves the task to the next step. Nobody is asked: an ask is
                 refused and the agent goes on, and a change is pushed with no hold.

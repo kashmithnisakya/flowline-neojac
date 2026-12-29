@@ -151,7 +151,10 @@ impl repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, 
     }
     try {
         resp = requests.post(
-            GITHUB_API + "/app/installations/" + str(installation_id) + "/access_tokens",
+            GITHUB_API
+                + "/app/installations/"
+                + str(installation_id)
+                + "/access_tokens",
             headers={
                 "Authorization": "Bearer " + signed,
                 "Accept": "application/vnd.github+json",
@@ -184,7 +187,9 @@ impl repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, 
     }
     said = str(body.get("message") or "") if isinstance(body, dict) else "";
     if status >= 500 or status == 429 or status == 201 or "rate limit" in said.lower() {
-        log.warning("github: no token for one repository, GitHub answered " + str(status));
+        log.warning(
+            "github: no token for one repository, GitHub answered " + str(status)
+        );
         return {"ok": False, "refused": False, "contents": "", "why": NO_ANSWER};
     }
     held = installation_contents(installation_id);
@@ -208,7 +213,8 @@ impl repo_token(installation_id: int, full_name: str, write: bool) -> dict[str, 
         "contents": held,
         "why": "GitHub would not give a token for "
             + full_name
-            + ": the repository is not in the App's installation, or it was renamed or moved.",
+            + ": the repository is not in the App's installation, or it was renamed or "
+                "moved.",
     };
 }
 
@@ -248,7 +254,9 @@ impl bot_author(installation_id: int) -> dict[str, str] {
     held = BOT_IDS.get(login, 0);
     return {
         "name": login,
-        "email": (str(held) + "+" if held else "") + login + "@users.noreply.github.com",
+        "email": (str(held) + "+" if held else "")
+            + login
+            + "@users.noreply.github.com",
     };
 }
 
@@ -268,7 +276,10 @@ impl review_notes(installation_id: int, full_name: str, number: int) -> dict[str
         for row in found if isinstance(found, list) else [] {
             said = note_line(row, on_code) if isinstance(row, dict) else "";
             if said {
-                rows.append([str(row.get("submitted_at") or row.get("created_at") or ""), said]);
+                rows.append([
+                    str(row.get("submitted_at") or row.get("created_at") or ""),
+                    said,
+                ]);
             }
         }
     }
@@ -313,11 +324,20 @@ impl note_line(row: dict[str, any], inline: bool) -> str {
 }
 
 impl open_pull(
-    installation_id: int, full_name: str, head: str, base: str, title: str, body: str, label: str
+    installation_id: int,
+    full_name: str,
+    head: str,
+    base: str,
+    title: str,
+    body: str,
+    label: str,
 ) -> dict[str, any] {
     token = installation_token(installation_id);
     if not token {
-        return {"ok": False, "why": "GitHub did not give a token for the installation."};
+        return {
+            "ok": False,
+            "why": "GitHub did not give a token for the installation.",
+        };
     }
     path = "/repos/" + full_name + "/pulls";
     made = gh_request(
@@ -331,7 +351,10 @@ impl open_pull(
     if not made["ok"] and made.get("status") == 422 {
         owner = full_name.split("/", 1)[0];
         found = gh_request(
-            token, "GET", path, {"head": owner + ":" + head, "state": "all", "per_page": 5}
+            token,
+            "GET",
+            path,
+            {"head": owner + ":" + head, "state": "all", "per_page": 5},
         );
         rows: any = found.get("data") if found["ok"] else None;
         if isinstance(rows, list) and rows {
@@ -340,8 +363,13 @@ impl open_pull(
     }
     if not isinstance(pr, dict) or int(pr.get("number") or 0) <= 0 {
         said = str(made.get("message") or made.get("error") or "no answer");
-        log.warning("pull request for " + full_name + " " + head + " not opened: " + said);
-        return {"ok": False, "why": "GitHub did not open the pull request: " + said + "."};
+        log.warning(
+            "pull request for " + full_name + " " + head + " not opened: " + said
+        );
+        return {
+            "ok": False,
+            "why": "GitHub did not open the pull request: " + said + ".",
+        };
     }
     number = int(pr["number"]);
     labels: list[str] = [];
@@ -356,7 +384,9 @@ impl open_pull(
         if put["ok"] {
             labels.append(label);
         } else {
-            log.warning("label " + label + " not put on " + full_name + " #" + str(number));
+            log.warning(
+                "label " + label + " not put on " + full_name + " #" + str(number)
+            );
         }
     }
     onto: any = pr.get("base");
@@ -436,18 +466,31 @@ impl gh_request(
     };
     try {
         if method == "POST" {
-            resp = requests.post(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
+            resp = requests.post(
+                GITHUB_API + path, headers=headers, json=body_out, timeout=10
+            );
         } elif method == "PATCH" {
-            resp = requests.patch(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
+            resp = requests.patch(
+                GITHUB_API + path, headers=headers, json=body_out, timeout=10
+            );
         } elif method == "PUT" {
-            resp = requests.put(GITHUB_API + path, headers=headers, json=body_out, timeout=10);
+            resp = requests.put(
+                GITHUB_API + path, headers=headers, json=body_out, timeout=10
+            );
         } elif method == "DELETE" {
             resp = requests.delete(GITHUB_API + path, headers=headers, timeout=10);
         } else {
-            resp = requests.get(GITHUB_API + path, headers=headers, params=query, timeout=10);
+            resp = requests.get(
+                GITHUB_API + path, headers=headers, params=query, timeout=10
+            );
         }
     } except Exception {
-        return {"ok": False, "status": 0, "error": "network", "message": "Could not reach GitHub."};
+        return {
+            "ok": False,
+            "status": 0,
+            "error": "network",
+            "message": "Could not reach GitHub.",
+        };
     }
     status = resp.status_code as int;
     parsed: any = None;
@@ -527,7 +570,9 @@ impl sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str {
     {
         return "";
     }
-    if not repo_policy(holder, t.gh_repo, "auto_close") and not (closed and on_its_own(holder, t)) {
+    if not repo_policy(holder, t.gh_repo, "auto_close")
+        and not (closed and on_its_own(holder, t))
+    {
         return "";
     }
     access = write_access(holder);
@@ -558,9 +603,15 @@ impl sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str {
     return ("closed " if closed else "reopened ") + where;
 }
 
-impl set_issue_state(token: str, full_name: str, number: int, want: str) -> dict[str, any] {
+impl set_issue_state(
+    token: str, full_name: str, number: int, want: str
+) -> dict[str, any] {
     return gh_request(
-        token, "PATCH", "/repos/" + full_name + "/issues/" + str(number), {}, {"state": want}
+        token,
+        "PATCH",
+        "/repos/" + full_name + "/issues/" + str(number),
+        {},
+        {"state": want},
     );
 }
 
@@ -573,7 +624,9 @@ impl close_issue(token: str, full_name: str, number: int) -> dict[str, any] {
     return set_issue_state(token, full_name, number, "closed");
 }
 
-impl post_comment(token: str, full_name: str, number: int, body: str) -> dict[str, any] {
+impl post_comment(
+    token: str, full_name: str, number: int, body: str
+) -> dict[str, any] {
     return gh_request(
         token,
         "POST",
@@ -583,7 +636,9 @@ impl post_comment(token: str, full_name: str, number: int, body: str) -> dict[st
     );
 }
 
-impl open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[str, any] {
+impl open_task_issue(
+    holder: Root, t: Task, full_name: str, stamp: str
+) -> dict[str, any] {
     if t.gh_issue_number != 0 {
         return {
             "ok": False,
@@ -598,11 +653,21 @@ impl open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[
         token = installation_token(c.installation_id);
     }
     if not token {
-        return {"ok": False, "error": "not_connected", "message": "Connect the GitHub App first."};
+        return {
+            "ok": False,
+            "error": "not_connected",
+            "message": "Connect the GitHub App first.",
+        };
     }
-    body = (t.notes + "\n\n---\nTracked in Flowline.") if t.notes else "Tracked in Flowline.";
+    body = (t.notes + "\n\n---\nTracked in Flowline.")
+        if t.notes
+        else "Tracked in Flowline.";
     result = gh_request(
-        token, "POST", "/repos/" + full_name + "/issues", {}, {"title": t.title, "body": body}
+        token,
+        "POST",
+        "/repos/" + full_name + "/issues",
+        {},
+        {"title": t.title, "body": body},
     );
     if not result["ok"] {
         if result.get("error") == "unauthorized" or result.get("error") == "not_found" {
@@ -612,7 +677,11 @@ impl open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[
     }
     item = result["data"];
     if not isinstance(item, dict) {
-        return {"ok": False, "error": "invalid", "message": "GitHub did not return the new issue."};
+        return {
+            "ok": False,
+            "error": "invalid",
+            "message": "GitHub did not return the new issue.",
+        };
     }
     t.gh_repo = full_name;
     t.gh_issue_number = int(item.get("number") or 0);
@@ -621,7 +690,10 @@ impl open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[
     t.issue_link = str(item.get("html_url") or "");
     t.updated_at = stamp;
     record_task_event(
-        holder, t, "Opened GitHub issue " + full_name + " #" + str(t.gh_issue_number), stamp
+        holder,
+        t,
+        "Opened GitHub issue " + full_name + " #" + str(t.gh_issue_number),
+        stamp,
     );
     return {"ok": True};
 }
@@ -672,7 +744,9 @@ impl open_new_task_issue(holder: Root, project: Project, t: Task, stamp: str) ->
         return "";
     }
     log.warning("new task's issue not opened in " + names[0] + ": " + why);
-    return "The task was made without its GitHub issue. " + why + " Open the task to create it.";
+    return "The task was made without its GitHub issue. "
+        + why
+        + " Open the task to create it.";
 }
 
 impl repo_policy(holder: Root, full_name: str, policy: str) -> bool {
@@ -687,7 +761,10 @@ impl repo_policy(holder: Root, full_name: str, policy: str) -> bool {
 impl write_access(holder: Root) -> list[any] {
     conns = [holder --> [?:GithubConnection]];
     c = conns[0] if conns else None;
-    if not isinstance(c, GithubConnection) or c.installation_id == 0 or c.status == "invalid" {
+    if not isinstance(c, GithubConnection)
+        or c.installation_id == 0
+        or c.status == "invalid"
+    {
         return [];
     }
     token = installation_token(c.installation_id);
@@ -762,7 +839,9 @@ impl label_writes(
     return writes;
 }
 
-impl put_label(token: str, full_name: str, number: int, name: str, add: bool) -> dict[str, any] {
+impl put_label(
+    token: str, full_name: str, number: int, name: str, add: bool
+) -> dict[str, any] {
     base = "/repos/" + full_name + "/issues/" + str(number) + "/labels";
     if add {
         return gh_request(token, "POST", base, {}, {"labels": [name]});
@@ -771,7 +850,9 @@ impl put_label(token: str, full_name: str, number: int, name: str, add: bool) ->
     return {"ok": True, "status": 404} if result.get("status") == 404 else result;
 }
 
-impl sync_step_labels(holder: Root, t: Task, from_id: str, to_id: str, already: str) -> str {
+impl sync_step_labels(
+    holder: Root, t: Task, from_id: str, to_id: str, already: str
+) -> str {
     writes = label_writes(holder, t, from_id, to_id, already);
     if not writes {
         return "";
@@ -793,7 +874,9 @@ impl sync_step_labels(holder: Root, t: Task, from_id: str, to_id: str, already: 
         } else {
             t.gh_labels = shift_label(t.gh_labels, w[0], w[2] == "add");
         }
-        notes.append(("labelled " if w[2] == "add" else "removed ") + w[0] + " on GitHub");
+        notes.append(
+            ("labelled " if w[2] == "add" else "removed ") + w[0] + " on GitHub"
+        );
     }
     return " · ".join(notes);
 }
@@ -835,7 +918,9 @@ impl ensure_repo_labels(holder: Root, full_name: str) -> int {
                 {
                     "name": named,
                     "color": colours.get(tr["to"], "6A726E"),
-                    "description": ("Flowline: " + st.name + " → " + names.get(tr["to"], ""))[:100],
+                    "description": (
+                        "Flowline: " + st.name + " → " + names.get(tr["to"], "")
+                    )[:100],
                 },
             );
             if result["ok"] {

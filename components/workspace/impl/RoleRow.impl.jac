@@ -5,9 +5,10 @@ impl RoleRow(role: RoleView, steps: list[StepView]) -> JsxElement {
             <div className="truncate text-ui font-medium">{role.name}</div>
             {
                 if role.blurb {
-                    <div key="blurb" className="truncate text-meta text-muted-foreground">
-                        {role.blurb}
-                    </div>
+                    <div
+                        key="blurb"
+                        className="truncate text-meta text-muted-foreground"
+                    >{role.blurb}</div>
                 }
             }
         </div>
@@ -17,7 +18,12 @@ impl RoleRow(role: RoleView, steps: list[StepView]) -> JsxElement {
         >
             {
                 for s in owned {
-                    <StepName key={s.id} name={s.name} color={s.color} className="text-meta" />
+                    <StepName
+                        key={s.id}
+                        name={s.name}
+                        color={s.color}
+                        className="text-meta"
+                    />
                 }
             }
             {

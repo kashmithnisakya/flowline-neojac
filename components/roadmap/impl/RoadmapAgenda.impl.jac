@@ -20,7 +20,10 @@ impl RoadmapAgenda(
         },
         [shape, placeholder],
     );
-    return <div className="surface overflow-hidden rounded-xl" data-roadmap-agenda="true">
+    return <div
+        className="surface overflow-hidden rounded-xl"
+        data-roadmap-agenda="true"
+    >
         <div className="-mb-px">
             {
                 if placeholder > 0 {

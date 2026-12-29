@@ -34,10 +34,6 @@ the bridge goes on, and ends at its first sync once its token is void.
 Two stops of one sandbox come together when its run ends: the host's own, and the
 tick's. Docker refuses the second while the first is under way, so one waits.
 
-## acp_agent
-
-The row of ACP_AGENTS with this key, or {}.
-
 ## own_address
 
 Where a sandbox reaches this server: JAC_AUTH_ORIGIN, else the address it listens on.

@@ -35,7 +35,11 @@ impl AiSection -> JsxElement {
     }
 
     providers = view.providers if view is not None else [];
-    return <section id="section-ai" aria-labelledby="section-title-ai" className="flex flex-col">
+    return <section
+        id="section-ai"
+        aria-labelledby="section-title-ai"
+        className="flex flex-col"
+    >
         <SectionHeader id="section-title-ai" title="AI" help={AI_HELP} />
         {
             if view is not None and not view.secrets_ready {
@@ -51,7 +55,9 @@ impl AiSection -> JsxElement {
         <div className="surface mb-4 bg-bg-elevated">
             {
                 if view is None {
-                    <div key="wait" className="px-4 py-3"><Skeleton className="h-8 w-full" /></div>
+                    <div key="wait" className="px-4 py-3">
+                        <Skeleton className="h-8 w-full" />
+                    </div>
                 }
             }
             {

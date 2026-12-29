@@ -1,4 +1,5 @@
-"""The workspace read: projects, flow line, repos, roles and filter sets in one call. Also the organization."""
+"""The workspace read: projects, flow line, repos, roles and filter sets in one call.
+Also the organization."""
 
 glob ORG_NAME_MAX: int = 120;
 

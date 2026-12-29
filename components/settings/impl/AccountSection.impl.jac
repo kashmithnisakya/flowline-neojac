@@ -6,9 +6,9 @@ impl AccountSection(account: str, onSignOut: Callable[[], any]) -> JsxElement {
     >
         <div>
             <SettingRow label="Signed in as">
-                <span className="block max-w-[320px] truncate text-ui text-text-secondary">
-                    {account or "This account"}
-                </span>
+                <span
+                    className="block max-w-[320px] truncate text-ui text-text-secondary"
+                >{account or "This account"}</span>
             </SettingRow>
             <SettingRow label="Sign out" hint="Ends the session in this browser.">
                 <Button

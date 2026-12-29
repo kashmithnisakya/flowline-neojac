@@ -25,7 +25,11 @@ impl OlderDone(
                     {"Loading…"
                         if loading
                         else "Show more"
-                            + (" (" + str(shown) + " of " + str(total) + ")" if total > 0 else "")}
+                            + (
+                                " (" + str(shown) + " of " + str(total) + ")"
+                                    if total > 0
+                                    else ""
+                            )}
                 </button>
             }
         }

@@ -13,7 +13,9 @@ def catalogue_name(key: str) -> str;
 def run_repo(holder: Root, t: Task, a: Agent) -> str;
 def open_pull_of(t: Task, full_name: str) -> int;
 def pull_branch(holder: Root, t: Task, number: int, full_name: str) -> str;
-def follow_up_of(holder: Root, t: Task, number: int, full_name: str, step_id: str, a: Agent) -> int;
+def follow_up_of(
+    holder: Root, t: Task, number: int, full_name: str, step_id: str, a: Agent
+) -> int;
 def rounds_used(number: int, used: int) -> str;
 def pushed_head(holder: Root, t: Task, number: int, full_name: str) -> str;
 def rounds_over(holder: Root, t: Task, onto: WorkflowStep) -> str;

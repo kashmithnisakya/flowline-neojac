@@ -1,4 +1,5 @@
-"""The MCP endpoint, POST /mcp: how an AI client outside Flowline reads a workspace and works its tasks."""
+"""The MCP endpoint, POST /mcp: how an AI client outside Flowline reads a workspace and
+works its tasks."""
 
 import os;
 import json;
@@ -18,10 +19,10 @@ glob log: logging.Logger = logging.getLogger("flowline.mcp"),
      LIST_TTL_MS: int = 300000,
      CHAT_WRITES: list[str] = ["create_task", "update_task", "move_task"],
      CHAT_FIELDS: list[str] = ["task_id", "due_date", "pr_link"],
-     INSTRUCTIONS: str = "Flowline is a team's flow line and task tracker. Call get_workspace "
-         "first: it gives the projects and flow line steps, and the ids the other tools take. A "
-         "task sits on one step of its project's flow line; move_task moves it and a step's entry "
-         "rules can refuse the move.";
+     INSTRUCTIONS: str = "Flowline is a team's flow line and task tracker. Call "
+         "get_workspace first: it gives the projects and flow line steps, and the ids "
+         "the other tools take. A task sits on one step of its project's flow line; "
+         "move_task moves it and a step's entry rules can refuse the move.";
 
 obj Caller {
     has holder: Root,
@@ -35,7 +36,9 @@ obj Caller {
 
 def caller_of(token: str) -> Caller | None;
 def reply(status: int, said: dict[str, any], headers: dict[str, str] = {}) -> Response;
-def rpc_error(status: int, id: any, code: int, message: str, data: dict[str, any] = {}) -> Response;
+def rpc_error(
+    status: int, id: any, code: int, message: str, data: dict[str, any] = {}
+) -> Response;
 def rpc_result(id: any, result: dict[str, any], modern: bool) -> Response;
 def allowed_origins -> list[str];
 def origin_allowed(origin: str, host: str) -> bool;
@@ -52,7 +55,9 @@ def tools_for(who: Caller) -> list[dict[str, any]];
 def chat_refusal(chat: ChatSession, name: str, args: dict[str, any]) -> str;
 def answer_call(who: Caller, id: any, params: dict[str, any], modern: bool) -> Response;
 def not_allowed -> Response;
-def dispatch(who: Caller, id: any, method: str, params: dict[str, any], modern: bool) -> Response;
+def dispatch(
+    who: Caller, id: any, method: str, params: dict[str, any], modern: bool
+) -> Response;
 
 @restspec(method=HTTPMethod.POST, path="/mcp")
 def:pub mcp_post(asked: Request) -> Response;

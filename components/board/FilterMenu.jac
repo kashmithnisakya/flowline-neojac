@@ -1,4 +1,5 @@
-"""The board's Filter button and its popover: every facet side by side with counts, a typing hint and Clear."""
+"""The board's Filter button and its popover: every facet side by side with counts, a
+typing hint and Clear."""
 
 def:pub optionLabel(options: list[list[str]], value: str) -> str;
 

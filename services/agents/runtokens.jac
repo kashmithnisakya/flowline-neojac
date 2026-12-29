@@ -1,4 +1,5 @@
-"""The two tokens a run's or a chat's sandbox calls Flowline with: handed out once, kept only as digests."""
+"""The two tokens a run's or a chat's sandbox calls Flowline with: handed out once, kept
+only as digests."""
 
 import secrets;
 

@@ -58,7 +58,9 @@ impl Run.servers(over_http: bool) -> list[dict[str, any]] {
             "type": "http",
             "name": "flowline",
             "url": str(self.job["flowline"]).rstrip("/") + "/mcp",
-            "headers": [{"name": "Authorization", "value": "Bearer " + str(self.mcp_token())}],
+            "headers": [
+                {"name": "Authorization", "value": "Bearer " + str(self.mcp_token())},
+            ],
         },
     ];
 }
@@ -71,7 +73,10 @@ impl Run.mcp_token -> str {
 impl Run.heard(update: dict[str, any]) {
     mode = update.get("currentModeId");
     ask_mode = self.job["agent"].get("ask_mode");
-    if update.get("sessionUpdate") == "current_mode_update" and ask_mode and mode != ask_mode {
+    if update.get("sessionUpdate") == "current_mode_update"
+        and ask_mode
+        and mode != ask_mode
+    {
         self.agent.fail("The coding agent left the mode it was started in.");
         return;
     }
@@ -101,7 +106,8 @@ impl Run.cost_over -> bool {
     if cents <= 0 or isinstance(amount, bool) {
         return False;
     }
-    return (isinstance(amount, int) or isinstance(amount, float)) and amount * 100 >= cents;
+    return (isinstance(amount, int) or isinstance(amount, float))
+        and amount * 100 >= cents;
 }
 
 impl Run.asked(params: dict[str, any]) -> dict[str, any] {
@@ -170,7 +176,10 @@ impl Run.wait_for(asked: dict[str, any]) -> str {
         self.line.ask = asked;
         self.line.hurry();
         self.asking_since = clock.time();
-        while not chosen and not self.ended() and clock.time() - self.asking_since < window {
+        while not chosen
+            and not self.ended()
+            and clock.time() - self.asking_since < window
+        {
             await asyncio.sleep(ASK_CHECK_SECONDS);
             chosen = self.line.answer;
         }
@@ -201,7 +210,9 @@ impl Run.keep_time(doing: asyncio.Task[str], told: asyncio.Task[any], seconds: f
         if left <= 0 {
             return;
         }
-        await asyncio.wait([doing, told], timeout=left, return_when=asyncio.FIRST_COMPLETED);
+        await asyncio.wait(
+            [doing, told], timeout=left, return_when=asyncio.FIRST_COMPLETED
+        );
     }
 }
 
@@ -277,7 +288,10 @@ impl Run.open_agent {
         row = self.job["agent"];
         ask_mode = str(row.get("ask_mode") or "");
         opening = self.agent.open(
-            self.servers, ask_mode, row.get("session_meta") or {}, row.get("sign_in") or {}
+            self.servers,
+            ask_mode,
+            row.get("session_meta") or {},
+            row.get("sign_in") or {},
         );
         await asyncio.wait_for(opening, OPEN_SECONDS);
     } except TimeoutError {
@@ -296,7 +310,9 @@ impl Run.drive -> str {
         made = self.checkout;
         number = int(repo.get("pr_number") or 0);
         at = f"pull request #{number}'s head" if number > 0 else made.base;
-        self.relay.notice(f"Cloned {repo['full_name']} at {at}, commit {made.head[:7]}");
+        self.relay.notice(
+            f"Cloned {repo['full_name']} at {at}, commit {made.head[:7]}"
+        );
     }
     if self.job.get("chat") {
         return await self.chat();
@@ -373,8 +389,11 @@ impl Run.pr_line -> str {
         return "";
     }
     base = self.checkout.base;
-    return f"\n\n# The pull request\n\nThe checkout is pull request #{number}'s head, on a branch "
-        + f"of its own. The branch it goes into, {base}, is beside it: `git diff {base}...HEAD` "
+    return f"\n\n"
+        f"# The pull request\n\n"
+        f"The checkout is pull request #{number}'s head, on a branch "
+        + f"of its own. The branch it goes into, {base}, is beside it: `git diff "
+            f"{base}...HEAD` "
         + "shows the pull request's change.";
 }
 
@@ -389,7 +408,8 @@ impl Run.hold(diff: str, sizes: dict[str, int] = {}) -> str {
         "tool": "push",
         "title": f"Push {changed_files(self.files)} to {branch} and open a pull request"
             if not follow
-            else f"Push {changed_files(self.files)} to {branch}, onto pull request #{follow}",
+            else f"Push {changed_files(self.files)} to {branch}, onto pull request "
+                f"#{follow}",
         "body": shown_diff(self.relay.hide(diff), most, sizes),
         "options": ONTO_OPTIONS if follow else PUSH_OPTIONS,
     });
@@ -430,7 +450,9 @@ impl Run.ship -> str {
         said = await self.hold(diff, sizes);
         if said == "keep" {
             self.shipped = {"push": "declined"};
-            self.relay.notice("A person said no to the push. Nothing left the sandbox.");
+            self.relay.notice(
+                "A person said no to the push. Nothing left the sandbox."
+            );
         }
         if said != "push" {
             return "";
@@ -439,7 +461,9 @@ impl Run.ship -> str {
     branch = str(repo["branch"]);
     sha = "";
     try {
-        sha = await self.checkout.commit(repo.get("author") or {}, str(repo.get("message") or ""));
+        sha = await self.checkout.commit(
+            repo.get("author") or {}, str(repo.get("message") or "")
+        );
     } except GitFailed as e {
         self.shipped = {"push": "failed"};
         return "The change could not be committed: " + str(e);
@@ -456,7 +480,9 @@ impl Run.ship -> str {
         "head_sha": sha,
         "base": self.checkout.base,
     };
-    self.relay.notice(f"Pushed {changed_files(self.files)} to {branch}, commit {sha[:7]}");
+    self.relay.notice(
+        f"Pushed {changed_files(self.files)} to {branch}, commit {sha[:7]}"
+    );
     return "";
 }
 

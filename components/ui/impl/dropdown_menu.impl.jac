@@ -7,7 +7,10 @@ impl DropdownMenuPortal(**props: any) -> JsxElement {
 }
 
 impl DropdownMenuTrigger(**props: any) -> JsxElement {
-    return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
+    return <DropdownMenuPrimitive.Trigger
+        data-slot="dropdown-menu-trigger"
+        {...props}
+    />;
 }
 
 impl DropdownMenuContent(**props: any) -> JsxElement {
@@ -60,7 +63,10 @@ impl DropdownMenuCheckboxItem(**props: any) -> JsxElement {
 }
 
 impl DropdownMenuRadioGroup(**props: any) -> JsxElement {
-    return <DropdownMenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />;
+    return <DropdownMenuPrimitive.RadioGroup
+        data-slot="dropdown-menu-radio-group"
+        {...props}
+    />;
 }
 
 impl DropdownMenuRadioItem(**props: any) -> JsxElement {

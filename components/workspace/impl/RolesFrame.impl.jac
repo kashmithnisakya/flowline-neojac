@@ -22,8 +22,12 @@ impl RolesFrame -> JsxElement {
                                     <Skeleton className="h-3 w-40" />
                                 </div>
                             </div>
-                            <div className="min-w-0"><Skeleton className="h-3 w-28" /></div>
-                            <div className="min-w-0"><Skeleton className="h-3 w-16" /></div>
+                            <div className="min-w-0">
+                                <Skeleton className="h-3 w-28" />
+                            </div>
+                            <div className="min-w-0">
+                                <Skeleton className="h-3 w-16" />
+                            </div>
                         </div>
                     </li>
                 }

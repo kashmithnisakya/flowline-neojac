@@ -1,4 +1,5 @@
-"""The flow line's sizes: each station's measured box, each arrow's label, and how each wire is drawn."""
+"""The flow line's sizes: each station's measured box, each arrow's label, and how each
+wire is drawn."""
 
 glob WORDS_H: float = 38.0,
      UNIT_PAD_X: float = 8.0;

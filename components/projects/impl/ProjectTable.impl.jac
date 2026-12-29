@@ -9,7 +9,9 @@ impl ProjectTable(
     placeholder: int = 0,
 ) -> JsxElement {
     if len(projects) == 0 and placeholder == 0 {
-        return <div className="surface flex flex-col items-center gap-2 px-6 py-12 text-center">
+        return <div
+            className="surface flex flex-col items-center gap-2 px-6 py-12 text-center"
+        >
             <p className="text-reading font-semibold">No projects yet</p>
             <p className="max-w-sm text-reading text-muted-foreground">
                     Tasks, log entries and repositories all belong to a project.
@@ -35,7 +37,9 @@ impl ProjectTable(
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
                             <div className="flex h-5 items-center">
-                                <Skeleton className={"h-3.5 " + ("w-24" if i % 2 else "w-32")} />
+                                <Skeleton
+                                    className={"h-3.5 " + ("w-24" if i % 2 else "w-32")}
+                                />
                             </div>
                             <div className="flex h-4 items-center">
                                 <Skeleton className="h-3 w-40" />
@@ -79,18 +83,28 @@ impl ProjectTable(
                         >
                             <div className="min-w-0 md:col-start-2">
                                 {
-                                    for r in [x for x in repos if x.project_id == jid(p)] {
+                                    for r in [
+                                        x
+                                        for x in repos
+                                        if x.project_id == jid(p)
+                                    ] {
                                         <a
                                             key={r.id}
                                             href={"https://github.com/" + r.full_name}
                                             target="_blank"
                                             rel="noreferrer"
                                             className="num block max-lg:leading-11 text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                        ><span className="block truncate">{r.full_name}</span></a>
+                                        >
+                                            <span className="block truncate">
+                                                {r.full_name}
+                                            </span>
+                                        </a>
                                     }
                                 }
                                 {
-                                    if len([x for x in repos if x.project_id == jid(p)]) == 0 {
+                                    if len([x for x in repos if x.project_id == jid(p)])
+                                        == 0
+                                    {
                                         <Button
                                             key="link"
                                             variant="outline"

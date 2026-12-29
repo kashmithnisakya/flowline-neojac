@@ -1,4 +1,5 @@
-"""The Agents view: the roles, and beside them the picked one's skill file, or one of the two where it is narrow."""
+"""The Agents view: the roles, and beside them the picked one's skill file, or one of
+the two where it is narrow."""
 
 import from "sonner" { toast }
 

@@ -5,16 +5,25 @@ impl surroundings -> dict[str, str] {
 impl login(url: str) -> list[str] {
     parts = urlsplit(url);
     place = "credential." + parts.scheme + "://" + parts.netloc + ".helper=";
-    helper = "!f() { echo username=x-access-token; echo \"password=$FLOWLINE_CLONE_TOKEN\"; }; f";
+    helper = "!f() { echo username=x-access-token; echo "
+        "\"password=$FLOWLINE_CLONE_TOKEN\"; }; f";
     return ["-c", "credential.helper=", "-c", place + helper];
 }
 
 impl proxied(key: str) -> dict[str, str] {
-    parts = urlsplit(os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or "");
+    parts = urlsplit(
+        os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or ""
+    );
     if not key or not parts.hostname {
         return {};
     }
-    url = parts.scheme + "://" + PROXY_USER + ":" + key + "@" + parts.netloc.rpartition("@")[2];
+    url = parts.scheme
+        + "://"
+        + PROXY_USER
+        + ":"
+        + key
+        + "@"
+        + parts.netloc.rpartition("@")[2];
     return {
         "HTTP_PROXY": url,
         "HTTPS_PROXY": url,
@@ -80,7 +89,9 @@ impl reason(err: str, code: int) -> str {
     return why[:300];
 }
 
-impl clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -> Checkout {
+impl clone(
+    repo: dict[str, any], work: str, kept: str, writable: bool = False
+) -> Checkout {
     url = str(repo["clone_url"]);
     token = str(repo.get("clone_token") or "");
     base = str(repo.get("base") or "");
@@ -112,7 +123,10 @@ impl clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -
         start = "FETCH_HEAD";
     }
     await git(
-        ["-C", work, "checkout", "--quiet", "-b", str(repo["branch"]), start], {}, GIT_SECONDS, mask
+        ["-C", work, "checkout", "--quiet", "-b", str(repo["branch"]), start],
+        {},
+        GIT_SECONDS,
+        mask,
     );
     made.head = (await git(["-C", work, "rev-parse", "--verify", "HEAD"])).strip();
     await asyncio.to_thread(shutil.copytree, os.path.join(work, ".git"), kept);
@@ -141,7 +155,12 @@ impl pull_head(repo: dict[str, any], work: str, token: str, mask: int) {
         "refs/pull/" + number + "/head",
     ];
     try {
-        await git(asked, reach_env(token, str(repo.get("proxy_key") or "")), CLONE_SECONDS, mask);
+        await git(
+            asked,
+            reach_env(token, str(repo.get("proxy_key") or "")),
+            CLONE_SECONDS,
+            mask,
+        );
     } except GitFailed as e {
         raise GitFailed("pull request #" + number + " could not be fetched: " + str(e));
     }
@@ -247,7 +266,9 @@ impl Checkout.sizes(paths: list[str]) -> dict[str, int] {
     found: dict[str, int] = {};
     for path in paths[:SIZED_FILES] {
         try {
-            found[path] = int((await git([*self.plain(), "cat-file", "-s", ":" + path])).strip());
+            found[path] = int(
+                (await git([*self.plain(), "cat-file", "-s", ":" + path])).strip()
+            );
         } except GitFailed {
             continue;
         } except ValueError {

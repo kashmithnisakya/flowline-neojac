@@ -15,9 +15,13 @@ impl NeedsGroup(group: dict[str, any]) -> JsxElement {
     rows: list[dict[str, any]] = group["rows"];
     count = len(rows) + (group["more"] if group["more"] > 0 else 0);
     return <div role="group" aria-label={group["label"]}>
-        <h3 className="flex items-center gap-1 px-4 pt-3 pb-0.5 text-meta text-text-tertiary">
+        <h3
+            className="flex items-center gap-1 px-4 pt-3 pb-0.5 text-meta text-text-tertiary"
+        >
             {group["label"]}
-            <span className="num">{str(count) + ("+" if group["more"] < 0 else "")}</span>
+            <span className="num">
+                {str(count) + ("+" if group["more"] < 0 else "")}
+            </span>
         </h3>
         <ul>
             {

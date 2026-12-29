@@ -75,6 +75,8 @@ impl EdgeChip(
             onOpenAutoFocus={lambda (e: any) { e.preventDefault(); }}
             onCloseAutoFocus={lambda (e: any) { e.preventDefault(); }}
             onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
-        ><EdgeFacts route={route} label={label} carries={carries} moves={moves} /></PopoverContent>
+        >
+            <EdgeFacts route={route} label={label} carries={carries} moves={moves} />
+        </PopoverContent>
     </Popover>;
 }

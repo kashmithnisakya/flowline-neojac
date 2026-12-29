@@ -41,7 +41,10 @@ impl PasswordField(
                     key="rule"
                     id="auth-password-note"
                     className={"flex items-center gap-1 text-meta " + ("text-success" if longEnough else "text-muted-foreground")}
-                ><RuleGlyph met={longEnough} />{"At least " + str(minLength) + " characters"}</p>
+                >
+                    <RuleGlyph met={longEnough} />
+                    {"At least " + str(minLength) + " characters"}
+                </p>
             }
         }
     </div>;

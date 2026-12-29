@@ -1,4 +1,5 @@
-"""The browser's side of the account service: sign-up, sign-in, sign-out, and the ways of signing in it offers."""
+"""The browser's side of the account service: sign-up, sign-in, sign-out, and the ways
+of signing in it offers."""
 
 import from "@jac/runtime" {
     RemoteError,

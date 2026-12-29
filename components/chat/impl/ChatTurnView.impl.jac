@@ -34,7 +34,11 @@ impl ChatTurnView(turn: ChatTurn, live: bool) -> JsxElement {
                                 <ol className="mt-2 grid grid-cols-1 gap-2">
                                     {
                                         for m in g {
-                                            <RunStep key={m.key} moment={m} live={live} />
+                                            <RunStep
+                                                key={m.key}
+                                                moment={m}
+                                                live={live}
+                                            />
                                         }
                                     }
                                 </ol>
@@ -48,9 +52,11 @@ impl ChatTurnView(turn: ChatTurn, live: bool) -> JsxElement {
         </ol>
         {
             if turn.end {
-                <p key="end" data-chat-end="true" className="text-meta text-text-tertiary">
-                    {turn.end}
-                </p>
+                <p
+                    key="end"
+                    data-chat-end="true"
+                    className="text-meta text-text-tertiary"
+                >{turn.end}</p>
             }
         }
     </li>;

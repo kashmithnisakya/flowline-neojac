@@ -7,7 +7,11 @@ impl ZoomControls(
     pending: bool = False,
 ) -> JsxElement {
     pct = str(int(zoom * 100.0 + 0.5)) + "%";
-    return <div role="group" aria-label="Zoom" className="flex shrink-0 items-center gap-0.5">
+    return <div
+        role="group"
+        aria-label="Zoom"
+        className="flex shrink-0 items-center gap-0.5"
+    >
         <button
             type="button"
             aria-label="Zoom out"

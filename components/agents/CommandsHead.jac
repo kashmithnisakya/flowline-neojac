@@ -1,4 +1,5 @@
-"""The head of an agent's allowed commands: where they apply, what happens to any other, and Edit or Save."""
+"""The head of an agent's allowed commands: where they apply, what happens to any other,
+and Edit or Save."""
 
 def:pub CommandsHead(
     agent: AgentView,

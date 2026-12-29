@@ -40,7 +40,10 @@ impl fold_imports(day: LogDay, rows: list[LogEntry]) -> list[LogEntry] {
         lines = [
             e
             for e in rows
-            if not e.task_id and e.item_count > 0 and e.repo == full_name and e.status == status
+            if not e.task_id
+                and e.item_count > 0
+                and e.repo == full_name
+                and e.status == status
         ];
         if lines {
             line = lines[0];
@@ -144,17 +147,26 @@ impl ListLogEntries.gather with Logs entry {
         days = days_newest_first(root, self.from_date, self.to_date);
         rows = range_rows(days, start, size);
         total = range_total(days);
-        report LogPage(rows=rows, page=p, page_size=size, has_more=total > end, total=total);
+        report LogPage(
+            rows=rows, page=p, page_size=size, has_more=total > end, total=total
+        );
     }
 }
 
-impl ListLogEntries.task_page(holder: Root, p: int, size: int, start: int, end: int) -> LogPage {
+impl ListLogEntries.task_page(
+    holder: Root, p: int, size: int, start: int, end: int
+) -> LogPage {
     found = task_entries_between(holder, self.task_id, self.from_date, self.to_date);
     found.sort(
-        key=lambda (r: LogEntry) { r.date + "|" + entry_key(r.at, r.date, jid(r)) }, reverse=True
+        key=lambda (r: LogEntry) { r.date + "|" + entry_key(r.at, r.date, jid(r)) },
+        reverse=True,
     );
     return LogPage(
-        rows=found[start:end], page=p, page_size=size, has_more=len(found) > end, total=len(found)
+        rows=found[start:end],
+        page=p,
+        page_size=size,
+        has_more=len(found) > end,
+        total=len(found),
     );
 }
 

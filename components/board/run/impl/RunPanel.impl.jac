@@ -19,9 +19,11 @@ impl RunPanel(run: AgentRunView) -> JsxElement {
             while more {
                 page = await eventsAfter(run.id, held.current.last_seq);
                 held.current = RunEventPage(
-                    rows=mergeEvents(held.current.rows, page.rows), last_seq=page.last_seq
+                    rows=mergeEvents(held.current.rows, page.rows),
+                    last_seq=page.last_seq,
                 );
-                more = len(page.rows) > 0 and (page.has_more or page.last_seq < wanted.current);
+                more = len(page.rows) > 0
+                    and (page.has_more or page.last_seq < wanted.current);
             }
         } except Exception as e {
             trouble = failureOf(e);

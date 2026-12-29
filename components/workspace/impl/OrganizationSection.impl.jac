@@ -34,7 +34,9 @@ impl OrganizationSection -> JsxElement {
                 saved = org;
                 w: any = window;
                 w.dispatchEvent(
-                    new(w.CustomEvent, "flowline:org-renamed", {"detail": {"name": org}})
+                    new(
+                        w.CustomEvent, "flowline:org-renamed", {"detail": {"name": org}}
+                    ),
                 );
                 toast.success("Organization renamed");
             } else {
@@ -48,7 +50,11 @@ impl OrganizationSection -> JsxElement {
 
     changed = draft.strip() != saved;
     blank = changed and not draft.strip();
-    return <SectionPanel section="general" title="General" help="The name this workspace goes by.">
+    return <SectionPanel
+        section="general"
+        title="General"
+        help="The name this workspace goes by."
+    >
         <div>
             <SettingRow
                 label="Name"

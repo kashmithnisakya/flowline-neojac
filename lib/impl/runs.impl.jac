@@ -129,7 +129,10 @@ impl askTitle(asked: RunAsk) -> str {
     if not said {
         return "The agent asks to go on";
     }
-    if asked.body and not asked.body.startswith("--- ") and sameWords(said, asked.body) {
+    if asked.body
+        and not asked.body.startswith("--- ")
+        and sameWords(said, asked.body)
+    {
         return "Run a command";
     }
     return said;
@@ -178,14 +181,18 @@ impl sameWords(one: str, other: str) -> bool {
 }
 
 impl eventsAfter(runId: str, after: int) -> RunEventPage {
-    result = await (root spawn ListRunEvents(run_id=runId, after=after, page_size=EVENTS_AT_ONCE));
+    result = await (
+        root spawn ListRunEvents(run_id=runId, after=after, page_size=EVENTS_AT_ONCE)
+    );
     if not result.reports {
         return RunEventPage(rows=[], last_seq=after);
     }
     return decode[RunEventPage](result.reports[0]);
 }
 
-impl mergeEvents(held: list[RunEventView], fresh: list[RunEventView]) -> list[RunEventView] {
+impl mergeEvents(
+    held: list[RunEventView], fresh: list[RunEventView]
+) -> list[RunEventView] {
     places: dict[str, int] = {};
     merged: list[RunEventView] = [];
     for row in held + fresh {
@@ -238,7 +245,9 @@ impl timeline(rows: list[RunEventView]) -> list[RunMoment] {
                 continue;
             }
         }
-        out.append(RunMoment(key=str(row.first_seq), kind=row.kind, row=row, text=row.body));
+        out.append(
+            RunMoment(key=str(row.first_seq), kind=row.kind, row=row, text=row.body)
+        );
     }
     return out;
 }
@@ -279,7 +288,10 @@ impl timeFact(run: AgentRunView, clock: float, running: bool) -> str {
         return shortTime(spent) + (" so far" if running else "");
     }
     if spent >= 60 and limit % 60 == 0 {
-        return str(Math.floor(spent / 60)) + " of " + str(Math.floor(limit / 60)) + " min";
+        return str(Math.floor(spent / 60))
+            + " of "
+            + str(Math.floor(limit / 60))
+            + " min";
     }
     return shortTime(spent) + " of " + shortTime(limit);
 }

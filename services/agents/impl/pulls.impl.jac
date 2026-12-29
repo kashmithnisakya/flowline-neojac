@@ -138,7 +138,12 @@ impl open_on_thread(name: str, ask: dict[str, any]) {
 }
 
 impl link_pull(
-    holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str, verb: str = "opened"
+    holder: Root,
+    run: AgentRun,
+    t: Task,
+    news: dict[str, any],
+    now: str,
+    verb: str = "opened",
 ) {
     number = int(news["number"]);
     t.pr_link = str(news.get("url") or "");
@@ -176,9 +181,13 @@ impl link_pull(
     }
     if stays {
         t.updated_at = now;
-        record_task_event(holder, t, what + " · Stayed on " + named + " · " + stays, now);
+        record_task_event(
+            holder, t, what + " · Stayed on " + named + " · " + stays, now
+        );
         return;
     }
     land_on_step(holder, t, arrows[0][0], what, now, {}, "", True);
-    plan_post(holder, run, t, RunPost(moved_from=run.step_id, moved_to=jid(arrows[0][0])));
+    plan_post(
+        holder, run, t, RunPost(moved_from=run.step_id, moved_to=jid(arrows[0][0]))
+    );
 }

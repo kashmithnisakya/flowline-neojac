@@ -51,9 +51,9 @@ impl presented_key(headers: bytes) -> str {
             return "";
         }
         try {
-            return base64.b64decode(packed.strip(), validate=True).decode("utf-8").partition(
-                ":"
-            )[2];
+            return base64.b64decode(packed.strip(), validate=True).decode(
+                "utf-8"
+            ).partition(":")[2];
         } except ValueError {
             return "";
         }
@@ -72,7 +72,11 @@ impl key_problem(digest: str, presented: str) -> str {
 }
 
 impl one_request(headers: bytes) -> bytes {
-    kept = [h for h in headers.split(b"\r\n") if h and not h.lower().startswith(DROPPED)];
+    kept = [
+        h
+        for h in headers.split(b"\r\n")
+        if h and not h.lower().startswith(DROPPED)
+    ];
     return b"\r\n".join([*kept, b"Connection: close", b"", b""]);
 }
 
@@ -161,12 +165,19 @@ impl Egress.serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) {
         await asyncio.gather(pipe(reader, out), pipe(back, writer));
     } except Refused as why {
         print(f"refused {ascii(named)[:200]}: {why}", flush=True);
-        asks = 'Proxy-Authenticate: Basic realm="flowline"\r\n' if str(why) == NO_KEY else "";
+        asks = 'Proxy-Authenticate: Basic realm="flowline"\r\n'
+            if str(why) == NO_KEY
+            else "";
         writer.write(
-            f"HTTP/1.1 {why}\r\n{asks}Content-Length: 0\r\nConnection: close\r\n\r\n".encode()
+            f"HTTP/1.1 {why}\r\n"
+            f"{asks}Content-Length: 0\r\n"
+            f"Connection: close\r\n"
+            f"\r\n".encode(),
         );
     } except asyncio.LimitOverrunError {
-        writer.write(b"HTTP/1.1 431 Request Header Fields Too Large\r\nConnection: close\r\n\r\n");
+        writer.write(
+            b"HTTP/1.1 431 Request Header Fields Too Large\r\nConnection: close\r\n\r\n"
+        );
     } except (OSError, asyncio.IncompleteReadError) {
         named = "";
     } finally {

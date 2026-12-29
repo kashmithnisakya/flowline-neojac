@@ -7,7 +7,12 @@ impl McpTokenMade(token: str, address: str) -> JsxElement {
     return <div className="grid gap-4 py-2">
         <div className="grid gap-2">
             <Label>Token</Label>
-            <CopyLine value={token} label="Copy the token" said="Token copied" wrap={True} />
+            <CopyLine
+                value={token}
+                label="Copy the token"
+                said="Token copied"
+                wrap={True}
+            />
         </div>
         <div className="grid gap-2">
             <Label>Address</Label>

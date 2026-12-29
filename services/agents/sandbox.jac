@@ -1,4 +1,5 @@
-"""Where a coding run works: a local subprocess for tests, or a Docker container with one way out."""
+"""Where a coding run works: a local subprocess for tests, or a Docker container with
+one way out."""
 
 import io;
 import os;
@@ -34,7 +35,6 @@ glob SANDBOX_HOSTS: list[str] = ["fake", "docker"],
      tidying: threading.Lock = threading.Lock(),
      log: logging.Logger = logging.getLogger("flowline.sandbox");
 
-def acp_agent(key: str) -> dict[str, any];
 def own_address -> str;
 def sandbox_host -> str;
 def sandbox_name(run: str, attempt: int) -> str;

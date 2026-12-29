@@ -36,7 +36,9 @@ impl IssueImportTable(
                         <Skeleton className="size-4 shrink-0 rounded-xs" />
                         <Skeleton className="h-4 w-10 shrink-0" />
                         <Skeleton className="h-4 w-full max-w-80" />
-                        <Skeleton className="ml-auto hidden h-4 w-16 shrink-0 sm:block" />
+                        <Skeleton
+                            className="ml-auto hidden h-4 w-16 shrink-0 sm:block"
+                        />
                     </div>
                 }
             }
@@ -73,12 +75,16 @@ impl IssueImportTable(
             <table className="data-table">
                 <thead>
                     <tr>
-                        <th className="relative w-9"><span className="sr-only">Pick</span></th>
+                        <th className="relative w-9">
+                            <span className="sr-only">Pick</span>
+                        </th>
                         <th className="w-16">Number</th>
                         <th>Title</th>
                         <th className="hidden md:table-cell">Labels</th>
                         <th className="w-20">State</th>
-                        <th className="relative w-24"><span className="sr-only">Card</span></th>
+                        <th className="relative w-24">
+                            <span className="sr-only">Card</span>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -97,7 +103,9 @@ impl IssueImportTable(
                                         }
                                     }
                                 </td>
-                                <td className="num text-muted-foreground">{"#" + str(r.number)}</td>
+                                <td className="num text-muted-foreground">
+                                    {"#" + str(r.number)}
+                                </td>
                                 <td className="min-w-48">
                                     <a
                                         href={r.html_url}
@@ -152,7 +160,11 @@ impl IssueImportTable(
                     >
                         {
                             if r.already_imported {
-                                <span key="gap" className="size-4 shrink-0" aria-hidden="true" />
+                                <span
+                                    key="gap"
+                                    className="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />
                             } else {
                                 <label
                                     key="pick"
@@ -177,7 +189,11 @@ impl IssueImportTable(
                                 <span className="num">{"#" + str(r.number)}</span>
                                 {" · "
                                     + ("Closed" if r.state == "closed" else "Open")
-                                    + ((" · " + ", ".join(r.labels)) if len(r.labels) > 0 else "")}
+                                    + (
+                                        (" · " + ", ".join(r.labels))
+                                            if len(r.labels) > 0
+                                            else ""
+                                    )}
                             </p>
                         </div>
                         {
@@ -198,7 +214,12 @@ impl IssueImportTable(
         {
             if hasMore {
                 <div key="more" className="flex justify-center border-t py-2">
-                    <Button variant="ghost" size="sm" onClick={onLoadMore} disabled={loadingMore}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={onLoadMore}
+                        disabled={loadingMore}
+                    >
                         {
                             if loadingMore {
                                 <Spinner key="sp" />
@@ -223,9 +244,15 @@ impl IssueImportTable(
                         <span className="text-muted-foreground">Add to</span>
                         {
                             if projectName {
-                                <span key="projname" className="font-medium">{projectName}</span>
+                                <span key="projname" className="font-medium">
+                                    {projectName}
+                                </span>
                             } else {
-                                <Select key="projsel" value={projectId} onValueChange={onProject}>
+                                <Select
+                                    key="projsel"
+                                    value={projectId}
+                                    onValueChange={onProject}
+                                >
                                     <SelectTrigger className="h-8 w-40" size="sm">
                                         <SelectValue placeholder="Project" />
                                     </SelectTrigger>
@@ -249,7 +276,11 @@ impl IssueImportTable(
                         <span className="text-muted-foreground">at</span>
                         {
                             if len(steps) > 0 {
-                                <Select key="stepsel" value={stepId} onValueChange={onStep}>
+                                <Select
+                                    key="stepsel"
+                                    value={stepId}
+                                    onValueChange={onStep}
+                                >
                                     <SelectTrigger className="h-8 w-40" size="sm">
                                         <SelectValue placeholder="Step" />
                                     </SelectTrigger>
@@ -257,14 +288,21 @@ impl IssueImportTable(
                                         {
                                             for s in steps {
                                                 <SelectItem key={s.id} value={s.id}>
-                                                    <StepName name={s.name} color={s.color} />
+                                                    <StepName
+                                                        name={s.name}
+                                                        color={s.color}
+                                                    />
                                                 </SelectItem>
                                             }
                                         }
                                     </SelectContent>
                                 </Select>
                             } else {
-                                <Select key="statussel" value={status} onValueChange={onStatus}>
+                                <Select
+                                    key="statussel"
+                                    value={status}
+                                    onValueChange={onStatus}
+                                >
                                     <SelectTrigger className="h-8 w-40" size="sm">
                                         <SelectValue placeholder="Status" />
                                     </SelectTrigger>
@@ -283,7 +321,10 @@ impl IssueImportTable(
                     </span>
                     {
                         if closedPicked {
-                            <span key="closedrule" className="text-meta text-muted-foreground">
+                            <span
+                                key="closedrule"
+                                className="text-meta text-muted-foreground"
+                            >
                             Closed issues land on Done.
                         </span>
                         }
@@ -303,7 +344,9 @@ impl IssueImportTable(
                                     <Spinner key="sp" />
                                 }
                             }
-                            {"Importing…" if importing else ("Import " + str(len(selected)))}
+                            {"Importing…"
+                                if importing
+                                else ("Import " + str(len(selected)))}
                         </Button>
                     </div>
                 </div>

@@ -6,7 +6,10 @@ impl KeyCap(combo: str) -> JsxElement {
 }
 
 impl KeyGroup(group: str, title: str) -> JsxElement {
-    return <section data-key-group={group} className={PLACE.get(group, "sm:col-start-1")}>
+    return <section
+        data-key-group={group}
+        className={PLACE.get(group, "sm:col-start-1")}
+    >
         <h3 className="meta pb-2">{title}</h3>
         <dl className="border-b">
             {
@@ -16,7 +19,9 @@ impl KeyGroup(group: str, title: str) -> JsxElement {
                             {
                                 for (j, part) in enumerate(row[1].split(" ")) {
                                     if part == "or" or part == "to" {
-                                        <span key={str(j)} className="meta">{part}</span>
+                                        <span key={str(j)} className="meta">
+                                            {part}
+                                        </span>
                                     } else {
                                         <KeyCap key={str(j)} combo={part} />
                                     }
@@ -39,7 +44,10 @@ impl KeyboardSheet(open: bool, onOpenChange: Callable[[bool], any]) -> JsxElemen
         lambda -> any {
             onFocus = lambda (e: any) {
                 spot: any = e.target;
-                if spot and getattr(spot, "closest", None) and not spot.closest("[role=dialog]") {
+                if spot
+                    and getattr(spot, "closest", None)
+                    and not spot.closest("[role=dialog]")
+                {
                     placeRef.current = spot;
                 }
             };

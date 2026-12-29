@@ -1,4 +1,5 @@
-"""The app-wide keys: the command palette, the chat, Settings and the list of keys. It renders nothing."""
+"""The app-wide keys: the command palette, the chat, Settings and the list of keys. It
+renders nothing."""
 
 import from "react" { useEffect }
 

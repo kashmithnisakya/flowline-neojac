@@ -36,7 +36,12 @@ impl MoveDialog(
                 <div className="flex items-start gap-3">
                     <span
                         className={"mt-0.5 shrink-0 " + ("text-subtle" if isReview else "text-destructive")}
-                    ><KindGlyph kind={"handoff" if isReview else "blocked"} size={16} /></span>
+                    >
+                        <KindGlyph
+                            kind={"handoff" if isReview else "blocked"}
+                            size={16}
+                        />
+                    </span>
                     <div className="grid gap-2 text-left">
                         <DialogTitle>
                             {"Review handoff" if isReview else ("Moved to " + status)}

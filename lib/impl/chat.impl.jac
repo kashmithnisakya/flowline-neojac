@@ -118,7 +118,9 @@ impl replyOf(result: any) -> ChatReply {
 impl chatAfter(chatId: str, after: int) -> ChatPage | None {
     try {
         result = await (
-            root spawn ListChatEvents(chat_id=chatId, after=after, page_size=CHAT_EVENTS_AT_ONCE)
+            root spawn ListChatEvents(
+                chat_id=chatId, after=after, page_size=CHAT_EVENTS_AT_ONCE
+            )
         );
         if not result.reports or len(result.reports) == 0 {
             return None;
@@ -136,7 +138,11 @@ impl chatAfter(chatId: str, after: int) -> ChatPage | None {
 impl startChat(text: str, projectId: str, withRepo: bool) -> ChatReply {
     try {
         return replyOf(
-            await (root spawn StartChat(text=text, project_id=projectId, with_repo=withRepo))
+            await (
+                root spawn StartChat(
+                    text=text, project_id=projectId, with_repo=withRepo
+                )
+            ),
         );
     } except Exception as e {
         return replyOf(None);
@@ -163,7 +169,11 @@ impl changedTasks(rows: list[RunEventView]) -> bool {
     for r in rows {
         if r.kind == "step"
             and r.status == "completed"
-            and ("create_task" in r.title or "update_task" in r.title or "move_task" in r.title)
+            and (
+                "create_task" in r.title
+                or "update_task" in r.title
+                or "move_task" in r.title
+            )
         {
             return True;
         }

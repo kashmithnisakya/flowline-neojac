@@ -7,7 +7,8 @@ impl Shortcuts(
     useEffect(
         lambda -> any {
             onKey = lambda (e: any) {
-                live = jacIsLoggedIn() and str(window.location.pathname) not in QUIET_PATHS;
+                live = jacIsLoggedIn()
+                    and str(window.location.pathname) not in QUIET_PATHS;
                 if live and (e.metaKey or e.ctrlKey) {
                     key = str(e.key).lower();
                     if key == "k" {

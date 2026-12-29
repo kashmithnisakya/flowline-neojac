@@ -31,7 +31,12 @@ impl ChooseForm(
         if lacking {
             document.getElementById("choose-key").focus();
         } elif not busy {
-            onUse({"runner": picked, "model": chosen, "api_key": apiKey.strip(), "only": only});
+            onUse({
+                "runner": picked,
+                "model": chosen,
+                "api_key": apiKey.strip(),
+                "only": only,
+            });
         }
     }
 
@@ -67,12 +72,19 @@ impl ChooseForm(
                     }
                 }
             </div>
-            <p data-choose-says="true" aria-live="polite" className="text-ui text-pretty">
-                {willRun(picked, role if only else "", total) + (" " + chat if chat else "")}
+            <p
+                data-choose-says="true"
+                aria-live="polite"
+                className="text-ui text-pretty"
+            >
+                {willRun(picked, role if only else "", total)
+                    + (" " + chat if chat else "")}
             </p>
             {
                 if refused {
-                    <div key="refused" role="alert"><ErrorNote message={refused} /></div>
+                    <div key="refused" role="alert">
+                        <ErrorNote message={refused} />
+                    </div>
                 }
             }
         </div>

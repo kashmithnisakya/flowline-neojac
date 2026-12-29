@@ -24,9 +24,19 @@ impl Rail(side: bool, last: bool) -> JsxElement {
 impl SetupSteps(steps: list[StepView]) -> JsxElement {
     hosts = sideHosts(steps, [s.id for s in steps]);
     asides = [s for s in steps if s.id in hosts];
-    line = str(len(steps)) + " steps, from " + steps[0].name + " to " + steps[-1].name + ".";
+    line = str(len(steps))
+        + " steps, from "
+        + steps[0].name
+        + " to "
+        + steps[-1].name
+        + ".";
     for s in asides {
-        line = line + " Big changes go from " + hosts[s.id] + " to " + s.name + " and back.";
+        line = line
+            + " Big changes go from "
+            + hosts[s.id]
+            + " to "
+            + s.name
+            + " and back.";
     }
     return <section
         aria-labelledby="setup-line"
@@ -47,9 +57,10 @@ impl SetupSteps(steps: list[StepView]) -> JsxElement {
                     >
                         <Rail side={s.id in hosts} last={i == len(steps) - 1} />
                         <StepIcon color={s.color} kind={s.kind} size={14} />
-                        <span data-setup-name="true" className="font-medium whitespace-nowrap">
-                            {s.name}
-                        </span>
+                        <span
+                            data-setup-name="true"
+                            className="font-medium whitespace-nowrap"
+                        >{s.name}</span>
                         <span
                             data-setup-owner="true"
                             className="ml-auto min-w-0 truncate text-meta text-text-secondary"
@@ -59,6 +70,8 @@ impl SetupSteps(steps: list[StepView]) -> JsxElement {
             }
         </ol>
         <p className="text-meta text-text-secondary">{line}</p>
-        <p className="text-meta text-text-secondary">You can connect GitHub later in Settings.</p>
+        <p
+            className="text-meta text-text-secondary"
+        >You can connect GitHub later in Settings.</p>
     </section>;
 }

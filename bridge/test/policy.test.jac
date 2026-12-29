@@ -66,7 +66,10 @@ test "every kind of step, in a read-only run and in both modes of an edit run" {
         ("suggest", {"edit": True, "mode": "suggest"}),
         ("apply", {"edit": True, "mode": "apply"}),
     ] {
-        said = [decide(step(kind, command="make test"), policy, work).say for kind in KINDS];
+        said = [
+            decide(step(kind, command="make test"), policy, work).say
+            for kind in KINDS
+        ];
         assert said == EXPECTED[name], name + ": " + str(said);
     }
     assert decide(step("edit"), {}, work).why == ONLY_READS;
@@ -96,14 +99,19 @@ test "a path outside the checkout or under .git is refused in every mode" {
             }
         }
     }
-    said = decide(step("edit", work + "/src/new.py"), {"edit": True, "mode": "apply"}, work);
+    said = decide(
+        step("edit", work + "/src/new.py"), {"edit": True, "mode": "apply"}, work
+    );
     assert said.say == "allow";
 }
 
 test "a path from the agent's own input counts as much as its locations" {
     work = checkout();
     asked: dict[str, any] = {
-        "toolCall": {"kind": "edit", "rawInput": {"file_path": "/etc/hosts", "old_string": "a"}},
+        "toolCall": {
+            "kind": "edit",
+            "rawInput": {"file_path": "/etc/hosts", "old_string": "a"},
+        },
     };
     assert decide(asked, {"edit": True, "mode": "apply"}, work).why == OUTSIDE;
     asked["toolCall"]["rawInput"]["file_path"] = "calc.py";
@@ -115,7 +123,9 @@ test "nobody watching turns every ask into a refusal and leaves the rest" {
     alone = {"edit": True, "mode": "apply", "nobody": True, "commands": ["make test"]};
     for kind in KINDS {
         said = decide(step(kind, command="make test"), alone, work);
-        watched = decide(step(kind, command="make test"), {**alone, "nobody": False}, work);
+        watched = decide(
+            step(kind, command="make test"), {**alone, "nobody": False}, work
+        );
         if watched.say == "ask" {
             assert (said.say, said.why) == ("reject", NOBODY), kind;
         } else {
@@ -125,7 +135,8 @@ test "nobody watching turns every ask into a refusal and leaves the rest" {
     said = decide(step("execute", command="curl example.com"), alone, work);
     assert (said.say, said.why) == ("reject", NOBODY);
     assert decide(step("edit", ""), alone, work).why == NOBODY;
-    assert decide(step("edit"), {"edit": False, "nobody": True}, work).why == ONLY_READS;
+    assert decide(step("edit"), {"edit": False, "nobody": True}, work).why
+        == ONLY_READS;
 }
 
 test "a change that names no file is asked about, even in apply mode" {
@@ -154,7 +165,9 @@ test "a command on the list runs, and one that chains another is asked about" {
         assert decide(step("execute", "", command), listed_, work).say == say, command;
     }
     assert decide(
-        step("execute", "", "make test"), {"edit": False, "commands": ["make test"]}, work
+        step("execute", "", "make test"),
+        {"edit": False, "commands": ["make test"]},
+        work,
     ).say
         == "reject";
     assert listed("make test", "make test") == False;

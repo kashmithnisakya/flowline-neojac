@@ -20,7 +20,8 @@ impl GithubRepoList(
             }
         }
         <div>
-            <Button size="sm" variant="outline" onClick={lambda { onAdd() }}><IconPlus />
+            <Button size="sm" variant="outline" onClick={lambda { onAdd() }}><IconPlus
+                />
                 Add repository
             </Button>
         </div>

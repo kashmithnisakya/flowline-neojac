@@ -1,4 +1,5 @@
-"""A board row under each filter facet: the Due choices, what a row counts as, and facets typed into the search."""
+"""A board row under each filter facet: the Due choices, what a row counts as, and
+facets typed into the search."""
 
 glob DUE_CHOICES: list[list[str]] = [
          ["overdue", "Overdue"],
@@ -28,4 +29,6 @@ def typedOne(t: TaskRow, key: str, said: str, today: str, role: str) -> bool;
 def:pub dueIs(t: TaskRow, due: str, today: str) -> bool;
 def:pub rowHas(t: TaskRow, key: str, value: str, today: str, role: str = "") -> bool;
 def:pub readQuery(query: str) -> dict[str, any];
-def:pub typedHit(t: TaskRow, typed: list[list[str]], today: str, role: str = "") -> bool;
+def:pub typedHit(
+    t: TaskRow, typed: list[list[str]], today: str, role: str = ""
+) -> bool;

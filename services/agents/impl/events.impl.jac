@@ -12,7 +12,10 @@ impl good_events(sent: any) -> bool {
             return False;
         }
         seq = e.get("seq");
-        if not isinstance(seq, int) or isinstance(seq, bool) or not 0 < seq <= EVENT_SEQ_MAX {
+        if not isinstance(seq, int)
+            or isinstance(seq, bool)
+            or not 0 < seq <= EVENT_SEQ_MAX
+        {
             return False;
         }
     }
@@ -50,7 +53,9 @@ impl store_events(run: AgentRun | ChatSession, sent: list[dict[str, any]], most:
         }
         if row is None {
             count += 1;
-            row = RunEvent(seq=seq, first_seq=seq, attempt=now_on, kind=kind, ref=ref, at=stamp);
+            row = RunEvent(
+                seq=seq, first_seq=seq, attempt=now_on, kind=kind, ref=ref, at=stamp
+            );
             run ++> row;
             if kind == "plan" or (kind == "step" and ref) {
                 held[spot] = row;
@@ -72,7 +77,9 @@ impl ListRunEvents.read with AgentRun entry {
     rows = [run_event_view(e) for e in found[:size]];
     report encode(
         RunEventPage(
-            rows=rows, last_seq=rows[-1].seq if rows else self.after, has_more=len(found) > size
+            rows=rows,
+            last_seq=rows[-1].seq if rows else self.after,
+            has_more=len(found) > size,
         ),
     );
     disengage;

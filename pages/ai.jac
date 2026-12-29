@@ -1,4 +1,5 @@
-"""The Agents page, at /ai: whether the agents run, as one bar, then the role agents or their activity."""
+"""The Agents page, at /ai: whether the agents run, as one bar, then the role agents or
+their activity."""
 
 import from "react" { useEffect }
 import from "sonner" { toast }

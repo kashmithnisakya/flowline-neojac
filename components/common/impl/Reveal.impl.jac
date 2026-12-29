@@ -1,4 +1,6 @@
-impl Reveal(ready: bool, frame: any, className: str = "", children: any = None) -> JsxElement {
+impl Reveal(
+    ready: bool, frame: any, className: str = "", children: any = None
+) -> JsxElement {
     has framed: bool = not ready,
         crossfade: bool = not ready;
 

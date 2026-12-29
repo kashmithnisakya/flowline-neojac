@@ -8,7 +8,10 @@ impl Line.call(path: str, body: dict[str, any]) -> Answer {
     asked = Request(
         self.base.rstrip("/") + path,
         data=json.dumps({"attempt": self.attempt, **body}).encode(),
-        headers={"Authorization": "Bearer " + self.token, "Content-Type": "application/json"},
+        headers={
+            "Authorization": "Bearer " + self.token,
+            "Content-Type": "application/json",
+        },
         method="POST",
     );
     try {
@@ -45,7 +48,11 @@ impl Line.heard(said: dict[str, any], relay: Relay) {
     asked = said.get("prompt");
     n = asked.get("n") if isinstance(asked, dict) else None;
     text = asked.get("text") if isinstance(asked, dict) else None;
-    if isinstance(n, int) and not isinstance(n, bool) and n > self.took and isinstance(text, str) {
+    if isinstance(n, int)
+        and not isinstance(n, bool)
+        and n > self.took
+        and isinstance(text, str)
+    {
         self.took = n;
         self.prompts.append({"n": n, "text": text});
         self.nudge.set();
@@ -71,7 +78,9 @@ impl Line.heard(said: dict[str, any], relay: Relay) {
         if token not in relay.secrets {
             relay.secrets.append(token);
         }
-        print("bridge: a fresh token for the repository came", file=sys.stderr, flush=True);
+        print(
+            "bridge: a fresh token for the repository came", file=sys.stderr, flush=True
+        );
     }
     if said.get("cancel") == True {
         self.cancelled = True;
@@ -82,7 +91,12 @@ impl Line.heard(said: dict[str, any], relay: Relay) {
 
 impl Line.sync(relay: Relay) -> bool {
     going = relay.batch(self.most);
-    body = {"events": going, "usage": relay.usage, "took": self.took, "ready": self.ready};
+    body = {
+        "events": going,
+        "usage": relay.usage,
+        "took": self.took,
+        "ready": self.ready,
+    };
     if self.ask {
         body["ask"] = self.ask;
     }

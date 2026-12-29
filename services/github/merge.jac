@@ -1,4 +1,5 @@
-"""A pull request Flowline's own review approved: the review posted, its checks read, and the merge."""
+"""A pull request Flowline's own review approved: the review posted, its checks read,
+and the merge."""
 
 glob MERGE_ORDER: list[str] = ["merge", "squash", "rebase"],
      ALLOWED_BY: dict[str, str] = {
@@ -14,11 +15,13 @@ glob MERGE_ORDER: list[str] = ["merge", "squash", "rebase"],
          "startup_failure",
          "stale",
      ],
-     NO_CHECKS: str = " (Flowline reads which only with the App's Checks and Commit statuses "
-         "permissions)",
+     NO_CHECKS: str = " (Flowline reads which only with the App's Checks and Commit "
+         "statuses permissions)",
      WHY_MAX: int = 300;
 
-def post_review(token: str, full_name: str, number: int, body: str, sha: str) -> dict[str, any];
+def post_review(
+    token: str, full_name: str, number: int, body: str, sha: str
+) -> dict[str, any];
 def retry_later(got: dict[str, any]) -> bool;
 def github_why(got: dict[str, any]) -> str;
 def named(names: list[str], one: str, many: str) -> str;

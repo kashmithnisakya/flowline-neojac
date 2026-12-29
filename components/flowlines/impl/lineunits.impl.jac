@@ -47,9 +47,12 @@ impl wireLooks(
     looks: list[dict[str, any]] = [];
     for wire in wires {
         key = str(wire["key"]);
-        lit = bool(selectedId) and (wire["from"] == selectedId or wire["to"] == selectedId);
+        lit = bool(selectedId)
+            and (wire["from"] == selectedId or wire["to"] == selectedId);
         soft = bool(wire["soft"]);
-        tone = "text-foreground" if lit else ("text-wire" if soft else "text-text-secondary");
+        tone = "text-foreground"
+            if lit
+            else ("text-wire" if soft else "text-text-secondary");
         looks.append({
             **wire,
             "lit": lit,

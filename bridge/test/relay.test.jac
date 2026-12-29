@@ -50,16 +50,29 @@ test "a step that moves before it is sent stays one event" {
 
 test "a step that moves after it is sent is a new event with the change alone" {
     r = made();
-    r.hear({"sessionUpdate": "tool_call", "toolCallId": "c1", "kind": "read", "title": "Read"});
+    r.hear({
+        "sessionUpdate": "tool_call",
+        "toolCallId": "c1",
+        "kind": "read",
+        "title": "Read",
+    });
     r.batch(100);
     r.hear(step("c1", status="completed"));
-    assert r.batch(100)[1] == {"kind": "step", "ref": "c1", "status": "completed", "seq": 2};
+    assert r.batch(100)[1] == {
+        "kind": "step",
+        "ref": "c1",
+        "status": "completed",
+        "seq": 2,
+    };
 }
 
 test "an update that changes nothing shown is no event" {
     r = made();
     r.hear(step("c1", rawInput={"command": "ls"}, content=[]));
-    r.hear({"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": "hm"}});
+    r.hear({
+        "sessionUpdate": "agent_thought_chunk",
+        "content": {"type": "text", "text": "hm"},
+    });
     r.hear({"sessionUpdate": "available_commands_update", "availableCommands": []});
     r.hear({"sessionUpdate": "tool_call_update", "status": "completed"});
     assert r.batch(100) == [];
@@ -78,7 +91,9 @@ test "chunks are joined into their message, and the last one is the summary" {
         r.hear({"sessionUpdate": "usage_update", "used": 5, "size": 10});
     }
     r.hear(chunk("Done.", "m2"));
-    assert r.batch(100) == [{"kind": "message", "ref": "m1", "body": "I read it.", "seq": 1}];
+    assert r.batch(100) == [
+        {"kind": "message", "ref": "m1", "body": "I read it.", "seq": 1},
+    ];
     r.end_words();
     assert r.batch(100)[1]["body"] == "Done.";
     assert r.summary == "Done.";
@@ -110,8 +125,14 @@ test "a message still being said goes out once it has waited" {
 
 test "a plan is one event with its entries" {
     r = made();
-    r.hear({"sessionUpdate": "plan", "entries": [{"content": "Read", "status": "in_progress"}]});
-    r.hear({"sessionUpdate": "plan", "entries": [{"content": "Read", "status": "completed"}, "x"]});
+    r.hear({
+        "sessionUpdate": "plan",
+        "entries": [{"content": "Read", "status": "in_progress"}],
+    });
+    r.hear({
+        "sessionUpdate": "plan",
+        "entries": [{"content": "Read", "status": "completed"}, "x"],
+    });
     sent = r.batch(100);
     assert len(sent) == 1;
     assert json.loads(sent[0]["body"]) == [{"text": "Read", "status": "completed"}];
@@ -137,7 +158,12 @@ test "a batch holds no more than it is asked for" {
 
 test "a tool call is one step, however often it moves" {
     r = made();
-    r.hear({"sessionUpdate": "tool_call", "toolCallId": "c1", "kind": "read", "title": "Read"});
+    r.hear({
+        "sessionUpdate": "tool_call",
+        "toolCallId": "c1",
+        "kind": "read",
+        "title": "Read",
+    });
     r.hear(step("c1", status="completed"));
     r.hear(step("c2", status="completed"));
     r.hear(chunk("Done."));
@@ -161,5 +187,6 @@ test "a run that never stops talking is cut off once, with a notice" {
     r.notice("The end");
     sent = r.batch(EVENTS_MOST * 2);
     assert len(sent) == EVENTS_MOST + 2;
-    assert sent[-2]["title"].startswith("Too many steps") and sent[-1]["title"] == "The end";
+    assert sent[-2]["title"].startswith("Too many steps")
+        and sent[-1]["title"] == "The end";
 }

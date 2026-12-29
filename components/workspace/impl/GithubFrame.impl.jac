@@ -9,7 +9,9 @@ impl wasConnected -> bool {
 impl GithubFrame -> JsxElement {
     if wasConnected() {
         return <div aria-busy="true" className="flex flex-col gap-3">
-            <div className="surface flex min-h-16 items-center gap-3 bg-bg-elevated px-4 py-3">
+            <div
+                className="surface flex min-h-16 items-center gap-3 bg-bg-elevated px-4 py-3"
+            >
                 <Skeleton className="size-8 shrink-0 rounded-full" />
                 <div className="flex flex-col gap-2">
                     <Skeleton className="h-3.5 w-28" />
@@ -25,9 +27,16 @@ impl GithubFrame -> JsxElement {
                 <div className="flex flex-col gap-4 border-t p-4">
                     {
                         for i in [0, 1, 2] {
-                            <div key={"flip" + str(i)} className="flex items-center gap-4">
-                                <Skeleton className={"h-3.5 " + ("w-56" if i else "w-40")} />
-                                <Skeleton className="ml-auto h-[18px] w-8 rounded-full" />
+                            <div
+                                key={"flip" + str(i)}
+                                className="flex items-center gap-4"
+                            >
+                                <Skeleton
+                                    className={"h-3.5 " + ("w-56" if i else "w-40")}
+                                />
+                                <Skeleton
+                                    className="ml-auto h-[18px] w-8 rounded-full"
+                                />
                             </div>
                         }
                     }
@@ -59,7 +68,11 @@ impl GithubFrame -> JsxElement {
                             <div
                                 key={"perm" + str(i)}
                                 className="flex items-center border-b py-3 last:border-b-0"
-                            ><Skeleton className={"h-3.5 " + ("w-3/4" if i else "w-2/3")} /></div>
+                            >
+                                <Skeleton
+                                    className={"h-3.5 " + ("w-3/4" if i else "w-2/3")}
+                                />
+                            </div>
                         }
                     }
                 </div>

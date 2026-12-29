@@ -1,4 +1,5 @@
-"""A coding run's open ask in its card: what the agent would do, and the agent's own options as buttons."""
+"""A coding run's open ask in its card: what the agent would do, and the agent's own
+options as buttons."""
 
 import from "react" { useEffect }
 

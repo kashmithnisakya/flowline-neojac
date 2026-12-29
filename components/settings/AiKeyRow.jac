@@ -1,4 +1,5 @@
-"""Settings › AI's row for one maker's key: who runs on it, its last four, and Change, which holds the test and removal."""
+"""Settings › AI's row for one maker's key: who runs on it, its last four, and Change,
+which holds the test and removal."""
 
 import from "sonner" { toast }
 

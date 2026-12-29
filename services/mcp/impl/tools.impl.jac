@@ -37,18 +37,24 @@ impl tool_list -> list[dict[str, any]] {
     );
     fields: dict[str, any] = {
         "title": described(line, "The task's title."),
-        "notes": described({"type": "string", "maxLength": 20000}, "Notes, as Markdown."),
+        "notes": described(
+            {"type": "string", "maxLength": 20000}, "Notes, as Markdown."
+        ),
         "priority": described(level, "High, Medium or Low."),
         "due_date": described(day, "The due date, like 2026-12-31."),
         "start_date": described(day, "The start date, like 2026-12-01."),
         "category": described({"type": "string", "maxLength": 60}, "A category name."),
         "tags": described(words, "Tags, replacing the ones it has."),
-        "estimate": described({"type": "number", "minimum": 0, "maximum": 10000}, "An estimate."),
+        "estimate": described(
+            {"type": "number", "minimum": 0, "maximum": 10000}, "An estimate."
+        ),
         "issue_link": described(link, "A link to an issue."),
     };
     made = dict(fields);
     made["project_id"] = project_id;
-    made["step_id"] = described(ident, "A step's id from get_flow_line. Empty is the first step.");
+    made["step_id"] = described(
+        ident, "A step's id from get_flow_line. Empty is the first step."
+    );
     changed = dict(fields);
     changed["task_id"] = task_id;
     changed["pr_link"] = described(link, "A link to a GitHub pull request.");
@@ -56,8 +62,8 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "get_workspace",
             "title": "Workspace",
-            "description": "Start here. The workspace's projects and flow line steps, with the ids "
-                "the other tools take.",
+            "description": "Start here. The workspace's projects and flow line steps, "
+                "with the ids the other tools take.",
             "write": False,
             "inputSchema": schema_of({}, []),
             "annotations": reads,
@@ -65,9 +71,9 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "get_flow_line",
             "title": "Flow line",
-            "description": "The steps a project's tasks travel, in order: each step's kind (start, "
-                "active, handoff, blocked, done), the role that owns it, its entry rules, how many "
-                "tasks sit on it and the steps it leads to.",
+            "description": "The steps a project's tasks travel, in order: each step's "
+                "kind (start, active, handoff, blocked, done), the role that owns it, "
+                "its entry rules, how many tasks sit on it and the steps it leads to.",
             "write": False,
             "inputSchema": schema_of({"project_id": project_id}, []),
             "annotations": reads,
@@ -75,8 +81,8 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "get_board",
             "title": "Board",
-            "description": "One project's working set grouped by flow line step: every open task "
-                "and the ones finished in the last 7 days.",
+            "description": "One project's working set grouped by flow line step: every "
+                "open task and the ones finished in the last 7 days.",
             "write": False,
             "inputSchema": schema_of(
                 {
@@ -93,9 +99,10 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "list_tasks",
             "title": "List tasks",
-            "description": "Search and page tasks, across the workspace or in one project. scope "
-                "is working (open plus recently done, the default), attention (blocked first, then "
-                "most overdue), done, older (done before the working window) or all.",
+            "description": "Search and page tasks, across the workspace or in one "
+                "project. scope is working (open plus recently done, the default), "
+                "attention (blocked first, then most overdue), done, older (done "
+                "before the working window) or all.",
             "write": False,
             "inputSchema": schema_of(
                 {
@@ -117,7 +124,8 @@ impl tool_list -> list[dict[str, any]] {
                         {"type": "string", "maxLength": 64}, "Only tasks with this tag."
                     ),
                     "page": described(
-                        {"type": "integer", "minimum": 1, "maximum": 10000}, "The page, from 1."
+                        {"type": "integer", "minimum": 1, "maximum": 10000},
+                        "The page, from 1.",
                     ),
                     "page_size": described(
                         {"type": "integer", "minimum": 1, "maximum": PAGE_MAX},
@@ -131,8 +139,8 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "get_task",
             "title": "Task",
-            "description": "One task in full: notes, checklist items with their ids, dates and "
-                "links.",
+            "description": "One task in full: notes, checklist items with their ids, "
+                "dates and links.",
             "write": False,
             "inputSchema": schema_of({"task_id": task_id}, ["task_id"]),
             "annotations": reads,
@@ -140,9 +148,9 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "create_task",
             "title": "Create task",
-            "description": "Add a task to a project. Without project_id it goes to the default "
-                "project, and without step_id onto the flow line's first step. A step's entry rule "
-                "can refuse it, and the answer says why.",
+            "description": "Add a task to a project. Without project_id it goes to the "
+                "default project, and without step_id onto the flow line's first step. "
+                "A step's entry rule can refuse it, and the answer says why.",
             "write": True,
             "inputSchema": schema_of(made, ["title"]),
             "annotations": adds,
@@ -150,8 +158,9 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "update_task",
             "title": "Update task",
-            "description": "Change a task's fields. Only the fields given change; an empty string "
-                "or an empty list clears one. It does not move the task: use move_task.",
+            "description": "Change a task's fields. Only the fields given change; an "
+                "empty string or an empty list clears one. It does not move the task: "
+                "use move_task.",
             "write": True,
             "inputSchema": schema_of(changed, ["task_id"]),
             "annotations": {
@@ -164,15 +173,17 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "move_task",
             "title": "Move task",
-            "description": "Move a task to another flow line step. The step's entry rules apply, "
-                "and the answer says why when the move is refused. Where the workspace writes back "
-                "to GitHub, a move into or out of a done step closes or reopens the linked issue "
-                "and the step's labels follow.",
+            "description": "Move a task to another flow line step. The step's entry "
+                "rules apply, and the answer says why when the move is refused. Where "
+                "the workspace writes back to GitHub, a move into or out of a done "
+                "step closes or reopens the linked issue and the step's labels follow.",
             "write": True,
             "inputSchema": schema_of(
                 {
                     "task_id": task_id,
-                    "step_id": described(ident, "The step to move it to, from get_flow_line."),
+                    "step_id": described(
+                        ident, "The step to move it to, from get_flow_line."
+                    ),
                 },
                 ["task_id", "step_id"],
             ),
@@ -197,7 +208,8 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "set_checklist_item",
             "title": "Set checklist item",
-            "description": "Tick, untick or reword one checklist item. get_task gives the item ids.",
+            "description": "Tick, untick or reword one checklist item. get_task gives "
+                "the item ids.",
             "write": True,
             "inputSchema": schema_of(
                 {
@@ -218,18 +230,21 @@ impl tool_list -> list[dict[str, any]] {
         {
             "name": "finish_step",
             "title": "Finish step",
-            "description": "Give this run's verdict on its task's step, with a comment for the "
-                "people who follow the task. The run's prompt lists the verdicts its step offers. "
-                "On a project that runs on its own the verdict moves the task once the run ends.",
+            "description": "Give this run's verdict on its task's step, with a comment "
+                "for the people who follow the task. The run's prompt lists the "
+                "verdicts its step offers. On a project that runs on its own the "
+                "verdict moves the task once the run ends.",
             "write": True,
             "inputSchema": schema_of(
                 {
                     "task_id": task_id,
                     "verdict": described(
-                        {"type": "string", "maxLength": 30}, "One of the step's verdicts."
+                        {"type": "string", "maxLength": 30},
+                        "One of the step's verdicts.",
                     ),
                     "comment": described(
-                        {"type": "string", "maxLength": 8000}, "What it found, as Markdown."
+                        {"type": "string", "maxLength": 8000},
+                        "What it found, as Markdown.",
                     ),
                 },
                 ["task_id", "verdict", "comment"],
@@ -281,7 +296,10 @@ impl value_problem(key: str, spec: dict[str, any], value: any) -> str {
         }
         allowed = spec.get("enum");
         if isinstance(allowed, list) and value not in allowed {
-            return key + " must be one of: " + ", ".join([str(a) for a in allowed]) + ".";
+            return key
+                + " must be one of: "
+                + ", ".join([str(a) for a in allowed])
+                + ".";
         }
         most = int(spec.get("maxLength") or 0);
         if most and len(value) > most {
@@ -410,7 +428,10 @@ impl task_detail(view: TaskView, names: dict[str, str]) -> dict[str, any] {
     out.pop("checklist", None);
     more: dict[str, any] = {
         "notes": view.notes,
-        "checklist": [{"id": i.id, "text": i.text, "done": i.done} for i in view.checklist],
+        "checklist": [
+            {"id": i.id, "text": i.text, "done": i.done}
+            for i in view.checklist
+        ],
         "review_due": view.review_due,
         "created_at": view.created_at,
         "updated_at": view.updated_at,
@@ -434,7 +455,9 @@ impl step_line(s: StepView, names: dict[str, str]) -> dict[str, any] {
                 "step": names.get(to, ""),
                 "label": s.next_labels[i] if i < len(s.next_labels) else "",
                 "trigger": s.next_triggers[i] if i < len(s.next_triggers) else "",
-                "github_label": (s.next_github_labels[i] if i < len(s.next_github_labels) else ""),
+                "github_label": (
+                    s.next_github_labels[i] if i < len(s.next_github_labels) else ""
+                ),
             }),
         );
     }
@@ -477,7 +500,9 @@ impl tool_get_workspace(holder: Root, args: dict[str, any]) -> dict[str, any] {
             "id": jid(p),
             "name": p.name,
             "about": p.description,
-            "open_tasks": p.task_total - p.done_total if p.task_total > p.done_total else 0,
+            "open_tasks": p.task_total - p.done_total
+                if p.task_total > p.done_total
+                else 0,
         };
         if not p.active {
             row["archived"] = True;
@@ -558,7 +583,8 @@ impl tool_get_board(holder: Root, args: dict[str, any]) -> dict[str, any] {
         out["no_step"] = loose;
     }
     if data.has_more {
-        out["truncated"] = "There are more tasks than the limit. Page them with list_tasks.";
+        out["truncated"] = "There are more tasks than the limit. Page them with "
+            "list_tasks.";
     }
     return done(out);
 }
@@ -621,7 +647,9 @@ impl tool_create_task(holder: Root, args: dict[str, any]) -> dict[str, any] {
     } else {
         opening = default_project(holder);
         if opening is None {
-            return failed("This workspace has no active project. Make one in Flowline first.");
+            return failed(
+                "This workspace has no active project. Make one in Flowline first."
+            );
         }
         pid = jid(opening);
     }
@@ -727,7 +755,9 @@ impl tool_add_checklist_item(holder: Root, args: dict[str, any]) -> dict[str, an
     }
     view = w.reports[0];
     if not view.checklist or view.checklist[-1].text != text {
-        return failed("This task's checklist is full: it holds " + str(CHECKLIST_MAX) + " items.");
+        return failed(
+            "This task's checklist is full: it holds " + str(CHECKLIST_MAX) + " items."
+        );
     }
     return done({"task": task_detail(view, step_names(holder))});
 }
@@ -742,19 +772,26 @@ impl tool_set_checklist_item(holder: Root, args: dict[str, any]) -> dict[str, an
         ticked = "yes" if args["done"] else "no";
     }
     w = holder spawn SetChecklistItem(
-        task_id=str(args["task_id"]), item_id=iid, done=ticked, text=str(args.get("text") or "")
+        task_id=str(args["task_id"]),
+        item_id=iid,
+        done=ticked,
+        text=str(args.get("text") or ""),
     );
     if not w.reports {
         return failed(NO_TASK);
     }
     view = w.reports[0];
     if iid not in [i.id for i in view.checklist] {
-        return failed("No checklist item with that id on this task. get_task lists them.");
+        return failed(
+            "No checklist item with that id on this task. get_task lists them."
+        );
     }
     return done({"task": task_detail(view, step_names(holder))});
 }
 
-impl tool_finish_step(holder: Root, run_id: str, args: dict[str, any]) -> dict[str, any] {
+impl tool_finish_step(
+    holder: Root, run_id: str, args: dict[str, any]
+) -> dict[str, any] {
     said = give_verdict(holder, run_id, str(args["verdict"]), str(args["comment"]));
     if not said["ok"] {
         return failed(str(said["message"]));
@@ -836,7 +873,12 @@ impl only_own(name: str, out: dict[str, any], scope: str) -> dict[str, any] {
 }
 
 impl call_tool(
-    holder: Root, name: str, args: dict[str, any], may_write: bool, run_task: str, run_id: str = ""
+    holder: Root,
+    name: str,
+    args: dict[str, any],
+    may_write: bool,
+    run_task: str,
+    run_id: str = "",
 ) -> dict[str, any] {
     tool = find_tool(name);
     if not tool {
@@ -875,7 +917,9 @@ impl call_tool(
         out = run_tool(holder, name, args);
         return only_own(name, out, scope) if scope else out;
     } except Exception as e {
-        tool_log.warning("mcp: " + name + " raised " + type(e).__name__ + ": " + str(e));
+        tool_log.warning(
+            "mcp: " + name + " raised " + type(e).__name__ + ": " + str(e)
+        );
         return failed(UNAVAILABLE);
     }
 }

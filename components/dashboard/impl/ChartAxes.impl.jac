@@ -28,7 +28,9 @@ impl YAxis(values: list[int], plotH: str) -> JsxElement {
         aria-hidden="true"
     >
         <span className="absolute right-0 top-0 -translate-y-1/2">{str(top)}</span>
-        <span className="absolute right-0 top-1/2 -translate-y-1/2">{str(top // 2)}</span>
+        <span className="absolute right-0 top-1/2 -translate-y-1/2">
+            {str(top // 2)}
+        </span>
         <span className="absolute right-0 bottom-0 translate-y-1/2">0</span>
     </div>;
 }
@@ -44,7 +46,10 @@ impl Gridlines -> JsxElement {
 impl XLabels(labels: list[str], gutter: str) -> JsxElement {
     n = len(labels);
     step = 1 if n <= 8 else (2 if n <= 16 else 4);
-    return <div className={"mt-2 flex num text-meta text-subtle " + gutter} aria-hidden="true">
+    return <div
+        className={"mt-2 flex num text-meta text-subtle " + gutter}
+        aria-hidden="true"
+    >
         {
             for (i, lab) in enumerate(labels) {
                 <div

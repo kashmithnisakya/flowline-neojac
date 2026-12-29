@@ -43,7 +43,9 @@ impl AgentsWeek(monday: str) -> JsxElement {
                             <td className="num text-right">{str(a.week_runs)}</td>
                             <td className="num text-right">{str(a.week_done)}</td>
                             <td className="num text-right">{str(a.week_cancelled)}</td>
-                            <td className="num text-right">{tokenText(a.week_tokens)}</td>
+                            <td className="num text-right">
+                                {tokenText(a.week_tokens)}
+                            </td>
                         </tr>
                     }
                 }

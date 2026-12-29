@@ -1,4 +1,5 @@
-"""How the board moves: a moved row travels to where it lands, and an opened row's title flies to the sheet's."""
+"""How the board moves: a moved row travels to where it lands, and an opened row's title
+flies to the sheet's."""
 
 glob SLIDE_PX: float = 72.0,
      WATCH_MS: int = 500,

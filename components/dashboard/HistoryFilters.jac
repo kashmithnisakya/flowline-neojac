@@ -1,4 +1,5 @@
-"""The filter row of the Overview's charts: which project, or all, and how many weeks."""
+"""The filter row of the Overview's charts: which project, or all, and how many
+weeks."""
 
 glob HISTORY_RANGES: list[list[str]] = [
     ["8", "Last 8 weeks"],

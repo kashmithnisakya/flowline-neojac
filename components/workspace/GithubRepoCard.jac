@@ -1,4 +1,5 @@
-"""One repository in the GitHub section: a card that folds, its switches grouped by which side they change."""
+"""One repository in the GitHub section: a card that folds, its switches grouped by
+which side they change."""
 
 obj RepoFlip {
     has key: str,

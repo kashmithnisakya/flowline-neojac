@@ -1,4 +1,6 @@
-impl AgendaRow(it: dict[str, any], today: str, onOpen: Callable[[str], any]) -> JsxElement {
+impl AgendaRow(
+    it: dict[str, any], today: str, onOpen: Callable[[str], any]
+) -> JsxElement {
     t: TaskRow = it["t"];
     first: str = it["first"];
     last: str = it["last"];
@@ -11,7 +13,9 @@ impl AgendaRow(it: dict[str, any], today: str, onOpen: Callable[[str], any]) -> 
     if late {
         when = "Due " + prettyDay(t.due_date[:10]) + " · " + overdue;
     }
-    dates = prettyDay(first) if first == last else prettyDay(first) + " to " + prettyDay(last);
+    dates = prettyDay(first)
+        if first == last
+        else prettyDay(first) + " to " + prettyDay(last);
     return <div
         data-step={it["stepKey"] if it["lead"] else None}
         className="scroll-mt-[calc(var(--phone-bar)+var(--line-h))] border-b border-border-subtle"
@@ -31,16 +35,25 @@ impl AgendaRow(it: dict[str, any], today: str, onOpen: Callable[[str], any]) -> 
                     data-agenda-title="true"
                     className="line-clamp-3 text-ui leading-[18px] font-medium break-words"
                 >{t.title}</span>
-                <span className="mt-0.5 block truncate text-meta leading-4 text-text-secondary">
-                    <span className={"num" + (" font-medium text-danger" if late else "")}>
+                <span
+                    className="mt-0.5 block truncate text-meta leading-4 text-text-secondary"
+                >
+                    <span
+                        className={"num" + (" font-medium text-danger" if late else "")}
+                    >
                         {
                             if late {
-                                <ClockIcon key="late" className="mr-1 inline align-[-1px]" />
+                                <ClockIcon
+                                    key="late"
+                                    className="mr-1 inline align-[-1px]"
+                                />
                             }
                         }
                         {when}
                     </span>
-                    {" · " + step + (" · Blocked" if stuck and it["kind"] != "blocked" else "")}
+                    {" · "
+                        + step
+                        + (" · Blocked" if stuck and it["kind"] != "blocked" else "")}
                     <span className="sr-only">{", " + dates + ","}</span>
                 </span>
             </span>

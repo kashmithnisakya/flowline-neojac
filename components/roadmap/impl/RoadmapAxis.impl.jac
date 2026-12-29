@@ -16,7 +16,9 @@ impl RoadmapAxis(fromDate: str, weeks: int, today: str) -> JsxElement {
                         style={{"width": pct(tick["weeks"], weeks)}}
                     >
                         {
-                            if now >= tick["day"] and now < tick["day"] + 7 * tick["weeks"] {
+                            if now >= tick["day"]
+                                and now < tick["day"] + 7 * tick["weeks"]
+                            {
                                 <span
                                     className="absolute top-1/2 -translate-1/2 rounded-full bg-text-primary px-2 leading-[18px] font-semibold text-bg-elevated"
                                     style={{"left": todayLeft(now - tick["day"], 7 * tick["weeks"])}}

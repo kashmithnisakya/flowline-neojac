@@ -1,4 +1,5 @@
-"""Server-only GitHub App plumbing: app tokens, installation tokens, requests, leases and the write-backs on a move."""
+"""Server-only GitHub App plumbing: app tokens, installation tokens, requests, leases
+and the write-backs on a move."""
 
 import os;
 import time;
@@ -23,7 +24,8 @@ glob log: logging.Logger = logging.getLogger("flowline.github"),
      NO_CONTENTS: str = "GitHub has not been given the Contents permission.",
      NO_APP: str = "GitHub is not set up on this server.",
      NO_ANSWER: str = "GitHub did not give a token for the repository.",
-     APP_GONE: str = "The GitHub App is no longer installed where this workspace connected it.",
+     APP_GONE: str = "The GitHub App is no longer installed where this workspace "
+         "connected it.",
      ISSUE_LEASE_SECONDS: int = 30,
      SYNC_BUSY: str = "A GitHub sync was running.";
 
@@ -51,7 +53,13 @@ def bot_author(installation_id: int) -> dict[str, str];
 def review_notes(installation_id: int, full_name: str, number: int) -> dict[str, any];
 def note_line(row: dict[str, any], inline: bool) -> str;
 def open_pull(
-    installation_id: int, full_name: str, head: str, base: str, title: str, body: str, label: str
+    installation_id: int,
+    full_name: str,
+    head: str,
+    base: str,
+    title: str,
+    body: str,
+    label: str,
 ) -> dict[str, any];
 
 def lease_owner -> str;
@@ -72,18 +80,28 @@ def gh_request(
 def exchange_code(code: str) -> str;
 def user_owns_installation(user_token: str, installation_id: int) -> dict[str, any];
 def sync_issue_state(holder: Root, t: Task, closed: bool, stamp: str) -> str;
-def set_issue_state(token: str, full_name: str, number: int, want: str) -> dict[str, any];
+def set_issue_state(
+    token: str, full_name: str, number: int, want: str
+) -> dict[str, any];
 def close_issue(token: str, full_name: str, number: int) -> dict[str, any];
 def post_comment(token: str, full_name: str, number: int, body: str) -> dict[str, any];
-def open_task_issue(holder: Root, t: Task, full_name: str, stamp: str) -> dict[str, any];
+def open_task_issue(
+    holder: Root, t: Task, full_name: str, stamp: str
+) -> dict[str, any];
 def open_new_task_issue(holder: Root, project: Project, t: Task, stamp: str) -> str;
 def repo_policy(holder: Root, full_name: str, policy: str) -> bool;
 def write_access(holder: Root) -> list[any];
 def write_failed(c: any, result: dict[str, any], what: str);
 def held_label(held: list[str], name: str) -> str;
-def label_writes(holder: Root, t: Task, from_id: str, to_id: str, already: str) -> list[list[str]];
-def put_label(token: str, full_name: str, number: int, name: str, add: bool) -> dict[str, any];
-def sync_step_labels(holder: Root, t: Task, from_id: str, to_id: str, already: str) -> str;
+def label_writes(
+    holder: Root, t: Task, from_id: str, to_id: str, already: str
+) -> list[list[str]];
+def put_label(
+    token: str, full_name: str, number: int, name: str, add: bool
+) -> dict[str, any];
+def sync_step_labels(
+    holder: Root, t: Task, from_id: str, to_id: str, already: str
+) -> str;
 def shift_label(held: list[str], name: str, on: bool) -> list[str];
 
 glob LABEL_COLORS: dict[str, str] = {

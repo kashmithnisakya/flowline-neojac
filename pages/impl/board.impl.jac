@@ -208,7 +208,17 @@ impl page -> JsxPage {
                 }
             };
         },
-        [filtersReady, activeSet, fRole, fCategory, fTag, fEstimate, fPriority, fDue, hideDone],
+        [
+            filtersReady,
+            activeSet,
+            fRole,
+            fCategory,
+            fTag,
+            fEstimate,
+            fPriority,
+            fDue,
+            hideDone,
+        ],
     );
 
     async def boot {
@@ -227,7 +237,11 @@ impl page -> JsxPage {
                 if payload and payload["ok"] and int(payload["drained"] or 0) > 0 {
                     webhookLive = True;
                 }
-                if refresh and payload and payload["ok"] and int(payload["applied"] or 0) > 0 {
+                if refresh
+                    and payload
+                    and payload["ok"]
+                    and int(payload["applied"] or 0) > 0
+                {
                     await refreshTasks();
                 }
             } except Exception as e {
@@ -313,7 +327,10 @@ impl page -> JsxPage {
                             );
                         }
                     }
-                    if paintPages and loadReqRef.current == seq and not movesRef.current {
+                    if paintPages
+                        and loadReqRef.current == seq
+                        and not movesRef.current
+                    {
                         tasks = fetchedTasks;
                         loadedProject = pid;
                         knownCategories = cats;
@@ -343,7 +360,9 @@ impl page -> JsxPage {
             snapshotRef.current = d.getTime();
             hh = str(d.getHours());
             mm = str(d.getMinutes());
-            loadedAt = ("0" + hh if len(hh) < 2 else hh) + ":" + ("0" + mm if len(mm) < 2 else mm);
+            loadedAt = ("0" + hh if len(hh) < 2 else hh)
+                + ":"
+                + ("0" + mm if len(mm) < 2 else mm);
         } except Exception as e {
             loadFailed = True;
             loadKind = failureOf(e);
@@ -526,7 +545,8 @@ impl page -> JsxPage {
                 );
                 if len(made.reports or []) == 0 {
                     toast.error(
-                        "Could not create the task. Check the project and the step's rules."
+                        "Could not create the task. Check the project and the step's "
+                        "rules.",
                     );
                     saving = False;
                     return False;
@@ -657,7 +677,11 @@ impl page -> JsxPage {
         return "";
     }
     async def moveTo(
-        taskId: str, columnKey: str, anchorId: str = "", ahead: bool = False, announce: bool = True
+        taskId: str,
+        columnKey: str,
+        anchorId: str = "",
+        ahead: bool = False,
+        announce: bool = True,
     ) {
         onFlowLine = len(steps) > 0;
         label = columnLabel(columnKey);
@@ -708,7 +732,9 @@ impl page -> JsxPage {
         if onFlowLine {
             for t in working {
                 if t.id == taskId {
-                    refusal = moveRefusal(steps, columnKey, oldKey, t.due_date, t.pr_link);
+                    refusal = moveRefusal(
+                        steps, columnKey, oldKey, t.due_date, t.pr_link
+                    );
                     if refusal {
                         toast.error(refusal);
                         return;
@@ -762,13 +788,19 @@ impl page -> JsxPage {
             if onFlowLine {
                 result = await (
                     root spawn MoveTask(
-                        task_id=taskId, step_id=columnKey, before_id=beforeId, after_id=afterId
+                        task_id=taskId,
+                        step_id=columnKey,
+                        before_id=beforeId,
+                        after_id=afterId,
                     )
                 );
             } else {
                 result = await (
                     root spawn MoveTask(
-                        task_id=taskId, status=columnKey, before_id=beforeId, after_id=afterId
+                        task_id=taskId,
+                        status=columnKey,
+                        before_id=beforeId,
+                        after_id=afterId,
                     )
                 );
             }
@@ -793,7 +825,9 @@ impl page -> JsxPage {
             await reloadAll();
             return;
         }
-        handedTo = stepRole(columnKey) if stepRole(columnKey) != stepRole(oldKey) else "";
+        handedTo = stepRole(columnKey)
+            if stepRole(columnKey) != stepRole(oldKey)
+            else "";
         if len(landed) > 0 {
             swapped: list[TaskRow] = [];
             for t in tasks {
@@ -937,7 +971,11 @@ impl page -> JsxPage {
         return kept;
     }
     async def dropStaleFilters(
-        picked: str, asked: str, cat: str, projectRows: list[Project], roles: list[RoleView]
+        picked: str,
+        asked: str,
+        cat: str,
+        projectRows: list[Project],
+        roles: list[RoleView],
     ) {
         pid = picked;
         who = asked;
@@ -1047,7 +1085,11 @@ impl page -> JsxPage {
         form = updated;
     }
     def adoptMoveInfo(view: TaskView) {
-        landed = {"review_due": view.review_due, "pr": view.pr_link, "notes": view.notes};
+        landed = {
+            "review_due": view.review_due,
+            "pr": view.pr_link,
+            "notes": view.notes,
+        };
         nextForm = {**form};
         nextBase = {**baseForm};
         for k in ["review_due", "pr", "notes"] {
@@ -1060,7 +1102,9 @@ impl page -> JsxPage {
         if mine != was {
             nextForm["notes"] = mine;
             if now != was and now.endswith(was) {
-                head = now[:len(now) - len(was)] if was else now + ("\n\n" if mine else "");
+                head = now[:len(now) - len(was)]
+                    if was
+                    else now + ("\n\n" if mine else "");
                 nextForm["notes"] = head + mine;
             }
         }
@@ -1127,7 +1171,9 @@ impl page -> JsxPage {
     def showCreate(inKey: str = "") {
         editingId = "";
         keys = columnKeys();
-        landing = inKey if inKey and inKey in keys else (keys[0] if keys else "Backlog");
+        landing = inKey
+            if inKey and inKey in keys
+            else (keys[0] if keys else "Backlog");
         firstProject = defaultProject(projects);
         fresh = {**BLANK_TASK, "project": fProject or firstProject, "status": landing};
         form = fresh;
@@ -1316,7 +1362,9 @@ impl page -> JsxPage {
         }
         saving = True;
         try {
-            result = await (root spawn CreateIssueFromTask(task_id=editingId, repo_id=repoId));
+            result = await (
+                root spawn CreateIssueFromTask(task_id=editingId, repo_id=repoId)
+            );
             payload = result.reports[0] if result.reports else None;
             if payload and payload["ok"] {
                 opened = payload["task"];
@@ -1326,7 +1374,9 @@ impl page -> JsxPage {
                 }
                 await loadAll();
             } else {
-                toast.error(str(payload["message"]) if payload else "Could not open the issue");
+                toast.error(
+                    str(payload["message"]) if payload else "Could not open the issue"
+                );
             }
         } except Exception as e {
             toast.error("Failed to open a GitHub issue");
@@ -1416,7 +1466,11 @@ impl page -> JsxPage {
             row
             for row in tasks
             if matches(row, key) and (not hideDone or row.status != "Done")
-        ] + [row for row in olderDone if showAllDone and not hideDone and matches(row, key)];
+        ] + [
+            row
+            for row in olderDone
+            if showAllDone and not hideDone and matches(row, key)
+        ];
         return [
             len([row for row in among if rowHas(row, key, val, today, rowRole(row))])
             for val in values
@@ -1458,10 +1512,14 @@ impl page -> JsxPage {
             if t.gh_parent_number > 0 {
                 for pt in tasks + olderDone {
                     if (
-                        pt.gh_repo == t.gh_parent_repo and pt.gh_issue_number == t.gh_parent_number
+                        pt.gh_repo == t.gh_parent_repo
+                        and pt.gh_issue_number == t.gh_parent_number
                     ) {
                         famParentId = pt.id;
-                        famParentLabel = "#" + str(pt.gh_issue_number) + " · " + pt.title;
+                        famParentLabel = "#"
+                            + str(pt.gh_issue_number)
+                            + " · "
+                            + pt.title;
                     }
                 }
             }
@@ -1547,7 +1605,9 @@ impl page -> JsxPage {
     for (gi, gkey) in enumerate(colKeys) {
         foldTail = "";
         if groupCounts[gi] == 0
-            and not (gkey == doneKey and not hideDone and (olderTotal != 0 or showAllDone))
+            and not (
+                gkey == doneKey and not hideDone and (olderTotal != 0 or showAllDone)
+            )
         {
             foldTail = "hidden" if gkey == doneKey and hideDone else "empty";
         }
@@ -1708,7 +1768,9 @@ impl page -> JsxPage {
                                     for (ci, key) in enumerate(colKeys) {
                                         <>
                                             {
-                                                if (not hideEmpty) or groupFold[ci] == "" {
+                                                if (not hideEmpty)
+                                                    or groupFold[ci] == ""
+                                                {
                                                     <StepGroup
                                                         key={key}
                                                         columnKey={key}

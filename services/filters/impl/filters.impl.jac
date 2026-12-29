@@ -38,7 +38,10 @@ impl SetBoardFilters.start with Root entry {
 impl SetBoardFilters.keep with FilterSets entry {
     came_from = "";
     picked = resolve(self.set_id);
-    if isinstance(picked, FilterSet) and owned(root, picked) and picked.page == "board" {
+    if isinstance(picked, FilterSet)
+        and owned(root, picked)
+        and picked.page == "board"
+    {
         came_from = self.set_id;
     }
     kept = clean_filters("board", self.filters);
@@ -78,11 +81,17 @@ impl SaveFilterSet.create with FilterSets entry {
     } elif name_taken(siblings, self.name, "") {
         report refusal("duplicate", "A saved set already has that name.");
     } elif len(siblings) >= FILTER_SET_MAX {
-        report refusal("full", "This page holds " + str(FILTER_SET_MAX) + " saved sets at most.");
+        report refusal(
+            "full", "This page holds " + str(FILTER_SET_MAX) + " saved sets at most."
+        );
     } else {
         stamp = now_iso();
         fresh = here ++> FilterSet(
-            name=self.name, page=self.page, filters=kept, created_at=stamp, updated_at=stamp
+            name=self.name,
+            page=self.page,
+            filters=kept,
+            created_at=stamp,
+            updated_at=stamp,
         );
         on_attached(root, fresh);
         report {"ok": True, "set": encode(filter_set_view(fresh))};

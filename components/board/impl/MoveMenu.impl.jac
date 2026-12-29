@@ -2,7 +2,9 @@ impl swatchFor(color: str) -> str {
     return SWATCH[color] if color in SWATCH else SWATCH["slate"];
 }
 
-impl routeFrom(current: str, keys: list[str], steps: list[StepView]) -> dict[str, list[str]] {
+impl routeFrom(
+    current: str, keys: list[str], steps: list[StepView]
+) -> dict[str, list[str]] {
     spot = -1;
     for (i, k) in enumerate(keys) {
         if k == current {
@@ -82,7 +84,10 @@ impl MoveMenu(
     def triggerKey(e: KeyboardEvent) {
         e.stopPropagation();
         k = str(e.key);
-        if (k == "m" or k == "M") and not open and not (e.metaKey or e.ctrlKey or e.altKey) {
+        if (k == "m" or k == "M")
+            and not open
+            and not (e.metaKey or e.ctrlKey or e.altKey)
+        {
             e.preventDefault();
             launch(onOpenChange(True));
         }
@@ -125,7 +130,9 @@ impl MoveMenu(
                         />
                     </svg>
                 } elif idx < 9 {
-                    <span key="kbd" className="kbd pointer-coarse:hidden">{str(idx + 1)}</span>
+                    <span key="kbd" className="kbd pointer-coarse:hidden">
+                        {str(idx + 1)}
+                    </span>
                 }
             }
         </DropdownMenuItem>;

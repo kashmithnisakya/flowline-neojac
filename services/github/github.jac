@@ -1,4 +1,5 @@
-"""The GitHub walkers: connect an installation, read issues and pull requests, import issues, and sync."""
+"""The GitHub walkers: connect an installation, read issues and pull requests, import
+issues, and sync."""
 
 import from stdjac { encode }
 import re;
@@ -65,13 +66,17 @@ def label_names(item: dict[str, any]) -> list[str];
 def linked_issues(holder: Root, full_name: str, items: list[any]) -> dict[int, str];
 def linked_pulls(holder: Root, full_name: str, items: list[any]) -> dict[int, str];
 
-def issue_row(item: dict[str, any], linked: dict[int, str], full_name: str) -> GhIssueRow;
+def issue_row(
+    item: dict[str, any], linked: dict[int, str], full_name: str
+) -> GhIssueRow;
 def pr_number_from(link: str) -> int;
 
 def repo_from_link(link: str) -> str;
 def repo_from_api_url(url: str) -> str;
 def pr_state_of(item: dict[str, any]) -> str;
-def fetch_repo_page(token: str, full_name: str, kind: str, state: str, page: int) -> dict[str, any];
+def fetch_repo_page(
+    token: str, full_name: str, kind: str, state: str, page: int
+) -> dict[str, any];
 def trim_issue(item: dict[str, any]) -> dict[str, any];
 
 def trim_pull(item: dict[str, any]) -> dict[str, any];
@@ -121,7 +126,13 @@ walker:prot SearchRepoItems {
 
 def first_done_step(holder: Root) -> str;
 def auto_done_land(
-    holder: Root, t: Task, step_id: str, step_name: str, why: str, stamp: str, peak: float
+    holder: Root,
+    t: Task,
+    step_id: str,
+    step_name: str,
+    why: str,
+    stamp: str,
+    peak: float,
 ) -> float;
 def entry_landing(holder: Root) -> list[str];
 def file_issue_item(
@@ -233,7 +244,12 @@ def pr_task(ctx: SyncContext, full_name: str, item: dict[str, any]) -> list[Task
 def added_labels(held: list[str], now: list[str]) -> list[str];
 def apply_pr_item(ctx: SyncContext, full_name: str, key: str, item: dict[str, any]);
 def apply_issue_item(
-    ctx: SyncContext, r: Repo, repo_project: any, key: str, number: int, item: dict[str, any]
+    ctx: SyncContext,
+    r: Repo,
+    repo_project: any,
+    key: str,
+    number: int,
+    item: dict[str, any],
 ) -> bool;
 def refresh_family(ctx: SyncContext, full_name: str, key: str, number: int);
 def delivery_outcome(kind: str, detail: str = "") -> dict[str, any];

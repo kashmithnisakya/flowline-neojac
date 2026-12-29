@@ -1,4 +1,5 @@
-"""The board's saved filter sets: a menu that names what is on screen, switches sets, and saves, renames or deletes one."""
+"""The board's saved filter sets: a menu that names what is on screen, switches sets,
+and saves, renames or deletes one."""
 
 import from "sonner" { toast }
 import from stdjac { decode }

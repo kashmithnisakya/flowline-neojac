@@ -1,4 +1,5 @@
-"""An ask's body in a well: a diff's lines beside a sign column, or a command whole, scrolling inside itself."""
+"""An ask's body in a well: a diff's lines beside a sign column, or a command whole,
+scrolling inside itself."""
 
 obj DiffLine {
     has n: int,

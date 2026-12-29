@@ -37,7 +37,11 @@ impl SheetNotes(
                         className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 px-2 py-2 text-ui text-destructive"
                     >
                         <span>Notes and checklist could not be loaded.</span>
-                        <Button variant="ghost" size="xs" onClick={lambda { onRetry() }}>
+                        <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={lambda { onRetry() }}
+                        >
                             Try again
                         </Button>
                     </div>

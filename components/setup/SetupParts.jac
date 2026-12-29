@@ -1,4 +1,5 @@
-"""The setup card's parts: its title block, a field with its hint or error, and the save error."""
+"""The setup card's parts: its title block, a field with its hint or error, and the save
+error."""
 
 def:pub StepTitle(title: str, sub: str = "") -> JsxElement;
 

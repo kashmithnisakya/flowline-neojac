@@ -1,4 +1,5 @@
-"""Saved board filters in the browser: their stored form, a summary of a set, and the project a page opens on."""
+"""Saved board filters in the browser: their stored form, a summary of a set, and the
+project a page opens on."""
 
 glob DUE_SAID: dict[str, str] = {
     "overdue": "Overdue",

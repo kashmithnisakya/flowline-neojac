@@ -1,4 +1,5 @@
-"""What is asked when a coding agent is chosen: which one, its key, its model, and whether all roles use it or one."""
+"""What is asked when a coding agent is chosen: which one, its key, its model, and
+whether all roles use it or one."""
 
 def:pub ChooseForm(
     runner: str,

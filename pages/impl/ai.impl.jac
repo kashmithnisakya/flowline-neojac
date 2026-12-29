@@ -14,7 +14,11 @@ impl tabFromAddress -> str {
 }
 
 impl keptShape -> dict[str, any] {
-    shape: dict[str, any] = {"state": "", "quiet": True, "runner": ACP_AGENTS[0]["key"]};
+    shape: dict[str, any] = {
+        "state": "",
+        "quiet": True,
+        "runner": ACP_AGENTS[0]["key"],
+    };
     try {
         kept = (localStorage.getItem(AI_SHAPE_KEY) or "").split(":");
         if kept[0] in KEPT_STATES {
@@ -33,7 +37,9 @@ impl keptShape -> dict[str, any] {
 impl keepShape(state: str, quiet: bool, runner: str) {
     word = "on" if state in ["runs", "tokens"] else state;
     try {
-        localStorage.setItem(AI_SHAPE_KEY, word + (":quiet:" if quiet else "::") + runner);
+        localStorage.setItem(
+            AI_SHAPE_KEY, word + (":quiet:" if quiet else "::") + runner
+        );
     } except Exception as e {
         return;
     }
@@ -135,7 +141,12 @@ impl page -> JsxPage {
     async def loadAll {
         loading = True;
         failed = False;
-        await together([loadSettings(), loadKeys(), fetchRuns(attention, 1), loadAgents()]);
+        await together([
+            loadSettings(),
+            loadKeys(),
+            fetchRuns(attention, 1),
+            loadAgents(),
+        ]);
         loading = False;
         ready = True;
     }
@@ -288,7 +299,9 @@ impl page -> JsxPage {
                     launch(checkKey(asks["runner"]));
                 }
             } else {
-                moveRefusal = answer["message"] if answer else "Could not change the agent";
+                moveRefusal = answer["message"]
+                    if answer
+                    else "Could not change the agent";
             }
         } except Exception as e {
             moveRefusal = "Could not change the agent. Try again.";
@@ -339,7 +352,12 @@ impl page -> JsxPage {
     quiet = (not started and not hasRuns) if ready else shape["quiet"];
     onIt = len([a for a in agents if a.runner == runner]);
     words = agentsWords(
-        state, runner, onIt, len(agents), dailyLimit, keys.daily_tokens if keys is not None else 0
+        state,
+        runner,
+        onIt,
+        len(agents),
+        dailyLimit,
+        keys.daily_tokens if keys is not None else 0,
     );
     held = keyOf(keys, runner);
     asking = [a for a in agents if a.id == chooseFor];
@@ -361,7 +379,8 @@ impl page -> JsxPage {
     />;
     frame = "flex min-w-0 flex-col gap-4";
     if tab == "agents" {
-        frame = frame + " lg:@min-[44rem]:h-[calc(100dvh-4rem)] lg:@min-[44rem]:min-h-[34rem]";
+        frame = frame
+            + " lg:@min-[44rem]:h-[calc(100dvh-4rem)] lg:@min-[44rem]:min-h-[34rem]";
     }
     return <div className="@container">
         <div className={frame}>
@@ -371,7 +390,10 @@ impl page -> JsxPage {
                 {
                     if dailyLimit > 0 {
                         <span key="used" className="num text-meta text-text-tertiary">
-                            {str(runsToday) + " of " + str(dailyLimit) + " runs used today"}
+                            {str(runsToday)
+                                + " of "
+                                + str(dailyLimit)
+                                + " runs used today"}
                         </span>
                     }
                 }
@@ -409,7 +431,11 @@ impl page -> JsxPage {
             }
             {
                 if started and len(cameOn) > 0 {
-                    <CameOnNote key="news" names={cameOn} onSeen={lambda { launch(seenNote()); }} />
+                    <CameOnNote
+                        key="news"
+                        names={cameOn}
+                        onSeen={lambda { launch(seenNote()); }}
+                    />
                 }
             }
             {
@@ -434,7 +460,9 @@ impl page -> JsxPage {
             }
             {
                 if tab != "agents" {
-                    <div key="activity" data-ai-layout={"quiet" if quiet else "busy"}>{runs}</div>
+                    <div key="activity" data-ai-layout={"quiet" if quiet else "busy"}>
+                        {runs}
+                    </div>
                 }
             }
         </div>

@@ -17,11 +17,6 @@ names none, so Codex picks.
 `model_problem`, or no key for the agent's maker.
 The coding lane asks it before it starts a run.
 
-## main_runner
-
-The coding agent most role agents have, for the bar and the first visit's card; a tie goes
-to the first in ACP_AGENTS. Nothing stores it: it is what the roles say.
-
 ## edit_problem
 
 Why a role agent's edit cannot be saved, or {}: a skill file over 8,000

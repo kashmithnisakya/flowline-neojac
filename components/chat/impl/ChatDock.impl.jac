@@ -78,7 +78,9 @@ impl ChatDock(
         }
         sending = True;
         reply = await (
-            sendChat(chatId, text) if chatId else startChat(text, currentProject(), withRepo)
+            sendChat(chatId, text)
+                if chatId
+                else startChat(text, currentProject(), withRepo)
         );
         sending = False;
         made = reply.chat;

@@ -127,7 +127,12 @@ impl by_field(rows: list[Task], field: str, desc: bool) {
 }
 
 impl sorted_window(
-    base: HistoryBase, parts: list[list[QPred]], field: str, desc: bool, start: int, end: int
+    base: HistoryBase,
+    parts: list[list[QPred]],
+    field: str,
+    desc: bool,
+    start: int,
+    end: int,
 ) -> list[Task] {
     pool: list[Task] = [];
     for extra in parts {
@@ -144,7 +149,9 @@ impl board_columns(holder: Root) -> list[Column] {
     columns: list[Column] = [];
     if len(steps) == 0 {
         for st in STATUSES {
-            columns.append(Column(key=st, parts=[[QPred(field="status", op="==", value=st)]]));
+            columns.append(
+                Column(key=st, parts=[[QPred(field="status", op="==", value=st)]])
+            );
         }
         return columns;
     }
@@ -152,7 +159,9 @@ impl board_columns(holder: Root) -> list[Column] {
     stepless: list[QPred] = [];
     for (i, s) in enumerate(steps) {
         sid = jid(s);
-        columns.append(Column(key=sid, parts=[[QPred(field="step_id", op="==", value=sid)]]));
+        columns.append(
+            Column(key=sid, parts=[[QPred(field="step_id", op="==", value=sid)]])
+        );
         stepless.append(QPred(field="step_id", op="!=", value=sid));
         if s.kind not in first_of_kind {
             first_of_kind[s.kind] = i;

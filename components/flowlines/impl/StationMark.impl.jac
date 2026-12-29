@@ -1,4 +1,6 @@
-impl StationMark(kind: str, color: str = "slate", selected: bool = False) -> JsxElement {
+impl StationMark(
+    kind: str, color: str = "slate", selected: bool = False
+) -> JsxElement {
     knock = {"stroke": "var(--kind-knockout, var(--card))"};
     ring = "stroke-foreground"
         if selected
@@ -38,7 +40,12 @@ impl StationMark(kind: str, color: str = "slate", selected: bool = False) -> Jsx
                         d="M18.6 11h10.8L37 18.6v10.8L29.4 37H18.6L11 29.4V18.6z"
                         fill="currentColor"
                     />
-                    <path d="M18 24h12" style={knock} strokeWidth={2.4} strokeLinecap="round" />
+                    <path
+                        d="M18 24h12"
+                        style={knock}
+                        strokeWidth={2.4}
+                        strokeLinecap="round"
+                    />
                 </g>
             } elif kind == "done" {
                 <g key="done">
@@ -64,7 +71,11 @@ impl StationMark(kind: str, color: str = "slate", selected: bool = False) -> Jsx
                     />
                     {
                         if kind != "start" {
-                            <path key="half" d="M24 11a13 13 0 0 1 0 26z" fill="currentColor" />
+                            <path
+                                key="half"
+                                d="M24 11a13 13 0 0 1 0 26z"
+                                fill="currentColor"
+                            />
                         }
                     }
                 </g>

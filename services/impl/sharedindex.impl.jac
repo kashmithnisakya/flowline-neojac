@@ -183,7 +183,9 @@ impl installation_seen_at(installation_id: int) -> str {
     return held.webhook_seen_at if held is not None else "";
 }
 
-impl enqueue_delivery(installation_id: int, delivery_id: str, payload: dict[str, any]) -> str {
+impl enqueue_delivery(
+    installation_id: int, delivery_id: str, payload: dict[str, any]
+) -> str {
     key = delivery_id or "local-" + secrets.token_hex(12);
     box = deliveries_box();
     if [box --> [?:Delivery, delivery_id == key]] {
@@ -250,7 +252,12 @@ impl list_key(repo_id: str, kind: str, state: str) -> str {
 }
 
 impl store_repo_list(
-    repo_id: str, kind: str, state: str, items: list[dict[str, any]], has_more: bool, synced_at: str
+    repo_id: str,
+    kind: str,
+    state: str,
+    items: list[dict[str, any]],
+    has_more: bool,
+    synced_at: str,
 ) -> bool {
     wanted = list_key(repo_id, kind, state);
     box = repo_lists_box();
@@ -317,7 +324,9 @@ impl note_queued(root_jid: str, stamp: str, lane: str = "") {
     if held {
         held[0].queued_at = stamp;
     } else {
-        ai_queue_box() ++> QueuedWorkspace(root_jid=root_jid, queued_at=stamp, lane=lane);
+        ai_queue_box() ++> QueuedWorkspace(
+            root_jid=root_jid, queued_at=stamp, lane=lane
+        );
     }
 }
 

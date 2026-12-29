@@ -43,7 +43,9 @@ impl stepInView(keys: list[str]) -> str {
 }
 
 impl keepShown(line: any, key: str) {
-    tab: any = line.querySelector('[data-line-step="' + key + '"]') if line and key else None;
+    tab: any = line.querySelector('[data-line-step="' + key + '"]')
+        if line and key
+        else None;
     showItem(line, tab);
 }
 
@@ -77,7 +79,9 @@ impl LineBar(
             pickedRef.current = key;
             current = key;
             window.clearTimeout(timerRef.current);
-            timerRef.current = window.setTimeout(lambda { pickedRef.current = ""; }, HOLD_MS);
+            timerRef.current = window.setTimeout(
+                lambda { pickedRef.current = ""; }, HOLD_MS
+            );
         }
     }
 
@@ -116,7 +120,10 @@ impl LineBar(
         [shape],
     );
     useEffect(
-        lambda -> any { return watchStrip(lineRef.current, "[aria-current=location]"); }, [shape]
+        lambda -> any {
+            return watchStrip(lineRef.current, "[aria-current=location]");
+        },
+        [shape],
     );
     useEffect(
         lambda {

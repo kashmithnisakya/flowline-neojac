@@ -11,10 +11,20 @@ impl SiteFooter -> JsxElement {
                 aria-label="Footer"
                 className="flex flex-wrap gap-x-6 gap-y-1 text-ui text-text-secondary sm:ml-auto"
             >
-                <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className={FOOT_LINK}>
+                <a
+                    href={DOCS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={FOOT_LINK}
+                >
                         Docs
                     </a>
-                <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={FOOT_LINK}>
+                <a
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={FOOT_LINK}
+                >
                         GitHub
                     </a>
                 <a href="#faq" className={FOOT_LINK}>FAQ</a>

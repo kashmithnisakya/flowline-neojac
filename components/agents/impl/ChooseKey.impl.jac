@@ -1,5 +1,9 @@
 impl ChooseKey(
-    maker: str, asks: bool, apiKey: str, onType: Callable[[str], any], onKey: Callable[[], any]
+    maker: str,
+    asks: bool,
+    apiKey: str,
+    onType: Callable[[str], any],
+    onKey: Callable[[], any],
 ) -> JsxElement {
     if asks {
         return <div className="grid gap-2">

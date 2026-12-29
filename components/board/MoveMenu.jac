@@ -1,4 +1,5 @@
-"""The menu that moves a task to a step: forward transitions first, send-backs second, then every other step."""
+"""The menu that moves a task to a step: forward transitions first, send-backs second,
+then every other step."""
 
 glob SWATCH: dict[str, str] = {
     "sky": "bg-step-sky",
@@ -10,7 +11,9 @@ glob SWATCH: dict[str, str] = {
 };
 
 def:pub swatchFor(color: str) -> str;
-def:pub routeFrom(current: str, keys: list[str], steps: list[StepView]) -> dict[str, list[str]];
+def:pub routeFrom(
+    current: str, keys: list[str], steps: list[StepView]
+) -> dict[str, list[str]];
 
 def:pub MoveMenu(
     open: bool,

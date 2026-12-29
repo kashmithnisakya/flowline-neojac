@@ -27,7 +27,10 @@ impl finish(holder: Root, run: AgentRun, status: str, why: str, stamp: str) {
     t = resolve(run.task_id);
     if status == "failed" and isinstance(t, Task) and owned(holder, t) {
         record_task_event(
-            holder, t, "AI " + catalogue_name(run.key).lower() + " failed · " + why, stamp
+            holder,
+            t,
+            "AI " + catalogue_name(run.key).lower() + " failed · " + why,
+            stamp,
         );
     }
 }
@@ -61,7 +64,9 @@ impl review_words(said: dict[str, any], number: int) -> str {
     if not said.get("text") {
         return head + " GitHub holds no comment from a reviewer with write access.";
     }
-    return head + " What reviewers with write access said, oldest first:\n\n" + str(said["text"]);
+    return head
+        + " What reviewers with write access said, oldest first:\n\n"
+        + str(said["text"]);
 }
 
 impl coding_prompt(t: Task, a: Agent, run: AgentRun, edit: bool) -> str {
@@ -114,10 +119,16 @@ impl runner_setup(holder: Root, runner: str, model: str) -> dict[str, any] {
     return {
         "key": runner,
         "command": row["command"],
-        "env": {row["key_env"]: creds["api_key"]} if row["key_env"] and not row["base_env"] else {},
+        "env": {row["key_env"]: creds["api_key"]}
+            if row["key_env"] and not row["base_env"]
+            else {},
         "lend": door if row["base_env"] else {},
-        "sign_in": {"method": row["sign_in"], "key": creds["api_key"]} if row["sign_in"] else {},
-        "open_env": {row["model_env"]: row["model_value"].replace("{model}", name)} if name else {},
+        "sign_in": {"method": row["sign_in"], "key": creds["api_key"]}
+            if row["sign_in"]
+            else {},
+        "open_env": {row["model_env"]: row["model_value"].replace("{model}", name)}
+            if name
+            else {},
         "ask_mode": row["ask_mode"],
         "session_meta": row["session_meta"],
     };
@@ -195,7 +206,11 @@ impl passed_limit(run: AgentRun) -> str {
 impl token_ask(holder: Root, full_name: str, write: bool) -> dict[str, any] {
     for c in [holder --> [?:GithubConnection]] {
         if c.installation_id > 0 and c.status == "ok" and full_name {
-            return {"installation": c.installation_id, "repo": full_name, "write": write};
+            return {
+                "installation": c.installation_id,
+                "repo": full_name,
+                "write": write,
+            };
         }
     }
     return {};
@@ -235,7 +250,9 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
     if run.pr_number > 0 and open_pull_of(t, run.pr_repo) != run.pr_number {
         (run.pr_number, run.follow_up) = (0, 0);
     }
-    onto = pull_branch(holder, t, run.pr_number, run.pr_repo) if run.follow_up > 0 and edit else "";
+    onto = pull_branch(holder, t, run.pr_number, run.pr_repo)
+        if run.follow_up > 0 and edit
+        else "";
     alone = on_its_own(holder, t);
     prompt = coding_prompt(t, a, run, edit);
     if alone {
@@ -275,7 +292,9 @@ impl claim_run(holder: Root, run: AgentRun, now: str) -> dict[str, any] {
         "attempt": run.attempts,
         "seq": run.seq,
         "flowline": own_address(),
-        "tokens": make_run_tokens(jid(run), jid(holder), stamp_after(RUN_SECONDS + TOKEN_SECONDS)),
+        "tokens": make_run_tokens(
+            jid(run), jid(holder), stamp_after(RUN_SECONDS + TOKEN_SECONDS)
+        ),
         "repo": {
             "full_name": run.pr_repo,
             "clone_url": GITHUB_WEB + "/" + run.pr_repo + ".git",
@@ -316,14 +335,19 @@ impl start_run(name: str, job: dict[str, any], ask: dict[str, any]) {
         job["repo"]["author"] = bot_author(int(ask["installation"]));
     }
     if ask {
-        got = repo_token(int(ask["installation"]), str(ask["repo"]), bool(ask["write"]));
+        got = repo_token(
+            int(ask["installation"]), str(ask["repo"]), bool(ask["write"])
+        );
         if got["ok"] {
             job["repo"]["clone_token"] = got["token"];
             news = {"contents": "write"} if ask["write"] else {"least": "read"};
         } elif ask["write"] {
             with starts {
                 starting[name] = "refused" if got["refused"] else "down";
-                token_news[name] = {"contents": str(got["contents"]), "why": str(got["why"])};
+                token_news[name] = {
+                    "contents": str(got["contents"]),
+                    "why": str(got["why"]),
+                };
             }
             return;
         } else {
@@ -357,7 +381,10 @@ impl mint_fresh(name: str, ask: dict[str, any]) {
     if got["ok"] {
         with starts {
             if name in minting {
-                fresh[name] = {"token": str(got["token"]), "expires_at": str(got["expires_at"])};
+                fresh[name] = {
+                    "token": str(got["token"]),
+                    "expires_at": str(got["expires_at"]),
+                };
             }
         }
     }
@@ -371,12 +398,16 @@ impl fresh_token(holder: Root, run: AgentRun) -> dict[str, str] | None {
         if came is not None {
             return came;
         }
-        if not ask or (name in minting and time.monotonic() - minting[name] < FRESH_GAP) {
+        if not ask
+            or (name in minting and time.monotonic() - minting[name] < FRESH_GAP)
+        {
             return None;
         }
         minting[name] = time.monotonic();
     }
-    threading.Thread(target=mint_fresh, args=(name, ask), name="repo-token", daemon=True).start();
+    threading.Thread(
+        target=mint_fresh, args=(name, ask), name="repo-token", daemon=True
+    ).start();
     return None;
 }
 
@@ -445,7 +476,9 @@ impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
     run.summary = came.summary;
     run.head_sha = came.head_sha;
     if run.cancel or came.stop == "cancelled" {
-        pushed = " The branch " + came.branch + " was pushed, and no pull request was opened.";
+        pushed = " The branch "
+            + came.branch
+            + " was pushed, and no pull request was opened.";
         if run.follow_up > 0 {
             pushed = " The branch "
                 + came.branch
@@ -454,7 +487,11 @@ impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
                 + ".";
         }
         end_run(
-            holder, run, "cancelled", "Cancelled." + (pushed if came.push == "pushed" else ""), now
+            holder,
+            run,
+            "cancelled",
+            "Cancelled." + (pushed if came.push == "pushed" else ""),
+            now,
         );
         return True;
     }
@@ -473,8 +510,19 @@ impl settle_run(holder: Root, run: AgentRun, now: str) -> bool {
     }
     end_run(holder, run, "done", "", now);
     t = resolve(run.task_id);
-    if came.push == "pushed" and run.follow_up > 0 and isinstance(t, Task) and owned(holder, t) {
-        link_pull(holder, run, t, {"number": run.pr_number, "url": t.pr_link}, now, "pushed to");
+    if came.push == "pushed"
+        and run.follow_up > 0
+        and isinstance(t, Task)
+        and owned(holder, t)
+    {
+        link_pull(
+            holder,
+            run,
+            t,
+            {"number": run.pr_number, "url": t.pr_link},
+            now,
+            "pushed to",
+        );
         return True;
     }
     if isinstance(t, Task) and owned(holder, t) {
@@ -494,7 +542,12 @@ impl follow_push(holder: Root, run: AgentRun, now: str) -> bool {
     t = resolve(run.task_id);
     alive = isinstance(t, Task) and owned(holder, t);
     if state == "asked"
-        or (state == "failed" and not run.cancel and tries < PULL_TRIES and not pull_due(news))
+        or (
+            state == "failed"
+            and not run.cancel
+            and tries < PULL_TRIES
+            and not pull_due(news)
+        )
     {
         return False;
     }
@@ -572,7 +625,12 @@ impl watch_run(holder: Root, run: AgentRun, now: str) -> bool {
         return True;
     }
     if said == "down" {
-        lose_run(holder, run, str(news.get("why") or "The sandbox could not be started."), now);
+        lose_run(
+            holder,
+            run,
+            str(news.get("why") or "The sandbox could not be started."),
+            now,
+        );
         return True;
     }
     if said == "up" {
@@ -738,11 +796,16 @@ impl tend(holder: Root, free: dict[str, int]) {
     }
     start_posts(sent);
     for name in over {
-        threading.Thread(target=stop_sandbox, args=(name,), name="sandbox", daemon=True).start();
+        threading.Thread(
+            target=stop_sandbox, args=(name,), name="sandbox", daemon=True
+        ).start();
     }
     for name in jobs {
         threading.Thread(
-            target=start_run, args=(name, jobs[name], asks[name]), name="sandbox", daemon=True
+            target=start_run,
+            args=(name, jobs[name], asks[name]),
+            name="sandbox",
+            daemon=True,
         ).start();
     }
 }
@@ -777,7 +840,14 @@ impl run_coding_agents {
                 retire_reviews(holder);
             }
         } except Exception as e {
-            log.warning("old reviews: " + root_jid + " raised " + type(e).__name__ + ": " + str(e));
+            log.warning(
+                "old reviews: "
+                    + root_jid
+                    + " raised "
+                    + type(e).__name__
+                    + ": "
+                    + str(e),
+            );
         }
     }
     for root_jid in queued_workspaces(WORKSPACES_AT_ONCE, CODING) {
@@ -792,7 +862,14 @@ impl run_coding_agents {
         } except StoreConflict as e {
             log.info("coding runs: " + root_jid + " waits a tick: " + str(e));
         } except Exception as e {
-            log.warning("coding runs: " + root_jid + " raised " + type(e).__name__ + ": " + str(e));
+            log.warning(
+                "coding runs: "
+                    + root_jid
+                    + " raised "
+                    + type(e).__name__
+                    + ": "
+                    + str(e),
+            );
         }
     }
 }

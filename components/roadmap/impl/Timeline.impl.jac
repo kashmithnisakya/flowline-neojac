@@ -41,19 +41,24 @@ impl RoadmapTimeline(
             if el and el.scrollWidth > el.clientWidth {
                 label: any = el.querySelector("[data-roadmap-label]");
                 labelW = label.offsetWidth if label else 0;
-                x = (el.scrollWidth - labelW) * todayFrac - (el.clientWidth - labelW) / 3;
+                x = (el.scrollWidth - labelW) * todayFrac
+                    - (el.clientWidth - labelW) / 3;
                 el.scrollLeft = x if showToday and x > 0 else 0;
             }
         },
         [fromDate, weeks],
     );
     useLayoutEffect(
-        lambda -> any { return watchBars(scroller.current); }, [shape, fromDate, weeks, placeholder]
+        lambda -> any { return watchBars(scroller.current); },
+        [shape, fromDate, weeks, placeholder],
     );
     named = weeks if placeholder == 0 else 0;
     narrowest = str(52 * len(ticksOf(origin, named)));
 
-    return <div ref={scroller} className="surface overflow-x-auto overscroll-x-contain rounded-xl">
+    return <div
+        ref={scroller}
+        className="surface overflow-x-auto overscroll-x-contain rounded-xl"
+    >
         <div
             className="relative [--label:9rem] sm:[--label:280px]"
             style={{"minWidth": "calc(var(--label) + " + narrowest + "px)"}}
@@ -68,7 +73,12 @@ impl RoadmapTimeline(
                 }
                 {
                     for g in groups {
-                        <RoadmapGroup key={g["key"]} group={g} win={win} onOpen={onOpen} />
+                        <RoadmapGroup
+                            key={g["key"]}
+                            group={g}
+                            win={win}
+                            onOpen={onOpen}
+                        />
                     }
                 }
             </div>

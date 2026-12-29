@@ -47,7 +47,9 @@ impl whenOf(first: str, last: str, part: str, week: str, today: str) -> str {
     return "Until " + end if first <= today else bothEnds(first, last);
 }
 
-impl partOf(key: str, rows: list[dict[str, any]], lastDay: str, today: str) -> dict[str, any] {
+impl partOf(
+    key: str, rows: list[dict[str, any]], lastDay: str, today: str
+) -> dict[str, any] {
     rows.sort(key=lambda (it: dict[str, any]) { it["at"] });
     title = "Past due" if key == LATE_KEY else "Later";
     dates = "" if key == LATE_KEY else "after " + prettyDay(lastDay);

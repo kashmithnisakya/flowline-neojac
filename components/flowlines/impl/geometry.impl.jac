@@ -92,7 +92,9 @@ impl polySamples(pts: list[float]) -> list[list[float]] {
     return out;
 }
 
-impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[dict[str, any]] {
+impl placeChips(
+    links: list[dict[str, any]], nodes: list[list[float]]
+) -> list[dict[str, any]] {
     placed: list[list[float]] = [];
     pairKeys: dict[str, bool] = {};
     for l in links {
@@ -154,22 +156,33 @@ impl placeChips(links: list[dict[str, any]], nodes: list[list[float]]) -> list[d
         for tr in tries {
             cx = tr[0];
             cy = tr[1];
-            rect = [cx - cw / 2.0 - 3.0, cy - CHIP_H / 2.0 - 3.0, cw + 6.0, CHIP_H + 6.0];
+            rect = [
+                cx - cw / 2.0 - 3.0,
+                cy - CHIP_H / 2.0 - 3.0,
+                cw + 6.0,
+                CHIP_H + 6.0,
+            ];
             score = tr[2];
             core = [cx - cw / 2.0, cy - CHIP_H / 2.0, cw, CHIP_H];
             for n in nodes {
                 score = score + overlapArea(rect, n) * 40.0;
-                if overlapArea(core, [n[0] + 6.0, n[1] + 6.0, n[2] - 12.0, n[3] - 12.0]) > 0.0 {
+                if overlapArea(core, [n[0] + 6.0, n[1] + 6.0, n[2] - 12.0, n[3] - 12.0])
+                    > 0.0
+                {
                     score = score + 100000.0;
                 }
             }
             for q in placed {
                 score = score + overlapArea(rect, q) * 40.0;
-                if overlapArea(core, [q[0] + 2.0, q[1] + 2.0, q[2] - 4.0, q[3] - 4.0]) > 0.0 {
+                if overlapArea(core, [q[0] + 2.0, q[1] + 2.0, q[2] - 4.0, q[3] - 4.0])
+                    > 0.0
+                {
                     score = score + 100000.0;
                 }
             }
-            if len(band) > 0 and (cy - CHIP_H / 2.0 < band[0] or cy + CHIP_H / 2.0 > band[1]) {
+            if len(band) > 0
+                and (cy - CHIP_H / 2.0 < band[0] or cy + CHIP_H / 2.0 > band[1])
+            {
                 score = score + 30000.0;
             }
             for o in links {

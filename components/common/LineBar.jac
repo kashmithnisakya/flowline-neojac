@@ -1,4 +1,5 @@
-"""The step line under a project's header: every step with its count and load, the one in view marked, a click away."""
+"""The step line under a project's header: every step with its count and load, the one
+in view marked, a click away."""
 
 import from "react" { useEffect }
 

@@ -1,4 +1,5 @@
-"""What a run's move writes to GitHub on a project that runs on its own: planned on the tick, sent on a thread."""
+"""What a run's move writes to GitHub on a project that runs on its own: planned on the
+tick, sent on a thread."""
 
 import time;
 import logging;
@@ -6,7 +7,9 @@ import threading;
 
 glob POST_TRIES: int = 3,
      POST_WAITS: list[int] = [20, 90],
-     CHECKS_WAIT: int = knob("FLOWLINE_CHECKS_SECONDS", RUN_LIMITS["checks_minutes"] * 60, 1),
+     CHECKS_WAIT: int = knob(
+         "FLOWLINE_CHECKS_SECONDS", RUN_LIMITS["checks_minutes"] * 60, 1
+     ),
      CHECKS_POLL: int = knob("FLOWLINE_CHECKS_POLL_SECONDS", 60, 1),
      DONE: float = -1.0,
      DUE: str = "due",
@@ -35,7 +38,9 @@ def keep_merge(
     last: bool,
     now: str,
 ) -> dict[str, any];
-def keep_post(holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str) -> float;
+def keep_post(
+    holder: Root, run: AgentRun, t: Task, news: dict[str, any], now: str
+) -> float;
 def tend_posts(holder: Root, runs: list[AgentRun], now: str) -> dict[str, any];
 def start_posts(sent: dict[str, any]);
 def send_post(name: str, ask: dict[str, any]);

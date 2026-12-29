@@ -1,4 +1,5 @@
-"""The Settings window's list of sections in their three groups: a column on a computer, grouped rows on a phone."""
+"""The Settings window's list of sections in their three groups: a column on a computer,
+grouped rows on a phone."""
 
 import from "@jac/runtime" { Link }
 

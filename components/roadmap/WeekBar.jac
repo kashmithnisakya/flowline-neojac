@@ -1,4 +1,5 @@
-"""A task's days inside one week, as a thin bar over seven cells: the phone roadmap's bar."""
+"""A task's days inside one week, as a thin bar over seven cells: the phone roadmap's
+bar."""
 
 glob TONES: dict[str, str] = {
     "open": "bg-text-tertiary",

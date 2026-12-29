@@ -1,4 +1,5 @@
-"""The roles beside the skill file: when their agents start, then each with its steps, and its own agent if it has one."""
+"""The roles beside the skill file: when their agents start, then each with its steps,
+and its own agent if it has one."""
 
 def:pub RoleList(
     agents: list[AgentView],

@@ -1,5 +1,8 @@
 impl RunLine(
-    run: AgentRunLine, busy: bool, onRetry: Callable[[str], any], onCancel: Callable[[str], any]
+    run: AgentRunLine,
+    busy: bool,
+    onRetry: Callable[[str], any],
+    onCancel: Callable[[str], any],
 ) -> JsxElement {
     live = run.status in ["queued", "running", "waiting"];
     again = run.status in ["failed", "skipped", "cancelled"];
@@ -25,7 +28,10 @@ impl RunLine(
                         className="block text-ui font-medium hover:underline max-lg:after:-top-2 max-lg:after:-bottom-4.5"
                     ><span className="block truncate">{run.task_title}</span></Link>
                 } else {
-                    <span key="gone" className="block truncate text-ui text-text-tertiary">
+                    <span
+                        key="gone"
+                        className="block truncate text-ui text-text-tertiary"
+                    >
                         Deleted task
                     </span>
                 }

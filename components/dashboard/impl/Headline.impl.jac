@@ -5,7 +5,9 @@ impl joiner(i: int, n: int) -> str {
     return " and " if i == n - 1 else ", ";
 }
 
-impl headlineParts(late: int, blocked: int, review: int, due: int) -> list[dict[str, any]] {
+impl headlineParts(
+    late: int, blocked: int, review: int, due: int
+) -> list[dict[str, any]] {
     parts: list[dict[str, any]] = [];
     noun = "";
     if late > 0 {
@@ -17,14 +19,18 @@ impl headlineParts(late: int, blocked: int, review: int, due: int) -> list[dict[
     if blocked > 0 {
         noun = "" if len(parts) > 0 else (" task" if blocked == 1 else " tasks");
         parts.append({
-            "text": str(blocked) + noun + (" is blocked" if blocked == 1 else " are blocked"),
+            "text": str(blocked)
+                + noun
+                + (" is blocked" if blocked == 1 else " are blocked"),
             "alarm": True,
         });
     }
     if review > 0 {
         noun = "" if len(parts) > 0 else (" task" if review == 1 else " tasks");
         parts.append({
-            "text": str(review) + noun + (" waits on review" if review == 1 else " wait on review"),
+            "text": str(review)
+                + noun
+                + (" waits on review" if review == 1 else " wait on review"),
             "alarm": False,
         });
     }
@@ -58,7 +64,9 @@ impl Headline(parts: list[dict[str, any]], placeholder: bool = False) -> JsxElem
             for (i, part) in enumerate(parts) {
                 <span key={str(i)}>
                     {joiner(i, n)}
-                    <span className={"text-danger" if part["alarm"] else ""}>{part["text"]}</span>
+                    <span className={"text-danger" if part["alarm"] else ""}>
+                        {part["text"]}
+                    </span>
                 </span>
             }
         }

@@ -1,4 +1,5 @@
-"""The app's keys: what each is called on this machine, a control's hint, and the list the Keyboard sheet draws."""
+"""The app's keys: what each is called on this machine, a control's hint, and the list
+the Keyboard sheet draws."""
 
 glob:pub KEY_GROUPS: list[list[str]] = [
     ["anywhere", "Anywhere"],

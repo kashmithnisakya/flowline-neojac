@@ -1,4 +1,5 @@
-"""The picked role's skill file: read as Markdown, edited as text, over the one line a skill file cannot change."""
+"""The picked role's skill file: read as Markdown, edited as text, over the one line a
+skill file cannot change."""
 
 def:pub SkillPane(
     agent: AgentView,

@@ -9,7 +9,9 @@ impl Placeholder(rows: int) -> JsxElement {
                 >
                     <Skeleton className="size-3.5 shrink-0 rounded-full" />
                     <div className="flex-1 space-y-1.5">
-                        <Skeleton className={"h-3.5 " + ("w-3/5" if i % 2 else "w-2/5")} />
+                        <Skeleton
+                            className={"h-3.5 " + ("w-3/5" if i % 2 else "w-2/5")}
+                        />
                         <Skeleton className="h-3 w-24" />
                     </div>
                     <Skeleton className="size-6 shrink-0 rounded-md" />
@@ -48,7 +50,11 @@ impl NeedsYou(
         }
         {
             if failNote {
-                <p key="fail" className="px-4 py-3 text-ui text-text-secondary" role="status">
+                <p
+                    key="fail"
+                    className="px-4 py-3 text-ui text-text-secondary"
+                    role="status"
+                >
                     {failNote + " "}
                     {
                         if onRetry {
@@ -70,7 +76,8 @@ impl NeedsYou(
                 <p key="clear" className="px-4 py-3 text-ui text-text-secondary">
                     {"Checking what is due this week."
                         if pending
-                        else "Nothing is overdue, blocked, waiting on review or due this week."}
+                        else "Nothing is overdue, blocked, waiting on review or due "
+                            "this week."}
                 </p>
             }
         }

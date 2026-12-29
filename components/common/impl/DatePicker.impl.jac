@@ -90,11 +90,15 @@ impl DatePicker(
             </svg>
             {
                 if not iconOnly {
-                    <span key="label">{prettyLabel(value) if value else placeholder}</span>
+                    <span key="label">
+                        {prettyLabel(value) if value else placeholder}
+                    </span>
                 }
             }
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-64 p-3 max-lg:w-[min(21rem,100vw)] max-lg:px-1">
+        <DropdownMenuContent
+            className="w-64 p-3 max-lg:w-[min(21rem,100vw)] max-lg:px-1"
+        >
             <div className="mb-2 flex items-center justify-between max-lg:px-2">
                 <Button
                     variant="ghost"
@@ -122,7 +126,9 @@ impl DatePicker(
                         strokeLinejoin="round"
                     ><path d="m15 18-6-6 6-6" /></svg>
                 </Button>
-                <span className="text-ui font-semibold tabular-nums">{MONTHS[month]} {year}</span>
+                <span
+                    className="text-ui font-semibold tabular-nums"
+                >{MONTHS[month]} {year}</span>
                 <Button
                     variant="ghost"
                     size="icon-xs"
@@ -153,9 +159,10 @@ impl DatePicker(
             <div className="grid grid-cols-7 gap-0.5 text-center max-lg:gap-0">
                 {
                     for w in WEEKDAYS {
-                        <span key={w} className="py-1 text-meta font-medium text-muted-foreground">
-                            {w}
-                        </span>
+                        <span
+                            key={w}
+                            className="py-1 text-meta font-medium text-muted-foreground"
+                        >{w}</span>
                     }
                 }
                 {

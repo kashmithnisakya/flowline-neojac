@@ -56,12 +56,18 @@ impl TaskCells(task: TaskRow, today: str) -> JsxElement {
                         className={"num text-meta text-text-tertiary hover:text-text-primary hover:underline" + (" line-through" if task.gh_issue_state == "closed" else "")}
                         onClick={lambda (e: MouseEvent) { e.stopPropagation(); }}
                     >
-                        {("PR #" if task.gh_issue_number == 0 and task.pr_number > 0 else "#")
+                        {(
+                            "PR #"
+                                if task.gh_issue_number == 0 and task.pr_number > 0
+                                else "#"
+                        )
                             + str(num)}
                     </a>
                 }
             }
         </span>
-        <span data-col="2" className="flex min-w-0 items-center"><AiChip task={task} /></span>
+        <span data-col="2" className="flex min-w-0 items-center">
+            <AiChip task={task} />
+        </span>
     </>;
 }

@@ -1,4 +1,5 @@
-"""The task sheet: a right-side sheet that reads as the task: route, title, properties, runs, notes, checklist, travel."""
+"""The task sheet: a right-side sheet that reads as the task: route, title, properties,
+runs, notes, checklist, travel."""
 
 import from "react" { useEffect, useLayoutEffect }
 

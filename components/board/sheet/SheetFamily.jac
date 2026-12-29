@@ -1,4 +1,5 @@
-"""The open task's GitHub sub-issues as rows that open them, or the link up to its parent issue."""
+"""The open task's GitHub sub-issues as rows that open them, or the link up to its
+parent issue."""
 
 def stepLabel(kid: TaskRow, keys: list[str], labels: list[str]) -> str;
 

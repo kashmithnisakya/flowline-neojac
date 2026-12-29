@@ -7413,7 +7413,7 @@ url = "https://github.com/sponsors/wooorm"
 
 [jac.pgstore]
 digest = "sha256:5212a778448a9c260972b90a62015ae6ab10a811bd82e2590ffaa2e458ea8213"
-installer = "neojac"
+installer = "exojac"
 version = "0.1.0"
 
 [jac.pgstore.from]

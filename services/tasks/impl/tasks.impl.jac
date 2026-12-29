@@ -31,14 +31,18 @@ impl owner_tail(holder: Root, step_id: str) -> str {
 impl landing_tail(
     holder: Root, t: Task, was: str, from_step: str, moved_by: str, quiet: bool = False
 ) -> str {
-    tail = owner_tail(holder, t.step_id) if t.step_id and t.step_id != from_step else "";
+    tail = owner_tail(holder, t.step_id)
+        if t.step_id and t.step_id != from_step
+        else "";
     if (t.status == "Done") != (was == "Done") and not quiet {
         wrote = sync_issue_state(holder, t, t.status == "Done", t.updated_at);
         if wrote {
             tail = tail + " · " + wrote;
         }
     }
-    labelled = "" if quiet else sync_step_labels(holder, t, from_step, t.step_id, moved_by);
+    labelled = ""
+        if quiet
+        else sync_step_labels(holder, t, from_step, t.step_id, moved_by);
     if labelled {
         tail = tail + " · " + labelled;
     }
@@ -70,7 +74,9 @@ impl land_on_step(
     was = t.status;
     from_step = t.step_id;
     t.step_id = sid;
-    t.set_status(KIND_STATUS[step.kind] if step.kind in KIND_STATUS else "In Progress", stamp);
+    t.set_status(
+        KIND_STATUS[step.kind] if step.kind in KIND_STATUS else "In Progress", stamp
+    );
     t.sort_order = peaks[sid];
     t.updated_at = stamp;
     tail = landing_tail(holder, t, was, from_step, moved_by, quiet);
@@ -96,7 +102,9 @@ impl follow_trigger(
         if tr.get("trigger", "") != trigger {
             continue;
         }
-        if trigger == "label" and tr.get("github_label", "").strip().lower() not in fresh {
+        if trigger == "label"
+            and tr.get("github_label", "").strip().lower() not in fresh
+        {
             continue;
         }
         target = resolve(tr["to"]);
@@ -105,7 +113,9 @@ impl follow_trigger(
         }
         refused = target.refusal(t.due_date, t.pr_link);
         if refused {
-            record_task_event(holder, t, "Stayed on " + source.name + " · " + refused, stamp);
+            record_task_event(
+                holder, t, "Stayed on " + source.name + " · " + refused, stamp
+            );
             return False;
         }
         land_on_step(
@@ -188,7 +198,9 @@ impl sort_tasks(holder: Root, rows: list[Task], field: str, reverse: bool) {
     if field == "step" {
         (keys, rank, kind_rank) = column_ranks(holder);
         rows.sort(key=lambda (t: Task) { t.sort_order });
-        rows.sort(key=lambda (t: Task) { column_rank(t, rank, kind_rank) }, reverse=reverse);
+        rows.sort(
+            key=lambda (t: Task) { column_rank(t, rank, kind_rank) }, reverse=reverse
+        );
     } elif field == "title" {
         rows.sort(key=lambda (t: Task) { t.title.lower() }, reverse=reverse);
     } elif field == "priority" {
@@ -244,7 +256,9 @@ impl ListTasks.store_page(holder: Root, projects: list[Project]) -> TaskPage | N
     (p, size, start, end) = page_bounds(self.page, self.page_size, 50, 500);
     cutoff = done_cutoff(self.done_days) if self.scope == "older" else FAR_FUTURE;
     whole = self.history_total(holder, [], cutoff);
-    empty = TaskPage(rows=[], page=p, page_size=size, has_more=False, total=0, scope_total=whole);
+    empty = TaskPage(
+        rows=[], page=p, page_size=size, has_more=False, total=0, scope_total=whole
+    );
     base = self.history_base(holder, projects, cutoff);
     if base is None or not cutoff {
         return empty;
@@ -281,8 +295,9 @@ impl ListTasks.store_page(holder: Root, projects: list[Project]) -> TaskPage | N
     );
 }
 
-impl ListTasks.history_base(holder: Root, projects: list[Project], cutoff: str) -> HistoryBase
-    | None {
+impl ListTasks.history_base(
+    holder: Root, projects: list[Project], cutoff: str
+) -> HistoryBase | None {
     preds: list[QPred] = [];
     if self.scope != "all" {
         preds.append(QPred(field="status", op="==", value="Done"));
@@ -326,7 +341,9 @@ impl ListTasks.narrowed -> bool {
     return bool(self.category or self.priority or self.estimated or self.column);
 }
 
-impl ListTasks.history_total(holder: Root, projects: list[Project], cutoff: str) -> int {
+impl ListTasks.history_total(
+    holder: Root, projects: list[Project], cutoff: str
+) -> int {
     if projects {
         pr = projects[0];
         if self.scope == "all" {
@@ -340,7 +357,9 @@ impl ListTasks.history_total(holder: Root, projects: list[Project], cutoff: str)
     if self.scope == "all" {
         return totals[0];
     }
-    return totals[1] - done_since_count(holder, cutoff) if self.scope == "older" else totals[1];
+    return totals[1] - done_since_count(holder, cutoff)
+        if self.scope == "older"
+        else totals[1];
 }
 
 impl ListTasks.pool_of(holder: Root, projects: list[Project]) -> list[Task] {
@@ -366,14 +385,18 @@ impl ListTasks.pool_of(holder: Root, projects: list[Project]) -> list[Task] {
     } elif self.scope == "attention" {
         return open_tasks(holder);
     } elif self.scope == "older" {
-        return done_before_in(holder, cutoff, cat) if cat else done_before(holder, cutoff);
+        return done_before_in(holder, cutoff, cat)
+            if cat
+            else done_before(holder, cutoff);
     } elif self.scope == "done" {
         return done_tasks_in(holder, cat) if cat else done_tasks(holder);
     }
     return all_tasks_in(holder, cat) if cat else all_tasks(holder);
 }
 
-impl ListTasks.page_of(holder: Root, pool: list[Task], projects: list[Project]) -> TaskPage {
+impl ListTasks.page_of(
+    holder: Root, pool: list[Task], projects: list[Project]
+) -> TaskPage {
     (p, size, start, end) = page_bounds(self.page, self.page_size, 50, 500);
     needle = self.q.lower().strip();
     today = today_iso();
@@ -450,9 +473,13 @@ impl ListTasks.scope_size(
         } elif self.scope == "all" {
             return tally_totals(holder)[0];
         } elif self.scope == "older" {
-            return tally_totals(holder)[1] - done_since_count(holder, cutoff) if cutoff else 0;
+            return tally_totals(holder)[1] - done_since_count(holder, cutoff)
+                if cutoff
+                else 0;
         }
-        whole = working_tasks(holder, cutoff) if self.scope == "working" else open_tasks(holder);
+        whole = working_tasks(holder, cutoff)
+            if self.scope == "working"
+            else open_tasks(holder);
     }
     if self.scope != "attention" {
         return len(whole);
@@ -471,7 +498,9 @@ impl week_of(monday: str) -> str {
     return week_start(anchor) or anchor;
 }
 
-impl task_totals(holder: Root, open: list[Task], week_done: list[Task], monday: str) -> TaskTotals {
+impl task_totals(
+    holder: Root, open: list[Task], week_done: list[Task], monday: str
+) -> TaskTotals {
     week0 = week_of(monday);
     today = today_iso();
     starts = [shift_day(week0, -7 * (3 - i)) for i in range(4)];
@@ -488,12 +517,16 @@ impl task_totals(holder: Root, open: list[Task], week_done: list[Task], monday: 
         if t.status == "Blocked" {
             blocked_count = blocked_count + 1;
             blocked_by_project[t.project_id] = (
-                blocked_by_project[t.project_id] if t.project_id in blocked_by_project else 0
+                blocked_by_project[t.project_id]
+                    if t.project_id in blocked_by_project
+                    else 0
             )
                 + 1;
         } elif t.status in ACTIVE_STATUSES {
             active_by_project[t.project_id] = (
-                active_by_project[t.project_id] if t.project_id in active_by_project else 0
+                active_by_project[t.project_id]
+                    if t.project_id in active_by_project
+                    else 0
             )
                 + 1;
         }
@@ -542,7 +575,9 @@ impl task_totals(holder: Root, open: list[Task], week_done: list[Task], monday: 
 impl TaskCounts.count with Root entry {
     ensure_tallies(here);
     ensure_history(here);
-    report task_totals(here, open_tasks(here), done_since(here, week_of(self.monday)), self.monday);
+    report task_totals(
+        here, open_tasks(here), done_since(here, week_of(self.monday)), self.monday
+    );
 }
 
 impl TaskHistory.start with Root entry {
@@ -562,7 +597,9 @@ impl TaskHistory.start with Root entry {
 }
 
 impl TaskHistory.gather with Project entry {
-    report self.history_of([here], [here.task_total, here.done_total, here.seeded_done_total]);
+    report self.history_of(
+        [here], [here.task_total, here.done_total, here.seeded_done_total]
+    );
     disengage;
 }
 
@@ -572,7 +609,9 @@ impl TaskHistory.starts -> list[str] {
     return [shift_day(week0, -7 * (count - 1 - i)) for i in range(count)];
 }
 
-impl TaskHistory.history_of(projects: list[Project], totals: list[int]) -> WeeklyHistory {
+impl TaskHistory.history_of(
+    projects: list[Project], totals: list[int]
+) -> WeeklyHistory {
     starts = self.starts();
     count = len(starts);
     added = [0 for _ in range(count)];
@@ -597,7 +636,9 @@ impl TaskHistory.history_of(projects: list[Project], totals: list[int]) -> Weekl
         scope.append(scope_before);
         done.append(done_before);
     }
-    return WeeklyHistory(weeks=starts, added=added, finished=finished, scope=scope, done=done);
+    return WeeklyHistory(
+        weeks=starts, added=added, finished=finished, scope=scope, done=done
+    );
 }
 
 impl CreateTask.start with Root entry {
@@ -651,7 +692,9 @@ impl CreateTask.create with Project entry {
     fresh.keep_keys();
     count_task(here, fresh, 1);
     note_category(holder, fresh.category);
-    added = chosen.name if isinstance(chosen, WorkflowStep) else shown_step(holder, col);
+    added = chosen.name
+        if isinstance(chosen, WorkflowStep)
+        else shown_step(holder, col);
     record_task_event(holder, fresh, "Added to " + added, stamp);
     note = open_new_task_issue(holder, here, fresh, stamp);
     view = fresh.to_view();
@@ -676,7 +719,10 @@ impl UpdateTask.apply with Task entry {
     if self.step_id {
         mapped = status_for_step(holder, self.step_id);
         target = resolve(self.step_id);
-        if mapped and self.step_id != here.step_id and isinstance(target, WorkflowStep) {
+        if mapped
+            and self.step_id != here.step_id
+            and isinstance(target, WorkflowStep)
+        {
             refused = target.refusal(self.due_date, self.pr_link.strip());
         }
         if refused {
@@ -726,7 +772,9 @@ impl UpdateTask.apply with Task entry {
             line = line + owner_tail(holder, here.step_id);
         }
         if here.status == "Done" or was == "Done" {
-            wrote = sync_issue_state(holder, here, here.status == "Done", here.updated_at);
+            wrote = sync_issue_state(
+                holder, here, here.status == "Done", here.updated_at
+            );
             if wrote {
                 line = line + " · " + wrote;
             }
@@ -749,7 +797,10 @@ impl GetTask.deliver with Task entry {
 }
 
 impl checklist_rows(t: Task) -> list[CheckItem] {
-    return [CheckItem(id=item.id, text=item.text, done=item.done) for item in t.checklist];
+    return [
+        CheckItem(id=item.id, text=item.text, done=item.done)
+        for item in t.checklist
+    ];
 }
 
 impl AddChecklistItem.add with Task entry {
@@ -799,7 +850,13 @@ impl SetChecklistItem.put with Task entry {
             record_task_event(
                 home_of(here),
                 here,
-                "Checked off: " + checked + " (" + str(ticked) + "/" + str(len(rows)) + ")",
+                "Checked off: "
+                    + checked
+                    + " ("
+                    + str(ticked)
+                    + "/"
+                    + str(len(rows))
+                    + ")",
                 here.updated_at,
             );
         }

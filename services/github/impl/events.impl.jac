@@ -3,7 +3,9 @@ impl outcome(kind: str, detail: str = "") -> dict[str, any] {
 }
 
 impl answer(status: int, said: dict[str, any]) -> Response {
-    return Response(status=status, ctype="application/json", body=json.dumps(said).encode());
+    return Response(
+        status=status, ctype="application/json", body=json.dumps(said).encode()
+    );
 }
 
 impl signed(secret: str, body: bytes, signature: str) -> bool {
@@ -80,7 +82,9 @@ impl receive(event: str, delivery: str, payload: dict[str, any]) -> dict[str, an
     queued: dict[str, any] = {
         "event": kind,
         "action": action,
-        "repository": {"full_name": str(part(payload, "repository").get("full_name") or "")},
+        "repository": {
+            "full_name": str(part(payload, "repository").get("full_name") or ""),
+        },
         "sender": {"login": sender},
         "issue": part(payload, "issue"),
         "pull_request": part(payload, "pull_request"),

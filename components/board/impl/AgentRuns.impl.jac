@@ -56,10 +56,18 @@ impl AgentRuns(
     }
 
     shown = runs if showAll else runs[:1];
-    return <section className="grid grid-cols-1 gap-2" hidden={len(runs) == 0} aria-label="AI runs">
+    return <section
+        className="grid grid-cols-1 gap-2"
+        hidden={len(runs) == 0}
+        aria-label="AI runs"
+    >
         {
             if why {
-                <StaleDataStrip key="why" kind={why} onRetry={lambda { tick = tick + 1; }} />
+                <StaleDataStrip
+                    key="why"
+                    kind={why}
+                    onRetry={lambda { tick = tick + 1; }}
+                />
             }
         }
         <ul className="grid grid-cols-1 gap-2">

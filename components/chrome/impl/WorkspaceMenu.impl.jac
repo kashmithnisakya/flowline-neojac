@@ -17,7 +17,9 @@ impl WorkspaceMenu(
             className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-bg-hover data-[state=open]:bg-bg-hover"
         >
             {tile}
-            <span className="min-w-0 flex-1 truncate text-ui font-semibold">{name}</span>
+            <span className="min-w-0 flex-1 truncate text-ui font-semibold">
+                {name}
+            </span>
             <PageIcon name="chevron" size={14} className="text-text-tertiary" />
         </button>
     </DropdownMenuTrigger>;
@@ -57,7 +59,9 @@ impl WorkspaceMenu(
                 Settings
                 {
                     if mod {
-                        <DropdownMenuShortcut key="key">{mod + ","}</DropdownMenuShortcut>
+                        <DropdownMenuShortcut key="key">
+                            {mod + ","}
+                        </DropdownMenuShortcut>
                     }
                 }</DropdownMenuItem>
             <DropdownMenuSub>

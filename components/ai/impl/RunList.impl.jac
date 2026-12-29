@@ -51,7 +51,9 @@ impl RunList(
         {
             if loading and len(rows) == 0 and calm {
                 <div key="calm" className="relative" aria-busy="true">
-                    <p className="invisible px-4 py-6 text-ui" aria-hidden="true">{empty}</p>
+                    <p className="invisible px-4 py-6 text-ui" aria-hidden="true">
+                        {empty}
+                    </p>
                     <div className="absolute inset-x-4 top-6">
                         <Skeleton className="h-4 w-3/5" />
                     </div>
@@ -69,13 +71,21 @@ impl RunList(
         }
         {
             if not loading and len(rows) == 0 {
-                <p key="none" className="px-4 py-6 text-ui text-text-tertiary">{empty}</p>
+                <p key="none" className="px-4 py-6 text-ui text-text-tertiary">
+                    {empty}
+                </p>
             }
         }
         <ul>
             {
                 for r in rows {
-                    <RunLine key={r.id} run={r} busy={busy} onRetry={onRetry} onCancel={onCancel} />
+                    <RunLine
+                        key={r.id}
+                        run={r}
+                        busy={busy}
+                        onRetry={onRetry}
+                        onCancel={onCancel}
+                    />
                 }
             }
         </ul>
