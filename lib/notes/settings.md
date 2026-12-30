@@ -27,5 +27,7 @@ lands on the section that took their place.
 
 ## ask
 
-A one-shot request for the opened section: `new` opens Projects' New project
-dialog (the sidebar's plus).
+A one-shot request for the opened section. `new` on Projects is the one that does
+not open the window: the layout opens its New project dialog over the page instead
+(#291 item 9), and `settingsLink` reads it off a link's `?new=1`
+(`NEW_PROJECT_LINK`), so every "Add a project" link opens the dialog in place.

@@ -75,3 +75,14 @@ workspace view (the org rename path).
 ## fetchOrgName
 
 The organization name shown in the nav, or "" if never set.
+
+## LIVE_KEY
+
+`LIVE_KEY` is set at every sign-in. Finding it on the sign-in page means a session
+ended without a sign-out, so the page says it expired. `signOut` drops it and sets
+`SIGNED_OUT_KEY` instead, so the page says "You signed out" (#291 item 1).
+
+## signOut
+
+Every way of signing out: the workspace menu, Settings › Account, the setup bar and
+⌘K. Only `readMe`'s path for a refused session keeps `LIVE_KEY`.

@@ -20,8 +20,6 @@ impl ProjectsSection(
     repos: list[RepoView] = [],
     loading: bool = False,
     onChanged: Callable[[], any] = None,
-    askNew: bool = False,
-    onAsked: Callable[[], any] = None,
 ) -> JsxElement {
     has dialogOpen: bool = False,
         editingId: str = "",
@@ -32,29 +30,6 @@ impl ProjectsSection(
         archiveName: str = "",
         busy: bool = False,
         saving: bool = False;
-
-    useEffect(
-        lambda -> any {
-            timer: any = 0;
-            if askNew {
-                timer = window.setTimeout(
-                    lambda {
-                        openCreate();
-                        if onAsked {
-                            onAsked();
-                        }
-                    },
-                    0,
-                );
-            }
-            return lambda {
-                if timer {
-                    window.clearTimeout(timer);
-                }
-            };
-        },
-        [askNew],
-    );
 
     async def refresh {
         forgetWorkspace();
@@ -129,11 +104,7 @@ impl ProjectsSection(
         busy = False;
     }
     def openCreate {
-        editingId = "";
-        fName = "";
-        fDescription = "";
-        fRepoDraft = "";
-        dialogOpen = True;
+        openSettings("projects", "new");
     }
     def openEdit(p: Project) {
         editingId = jid(p);

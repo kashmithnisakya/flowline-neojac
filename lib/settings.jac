@@ -2,7 +2,8 @@
 address names a section."""
 
 glob:pub SETTINGS_EVENT: str = "flowline:settings",
-         SETTINGS_PATHS: list[str] = ["/workspace", "/github"];
+         SETTINGS_PATHS: list[str] = ["/workspace", "/github"],
+         NEW_PROJECT_LINK: str = "/workspace?tab=projects&new=1";
 
 glob:pub SETTINGS_GROUPS: list[list[str]] = [
     ["workspace", "Workspace"],

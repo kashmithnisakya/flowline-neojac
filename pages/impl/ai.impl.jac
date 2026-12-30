@@ -146,6 +146,7 @@ impl page -> JsxPage {
             loadKeys(),
             fetchRuns(attention, 1),
             loadAgents(),
+            loadWorkspace(),
         ]);
         loading = False;
         ready = True;

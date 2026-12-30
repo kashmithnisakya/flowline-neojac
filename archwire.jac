@@ -583,6 +583,7 @@ graph layers {
                     | components.chrome.SidebarLink
                     | components.chrome.SidebarProjects
                     | components.chrome.WorkspaceMenu
+                    | components.chrome.HelpItems
                     | components.chrome.Mark;
             }
 
@@ -664,10 +665,11 @@ graph layers {
                     | components.workspace.McpTokenRow;
             }
 
-            """Settings › Projects: the table, the dialog, its repositories and the
+            """Settings › Projects: the table, the dialogs, its repositories and the
             on-its-own switch."""
             layer projectsettings {
                 components.projects.OnItsOwn
+                    | components.projects.NewProject
                     | components.projects.ProjectDialog
                     | components.projects.ProjectRepos
                     | components.projects.ProjectTable
@@ -702,6 +704,7 @@ graph layers {
             layer window {
                 components.settings.SettingsWindow
                     | components.settings.SettingsNav
+                    | components.settings.MoreTop
                     | components.settings.SettingsPane;
             }
         }
@@ -801,6 +804,7 @@ graph import {
         | projectpages
         | projectsettings
         | roadmap
+        | roadmappage
         | roles
         | routes
         | rows
@@ -1048,7 +1052,7 @@ graph import {
         | steps;
     edge Phone: phone --> routes;
     edge Plan: plan --> front | routes;
-    edge Projectsettings: projectsettings --> window;
+    edge Projectsettings: projectsettings --> routes | window;
     edge Roadmap: roadmap --> projectpages;
     edge Roadmappage: roadmappage --> projectpages;
     edge Roles: roles --> routes;
@@ -1099,6 +1103,7 @@ graph import {
         | groups
         | heads
         | kit
+        | landing
         | lanes
         | linestation
         | marks
@@ -1121,6 +1126,7 @@ graph import {
         | sheetparts
         | sidebar
         | site
+        | sitenav
         | skill
         | steppanel
         | steps
@@ -1448,6 +1454,7 @@ graph import {
     components.common.glyphs ++> components.auth.SsoButtons { Spinner }
     lib.auth ++> components.auth.SsoButtons { ssoWays, ssoStart }
     lib.run ++> components.auth.SsoButtons { launch, shared, Kept }
+    lib.session ++> components.auth.SsoButtons { LIVE_KEY }
     components.common.AiMark ++> components.board.AgentRunRow { AiMark }
     components.board.run.CodingRun ++> components.board.AgentRunRow { CodingRun }
     components.board.run.RunActions ++> components.board.AgentRunRow { RunActions }
@@ -1818,6 +1825,16 @@ graph import {
         DropdownMenuRadioItem,
     }
     lib.settings ++> components.chrome.WorkspaceMenu { openSettings }
+    components.chrome.HelpItems ++> components.chrome.WorkspaceMenu {
+        HelpItems,
+        showKeys,
+    }
+    components.common.CommandPalette ++> components.chrome.HelpItems { PageIcon }
+    components.ui.dropdown_menu ++> components.chrome.HelpItems {
+        DropdownMenuItem,
+        DropdownMenuShortcut,
+    }
+    constants ++> components.chrome.HelpItems { APP_VERSION, DOCS_URL, RELEASES_URL }
     lib.theme ++> components.chrome.WorkspaceMenu { THEME_CHOICES }
     lib.chat ++> components.chrome.ChromeEvents { CHAT_EVENT, CHAT_FLIP_EVENT }
     lib.settings ++> components.chrome.ChromeEvents { SETTINGS_EVENT }
@@ -1902,7 +1919,7 @@ graph import {
         DialogTitle,
     }
     constants ++> components.common.CommandPalette { STATUS_KIND }
-    lib.auth ++> components.common.CommandPalette { jacLogout }
+    lib.session ++> components.common.CommandPalette { signOut }
     lib.chat ++> components.common.CommandPalette { openChat }
     lib.keys ++> components.common.CommandPalette { modKey, touchOnly }
     lib.run ++> components.common.CommandPalette { launch }
@@ -2048,6 +2065,7 @@ graph import {
         ProjectLegend,
     }
     components.ui.skeleton ++> components.dashboard.ProjectBars { Skeleton }
+    lib.settings ++> components.dashboard.ProjectBars { NEW_PROJECT_LINK }
     components.dashboard.DayChart ++> components.dashboard.ThroughputChart { DayChart }
     components.dashboard.Panel ++> components.dashboard.ThroughputChart { Panel }
     components.ui.skeleton ++> components.dashboard.ThroughputChart { Skeleton }
@@ -2307,15 +2325,22 @@ graph import {
         SHOT_ROWS,
     }
     components.ui.button ++> components.landing.PrimaryCta { Button }
-    components.landing.SiteMenu ++> components.landing.SiteFooter { DOCS_URL, REPO_URL }
+    components.landing.SiteMenu ++> components.landing.SiteFooter { REPO_URL }
+    constants ++> components.landing.SiteFooter { DOCS_URL }
     components.landing.Wordmark ++> components.landing.SiteFooter { RouteMark }
-    components.landing.SiteMenu ++> components.landing.SiteNav {
-        SiteMenu,
-        SECTIONS,
-        DOCS_URL,
-    }
+    components.landing.SiteMenu ++> components.landing.SiteNav { SiteMenu, SECTIONS }
+    constants ++> components.landing.SiteNav { DOCS_URL }
+    constants ++> components.landing.SiteMenu { DOCS_URL }
     components.landing.Wordmark ++> components.landing.SiteNav { Wordmark }
     components.ui.button ++> components.landing.SiteNav { Button }
+    components.projects.ProjectDialog ++> components.projects.NewProject {
+        ProjectDialog,
+    }
+    lib.run ++> components.projects.NewProject { launch }
+    lib.utils ++> components.projects.NewProject { normalizeRepoInput }
+    lib.workspace ++> components.projects.NewProject { forgetWorkspace, loadWorkspace }
+    services.projects.projects ++> components.projects.NewProject { SaveProject }
+    services.roster.roster ++> components.projects.NewProject { AddRepo }
     components.common.glyphs ++> components.projects.ProjectDialog { Spinner }
     components.projects.ProjectRepos ++> components.projects.ProjectDialog {
         ProjectRepos,
@@ -2374,6 +2399,7 @@ graph import {
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
     components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle, dayNumber }
     components.ui.button ++> components.roadmap.RoadmapEmpty { Button }
+    lib.settings ++> components.roadmap.RoadmapEmpty { NEW_PROJECT_LINK }
     components.common.StepBadge ++> components.roadmap.RoadmapGroup { StepIcon }
     components.roadmap.RoadmapRow ++> components.roadmap.RoadmapGroup { RoadmapRow }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapRow { LabelCell }
@@ -2663,6 +2689,7 @@ graph import {
         SectionPanel,
     }
     lib.workspace ++> components.workspace.ProjectsSection { forgetWorkspace }
+    lib.settings ++> components.workspace.ProjectsSection { openSettings }
     models ++> components.workspace.ProjectsSection { Project, RepoView }
     services.projects.projects ++> components.workspace.ProjectsSection {
         SaveProject,
@@ -2917,7 +2944,7 @@ graph import {
     components.chrome.TabBar ++> pages.layout { TabBar }
     components.chrome.Toasts ++> pages.layout { Toasts }
     components.common.CommandPalette ++> pages.layout { CommandPalette, NAV_PAGES }
-    lib.auth ++> pages.layout { jacIsLoggedIn, jacLogout }
+    lib.auth ++> pages.layout { jacIsLoggedIn }
     lib.keys ++> pages.layout { modKey }
     lib.run ++> pages.layout { launch }
     lib.settings ++> pages.layout {
@@ -2928,13 +2955,15 @@ graph import {
         settingsLink,
     }
     components.settings.SettingsWindow ++> pages.layout { SettingsWindow }
+    components.projects.NewProject ++> pages.layout { NewProject }
+    lib.project ++> pages.layout { pickProject }
     lib.session ++> pages.layout {
         cachedOrgName,
         cachedAccount,
         rememberOrgName,
         rememberAccount,
-        forgetSession,
         fetchMe,
+        signOut,
     }
     lib.theme ++> pages.layout { getThemePref, applyTheme, watchTheme, setThemePref }
     components.auth.AuthBand ++> pages.login { AuthBand }
@@ -2947,9 +2976,16 @@ graph import {
     components.ui.input ++> pages.login { Input }
     components.ui.label ++> pages.login { Label }
     lib.auth ++> pages.login { jacIsLoggedIn, jacLogin, jacSignup }
-    lib.session ++> pages.login { forgetSession, checkSession, rememberAccount }
+    lib.session ++> pages.login {
+        forgetSession,
+        checkSession,
+        rememberAccount,
+        LIVE_KEY,
+        SIGNED_OUT_KEY,
+    }
     lib.signup ++> pages.login { signupProblem }
     components.common.LoadFailed ++> pages.overview { LoadFailed }
+    lib.settings ++> pages.overview { NEW_PROJECT_LINK }
     components.common.Reveal ++> pages.overview { Reveal }
     components.dashboard.FirstRun ++> pages.overview { FirstRun }
     components.dashboard.Headline ++> pages.overview { Headline, headlineParts }
@@ -3692,6 +3728,7 @@ graph import {
         access_tokens_of,
     }
     services.util ++> services.mcp.tokens { now_iso, minutes_since }
+    constants ++> services.mcp.server { APP_VERSION }
     constants ++> services.mcp.tools { PRIORITIES, STATUS_KIND, BAD_PR, is_pr_link }
     models ++> services.mcp.tools {
         Project,
@@ -3958,8 +3995,12 @@ graph import {
         ITEM_ON,
         ITEM_OFF,
     }
-    components.common.AiMark ++> components.settings.SettingsNav { AiMark }
     components.common.CommandPalette ++> components.settings.SettingsNav { PageIcon }
+    components.settings.MoreTop ++> components.settings.SettingsNav { MoreTop }
+    components.common.AiMark ++> components.settings.MoreTop { AiMark }
+    components.common.CommandPalette ++> components.settings.MoreTop { PageIcon }
+    constants ++> components.settings.MoreTop { DOCS_URL }
+    lib.workspace ++> components.settings.MoreTop { cachedAiOpen }
     lib.settings ++> components.settings.SettingsNav {
         SETTINGS_GROUPS,
         SETTINGS_SECTIONS,

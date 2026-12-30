@@ -39,12 +39,12 @@ impl SettingsWindow(
                             type="button"
                             className="inline-flex h-11 items-center gap-0.5 rounded-md pr-3 pl-1 text-reading text-text-primary"
                             onClick={lambda { onSection(""); }}
-                        ><PageIcon name="back" size={20} />Settings</button>
+                        ><PageIcon name="back" size={20} />More</button>
                     }
                 }
                 <span
                     className="min-w-0 flex-1 truncate px-2 text-section font-semibold"
-                >{"" if shown else "Settings"}</span>
+                >{"" if shown else "More"}</span>
                 <button
                     type="button"
                     className="inline-flex h-11 items-center rounded-md px-3 text-reading font-semibold"
@@ -66,6 +66,11 @@ impl SettingsWindow(
             data-settings="window"
             data-section={shown}
             className={PHONE if narrow else WINDOW}
-        ><DialogTitle className="sr-only">Settings</DialogTitle>{body}</DialogContent>
+        >
+            <DialogTitle className="sr-only">
+                {"More" if narrow else "Settings"}
+            </DialogTitle>
+            {body}
+        </DialogContent>
     </Dialog>;
 }

@@ -19,8 +19,10 @@ the board and a live one never flashes the form.
 
 The landing page links here as /login?mode=signup.
 
-A 401 wipes the token and hard-reloads; this marker is what tells
+A 401 wipes the token and hard-reloads; `LIVE_KEY` is what tells
 us the visitor was signed in a moment ago rather than arriving cold.
+`signOut` leaves `SIGNED_OUT_KEY` instead, so a person who signed out
+reads "You signed out", not that their session expired (#291 item 1).
 
 ## LoginPage.switchMode
 
@@ -38,3 +40,8 @@ Marker for the session-expired notice: a 401 clears the JWT
 and reloads, and this is how /login knows it was a timeout.
 
 A new account goes straight to the wizard, not via the board.
+
+`jacLogin` answers why a sign-in failed, and `signInError` says it from
+`SIGN_IN_WORDS`: a wrong password, too many attempts (the account service's 429,
+item 2) with the minutes its `Retry-After` gives, rounded up, a server that cannot be
+reached, or a server that takes no email sign-in.

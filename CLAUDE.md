@@ -1061,10 +1061,13 @@ File-based routing, one file a route, flat under `pages/`:
   would show two navs. The chrome lives in `components/chrome/`:
   a left sidebar at lg (1024px) and up, a material (`.material-sidebar`): at its top the
   workspace menu (`WorkspaceMenu`, the workspace's name as its trigger: the email inside,
-  Settings ⌘,, an Appearance submenu and Sign out; there is no account card, R11), then
+  Settings ⌘,, an Appearance submenu, Help and docs, Keyboard shortcuts, What's new with
+  `APP_VERSION` (`constants.jac`, moved with `jac.toml`'s version at a release; #291 item
+  7) and Sign out; there is no account card, R11), then
   search, Overview, Agents, the Projects list, and at its foot the Settings gear. Below lg
   a 48px header (`--phone-bar`) over a four-tab bar (Overview, Project, Chat, More, which
-  opens Settings); the header opens the same workspace menu, and outside a project its
+  opens Settings as a sheet titled More, with Agents and Help and docs above it,
+  `MoreTop`, #291 item 8); the header opens the same workspace menu, and outside a project its
   title shows only once the page's h1 has scrolled under it (R6). On a project page that header holds the project's
   name and picker (`PhoneProject`) and, on the board, New task. **A project's views are tabs, not sidebar pages:** Board, Flow line and
   Roadmap share `components/common/ProjectHead` (the project's name, which is the
@@ -1103,7 +1106,12 @@ File-based routing, one file a route, flat under `pages/`:
   the page's) and below md a full-screen sheet in the iOS Settings pattern. ⌘,, the
   sidebar's gear, the workspace menu, the phone's More tab and ⌘K's "Settings ›" rows
   open it, all through `openSettings(section, ask)` (`SETTINGS_EVENT`), which changes no
-  address; a path change closes it. Its sections (`SETTINGS_SECTIONS`) are General (the
+  address; a path change closes it. The ask `new` on Projects opens no window: the layout
+  answers it with its one New project dialog (`components/projects/NewProject`) over the
+  page, which every door uses (the sidebar's +, ⌘K, Settings › Projects, and each "Add a
+  project" link, `NEW_PROJECT_LINK`), and a saved project opens on the board (#291 item
+  9). Every way of signing out is `signOut` in `lib/session`, so the sign-in page says
+  "You signed out" and not that the session expired (#291 item 1). Its sections (`SETTINGS_SECTIONS`) are General (the
   organization's name), Projects, Flow line & roles (read only, #193: each role and the
   steps it owns beside a "Set by Flowline" lock, R9; there is no People section), AI (a
   key row for each maker, saying who runs on it, the daily token limit and What is sent:
@@ -1353,8 +1361,8 @@ File-based routing, one file a route, flat under `pages/`:
 - **The board is the flow line's steps, stacked.** `components/board/`:
   `FilterBar` (one Filter popover, every facet a list with counts, active
   filters as chips, then Display and search; from md up it is drawn in
-  `ProjectHead`'s row through its `tools` prop, `place="head"`, which wraps under
-  the tabs below 1120 px of header, R12, and the toolbar has no count line), `StepGroup` (a `StepHeader` naming its step, its count and the
+  `ProjectHead` through its `tools` prop, `place="head"`, on a row of its own under
+  the tabs at every width (#291 item 6), and the toolbar has no count line), `StepGroup` (a `StepHeader` naming its step, its count and the
   step's owner role, `data-step-owner`, "Anyone" for a step anyone holds, then its rows; a drop
   on the group moves the task there (`StepDrop`), and Done folds by default and pages
   its older history through `OlderDone`; the header has no fill, only a hairline,
@@ -1727,7 +1735,7 @@ Software team), Design under Building, create a task
 and see its row survive a reload, the board's GitHub and AI columns away
 until each can fill and its title column capped, an empty step folded to a line that takes a
 drop, a step's header naming its owner role ("Anyone" on a step anyone holds) and no
-Role column, the header's tools on its own row at 1440 and wrapping at 1280, New task in
+Role column, the header's tools on a row of their own at 1440 and at 1280, New task in
 ink, a field's halo and a dialog on the sheet's motion, a moved row
 travelling to its new place and still under reduced motion, the step
 line pinned while the board scrolls, marking the step in view
@@ -1745,7 +1753,7 @@ one of the six sizes and every control that draws a box at 28, 32 or 40 px, the 
 window (⌘,, its gear and the workspace menu open it, its size, nav and title held still in
 every section, ⌘K finding a section by what it holds, an old `/workspace?tab=` link
 opening it over the page, ⌘/ opening the chat over it, and on a phone its list then one
-section), the workspace menu (the email inside, Appearance, Sign out), a cut strip fading
+section), the workspace menu (the email inside, Appearance, the help, Sign out), a cut strip fading
 on its cut side (the step line), the Agents page's bar in each of its states and Start agents, an agent for each
 role that owns a step, with no switch, each with a skill file of its own, one edited in place, kept
 while another page is open, saved without losing another page's edit, replaced from a
@@ -1777,8 +1785,12 @@ Settings' roles read only beside the steps each owns and People's old
 address on General, the roadmap opened on the weeks that hold its work with no
 person on a bar, each bar titled in it or beside it and Today in ink, and, on a phone, as
 a list by week, the Overview's sentence, its figures at 34 px with how each moved on last
-week, one Throughput card and History's cards ending together, and last a second project: a page
-opened before one is picked, and the board's New task). Each
+week, one Throughput card and History's cards ending together, a second project: a page
+opened before one is picked, and the board's New task, then New project over the page from
+the sidebar's +, ⌘K and Settings › Projects, Activity's sidebar opened by its address, and
+last Sign out: "You signed out", a sign-in refused for too many tries saying so and for how
+long, and ⌘K's
+Sign out forgetting the workspace in the browser). Each
 gate account names a client address of its own in `X-Gate-Client`, which the
 gated server reads (`JAC_TRANSPORT_CLIENT_HEADER`), so the registration limit
 counts them apart. CI drives Chromium; `FLOWLINE_GATE_BROWSER=webkit` (or

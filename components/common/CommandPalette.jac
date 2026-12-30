@@ -52,6 +52,11 @@ glob:pub NAV_PAGES: list[dict[str, str]] = [
 glob ACTIONS: list[dict[str, str]] = [
          {"key": "new-task", "label": "New task", "keywords": "create add card"},
          {
+             "key": "new-project",
+             "label": "New project",
+             "keywords": "create add project repository",
+         },
+         {
              "key": "chat",
              "label": "Open chat",
              "keywords": "ask agent assistant question standup help",

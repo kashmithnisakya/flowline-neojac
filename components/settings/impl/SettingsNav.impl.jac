@@ -5,13 +5,8 @@ impl SettingsNav(
     counts: dict[str, str] = {"projects": str(len(live)) if len(live) > 0 else ""};
     if phone {
         return <nav aria-label="Settings sections" className="flex flex-col gap-6">
-            <div className="surface bg-bg-elevated">
-                <Link to="/ai" className={ROW}>
-                    <AiMark />
-                    <span className="flex-1">Agents</span>
-                    <PageIcon name="forward" className="text-text-tertiary" />
-                </Link>
-            </div>
+            <MoreTop />
+            <h2 className="-mb-4 px-1 text-section font-semibold">Settings</h2>
             {
                 for g in SETTINGS_GROUPS {
                     <section key={g[0]} aria-label={g[1]}>

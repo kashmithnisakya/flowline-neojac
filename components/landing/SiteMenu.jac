@@ -1,8 +1,7 @@
 """The public header's links and their disclosure below md: the sections, the docs, the
 source and Sign in."""
 
-glob:pub DOCS_URL: str = "https://kashmithnisakya.github.io/flowline-neojac/",
-         REPO_URL: str = "https://github.com/kashmithnisakya/flowline-neojac",
+glob:pub REPO_URL: str = "https://github.com/kashmithnisakya/flowline-neojac",
          SECTIONS: list[list[str]] = [
              ["Product", "#product"],
              ["How it works", "#how"],

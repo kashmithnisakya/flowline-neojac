@@ -38,10 +38,11 @@ impl WorkspaceMenu(
             sideOffset={6}
             className="w-60"
             onCloseAutoFocus={lambda (e: any) {
-                if asked.current {
-                    asked.current = False;
+                wanted = str(asked.current or "");
+                if wanted {
+                    asked.current = "";
                     e.preventDefault();
-                    window.setTimeout(lambda { openSettings("", ""); }, 0);
+                    window.setTimeout(lambda { showKeys() if wanted == "keys" else openSettings("", "") }, 0);
                 }
             }}
         >
@@ -54,7 +55,7 @@ impl WorkspaceMenu(
             <DropdownMenuSeparator />
             <DropdownMenuItem
                 className="gap-2 px-2 py-1"
-                onSelect={lambda { asked.current = True; }}
+                onSelect={lambda { asked.current = "settings"; }}
             ><PageIcon name="settings" className="text-muted-foreground" />
                 Settings
                 {
@@ -85,6 +86,8 @@ impl WorkspaceMenu(
                     </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
             </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <HelpItems mod={mod} onKeys={lambda { asked.current = "keys"; }} />
             <DropdownMenuSeparator />
             <DropdownMenuItem
                 className="gap-2 px-2 py-1"

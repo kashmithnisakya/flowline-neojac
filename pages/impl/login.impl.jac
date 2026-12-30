@@ -1,8 +1,22 @@
+impl signInError(why: str) -> str {
+    if not why.startswith("limited") {
+        return SIGN_IN_WORDS.get(why, SIGN_IN_WORDS["wrong"]);
+    }
+    seconds = int(why[8:]) if why[8:].isdigit() else 0;
+    if seconds <= 0 {
+        return SIGN_IN_WORDS["limited"];
+    }
+    minutes = int(Math.ceil(seconds / 60));
+    return SIGN_IN_WORDS["limited_for"]
+        + ("a minute." if minutes == 1 else str(minutes) + " minutes.");
+}
+
 impl page -> JsxPage {
     has mode: str = "login",
         email: str = "",
         password: str = "",
         expired: bool = False,
+        signedOut: bool = False,
         busy: bool = False,
         emailError: str = "",
         passwordError: str = "",
@@ -21,10 +35,13 @@ impl page -> JsxPage {
         if "mode=signup" in str(window.location.search) {
             mode = "signup";
         }
-        if localStorage.getItem("flowline_session") {
+        if localStorage.getItem(SIGNED_OUT_KEY) {
+            signedOut = True;
+            localStorage.removeItem(SIGNED_OUT_KEY);
+        } elif localStorage.getItem(LIVE_KEY) {
             expired = True;
-            localStorage.removeItem("flowline_session");
         }
+        localStorage.removeItem(LIVE_KEY);
     }
 
     async def submit(e: any) {
@@ -73,18 +90,18 @@ impl page -> JsxPage {
                     return;
                 }
             }
-            ok: bool = signingUp;
+            why = "";
             if not signingUp {
-                ok = await jacLogin(addr, pw);
+                why = await jacLogin(addr, pw);
             }
-            if ok {
+            if not why {
                 forgetSession();
                 rememberAccount(addr);
-                localStorage.setItem("flowline_session", "1");
+                localStorage.setItem(LIVE_KEY, "1");
                 window.location.href = "/setup" if signingUp else "/board";
                 return;
             }
-            error = "That email and password do not match.";
+            error = signInError(why);
         } except Exception as ex {
             error = "Something went wrong. Try again.";
         }
@@ -96,6 +113,7 @@ impl page -> JsxPage {
         emailError = "";
         passwordError = "";
         expired = False;
+        signedOut = False;
         w: any = window;
         w.history.replaceState(
             None, "", "/login?mode=signup" if next == "signup" else "/login"
@@ -132,10 +150,17 @@ impl page -> JsxPage {
                     if expired {
                         <p
                             key="expired"
+                            data-auth-note="expired"
                             className="flex items-start gap-2 rounded-md border bg-card px-3 py-2 text-ui text-muted-foreground"
                         ><ClockGlyph />
                             Your session expired. Sign in again to pick up where you were.
                         </p>
+                    } elif signedOut {
+                        <p
+                            key="out"
+                            data-auth-note="signed-out"
+                            className="rounded-md border bg-card px-3 py-2 text-ui text-muted-foreground"
+                        >You signed out. Sign in again whenever you are ready.</p>
                     }
                 }
                 <div

@@ -60,5 +60,9 @@ impl settingsLink(e: any) {
         return;
     }
     e.preventDefault();
-    openSettings(askedSettings(str(a.pathname), str(a.search)));
+    params: any = new(w.URLSearchParams, str(a.search));
+    openSettings(
+        askedSettings(str(a.pathname), str(a.search)),
+        "new" if params.get("new") else "",
+    );
 }

@@ -598,7 +598,7 @@ impl page -> JsxPage {
                 ),
             "done": taskTotal > 0,
             "action": "Add a project" if noProject else "New task",
-            "to": "/workspace?tab=projects" if noProject else "/board?new=1",
+            "to": NEW_PROJECT_LINK if noProject else "/board?new=1",
             "primary": False,
         },
     ];

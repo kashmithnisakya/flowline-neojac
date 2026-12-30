@@ -11,6 +11,7 @@ impl layout -> JsxLayout {
         settingsOpen: bool = False,
         settingsSection: str = "",
         settingsAsk: str = "",
+        newProjectOpen: bool = False,
         chatOver: bool = False,
         prevPath: Ref[any] = Ref(),
         popped: Ref[any] = Ref();
@@ -68,15 +69,17 @@ impl layout -> JsxLayout {
         }
     }
     async def logout {
-        forgetSession();
-        await jacLogout();
-        window.location.href = "/login";
+        await signOut();
     }
     def pickTheme(pref: str) {
         setThemePref(pref);
         themeChoice = pref;
     }
     def showSettings(section: str, ask: str) {
+        if ask == "new" and sectionNamed(section) == "projects" {
+            newProjectOpen = True;
+            return;
+        }
         settingsSection = sectionNamed(section) if section else "";
         settingsAsk = ask;
         settingsOpen = True;
@@ -95,6 +98,9 @@ impl layout -> JsxLayout {
         }
         settingsAsk = "";
         chatOver = False;
+        leaveSettingsAddress();
+    }
+    def leaveSettingsAddress {
         if onSettingsAddress() {
             w: any = window;
             held: any = w.history.state;
@@ -106,6 +112,20 @@ impl layout -> JsxLayout {
                 w.dispatchEvent(new(w.PopStateEvent, "popstate"));
             }
         }
+    }
+    def shutNewProject(o: bool) {
+        newProjectOpen = o;
+        if not o and not settingsOpen {
+            leaveSettingsAddress();
+        }
+    }
+    def openCreated(projectId: str) {
+        newProjectOpen = False;
+        settingsOpen = False;
+        settingsAsk = "";
+        chatOver = False;
+        pickProject(projectId);
+        navigate("/board");
     }
     def flipChatPanel {
         if settingsOpen and wide {
@@ -278,6 +298,11 @@ impl layout -> JsxLayout {
             onSection={pickSection}
             onAsked={lambda { settingsAsk = ""; }}
             onSignOut={logout}
+        />
+        <NewProject
+            open={newProjectOpen}
+            onOpenChange={shutNewProject}
+            onCreated={openCreated}
         />
         <CommandPalette
             open={paletteOpen}

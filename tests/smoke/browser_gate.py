@@ -127,6 +127,16 @@ def close_over_settings(page) -> None:
     expect(page.locator("[role=dialog]:not([data-settings])")).to_have_count(0)
 
 
+def on_top(page, name: str) -> None:
+    """Wait until the dialog named `name` takes Escape: Radix makes a dialog the top layer a
+    frame after it paints, and a layer still closing under it takes the next Esc until then."""
+    page.wait_for_function("""n => {
+        const all = [...document.querySelectorAll('[role=dialog]')];
+        const it = all.find(d => (document.getElementById(d.getAttribute('aria-labelledby')) || {}).textContent === n);
+        return !!it && it.style.pointerEvents === 'auto' && all.every(d => d === it || d.dataset.state === 'open');
+    }""", arg=name)
+
+
 def step(name: str) -> None:
     print(f"step  {name}", flush=True)
 
@@ -648,6 +658,9 @@ def run(page, tag: str) -> list[str]:
     phone_title_once(page)
     touch_targets_once(page)
     second_project_once(page)
+    new_project_once(page)
+    activity_sidebar_once(page)
+    sign_out_once(page, email, password)
     return []
 
 
@@ -673,20 +686,36 @@ HEAD_ROW = """() => {
 
 
 def board_header_once(page) -> None:
-    # R12 of the polish audit: Filter, saved sets, Display and search join New
-    # task and Chat in the header's one row, as a Mac app's unified toolbar, so
-    # the work starts about 64 px higher; in less room the tools take a row of
-    # their own and nothing overlaps. The views are a segmented control, and the
-    # column heads draw their grips only while the pointer is over them.
-    step("board: the tools share the header's row at 1440 px and take their own row at 1280, with nothing overlapping")
+    # #291 item 6: Filter, saved sets, Display and search take a row of their own
+    # under the name, the views, New task and Chat at every width, so they never
+    # move when the room changes (R12 had them share the row from 1120 px of
+    # header). The views are a segmented control, and the column heads draw their
+    # grips only while the pointer is over them.
+    step("board: the tools have a row of their own under the views at 1440 and 1280 px, with nothing overlapping")
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
     page.mouse.move(5, 895)
-    row = page.evaluate(HEAD_ROW)
-    tops = {name: at["top"] for name, at in row["at"].items() if at}
-    assert len(tops) == 6 and max(tops.values()) - min(tops.values()) <= 4, f"the header's items at 1440 px: {row}"
-    assert row["title"] is not None and row["title"] <= 180, f"the first task starts at {row['title']} px (was 235)"
+    for wide in (1440, 1280):
+        if wide != 1440:
+            page.set_viewport_size({"width": wide, "height": 900})
+            page.wait_for_timeout(300)
+        row = page.evaluate(HEAD_ROW)
+        at = row["at"]
+        assert all(at.values()), f"the header at {wide} px is missing an item: {row}"
+        top = [at[n]["top"] for n in ("Board", "New task", "Chat")]
+        tools = [at[n]["top"] for n in ("Filter", "Display", "Search")]
+        assert max(top) - min(top) <= 4 and max(tools) - min(tools) <= 4, f"the header's rows at {wide} px: {row}"
+        assert min(tools) > max(top) + 20, f"the tools share the views' row at {wide} px: {row}"
+        assert at["Search"]["right"] <= wide and at["Display"]["right"] < at["Search"]["left"], f"the tools at {wide} px: {row}"
+        assert row["wide"] == wide, f"the header at {wide} px is {row['wide']} px wide"
+        if wide == 1440:
+            held = tools
+            assert row["title"] is not None and row["title"] <= 215, f"the first task starts at {row['title']} px"
+        else:
+            assert tools == held, f"the tools moved between 1440 and {wide} px: {held} then {tools}"
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.wait_for_timeout(300)
     expect(page.locator("[data-board-count]")).to_have_count(0)
     track = page.locator("nav[aria-label='Project views']")
     assert track.evaluate("e => getComputedStyle(e).backgroundColor") != "rgba(0, 0, 0, 0)", "the views are not a segmented track"
@@ -694,12 +723,6 @@ def board_header_once(page) -> None:
     assert grip.evaluate("e => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)", "a column grip shows at rest"
     page.locator("[data-board-heads]").hover()
     expect(grip).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
-    page.set_viewport_size({"width": 1280, "height": 900})
-    page.wait_for_timeout(300)
-    row = page.evaluate(HEAD_ROW)
-    at = row["at"]
-    assert at["Filter"]["top"] > at["New task"]["top"] + 20 and row["wide"] == 1280, f"the header at 1280 px: {row}"
-    assert at["Search"]["right"] <= 1280 and at["Display"]["right"] < at["Search"]["left"], f"the tools at 1280 px: {row}"
 
     # R1 and R2: the primary button is ink, and a focused field draws a halo
     # outside it and keeps its border. R16: a dialog arrives on --motion-sheet.
@@ -2484,26 +2507,33 @@ def page_scroll_once(page) -> None:
     page.wait_for_timeout(400)
     assert page.evaluate("window.scrollY") == 0, "the new page kept the last page's scroll"
 
-    # Settings is a window over the page: it opens on the section asked for,
-    # mounts that section alone and leaves the page under it where it was.
-    step("settings: the sidebar's plus opens Settings › Projects alone, with the New project dialog")
+    # #291 item 9: the sidebar's plus opens the New project dialog over the page,
+    # with no Settings window under it, and leaves the page where it was;
+    # Settings › Projects opens the same dialog over the window.
+    step("settings: the sidebar's plus opens New project over the page alone, and Settings › Projects the same dialog")
     scrolled_overview()
     held = page.evaluate("window.scrollY")
     page.get_by_role("button", name="New project", exact=True).filter(visible=True).first.click()
-    window = page.locator("[data-settings=window][data-section=projects]")
+    dialog = page.locator("[role=dialog][data-state=open]:not([data-settings])")
+    expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
+    expect(page.locator("[data-settings=window]")).to_have_count(0)
+    assert "new=" not in page.evaluate("window.location.search"), "the ask went into the address"
+    assert page.evaluate("window.location.pathname") == "/overview", "New project left the page"
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    assert page.evaluate("window.scrollY") == held, "the page under New project lost its scroll"
+    page.keyboard.press("ControlOrMeta+,")
+    window = page.locator("[data-settings=window]")
+    window.locator("[data-settings-item=projects]").click()
     page.wait_for_function(
         "document.querySelector('[data-settings=window] #section-projects')"
         " && !document.getElementById('section-roles')"
     )
-    dialog = page.locator("[role=dialog][data-state=open]:not([data-settings])")
-    expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
-    assert "new=" not in page.evaluate("window.location.search"), "the ask went into the address"
-    assert page.evaluate("window.location.pathname") == "/overview", "opening Settings left the page"
-    close_over_settings(page)
-    expect(window).to_be_visible()
     window.get_by_role("button", name="New project", exact=True).click()
     expect(dialog.get_by_role("heading", name="New project", exact=True)).to_be_visible()
+    on_top(page, "New project")
     close_over_settings(page)
+    expect(window).to_be_visible()
     page.keyboard.press("Escape")
     expect(window).to_have_count(0)
     assert page.evaluate("window.scrollY") == held, "the page under Settings lost its scroll"
@@ -2801,12 +2831,27 @@ def workspace_sections_once(page) -> None:
     page.keyboard.press("Escape")
     expect(box).to_be_hidden()
 
-    step("settings: the workspace menu holds the email, Settings ⌘,, Appearance and Sign out, and no account card is left")
+    # #291 item 7: the menu also holds the help a person looks for there.
+    step("settings: the workspace menu holds the email, Settings ⌘,, Appearance, the help and Sign out, and no account card is left")
     expect(page.locator("aside[aria-label=Navigation]").get_by_role("button", name="Sign out")).to_have_count(0)
-    page.locator("aside[aria-label=Navigation]").get_by_role("button", name=re.compile("^Workspace menu")).click()
+    trigger = page.locator("aside[aria-label=Navigation]").get_by_role("button", name=re.compile("^Workspace menu"))
+    trigger.click()
     menu = page.get_by_role("menu")
-    expect(menu.get_by_role("menuitem")).to_have_text([re.compile("^Settings"), re.compile("^Appearance"), "Sign out"])
+    expect(menu.get_by_role("menuitem")).to_have_text([
+        re.compile("^Settings"), re.compile("^Appearance"), re.compile("^Help and docs"),
+        re.compile("^Keyboard shortcuts"), re.compile(r"^What's new\s*v\d+\.\d+\.\d+$"), "Sign out",
+    ])
     expect(menu).to_contain_text("@")
+    expect(menu.locator("[data-menu-help=docs]")).to_have_attribute("target", "_blank")
+    news = menu.locator("[data-menu-help=news]")
+    assert re.search(r"/releases/tag/v\d+\.\d+\.\d+$", news.get_attribute("href") or ""), "What's new does not open this release"
+    menu.get_by_role("menuitem", name=re.compile("^Keyboard shortcuts")).click()
+    expect(menu).to_have_count(0)
+    sheet = page.get_by_role("dialog", name=re.compile("Keyboard"))
+    expect(sheet).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+    trigger.click()
     menu.get_by_role("menuitem", name=re.compile("^Settings")).click()
     expect(page.locator("[data-settings=window][data-section=general]")).to_be_visible()
     expect(menu).to_have_count(0)
@@ -3196,8 +3241,9 @@ def scroll_strips_once(page) -> None:
 
     # R13: a phone has no strip of Workspace tabs now. More opens Settings as a
     # full-screen sheet listing its sections, the way a phone's own Settings
-    # does: a row opens its section, Settings goes back to the list.
-    step("phone: More opens Settings as a full-screen list of sections, and a row opens its section")
+    # does: a row opens its section, More goes back to the list. #291 item 8:
+    # the sheet is titled More, with Agents and Help and docs above Settings.
+    step("phone: More is a full-screen sheet, Agents and Help and docs above a Settings list, and a row opens its section")
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(f"{BASE}/overview")
     settle(page, "/overview", "Overview")
@@ -3209,13 +3255,21 @@ def scroll_strips_once(page) -> None:
     assert box == [0, 0, 390, 844], f"the Settings sheet is not the whole screen: {box}"
     rows = sheet.locator("[data-settings-item]")
     expect(rows).to_have_count(8)
-    expect(sheet.get_by_role("link", name="Agents", exact=True)).to_be_visible()
-    short = rows.evaluate_all("els => els.map(el => el.offsetHeight).filter(h => h < 44)")
+    top = sheet.locator("[data-more-top]")
+    expect(top.get_by_role("link")).to_have_text([re.compile("^Agents"), re.compile("^Help and docs")])
+    expect(top.get_by_role("link", name=re.compile("^Help and docs"))).to_have_attribute("target", "_blank")
+    expect(page.get_by_role("dialog", name="More", exact=True)).to_be_visible()
+    expect(sheet.get_by_role("heading", name="Settings", exact=True)).to_be_visible()
+    title = sheet.evaluate("el => el.querySelector('span.text-section').innerText.trim()")
+    assert title == "More", f"the phone's sheet is titled {title!r}, not More"
+    above = sheet.evaluate("el => el.querySelector('[data-more-top]').getBoundingClientRect().bottom <= el.querySelector('[data-settings-item]').getBoundingClientRect().top")
+    assert above, "Agents and Help and docs are not above the settings"
+    short = sheet.locator("[data-settings-item], [data-more-top] a").evaluate_all("els => els.map(el => el.offsetHeight).filter(h => h < 44)")
     assert short == [], f"rows in the Settings list are {short} px tall"
     rows.filter(has_text="Appearance").click()
     expect(sheet).to_have_attribute("data-section", "appearance")
     expect(sheet.get_by_role("heading", name="Appearance", exact=True)).to_be_visible()
-    sheet.get_by_role("button", name="Settings", exact=True).click()
+    sheet.get_by_role("button", name="More", exact=True).click()
     expect(sheet).to_have_attribute("data-section", "")
     sheet.get_by_role("button", name="Done", exact=True).click()
     expect(sheet).to_have_count(0)
@@ -4451,6 +4505,12 @@ def overview_worklist_once(page) -> None:
         group = page.get_by_role("group", name=label, exact=True)
         expect(group.get_by_text(title, exact=True)).to_be_visible()
     expect(page.get_by_text("Could not load the overview")).to_have_count(0)
+    # #291 item 4: every handoff step's status is Review, so a Final check task
+    # read "Final check · in review". The row names its step and nothing else.
+    step("overview: a task waiting on review names its own step, and not \"in review\"")
+    row = page.get_by_role("group", name="Waiting on review", exact=True).locator("li").filter(has_text=wanted["Waiting on review"][0])
+    expect(row).to_contain_text(handoff["name"])
+    expect(row).not_to_contain_text("in review")
 
 
 def overview_figures_once(page) -> None:
@@ -4964,6 +5024,86 @@ def second_project_once(page) -> None:
     assert kept == before and after.get("Alpha project") not in before.values(), f"colours {before} became {after}"
     title = page.evaluate("""() => (document.querySelector('h1 [class*="bg-project-"]') || {}).className || ''""")
     assert after["Second project"] in title, f"the title's dot is {title!r}, the sidebar's {after['Second project']}"
+
+
+def new_project_once(page) -> None:
+    # #291 item 9: the sidebar's + opened Settings › Projects and its dialog over
+    # it, the Overview's link went to Settings, and a saved project stayed there.
+    # Every door now opens one dialog over the page, and Save opens the project.
+    step("projects: the sidebar's + opens New project over the page it is on, and Save opens it on the board")
+    page.goto(f"{BASE}/roadmap")
+    settle(page, "/roadmap", "Second project")
+    page.locator("aside").get_by_role("button", name="New project", exact=True).click()
+    dialog = page.get_by_role("dialog", name="New project", exact=True)
+    expect(dialog).to_be_visible()
+    expect(page.locator("[data-settings=window]")).to_have_count(0)
+    assert page.url.endswith("/roadmap"), f"New project moved the page to {page.url}"
+    dialog.get_by_role("textbox").first.fill("Third project")
+    dialog.get_by_role("button", name="Save", exact=True).click()
+    page.wait_for_url("**/board")
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("button", name="Project: Third project. Change project", exact=True)).to_be_visible()
+    expect(page.locator("aside").get_by_text("Third project", exact=True)).to_be_visible()
+
+    step("projects: ⌘K opens the same dialog over the page")
+    page.keyboard.press("ControlOrMeta+k")
+    box = page.get_by_label("Search pages, actions and tasks", exact=True)
+    expect(box).to_be_focused()
+    box.fill("new project")
+    expect(page.get_by_role("option").filter(has_text="New project").first).to_have_attribute("aria-selected", "true")
+    page.keyboard.press("Enter")
+    expect(dialog).to_be_visible()
+    on_top(page, "New project")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    assert page.url.endswith("/board"), f"⌘K's New project moved the page to {page.url}"
+
+
+def activity_sidebar_once(page) -> None:
+    # #291 item 3: Activity opened by its address read no workspace, so the
+    # sidebar's Projects list stayed empty until another page filled it.
+    step("ai: Activity opened by its address lists the sidebar's projects")
+    page.goto(f"{BASE}/ai?tab=activity")
+    expect(page.get_by_role("tab", name="Activity", exact=True)).to_have_attribute("aria-selected", "true")
+    expect(page.locator("aside").get_by_text("Third project", exact=True)).to_be_visible()
+
+
+def sign_out_once(page, email: str, password: str) -> None:
+    # #291 items 1, 2 and 5: a person who signed out read that their session had
+    # expired, a refused sign-in said the password was wrong, and ⌘K's Sign out
+    # kept the workspace's name and the scoped project in the browser.
+    step("signed out: Sign out says so, and a sign-in refused for too many tries says why")
+    page.locator("aside[aria-label=Navigation]").get_by_role("button", name=re.compile("^Workspace menu")).click()
+    page.get_by_role("menu").get_by_role("menuitem", name="Sign out", exact=True).click()
+    page.wait_for_url("**/login")
+    expect(page.locator("[data-auth-note=signed-out]")).to_have_text("You signed out. Sign in again whenever you are ready.")
+    expect(page.locator("[data-auth-note=expired]")).to_have_count(0)
+    # The account service says how long in Retry-After (737 s is 13 minutes, rounded up).
+    page.route("**/__jac/auth/login", lambda route: route.fulfill(
+        status=429, content_type="application/json", headers={"Retry-After": "737"},
+        body=json.dumps({"ok": False, "kind": "rejected", "detail": "too many attempts: try again later"})))
+    page.get_by_placeholder("you@company.com").fill(email)
+    page.get_by_placeholder("••••••••••").fill(password)
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    expect(page.get_by_text(
+        "Too many sign-in attempts for this account. Try again in 13 minutes.", exact=True)).to_be_visible()
+    expect(page.get_by_text("That email and password do not match.")).to_have_count(0)
+    page.unroute("**/__jac/auth/login")
+
+    step("signed out: ⌘K's Sign out forgets this workspace in the browser too")
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    settle(page, "/board", "Third project")
+    page.keyboard.press("ControlOrMeta+k")
+    box = page.get_by_label("Search pages, actions and tasks", exact=True)
+    expect(box).to_be_focused()
+    box.fill("sign out")
+    expect(page.get_by_role("option").filter(has_text="Sign out").first).to_have_attribute("aria-selected", "true")
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/login")
+    expect(page.locator("[data-auth-note=signed-out]")).to_be_visible()
+    kept = page.evaluate("""() => ['flowline-org', 'flowline-account', 'flowline_project', 'flowline_session']
+        .filter(k => localStorage.getItem(k) !== null)""")
+    assert kept == [], f"⌘K's Sign out kept {kept} in this browser"
 
 
 def project_tones(page) -> dict:
