@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Playwright smoke against a running server: read the landing page as a
 visitor (its three sections, the line Flowline's, a footer of links only, no
-stand-in text), sign up, finish setup's one
-centred card, which gives every workspace the Software team flow line, land
-on the board with the create dialog open, create a task from the board's New task button and see its card survive
+stand-in text), sign up, walk setup's four steps (the first gives every
+workspace the Software team flow line, Back keeps it, GitHub, the agents and the
+tests each skipped), land on the board with the create dialog open, see Getting
+started tick what is true, hidden and shown again, create a task from the board's New task button and see its card survive
 a reload, see the GitHub and AI columns stay away until each can fill
 and the title column stop at its cap, see step headers carry no fill, name
 their step a size above the rows' titles over rows indented under it, and an empty step stand as its header alone, which takes a dropped task (the drag is
@@ -186,7 +187,7 @@ FIRST, WORK, HANDOFF = "Incoming", "Building", "Final check"
 
 SETUP_ROOM = """() => {
     const box = e => { const b = e.getBoundingClientRect(); return {x: b.left, y: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height}; };
-    const go = [...document.querySelectorAll('main button')].filter(b => b.innerText.trim() === 'Create workspace')[0];
+    const go = [...document.querySelectorAll('main button')].filter(b => b.innerText.trim() === 'Continue')[0];
     const main = document.querySelector('main');
     return {card: box(document.querySelector('[data-setup-card]')), go: box(go), main: box(main),
             sideways: document.documentElement.scrollWidth - innerWidth, height: innerHeight};
@@ -229,7 +230,12 @@ def setup_card_once(page, email: str) -> None:
     assert rails == ["on", "on", "on", "on branch", "on", "on", ""], f"the line setup draws is {rails}"
     card = page.locator("[data-setup-card]")
     expect(card.locator("[data-set-by=flowline]")).to_be_visible()
-    expect(card).to_contain_text("You can add more projects later in Settings.")
+    # #291 item 10: setup is four steps, named in the card, the first one current.
+    stages = page.locator("[data-setup-stage]")
+    named = [stages.nth(i).get_attribute("data-setup-stage") for i in range(stages.count())]
+    assert named == ["workspace", "github", "agents", "tests"], f"setup names the steps {named}"
+    setup_at(page, "workspace")
+    expect(card).to_contain_text("You can add more projects later.")
     expect(page.locator("[data-setup-account]")).to_have_text(email)
     for width, height in ((1280, 900), (1920, 1080)):
         page.set_viewport_size({"width": width, "height": height})
@@ -241,7 +247,7 @@ def setup_card_once(page, email: str) -> None:
         assert abs(across) <= 1 and abs(down) <= 40 and card["width"] <= 840, (
             f"at {width} px the card is {across:.0f} px across and {down:.0f} px down from the middle: {room}")
 
-    step("setup: on a phone the card fills the width, with Create workspace above the fold")
+    step("setup: on a phone the card fills the width, with Continue above the fold")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(300)
     room = page.evaluate(SETUP_ROOM)
@@ -250,6 +256,166 @@ def setup_card_once(page, email: str) -> None:
     short = page.evaluate(SHORT_TARGETS, None)
     assert short["seen"] >= 3 and not short["short"], f"setup's controls on a phone: {short}"
     page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def setup_at(page, name: str) -> None:
+    """Setup shows the step `name`, and its stepper marks that step current."""
+    expect(page.locator("[data-setup-card]")).to_have_attribute("data-setup-at", name)
+    expect(page.locator("[data-setup-stage][aria-current=step]")).to_have_attribute("data-setup-stage", name)
+
+
+def setup_steps_once(page) -> None:
+    # #291 item 10: after the workspace come GitHub, the agents and the tests, each
+    # one skippable, and Back comes back to the workspace without a second project.
+    step("setup: GitHub comes next, and Back keeps the workspace without making a second project")
+    setup_at(page, "github")
+    expect(page.locator("[data-setup-github=connect]")).to_be_visible()
+    expect(page.get_by_role("button", name="Connect GitHub", exact=True)).to_be_visible()
+    page.locator("[data-setup-back]").click()
+    setup_at(page, "workspace")
+    expect(page.get_by_placeholder("Acme Robotics")).to_have_value("CI Org")
+    page.get_by_placeholder("Website redesign").press("Enter")
+    setup_at(page, "github")
+    assert len(api(page, "ListProjects", {}) or []) == 1, "going back and on again made a second project"
+
+    step("setup: GitHub and the agents skipped, then the tests skipped land on the board")
+    page.get_by_role("button", name="Skip GitHub for now", exact=True).click()
+    setup_at(page, "agents")
+    expect(page.locator("[data-setup-agents=no-host]")).to_be_visible()
+    expect(page.locator("[data-setup-agents]")).to_contain_text("This server can't run agents yet.")
+    page.locator("[data-setup-act]").click()
+    setup_at(page, "tests")
+    expect(page.locator("[data-setup-tests=field]")).to_be_visible()
+    expect(page.get_by_role("heading", name="Let Building test its change")).to_be_visible()
+    expect(page.locator("#setup-tests")).to_have_attribute("placeholder", "npm test")
+    page.get_by_role("button", name="Skip", exact=True).click()
+
+
+def guide_items(page) -> list[list]:
+    """The sidebar's Getting started items: each one's text and whether it is done."""
+    return page.evaluate("""() => [...document.querySelectorAll('[data-guide] [data-guide-item]')].map(
+        li => [li.innerText.replace(', done', '').trim(), li.dataset.done === 'true'])""")
+
+
+def guide_once(page) -> None:
+    # #291 item 11: Getting started ticks each item by what is true in the
+    # workspace, its next item is a button, and Hide this list is kept on the account.
+    step("guide: Getting started ticks the name and the task, and its button opens the next item")
+    guide = page.locator("aside[aria-label=Navigation] [data-guide]")
+    expect(guide).to_be_visible()
+    expect(guide).to_contain_text("2 of 8")
+    items = guide_items(page)
+    assert items == [["Name the workspace", True], ["See how work moves", False], ["Add your first task", True],
+                     ["Connect GitHub", False], ["Link a repository", False], ["Start your agents", False],
+                     ["Let Building run tests", False], ["Watch a first run", False]], f"Getting started lists {items}"
+    nxt = guide.locator("[data-guide-next]")
+    expect(nxt).to_have_attribute("data-guide-next", "line")
+    with page.expect_response(lambda r: called(r.url, "NoteGuide")):
+        nxt.click()
+    settle(page, "/flowlines", "Flow line")
+    expect(guide).to_contain_text("3 of 8")
+    expect(nxt).to_have_attribute("data-guide-next", "github")
+
+    step("guide: Hide this list is kept over a reload, and the workspace menu brings it back")
+    with page.expect_response(lambda r: called(r.url, "NoteGuide")):
+        guide.locator("[data-guide-hide]").click()
+    expect(guide).to_have_count(0)
+    page.reload()
+    settle(page, "/flowlines", "Flow line")
+    expect(page.locator("aside[aria-label=Navigation]").get_by_role("link", name="Overview")).to_be_visible()
+    page.wait_for_timeout(500)
+    expect(guide).to_have_count(0)
+    page.locator("aside[aria-label=Navigation]").get_by_role("button", name=re.compile("^Workspace menu")).click()
+    with page.expect_response(lambda r: called(r.url, "NoteGuide")):
+        page.get_by_role("menu").locator("[data-menu-help=guide]").click()
+    expect(guide).to_be_visible()
+    expect(guide).to_contain_text("3 of 8")
+
+
+def setup_github_once(page, tag: str) -> None:
+    # #291 items 10 and 12: setup's GitHub step goes to GitHub and comes back to
+    # itself through /github, finishes the install once, picks the repository with
+    # the most open issues and brings them in with Import on and every Out switch
+    # off; the tests step saves the command on Building's agent.
+    step("setup: a new workspace connects GitHub from setup and comes back to its GitHub step")
+    def item(n: int, title: str, state: str = "open") -> dict:
+        return {"number": n, "title": title, "state": state, "body": "", "labels": [], "assignees": [],
+                "html_url": f"https://github.com/stub-org/shop/issues/{n}", "updated_at": "2026-12-20T00:00:00Z",
+                "closed_at": "2026-12-10T00:00:00Z" if state == "closed" else None,
+                "created_at": "2026-12-01T00:00:00Z", "repository_url": "https://api.github.com/repos/stub-org/shop"}
+    body = json.dumps({"installations": [INSTALLATION], "repos": {
+        "stub-org/docs": [], "stub-org/shop": [item(1, "Fix the cart total"), item(2, "Add a wishlist"),
+                                               item(3, "Old bug", "closed")]}}).encode()
+    req = urllib.request.Request(f"{STUB}/_stub/reset", data=body, method="POST",
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        assert resp.status == 200, f"stub reset {resp.status}"
+    ctx = page.context.browser.new_context(viewport={"width": 1280, "height": 900},
+                                           extra_http_headers={"X-Gate-Client": f"browser-{tag}-setup"})
+    other = ctx.new_page()
+    other.set_default_timeout(STEP_TIMEOUT_MS)
+    errors: list[str] = []
+    other.on("pageerror", lambda err: errors.append(str(err)))
+    completes: list[str] = []
+    other.on("request", lambda r: completes.append(r.url) if called(r.url, "CompleteGithubInstall") else None)
+    try:
+        other.goto(f"{BASE}/login?mode=signup")
+        other.get_by_placeholder("you@company.com").fill(f"setup-{tag}@flowline-ci.invalid")
+        other.get_by_placeholder("••••••••••").fill(f"Pw-{tag}-Setup7!")
+        other.get_by_role("button", name="Create workspace", exact=True).click()
+        settle(other, "/setup", "Name your workspace")
+        other.get_by_placeholder("Acme Robotics").fill("Setup Org")
+        other.get_by_placeholder("Website redesign").fill("Shop")
+        other.get_by_placeholder("Website redesign").press("Enter")
+        setup_at(other, "github")
+
+        # GitHub's install page is the stub's address: it answers by sending the
+        # browser to the App's one callback, /github, as GitHub does.
+        def back_from_github(route) -> None:
+            state = urllib.parse.parse_qs(urllib.parse.urlparse(route.request.url).query).get("state", [""])[0]
+            route.fulfill(status=302, headers={"Location": f"{BASE}/github?code=stub-code&installation_id="
+                                                           f"{INSTALLATION}&setup_action=install&state={state}"})
+        other.route(f"{STUB}/**", back_from_github)
+        other.get_by_role("button", name="Connect GitHub", exact=True).click()
+        expect(other.locator("[data-setup-github=pick]")).to_be_visible()
+        settle(other, r"/setup\?step=github", "Bring in your issues")
+        setup_at(other, "github")
+        other.wait_for_timeout(1500)
+        assert len(completes) == 1, f"CompleteGithubInstall was called {len(completes)} times, expected exactly 1"
+
+        step("setup: each repository says how much is open, the busiest is picked, and its issues come in")
+        rows = other.locator("[data-setup-repo]")
+        expect(other.locator("[data-setup-repo='stub-org/docs']")).to_contain_text("Nothing open")
+        expect(other.locator("[data-setup-repo='stub-org/shop']")).to_contain_text("2 open issues and pull requests")
+        expect(other.locator("[data-setup-repo='stub-org/shop']")).to_have_attribute("aria-checked", "true")
+        assert rows.count() == 2, f"setup lists {rows.count()} repositories"
+        expect(other.get_by_role("switch")).to_have_attribute("aria-checked", "true")
+        other.get_by_role("button", name="Continue", exact=True).click()
+        setup_at(other, "agents")
+        repos = api(other, "ListRepos", {}) or []
+        flags = [(r["full_name"], r["auto_sync"], r["auto_done"], r["auto_close"], r["label_sync"], r["auto_issue"])
+                 for r in repos]
+        assert flags == [("stub-org/shop", True, True, False, False, False)], f"setup linked {flags}"
+        titles = sorted(r["title"] for r in (api(other, "ListTasks", {"scope": "all"}) or {}).get("rows", []))
+        assert titles == ["Add a wishlist", "Fix the cart total", "Old bug"], f"setup brought in {titles}"
+
+        step("setup: the tests step saves the command on Building's agent and opens the board")
+        other.locator("[data-setup-act]").click()
+        setup_at(other, "tests")
+        expect(other.locator("[data-setup-tests=field]")).to_be_visible()
+        other.locator("#setup-tests").fill("npm test")
+        other.get_by_role("button", name="Open the board", exact=True).click()
+        settle(other, "/board", "Board")
+        builders = [a for a in api(other, "ListAgents", {}) or [] if "npm test" in a.get("commands", [])]
+        assert len(builders) == 1, "the test command was not saved on one agent"
+        guide = other.locator("aside[aria-label=Navigation] [data-guide]")
+        expect(guide).to_contain_text("5 of 8")
+        done = [name for name, ok in guide_items(other) if ok]
+        assert done == ["Name the workspace", "Add your first task", "Connect GitHub", "Link a repository",
+                        "Let Building run tests"], f"Getting started ticks {done}"
+        assert not errors, f"setup raised {errors}"
+    finally:
+        ctx.close()
 
 
 def run(page, tag: str) -> list[str]:
@@ -282,6 +448,7 @@ def run(page, tag: str) -> list[str]:
     page.get_by_placeholder("Website redesign").fill("CI Project")
     setup_card_once(page, email)
     page.get_by_placeholder("Website redesign").press("Enter")
+    setup_steps_once(page)
 
     step("board: opens with the create dialog on the flow line setup gave")
     settle(page, "/board", "Board")
@@ -326,6 +493,9 @@ def run(page, tag: str) -> list[str]:
     page.reload()
     expect(page.get_by_role("button", name=title, exact=True)).to_be_visible()
     expect(page.locator("[data-first-task]")).to_have_count(0)
+    guide_once(page)
+    page.goto(f"{BASE}/board")
+    settle(page, "/board", "Board")
 
     # Nothing is connected and AI is off: neither column can fill, so neither
     # keeps its room, and the cells that stay sit under their heads.
@@ -660,6 +830,7 @@ def run(page, tag: str) -> list[str]:
     second_project_once(page)
     new_project_once(page)
     activity_sidebar_once(page)
+    setup_github_once(page, tag)
     sign_out_once(page, email, password)
     return []
 
@@ -3022,14 +3193,15 @@ def repo_cards_once(page) -> None:
     card = window.locator(f'[data-repo-card="{names[1]}"]')
     if card.get_by_role("button", expanded=False).count():
         card.get_by_role("button", expanded=False).click()
-    expect(card).to_contain_text("0 of 2 into Flowline, 0 of 3 out to GitHub")
+    # #291 item 12: a new repository brings its issues in, and sends nothing out.
+    expect(card).to_contain_text("2 of 2 into Flowline, 0 of 3 out to GitHub")
     for group, count in (("Into Flowline", 2), ("Out to GitHub", 3)):
         expect(card.get_by_role("group", name=re.compile(f"^{group}")).get_by_role("switch")).to_have_count(count)
     flip = card.get_by_role("switch", name=f"Close finished issues for {names[1]}", exact=True)
     with page.expect_response("**/SetRepoAutoClose"):
         flip.click()
     expect(flip).to_have_attribute("aria-checked", "true")
-    expect(card).to_contain_text("0 of 2 into Flowline, 1 of 3 out to GitHub")
+    expect(card).to_contain_text("2 of 2 into Flowline, 1 of 3 out to GitHub")
     kept = {r["full_name"]: r["auto_close"] for r in api(page, "ListRepos", {})}
     assert kept[names[1]] and not kept[names[0]], f"Close finished issues was saved as {kept}"
 

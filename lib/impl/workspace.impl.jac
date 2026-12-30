@@ -14,6 +14,7 @@ impl emptyWorkspace(why: str = "server") -> dict[str, any] {
         "webhook_live": False,
         "ai_open": 0,
         "chat_needs_key": False,
+        "guide": None,
     };
 }
 
@@ -33,6 +34,7 @@ impl shapeOf(view: any) -> dict[str, any] {
         "webhook_live": view.webhook_live,
         "ai_open": view.ai_open,
         "chat_needs_key": view.chat_needs_key,
+        "guide": view.guide,
     };
 }
 
@@ -47,6 +49,21 @@ impl rememberWorkspace(view: any) {
 impl cachedProjects -> list[any] {
     view: any = CACHE["view"];
     return view["projects"] if view else [];
+}
+
+impl cachedView -> any {
+    return CACHE["view"];
+}
+
+impl rememberGuide(guide: any) {
+    held: any = CACHE["view"];
+    if held and guide {
+        fresh: dict[str, any] = {**held};
+        fresh["guide"] = guide;
+        CACHE["view"] = fresh;
+        w: any = window;
+        w.dispatchEvent(new(w.CustomEvent, "flowline:workspace"));
+    }
 }
 
 impl workspaceKnown -> bool {

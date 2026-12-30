@@ -44,6 +44,7 @@ impl BoardSnapshot.gather with Root entry {
     board_saved = False;
     ai_open = 0;
     chat_needs_key = False;
+    guide = GuideView(hidden=True);
     if self.with_workspace {
         ws = workspace_view(here);
         projects = ws.projects;
@@ -58,6 +59,7 @@ impl BoardSnapshot.gather with Root entry {
         filter_sets = ws.filter_sets;
         ai_open = ws.ai_open;
         chat_needs_key = ws.chat_needs_key;
+        guide = ws.guide;
         for box in [here --> [?:FilterSets]][:1] {
             board_filters = dict(box.board);
             board_set = box.board_set;
@@ -83,6 +85,7 @@ impl BoardSnapshot.gather with Root entry {
         board_filters=board_filters,
         board_set=board_set,
         board_saved=board_saved,
+        guide=guide,
         ai_open=ai_open,
         chat_needs_key=chat_needs_key,
     );

@@ -41,7 +41,9 @@ impl AddRepo.add with Root entry {
     }
     proj: Project = found;
     existing = [here --> [?:Repo, full_name == fn]];
-    target: Repo = existing[0] if existing else Repo(full_name=fn);
+    target: Repo = existing[0]
+        if existing
+        else Repo(full_name=fn, auto_sync=True, auto_done=True);
     if not existing {
         here ++> target;
         on_attached(here, target);

@@ -29,7 +29,9 @@ Leaving /setup rereads the name the wizard just saved.
 Settings is a window over the page and changes no address, except on
 /workspace and /github, which open it for old links and the GitHub App. A
 path change to any other page closes it, so a link inside it needs no close
-of its own (a close there would step history back under the link).
+of its own (a close there would step history back under the link). An install
+that began in setup comes back to /github too, and goes on to setup's GitHub step
+instead of opening the window (`backToSetup`, #291 item 10).
 
 New project is one dialog the layout keeps (`NewProject`, #291 item 9):
 `showSettings` answers the ask `new` on Projects with it instead of the window, so

@@ -26,7 +26,8 @@ tasks.
 ::: walker AddRepo h3
 
 Attaches `owner/repo` to a project. The GitHub sync files that repo's issues
-under this project.
+under this project. A repository added new starts with `auto_sync` and `auto_done`
+on and every switch that writes to GitHub off; one added again keeps its switches.
 
 **Reports** the [`RepoView`](types.md#repoview).
 **No-op when** `full_name` is not exactly `owner/repo` (alphanumerics and

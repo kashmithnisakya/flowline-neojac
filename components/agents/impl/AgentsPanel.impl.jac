@@ -24,8 +24,8 @@ impl AgentsPanel(
 ) -> JsxElement {
     has steps: list[StepView] = [],
         stepsIn: bool = False,
-        picked: str = "",
-        opened: bool = False,
+        picked: str = askedAgent(),
+        opened: bool = askedAgent() != "",
         drafts: dict[str, str] = {**DRAFTS},
         refused: str = "",
         saving: bool = False;

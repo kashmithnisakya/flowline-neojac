@@ -132,13 +132,25 @@ It never moves to another port by itself.
 2. **Name your workspace** and its first project, on one card. One account is
    one organization: everything it owns hangs under the account's own graph
    root, and every task belongs to a project.
-3. **Create workspace** gives the workspace the Software team flow line (Incoming,
-   Ready, Building, Design, In review, Final check, Done) and its four roles,
-   and opens the board with a new task ready to type (`/board?new=1`). There
-   is nothing to choose: every workspace works the same steps. See
+3. **Continue** gives the workspace the Software team flow line (Incoming,
+   Ready, Building, Design, In review, Final check, Done) and its four roles.
+   There is nothing to choose: every workspace works the same steps. See
    [Flow lines](../concepts/flow-lines.md).
+4. Three steps follow, each one you can skip:
 
-Once a flow line exists, `/setup` sends you to the board.
+    | Step | What it does |
+    | --- | --- |
+    | GitHub | Connects the GitHub App, picks the project's repository and brings its open issues in (Import new issues on). GitHub's install sends you back to this step. |
+    | Agents | Claude or Codex, and that maker's key, then **Start agents**. Without a sandbox host (`FLOWLINE_SANDBOX`) it says so instead. |
+    | Tests | The command the step that opens a pull request may run without asking (Building, on the Software team line). |
+
+5. **Open the board** ends setup: the board, or the new-task dialog
+   (`/board?new=1`) while the workspace has no task. What was skipped waits in
+   the sidebar's **Getting started** list, which ticks each item by what is true in
+   the workspace.
+
+Once a flow line exists, `/setup` sends you to the board, unless the address names
+a step (`/setup?step=github`).
 
 ## Useful local URLs
 
@@ -147,7 +159,7 @@ Once a flow line exists, `/setup` sends you to the board.
 | `/` | The public landing page |
 | `/login` | Sign in; `?mode=signup` opens the sign-up tab |
 | `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/workspace` | The app (signed in) |
-| `/setup` | Setup: the workspace's name and first project |
+| `/setup` | Setup: the workspace and first project, then GitHub, the agents and the tests (`?step=`) |
 | `/workspace?tab=github` | The GitHub connection (`/github`, the App's callback, renders the same section) |
 | `/workspace?tab=preferences` | The theme |
 | `/__jac/auth/` | What signing in takes, as JSON. It answers `200` as soon as the server is up, so the gates wait on it. |

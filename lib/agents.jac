@@ -45,6 +45,7 @@ def:pub answeredOn(places: list[str]) -> bool;
 def:pub commandLines(text: str) -> list[str];
 def:pub commandsProblem(lines: list[str]) -> str;
 def:pub countText(n: int) -> str;
+def:pub askedAgent -> str;
 
 async def:pub readSkill(file: any) -> str;
 def:pub downloadSkill(name: str, text: str);

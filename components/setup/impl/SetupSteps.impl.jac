@@ -70,8 +70,8 @@ impl SetupSteps(steps: list[StepView]) -> JsxElement {
             }
         </ol>
         <p className="text-meta text-text-secondary">{line}</p>
-        <p
-            className="text-meta text-text-secondary"
-        >You can connect GitHub later in Settings.</p>
+        <p className="text-meta text-text-secondary">
+                Skip any step. What you skip waits in Getting started.
+            </p>
     </section>;
 }

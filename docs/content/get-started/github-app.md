@@ -144,9 +144,10 @@ Once connected, a card at the top shows the GitHub account (`@login`), either
 event times, **Sync now**, and a **•••** menu with **Re-sync history** (reads every
 issue again) and **Disconnect**. Below it is a card for each repository this
 workspace reads; **Add repository** picks one the installation was granted and
-the project its issues land in. An open card holds the repository's switches,
-each off by default, in two groups: **Into Flowline**, where GitHub changes
-your tasks, and **Out to GitHub**, where your tasks change GitHub.
+the project its issues land in. An open card holds the repository's switches
+in two groups: **Into Flowline**, where GitHub changes your tasks, and **Out to
+GitHub**, where your tasks change GitHub. A repository added new starts with the
+two Into Flowline switches on and the three Out to GitHub ones off.
 
 | Group | Switch | Effect |
 | --- | --- | --- |

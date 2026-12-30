@@ -169,7 +169,10 @@ impl layout -> JsxLayout {
     );
     useEffect(
         lambda {
-            if path in SETTINGS_PATHS and loggedIn {
+            if path in SETTINGS_PATHS
+                and loggedIn
+                and not backToSetup(path, str(loc.search))
+            {
                 params: any = new(window.URLSearchParams, str(loc.search));
                 wanted = askedSettings(path, str(loc.search));
                 showSettings(wanted, "new" if params.get("new") else "");

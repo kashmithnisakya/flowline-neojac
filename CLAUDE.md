@@ -944,7 +944,9 @@ assignees are never written back. A third rides on `CreateTask` (#221,
 `open_new_task_issue`, `auto_issue`, one repo a project): a new task opens an
 issue as Create issue does (`open_task_issue`), holding the workspace's sync
 lease so the schedule cannot import it as a second task, and never blocks the
-create: what failed comes back as `TaskView.issue_note`.
+create: what failed comes back as `TaskView.issue_note`. A repository `AddRepo`
+makes new starts with `auto_sync` and `auto_done` on and the three that write to
+GitHub off (#291 item 12); one added again keeps its switches.
 
 **No walker a page load calls reaches GitHub.** The poll is
 `sync_connected_workspaces` in `services/github/schedule.jac`, a plain `def`
@@ -1100,6 +1102,19 @@ File-based routing, one file a route, flat under `pages/`:
   session keys). Ask, its proposals, voice input and `services/assistant` went with
   it.
   `/setup` gets only the setup bar (mark and Sign out).
+- **Setup is four steps** (#291 item 10, `pages/setup`, `components/setup/`,
+  `lib/setup`): Workspace (seeds the line), GitHub, Agents and Tests, each one
+  skippable, the step in `?step=`. The App's callback stays `/github`: the GitHub
+  step sets `INSTALL_BACK` in session storage before the redirect, the layout's
+  `backToSetup` sends `/github?...` on to `/setup?step=github&...`, and
+  `installFromAddress` finishes the install once (a module promise, as the GitHub
+  section does). The Tests step saves on the agent `GuideView.tests_agent` names.
+- **Getting started** (#291 item 11, `components/chrome/GettingStarted` in the
+  sidebar, `lib/guide`): eight items, each ticked by what is true in the workspace
+  (`guideItems`), never by a click. What the view cannot say is
+  `WorkspaceView.guide` (`GuideView`, `guide_view`), and `NoteGuide` keeps `line`,
+  `hide` and `show` on the `Organization`. A note patches the cached view
+  (`rememberGuide`) and never refetches it: the browser gate counts `GetWorkspace`.
 - **Settings is a window, every setting one section at a time** (R13,
   `components/settings/`, `lib/settings`): the layout mounts `SettingsWindow` once, a
   centred window from md up (the section list on the sidebar's colour, the section on
