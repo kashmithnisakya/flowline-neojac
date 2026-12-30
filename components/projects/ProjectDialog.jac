@@ -1,5 +1,4 @@
-"""The dialog that creates or edits a project, including the repositories attached to
-it."""
+"""The dialog that creates a project, with a repository to link, or renames one."""
 
 def:pub ProjectDialog(
     open: bool,
@@ -11,13 +10,6 @@ def:pub ProjectDialog(
     onDescription: Callable[[str], any],
     onOpenChange: Callable[[bool], any],
     onSave: Callable[[], any],
-    repos: list[RepoView] = [],
     repoDraft: str = "",
     onRepoDraft: Callable[[str], any] = None,
-    mainRepo: str = "",
-    onMainRepo: Callable[[str], any] = None,
-    onRemoveRepo: Callable[[str], any] = None,
-    projectId: str = "",
-    onItsOwn: bool = False,
-    onChanged: Callable[[], any] = None,
 ) -> JsxElement;

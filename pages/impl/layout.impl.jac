@@ -174,8 +174,12 @@ impl layout -> JsxLayout {
                 and not backToSetup(path, str(loc.search))
             {
                 params: any = new(window.URLSearchParams, str(loc.search));
-                wanted = askedSettings(path, str(loc.search));
-                showSettings(wanted, "new" if params.get("new") else "");
+                if str(params.get("tab") or "") in MOVED_TABS {
+                    navigate("/ai?tab=settings", {"replace": True});
+                } else {
+                    wanted = askedSettings(path, str(loc.search));
+                    showSettings(wanted, "new" if params.get("new") else "");
+                }
             }
         },
         [path, str(loc.search)],

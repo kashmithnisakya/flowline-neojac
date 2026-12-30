@@ -119,7 +119,9 @@ The `flowline_ai_*` series sit on the app's `/metrics`, which answers only while
 **Kill switch.** Set `FLOWLINE_AGENTS_PAUSED=1` in the program's environment and
 start it again: the coding lane claims nothing, moves keep queuing, and every
 queued run waits until the variable is removed. To stop new runs for one
-workspace, its owner removes the key in Settings › AI, which cancels what runs.
+workspace, its owner presses Pause all agents on the Agents page: queued runs wait and
+a run already going finishes. Removing the key on that page's Settings tab stops them
+too, and cancels what runs.
 
 ## Changing a running deployment
 

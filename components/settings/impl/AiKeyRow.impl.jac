@@ -13,7 +13,7 @@ impl usedBy(provider: ProviderView) -> str {
     if not said {
         return "For roles that run on "
             + agentOf(provider)
-            + ". Choose it on the Agents page.";
+            + ". Choose it under Coding agent.";
     }
     return ("Runs " if provider.connected else "For ") + said + ".";
 }
@@ -26,8 +26,9 @@ impl AiKeyRow(
     sandbox: bool,
     started: bool,
     onChanged: Callable[[], any],
+    opened: bool = False,
 ) -> JsxElement {
-    has changing: bool = False,
+    has changing: bool = opened,
         busy: bool = False;
 
     saved = provider.connected;

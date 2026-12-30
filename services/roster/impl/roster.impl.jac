@@ -60,12 +60,19 @@ impl AddRepo.add with Root entry {
     report repo_view(target);
 }
 
-impl RemoveRepo.remove with Root entry {
+impl RemoveRepo.find with Root entry {
     target = resolve(self.repo_id);
     if isinstance(target, Repo) and owned(here, target) {
-        gone = jid(target);
-        del target;
-        drop_repo_lists(gone);
-        report {"deleted": gone};
+        chosen: Repo = target;
+        visit [chosen];
     }
+}
+
+impl RemoveRepo.remove with Repo entry {
+    gone = jid(here);
+    doomed = here;
+    del doomed;
+    drop_repo_lists(gone);
+    report {"deleted": gone};
+    disengage;
 }

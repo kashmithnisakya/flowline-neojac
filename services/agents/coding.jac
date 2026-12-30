@@ -119,6 +119,7 @@ def watch_run(holder: Root, run: AgentRun, now: str) -> bool;
 
 def sandboxes_up -> int;
 def server_room(free: dict[str, int]) -> int;
+def paused_here(holder: Root) -> bool;
 def tend(holder: Root, free: dict[str, int]);
 def retire_reviews(holder: Root);
 

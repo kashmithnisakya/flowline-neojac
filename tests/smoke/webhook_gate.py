@@ -677,6 +677,10 @@ def main() -> int:
     check("a repo moved into a project that has one stops opening issues", moved.get("auto_issue") is False and repo_flag(REPO, "auto_issue") is True and repo_flag(OTHER, "auto_issue") is False, (moved, repo_flag(REPO, "auto_issue")))
     for rid in (rid_o, rid_t):
         walker("RemoveRepo", {"repo_id": rid})
+    # RemoveRepo said "deleted" and kept the row until #291 item 13's Settings tab showed it.
+    check("RemoveRepo takes each repository off and keeps the rest",
+          repo_flag(OTHER, "auto_issue") is None and repo_flag(THIRD, "auto_issue") is None and repo_flag(REPO, "auto_issue") is True,
+          (repo_flag(OTHER, "auto_issue"), repo_flag(THIRD, "auto_issue")))
     walker("SetRepoAutoIssue", {"repo_id": rid_a, "enabled": False})
     off = make("Switched off again")
     check("switched off, a new task opens none again", off.get("id") and off.get("gh_issue_number") == 0 and len(opened()) == 5, (off, opened()))

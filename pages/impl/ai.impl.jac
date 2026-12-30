@@ -5,12 +5,21 @@ impl tabFromAddress -> str {
     if wanted == "runs" {
         wanted = "activity";
     }
+    if wanted in ["key", "models"] {
+        wanted = "settings";
+    }
     for t in AI_TABS {
         if t[0] == wanted {
             return wanted;
         }
     }
     return "agents";
+}
+
+impl keyFromAddress -> str {
+    w: any = window;
+    params: any = new(w.URLSearchParams, w.location.search);
+    return str(params.get("key") or "");
 }
 
 impl keptShape -> dict[str, any] {
@@ -84,7 +93,13 @@ impl page -> JsxPage {
         chooseFor: str = "",
         moving: bool = False,
         moveRefusal: str = "",
-        tick: int = 0;
+        tick: int = 0,
+        paused: bool = False,
+        pausing: bool = False,
+        openKey: str = keyFromAddress(),
+        keyAsks: int = 0,
+        panelNonce: int = 0,
+        wsView: any = cachedView();
 
     async can with entry {
         await loadAll();
@@ -92,16 +107,12 @@ impl page -> JsxPage {
     useEffect(
         lambda -> any {
             w: any = window;
-            params: any = new(w.URLSearchParams, str(w.location.search));
-            asked = str(params.get("tab") or "");
-            if asked == "key" or asked == "models" {
-                blank: dict[str, any] = {};
-                w.history.replaceState(blank, "", "/ai?tab=agents");
-                openSettings("ai", "");
-            }
-            onChanged = lambda (e: any) { launch(loadAi()); };
-            w.addEventListener(AI_CHANGED, onChanged);
-            return lambda { w.removeEventListener(AI_CHANGED, onChanged); };
+            onAsk = lambda (e: any) {
+                detail: dict[str, any] = e.detail;
+                openHere(str(detail.get("provider", "")));
+            };
+            w.addEventListener(AGENT_KEY_EVENT, onAsk);
+            return lambda { w.removeEventListener(AGENT_KEY_EVENT, onAsk); };
         },
         [],
     );
@@ -146,10 +157,17 @@ impl page -> JsxPage {
             loadKeys(),
             fetchRuns(attention, 1),
             loadAgents(),
-            loadWorkspace(),
+            loadView(),
         ]);
         loading = False;
         ready = True;
+    }
+    async def loadView {
+        wsView = await loadWorkspace();
+    }
+    async def changed {
+        forgetWorkspace();
+        await together([loadAi(), loadAgents(), loadView()]);
     }
     async def loadAi {
         await together([loadSettings(), loadKeys()]);
@@ -238,6 +256,7 @@ impl page -> JsxPage {
             settings: AiSettings | None = result.reports[0] if result.reports else None;
             if settings {
                 started = settings.enabled;
+                paused = settings.paused;
                 cameOn = settings.came_on;
                 runner = settings.runner or runner;
             }
@@ -328,6 +347,43 @@ impl page -> JsxPage {
             return;
         }
     }
+    def openHere(provider: str) {
+        openKey = provider;
+        keyAsks = keyAsks + 1;
+        pickTab("settings");
+    }
+    def actOn(key: str) {
+        if key == "key" {
+            openHere(str(makerOf(runner)["key"]));
+        } elif key == "tests" {
+            pickTab("agents");
+            blank: dict[str, any] = {};
+            window.history.replaceState(
+                blank, "", "/ai?tab=agents&agent=" + str(wsView["guide"].tests_agent)
+            );
+            panelNonce = panelNonce + 1;
+        } else {
+            openReady(key, wsView, runner);
+        }
+    }
+    async def pauseAll(wanted: bool) {
+        pausing = True;
+        try {
+            result = await (root spawn PauseAgents(paused=wanted));
+            settings: AiSettings | None = result.reports[0] if result.reports else None;
+            if settings {
+                paused = settings.paused;
+            }
+            toast.success(
+                "Your agents are paused. Queued runs wait until you resume."
+                    if wanted
+                    else "Your agents run again",
+            );
+        } except Exception as e {
+            toast.error("Could not change that. Try again.");
+        }
+        pausing = False;
+    }
     def pickTab(wanted: str) {
         tab = wanted;
         visited = visited or wanted == "agents";
@@ -349,6 +405,9 @@ impl page -> JsxPage {
         state = agentsState(started, runner, keys, runsToday, dailyLimit)
             if keys is not None
             else "";
+        if paused and state in ["on", "runs", "tokens"] {
+            state = "paused";
+        }
     }
     quiet = (not started and not hasRuns) if ready else shape["quiet"];
     onIt = len([a for a in agents if a.runner == runner]);
@@ -398,10 +457,38 @@ impl page -> JsxPage {
                         </span>
                     }
                 }
-                <ChatButton className="ml-auto" />
+                <div className="ml-auto flex items-center gap-2">
+                    {
+                        if started and ready {
+                            <Button
+                                key="pause"
+                                variant="outline"
+                                data-pause={"on" if paused else "off"}
+                                disabled={pausing}
+                                onClick={lambda { launch(pauseAll(not paused)); }}
+                            >
+                                {"Resume agents" if paused else "Pause all agents"}
+                            </Button>
+                        }
+                    }
+                    <ChatButton />
+                </div>
             </div>
             {
-                if (state == "no-key" or state == "ready") and keys is not None {
+                if tab == "settings" {
+                    <AgentSettings
+                        key={"settings-" + str(keyAsks)}
+                        keys={keys}
+                        runner={runner}
+                        agents={agents}
+                        started={started}
+                        items={readyItems(wsView, keys, runner)}
+                        openKey={openKey}
+                        onChanged={changed}
+                        onChoose={lambda { choose(""); }}
+                        onAct={actOn}
+                    />
+                } elif (state == "no-key" or state == "ready") and keys is not None {
                     <StartCard
                         key={"start-" + runner}
                         runner={runner}
@@ -409,7 +496,7 @@ impl page -> JsxPage {
                         busy={starting}
                         refused={refusal}
                         onStart={start}
-                        onKey={lambda { openSettings("ai", ""); }}
+                        onKey={lambda (r: str) { openHere(str(makerOf(r)["key"])); }}
                     />
                 } else {
                     <AiState
@@ -423,15 +510,19 @@ impl page -> JsxPage {
                         onAct={lambda {
                             if words.act == "Change agent" {
                                 choose("");
+                            } elif words.act == "Resume" {
+                                launch(pauseAll(False));
+                            } elif words.act == "Change limit" {
+                                openHere("");
                             } else {
-                                openSettings("ai", "");
+                                openHere(str(makerOf(runner)["key"]));
                             }
                         }}
                     />
                 }
             }
             {
-                if started and len(cameOn) > 0 {
+                if started and len(cameOn) > 0 and tab != "settings" {
                     <CameOnNote
                         key="news"
                         names={cameOn}
@@ -447,6 +538,7 @@ impl page -> JsxPage {
                         className={"min-h-0 flex-1 flex-col" + (" flex" if tab == "agents" else "")}
                     >
                         <AgentsPanel
+                            key={"panel-" + str(panelNonce)}
                             agents={agents}
                             loading={not agentsIn}
                             failKind={agentsFail}
@@ -460,7 +552,7 @@ impl page -> JsxPage {
                 }
             }
             {
-                if tab != "agents" {
+                if tab == "activity" {
                     <div key="activity" data-ai-layout={"quiet" if quiet else "busy"}>
                         {runs}
                     </div>
@@ -482,9 +574,9 @@ impl page -> JsxPage {
                 busy={moving}
                 refused={moveRefusal}
                 onUse={lambda (asks: dict[str, any]) { launch(moveTo(asks, role)); }}
-                onKey={lambda {
+                onKey={lambda (r: str) {
                     choosing = False;
-                    openSettings("ai", "");
+                    openHere(str(makerOf(r)["key"]));
                 }}
                 onCancel={lambda { choosing = False; }}
             />

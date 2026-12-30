@@ -7,6 +7,7 @@ glob VIEWS: list[dict[str, str]] = [
     {"key": "board", "label": "Board", "to": "/board"},
     {"key": "flowline", "label": "Flow line", "to": "/flowlines"},
     {"key": "roadmap", "label": "Roadmap", "to": "/roadmap"},
+    {"key": "settings", "label": "Settings", "to": "/project"},
 ];
 
 glob TRACK: str = "flex h-8 shrink-0 gap-0.5 rounded-lg bg-bg-surface p-0.5 "

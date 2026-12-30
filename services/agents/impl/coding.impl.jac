@@ -721,6 +721,15 @@ impl server_room(free: dict[str, int]) -> int {
     return max(0, free["left"]);
 }
 
+impl paused_here(holder: Root) -> bool {
+    for box in [holder --> [?:AgentRuns]] {
+        if box.paused {
+            return True;
+        }
+    }
+    return False;
+}
+
 impl tend(holder: Root, free: dict[str, int]) {
     now = stamp_after(0);
     running: list[AgentRun] = [];
@@ -768,7 +777,7 @@ impl tend(holder: Root, free: dict[str, int]) {
         - RUN_LIMITS["chat_sandboxes"]
         - (len(running) - len(over));
     due.sort(key=lambda (r: AgentRun) { r.queued_at + jid(r) });
-    if os.environ.get("FLOWLINE_AGENTS_PAUSED") == "1" {
+    if os.environ.get("FLOWLINE_AGENTS_PAUSED") == "1" or paused_here(holder) {
         due = [];
     }
     if due and room > 0 {

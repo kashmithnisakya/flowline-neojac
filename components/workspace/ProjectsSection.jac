@@ -1,9 +1,7 @@
-"""Settings › Projects: rename, link a repository, archive, and the door to a new
-project."""
+"""Settings › Projects: the workspace's projects, each opening its own Settings tab, and
+the door to a new project."""
 
-import from "sonner" { toast }
-
-def normalizeRepoInput(raw: str) -> str;
+import from "@jac/runtime" { navigate }
 
 def:pub ProjectsSection(
     projects: list[Project] = [],

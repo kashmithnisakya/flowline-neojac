@@ -12,9 +12,12 @@ seen, so the picked role and an edit in hand are there on the way back.
 `loadAll` reads the workspace beside its own data, as every page does, so the
 sidebar's projects are drawn on Activity too (#291 item 3).
 
-The key, the daily limit and "What is sent" are in Settings › AI (R13): an old
-`?tab=key` or `?tab=models` opens that section over the Agents view. A key changed
-there sends `AI_CHANGED`, and the page reads its state again.
+The key, the daily limit, "What is sent" and Ready for agents are the Settings view
+(#291 item 14; Settings › AI until then): an old `?tab=key` or `?tab=models` opens it.
+A key saved there calls `changed`, which reads the state, the agents and the workspace
+again. `AGENT_KEY_EVENT` (from `openAgentKey`) opens the view on that maker's row with
+its field open, which a remount of `AgentSettings` (`keyAsks`) makes happen twice in a
+row. Pause all agents (`pauseAll`) shows once the agents are started.
 
 ## keptShape, keepShape
 

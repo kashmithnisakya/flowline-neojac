@@ -1,7 +1,9 @@
 # GithubSection
 
 The Workspace's GitHub section: the App installation, the repositories it
-reads and what each one may do on its own. GitHub sends the install round
+reads and the issues they hold. What each repository may do on its own is on
+its project's Settings tab (item 13 of #291), which a card and a repository's
+lists link to. GitHub sends the install round
 trip to /github, which mounts this section at once, so the mount handler
 finishes it first and scrubs the params (the nonce is one-shot).
 

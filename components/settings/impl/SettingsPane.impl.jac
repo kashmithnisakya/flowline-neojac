@@ -56,8 +56,6 @@ impl SettingsPane(
                     steps={steps}
                     loading={loading}
                 />
-            } elif section == "ai" {
-                <AiSection key="ai" />
             } elif section == "github" {
                 <GithubSection key="github" syncKey={readRound} onChanged={loadAll} />
             } elif section == "mcp" {

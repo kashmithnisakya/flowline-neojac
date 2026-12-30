@@ -258,7 +258,7 @@ impl ChatDock(
                         window.setTimeout(lambda { focusComposer(); }, 30);
                     }}
                     needsKey={needsKey}
-                    onKey={lambda { openSettings("ai", ""); }}
+                    onKey={lambda { openAgentKey("anthropic"); }}
                 />
             }
         }

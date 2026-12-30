@@ -23,7 +23,7 @@ impl OnItsOwn(
     }
 
     return <div
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4"
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3"
         data-on-its-own={"on" if on else "off"}
     >
         <div>
@@ -33,7 +33,8 @@ impl OnItsOwn(
             >Runs on its own</label>
             <p className="mt-0.5 text-meta text-muted-foreground">
                 Each agent's verdict moves the task to the next step. Nobody is asked: an ask is
-                refused and the agent goes on, and a change is pushed with no hold.
+                refused and the agent goes on, and a change is pushed with no hold. An approved
+                change merges to the base branch: for test repositories.
             </p>
         </div>
         <Switch

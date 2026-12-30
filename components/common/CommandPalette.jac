@@ -20,6 +20,14 @@ glob:pub NAV_PAGES: list[dict[str, str]] = [
         "keywords": "agents runs coding model keys",
     },
     {
+        "key": "ai-settings",
+        "label": "Agents settings",
+        "to": "/ai?tab=settings",
+        "group": "home",
+        "keywords": "claude codex anthropic openai key token limit what is sent pause "
+            "ready",
+    },
+    {
         "key": "board",
         "label": "Board",
         "to": "/board",
@@ -39,6 +47,13 @@ glob:pub NAV_PAGES: list[dict[str, str]] = [
         "to": "/roadmap",
         "group": "project",
         "keywords": "timeline schedule plan dates",
+    },
+    {
+        "key": "project-settings",
+        "label": "Project settings",
+        "to": "/project",
+        "group": "project",
+        "keywords": "repositories github switches import runs on its own rename archive",
     },
     {
         "key": "settings",

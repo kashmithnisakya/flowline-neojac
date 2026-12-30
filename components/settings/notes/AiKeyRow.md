@@ -11,3 +11,5 @@ The main agent's first key starts the agents (`StartAgents`), so its button says
 the key means is said over the field. On a server with no sandbox host, where nothing can
 start, the key is only kept (`SaveProviderKey`), as one that replaces another is. A key
 just saved is asked about once, so one the provider refuses says so here.
+
+`opened` starts it with the field open: every Add key button lands here (`openAgentKey`).

@@ -318,7 +318,9 @@ setup writes. The app asks for no personal name and tracks no people
   docs-store index; `coding.jac` runs them (see AI agents below) and, once per
   workspace, cancels a review run left open from before #195
   (`retire_reviews`, "Reviews no longer run."); `RetryRun` refuses an old
-  review; `FLOWLINE_AGENTS_PAUSED=1` stops the coding lane claiming;
+  review; `FLOWLINE_AGENTS_PAUSED=1` stops the coding lane claiming, and
+  `PauseAgents` (`AgentRuns.paused`, the Agents page's Pause all agents) for one
+  workspace, whose queued runs wait and whose chat goes on;
   `Task.ai_state` (queued, coding, or waiting while a run waits on a person; the
   row's AI chip) is kept by `settle_ai` at every write point that moves a run
   (queue, claim, settle, the run API's sync, `RetryRun`, `CancelRun`), so a new one
@@ -602,7 +604,7 @@ setup writes. The app asks for no personal name and tracks no people
   then `READ_ONLY`, or `MAY_EDIT` on a run that may edit (`coding_prompt`), which no
   file can move. **The repository of a run**
   is the task's own, else `repo_of_project` (the project's only one, or the main one
-  `SetMainRepo` keeps in `Project.main_repo`, picked in Settings › Projects), else the
+  `SetMainRepo` keeps in `Project.main_repo`, picked on the project's Settings tab), else the
   `repo_id` saved on the agent before then, which no page sets; the chat takes the
   project's too.
   **Only a run on the step a pull request leaves from may change the checkout**
@@ -1128,16 +1130,16 @@ File-based routing, one file a route, flat under `pages/`:
   9). Every way of signing out is `signOut` in `lib/session`, so the sign-in page says
   "You signed out" and not that the session expired (#291 item 1). Its sections (`SETTINGS_SECTIONS`) are General (the
   organization's name), Projects, Flow line & roles (read only, #193: each role and the
-  steps it owns beside a "Set by Flowline" lock, R9; there is no People section), AI (a
-  key row for each maker, saying who runs on it, the daily token limit and What is sent:
-  `AiSection`), GitHub,
-  MCP (the access tokens an AI client connects with: `McpSection`, which shows a new
+  steps it owns beside a "Set by Flowline" lock, R9; there is no People section), GitHub
+  (the connection, and each repository's issues: its switches are on its project's
+  Settings tab, below), MCP (the access tokens an AI client connects with: `McpSection`, which shows a new
   token once, in `McpTokenDialog`), Appearance and Account. Only the chosen section is
   mounted, so GitHub starts only when opened. The window has no Chat button: ⌘/ opens the
   chat over it as a sheet. `/workspace?tab=<section>` and `/github` draw the Overview with
   the window open on the section the address names (`askedSettings`; `OLD_TABS` maps
-  organization and people to General, preferences to Appearance, key and models to AI),
-  and closing it there goes back, or to `/overview`. A plain click on a link to either
+  organization and people to General, preferences to Appearance; `MOVED_TABS`, ai, key
+  and models, go to `/ai?tab=settings`), and closing it there goes back, or to
+  `/overview`. A plain click on a link to either
   address opens the window instead (`settingsLink`, the layout's capture-phase
   listener), so the page under it stays.
   A section is a `SectionPanel`: its title and one line of help above one white
@@ -1149,6 +1151,18 @@ File-based routing, one file a route, flat under `pages/`:
   rather than refetching a list of its own. `GithubSection` finishes an install
   round trip from `/github` and writes `/workspace?tab=github` only on one of those
   addresses (`onSettingsAddress`); its own list view rides in `?view=`.
+  Settings › Projects is a list (`ProjectTable`) whose row opens the project's own
+  **Settings tab** (#291 item 13): `/project` (`pages/project.jac`, `?id=` picks the
+  project and is dropped), the fourth of `ProjectHead`'s views. It holds the project's
+  Repositories (`ProjectRepoGroup`: Make main, Remove, Link a repository through
+  `RepoPicker`), each repository's switches From GitHub and To GitHub (`RepoSwitches`,
+  writes in `lib/repos`), Agents on this project (`OnItsOwn`), its name and Archive
+  (`ProjectBasics`, `ProjectArchive`), and Ready for agents beside them.
+  **Ready for agents** (`lib/ready`: `readyItems`, `openReady`; drawn by
+  `components/ai/ReadyList`) ticks what a run needs from the workspace view: a key that
+  was not refused, a sandbox host, GitHub, a repository per project (the project tab
+  asks for its own and for Contents write), and the test command when the line has an
+  edit step. A row that is not done carries the button that goes to it.
   **`/ai` is everything about the agents** (`pages/ai.jac`, `components/ai/`): one
   bar at the top (`AiState`, #222: the coding agent they run on, or the one reason nothing
   does, with the model, the key by its last four characters and the button that puts it
@@ -1159,9 +1173,9 @@ File-based routing, one file a route, flat under `pages/`:
   then once
   `CameOnNote`, then its views (below). The roles' AI responsibilities, their table and the
   review service's status went with #195.
-- **`/ai` is titled Agents and has two views** (`?tab=agents|activity`, the old `runs`
-  opens Activity, and `key` or `models` open Settings › AI over the page; a segmented
-  control in the header): Agents (`components/agents/AgentsPanel`, #222: `RoleList`, a
+- **`/ai` is titled Agents and has three views** (`?tab=agents|activity|settings`, the
+  old `runs` opens Activity, and `key` or `models` open Settings; a segmented control in
+  the header): Agents (`components/agents/AgentsPanel`, #222: `RoleList`, a
   row a role with the steps it wakes on, beside `SkillPane`, the picked
   role's skill file) and Activity (`RunList`, the workspace's
   runs from `ListAgentRuns`, polled while one is open). The panel answers its own width
@@ -1178,9 +1192,17 @@ File-based routing, one file a route, flat under `pages/`:
   `saveAgentEdits` (`lib/agents`): it reads the agent again and sends only its own
   change over it, so a page that saves second keeps the other's edit. The canvas, the
   table and the edit sheet went in #222, and `/agent` only sends an old link to `/ai`.
-  The key, the limit and What is
-  sent are in Settings › AI; a key saved or removed there sends `AI_CHANGED` and
-  the page reads its state again. The sidebar and the palette call the page Agents.
+  **Agents › Settings** (#291 item 14, `components/ai/AgentSettings`) holds the coding
+  agent (Change opens `ChooseAgent`), a key row for each maker (`AiKeyRow`), the daily
+  limit (`AiLimitRow`), What is sent (`AiSentRow`) and Ready for agents; there is no
+  Settings › AI. Every Add key button (the start card, the chat's key note, Change
+  agent's form, a Ready row) goes through `openAgentKey(provider)` in `lib/ready`: on
+  `/ai` it sends `AGENT_KEY_EVENT`, elsewhere it opens `/ai?tab=settings&key=<maker>`,
+  and that row opens with its field (`opened`). **Pause all agents** in the header is
+  `PauseAgents` (`AgentRuns.paused`, read into `AiSettings.paused`): the coding lane
+  claims nothing while it is set (`paused_here`, beside `FLOWLINE_AGENTS_PAUSED`), a run
+  already going finishes, the chat is not paused, and the bar says "paused" with Resume.
+  The sidebar and the palette call the page Agents.
   Elsewhere: Settings' Flow line & roles section has an Agent column (`RoleView.agent_id`,
   `agent_on`, "Agent on" or "Not started"), the flow line's step panel names the agent
   that works there (`StepAiCard`; a step itself carries no agent chip, on any page, since
@@ -1769,7 +1791,10 @@ window (⌘,, its gear and the workspace menu open it, its size, nav and title h
 every section, ⌘K finding a section by what it holds, an old `/workspace?tab=` link
 opening it over the page, ⌘/ opening the chat over it, and on a phone its list then one
 section), the workspace menu (the email inside, Appearance, the help, Sign out), a cut strip fading
-on its cut side (the step line), the Agents page's bar in each of its states and Start agents, an agent for each
+on its cut side (the step line), the Agents page's bar in each of its states and Start agents, its Settings
+tab (the keys, the limit, Ready for agents, every key button landing on its field, Pause all agents
+and Resume), a project's Settings tab (its repositories and their switches, Runs on its own, Rename
+and Archive, opened from Settings › Projects), an agent for each
 role that owns a step, with no switch, each with a skill file of its own, one edited in place, kept
 while another page is open, saved without losing another page's edit, replaced from a
 file, downloaded and put back on Flowline's version, an edit role's allowed commands
