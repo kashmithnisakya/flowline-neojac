@@ -102,8 +102,11 @@ graph layers {
                     | lib.chat
                     | lib.session
                     | lib.filters
-                    | lib.facets;
+                    | lib.facets
+                    | lib.guide;
             }
+
+            lib.setup;
         }
 
         """What every area draws with: the registry primitives, glyphs, the shared
@@ -497,11 +500,25 @@ graph layers {
                     | components.auth.SsoButtons;
             }
 
-            """Setup's card: its parts and the steps it gives a workspace."""
+            """Setup's card: its frame, its parts, the stepper and the steps it gives
+            a workspace."""
             layer setup {
                 components.setup.SetupCard
                     | components.setup.SetupParts
-                    | components.setup.SetupSteps;
+                    | components.setup.SetupSteps
+                    | components.setup.SetupStepper
+                    | components.setup.StepFoot;
+            }
+
+            """Setup's four steps: the workspace, GitHub, the agents and the tests."""
+            layer setupsteps {
+                components.setup.WorkspaceStep
+                    | components.setup.GithubStep
+                    | components.setup.GithubView
+                    | components.setup.GithubPick
+                    | components.setup.AgentsStep
+                    | components.setup.AgentsKey
+                    | components.setup.TestsStep;
             }
         }
 
@@ -584,6 +601,8 @@ graph layers {
                     | components.chrome.SidebarProjects
                     | components.chrome.WorkspaceMenu
                     | components.chrome.HelpItems
+                    | components.chrome.GettingStarted
+                    | components.chrome.GuideRow
                     | components.chrome.Mark;
             }
 
@@ -745,7 +764,7 @@ graph spaces {
 
 graph import {
     edge Agenda: agenda --> projectpages;
-    edge Agents: agents --> aisettings | aiview | routes;
+    edge Agents: agents --> aisettings | aiview | routes | setupsteps;
     edge Agentsetup: agentsetup --> aisettings
         | client
         | clientstate
@@ -753,16 +772,18 @@ graph import {
         | delivery
         | doors
         | figures
+        | front
         | lanes
         | mcptokens
         | routes
         | services.tasks.tasks
         | settings
+        | setupsteps
         | sync
         | views;
-    edge Ai: ai --> chrome | routes | settings;
+    edge Ai: ai --> chrome | front | routes | settings;
     edge Aisettings: aisettings --> routes | window;
-    edge Aiview: aiview --> aisettings | routes;
+    edge Aiview: aiview --> aisettings | routes | setupsteps;
     """Pages and components call the walkers; the server never reads the browser's
     code."""
     edge Api: api --> board | checklist | kit | projectpages | routes | sheet | site;
@@ -795,6 +816,7 @@ graph import {
         | groups
         | history
         | kit
+        | lib.setup
         | linestation
         | mcptokens
         | needs
@@ -809,6 +831,8 @@ graph import {
         | routes
         | rows
         | runs
+        | setup
+        | setupsteps
         | sheet
         | sheetparts
         | sidebar
@@ -827,7 +851,7 @@ graph import {
     edge Cells: cells --> columns | groups | projectpages | sheet | sheetparts;
     edge Chat: chat --> heads | routes;
     edge Checklist: checklist --> components.board.TaskDialog;
-    edge Choose: choose --> aisettings | aiview | routes | skill;
+    edge Choose: choose --> aisettings | aiview | routes | setupsteps | skill;
     edge Chrome: chrome --> routes | settings;
     edge Client: client --> ai
         | board
@@ -837,7 +861,8 @@ graph import {
         | kit
         | plan
         | routes
-        | settings;
+        | settings
+        | setupsteps;
     edge Clientstate: clientstate --> agenda
         | agents
         | aisettings
@@ -854,6 +879,7 @@ graph import {
         | github
         | heads
         | kit
+        | lib.setup
         | marks
         | parts
         | phone
@@ -863,6 +889,7 @@ graph import {
         | roles
         | routes
         | runs
+        | setupsteps
         | sidebar
         | skill
         | steps
@@ -893,9 +920,11 @@ graph import {
         | routes
         | settingparts
         | setup
+        | setupsteps
         | sheet
         | sheetparts
         | shots
+        | sidebar
         | sitenav
         | skill
         | steppanel
@@ -922,6 +951,7 @@ graph import {
     edge Github: github --> window;
     edge Groundwork: groundwork --> agentsetup
         | board
+        | client
         | delivery
         | doors
         | filters
@@ -965,9 +995,11 @@ graph import {
         | client
         | clientstate
         | doors
+        | front
         | routes
         | runs
-        | settings;
+        | settings
+        | setupsteps;
     edge Linestation: linestation --> projectpages;
     edge Marks: marks --> agenda
         | agents
@@ -1010,6 +1042,7 @@ graph import {
         | runs
         | settingparts
         | setup
+        | setupsteps
         | sheet
         | sheetparts
         | shots
@@ -1046,6 +1079,7 @@ graph import {
         | routes
         | runs
         | setup
+        | setupsteps
         | sheet
         | sheetparts
         | skill
@@ -1059,6 +1093,7 @@ graph import {
     edge Rolesettings: rolesettings --> window;
     edge Rows: rows --> columns | projectpages | sheet;
     edge Runs: runs --> aiview | chat | sheet;
+    edge Setupsteps: setupsteps --> routes;
     edge Tasks: services.tasks.tasks --> delivery | doors | sync | views;
     edge Settingparts: settingparts --> aisettings
         | general
@@ -1068,7 +1103,7 @@ graph import {
         | projectsettings
         | rolesettings;
     edge Settings: settings --> routes;
-    edge Setup: setup --> routes;
+    edge Setup: setup --> routes | setupsteps;
     """The types and the fixed lists are read on both sides, and read neither."""
     edge Shared: shared --> agenda
         | agents
@@ -1122,6 +1157,7 @@ graph import {
         | runs
         | settings
         | setup
+        | setupsteps
         | sheet
         | sheetparts
         | sidebar
@@ -1173,6 +1209,7 @@ graph import {
         | roles
         | rolesettings
         | routes
+        | setupsteps
         | sheet
         | sheetparts
         | sidebar
@@ -1182,7 +1219,15 @@ graph import {
         | steps
         | timeline
         | window;
-    edge Sync: sync --> ghsection | github | projectpages | routes | settings | views;
+    edge Sync: sync --> client
+        | front
+        | ghsection
+        | github
+        | projectpages
+        | routes
+        | settings
+        | setupsteps
+        | views;
     edge Timeline: timeline --> agenda | projectpages;
     edge Ui: ui --> agents
         | aisettings
@@ -1216,6 +1261,7 @@ graph import {
         | runs
         | settingparts
         | setup
+        | setupsteps
         | sheet
         | sidebar
         | stepline
@@ -1354,7 +1400,12 @@ graph import {
     components.agents.SkillPane ++> components.agents.AgentsPanel { SkillPane }
     components.common.LoadFailed ++> components.agents.AgentsPanel { LoadFailed }
     components.ui.skeleton ++> components.agents.AgentsPanel { Skeleton }
-    lib.agents ++> components.agents.AgentsPanel { editPlaces, runsOn, saveAgentEdits }
+    lib.agents ++> components.agents.AgentsPanel {
+        askedAgent,
+        editPlaces,
+        runsOn,
+        saveAgentEdits,
+    }
     lib.run ++> components.agents.AgentsPanel { launch }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
     models ++> components.agents.AgentsPanel { AgentView, AiKeys, StepView }
@@ -1878,6 +1929,25 @@ graph import {
         ITEM_OFF,
     }
     components.chrome.SidebarProjects ++> components.chrome.Sidebar { SidebarProjects }
+    components.chrome.GettingStarted ++> components.chrome.Sidebar { GettingStarted }
+    components.chrome.GuideRow ++> components.chrome.GettingStarted { GuideRow }
+    components.ui.button ++> components.chrome.GettingStarted { Button }
+    lib.guide ++> components.chrome.GettingStarted {
+        guideItems,
+        guideOpen,
+        openGuideItem,
+        noteGuide,
+    }
+    lib.run ++> components.chrome.GettingStarted { launch }
+    lib.workspace ++> components.chrome.GettingStarted { cachedView }
+    lib.guide ++> components.chrome.GuideRow { GuideItem }
+    lib.guide ++> components.chrome.HelpItems { guideItems, noteGuide }
+    lib.run ++> components.chrome.HelpItems { launch }
+    lib.workspace ++> components.chrome.HelpItems { cachedView }
+    lib.settings ++> lib.guide { openSettings }
+    lib.workspace ++> lib.guide { rememberGuide }
+    services.workspace.workspace ++> lib.guide { NoteGuide }
+    lib.guide ++> pages.flowlines { noteGuide }
     components.common.CommandPalette ++> components.chrome.Sidebar { PageIcon }
     lib.keys ++> components.chrome.Sidebar { keyHint }
     lib.settings ++> components.chrome.Sidebar { openSettings }
@@ -2442,15 +2512,79 @@ graph import {
     }
     lib.dates ++> components.roadmap.agenda { prettyDay, dueTone }
     models ++> components.roadmap.agenda { TaskRow }
-    components.common.glyphs ++> components.setup.SetupCard { Spinner }
-    components.setup.SetupParts ++> components.setup.SetupCard {
+    components.setup.SetupStepper ++> components.setup.SetupCard { SetupStepper }
+    components.setup.SetupSteps ++> components.setup.SetupCard { SetupSteps }
+    models ++> components.setup.SetupCard { StepView }
+    components.common.glyphs ++> components.setup.WorkspaceStep { Spinner }
+    components.setup.SetupParts ++> components.setup.WorkspaceStep {
         StepTitle,
         SetupField,
         SaveError,
     }
-    components.setup.SetupSteps ++> components.setup.SetupCard { SetupSteps }
-    components.ui.button ++> components.setup.SetupCard { Button }
-    models ++> components.setup.SetupCard { StepView }
+    components.ui.button ++> components.setup.WorkspaceStep { Button }
+    components.common.glyphs ++> components.setup.StepFoot { Spinner }
+    components.ui.button ++> components.setup.StepFoot { Button }
+    lib.run ++> components.setup.StepFoot { launch }
+    lib.run ++> components.setup.GithubStep { launch }
+    lib.run ++> components.setup.AgentsStep { launch }
+    lib.run ++> components.setup.TestsStep { launch }
+    components.setup.GithubView ++> components.setup.GithubStep { GithubView }
+    lib.setup ++> components.setup.GithubStep {
+        INSTALL_BACK,
+        installFromAddress,
+        listRepos,
+        linkRepo,
+    }
+    lib.workspace ++> components.setup.GithubStep { loadWorkspace }
+    services.github.github ++> components.setup.GithubStep { StartGithubInstall }
+    components.setup.GithubPick ++> components.setup.GithubView { GithubPick }
+    components.setup.SetupParts ++> components.setup.GithubView { StepTitle, SaveError }
+    components.setup.StepFoot ++> components.setup.GithubView { StepFoot }
+    components.ui.skeleton ++> components.setup.GithubView { Skeleton }
+    components.ui.switch ++> components.setup.GithubPick { Switch }
+    components.common.ErrorNote ++> components.setup.AgentsStep { ErrorNote }
+    components.setup.AgentsKey ++> components.setup.AgentsStep { AgentsKey }
+    components.setup.SetupParts ++> components.setup.AgentsStep { StepTitle }
+    components.setup.StepFoot ++> components.setup.AgentsStep { StepFoot }
+    components.ui.skeleton ++> components.setup.AgentsStep { Skeleton }
+    constants ++> components.setup.AgentsStep { ACP_AGENTS }
+    lib.agents ++> components.setup.AgentsStep { agentsState, agentsWords }
+    lib.runs ++> components.setup.AgentsStep { codingAgent }
+    lib.workspace ++> components.setup.AgentsStep { forgetWorkspace }
+    models ++> components.setup.AgentsStep { AiKeys }
+    services.agents.agents ++> components.setup.AgentsStep { GetAiSettings }
+    services.agents.keys ++> components.setup.AgentsStep { ListAiKeys, StartAgents }
+    components.agents.KeyField ++> components.setup.AgentsKey { KeyField }
+    components.agents.RunnerTabs ++> components.setup.AgentsKey { RunnerTabs }
+    components.ai.WhatIsSent ++> components.setup.AgentsKey { WhatIsSent }
+    components.ui.button ++> components.setup.AgentsKey { Button }
+    lib.agents ++> components.setup.AgentsKey {
+        makerOf,
+        keyOf,
+        chatNote,
+        keyTerms,
+        editTerms,
+    }
+    lib.run ++> components.setup.AgentsKey { launch }
+    models ++> components.setup.AgentsKey { AiKeys }
+    components.setup.SetupParts ++> components.setup.TestsStep { StepTitle, SetupField }
+    components.setup.StepFoot ++> components.setup.TestsStep { StepFoot }
+    components.ui.skeleton ++> components.setup.TestsStep { Skeleton }
+    lib.setup ++> components.setup.TestsStep { saveTests }
+    lib.workspace ++> components.setup.TestsStep { loadWorkspace }
+    models ++> components.setup.TestsStep { AgentView }
+    services.agents.crew ++> components.setup.TestsStep { ListAgents }
+    lib.agents ++> lib.setup { commandLines, commandsProblem, saveAgentEdits }
+    lib.run ++> lib.setup { promised }
+    models ++> lib.setup { AgentView }
+    lib.workspace ++> lib.setup { forgetWorkspace }
+    services.github.github ++> lib.setup {
+        CompleteGithubInstall,
+        ListGithubRepos,
+        SetRepoAutoSync,
+        SyncGithub,
+    }
+    services.roster.roster ++> lib.setup { AddRepo }
     components.common.glyphs ++> components.setup.SetupParts { WarnIcon }
     components.ui.input ++> components.setup.SetupParts { Input }
     components.ui.label ++> components.setup.SetupParts { Label }
@@ -2934,6 +3068,7 @@ graph import {
     lib.session ++> pages.index { checkSession }
     components.chat.ChatDock ++> pages.layout { ChatDock }
     lib.chat ++> pages.layout { tellChatShown }
+    lib.setup ++> pages.layout { backToSetup }
     components.chrome.ChromeEvents ++> pages.layout { ChromeEvents }
     components.chrome.KeyboardSheet ++> pages.layout { KeyboardSheet }
     components.chrome.PhoneHeader ++> pages.layout { PhoneHeader }
@@ -3063,11 +3198,16 @@ graph import {
     services.tasks.tasks ++> pages.roadmap { UpdateTask, DeleteTask }
     components.common.LoadFailed ++> pages.setup { LoadFailed }
     components.setup.SetupCard ++> pages.setup { SetupCard }
+    components.setup.WorkspaceStep ++> pages.setup { WorkspaceStep }
+    components.setup.GithubStep ++> pages.setup { GithubStep }
+    components.setup.AgentsStep ++> pages.setup { AgentsStep }
+    components.setup.TestsStep ++> pages.setup { TestsStep }
+    lib.setup ++> pages.setup { askedStep, showStep }
     components.ui.skeleton ++> pages.setup { Skeleton }
     constants ++> pages.setup { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
     lib.failure ++> pages.setup { failureOf }
     lib.session ++> pages.setup { fetchProfile, patchProfile }
-    lib.workspace ++> pages.setup { forgetWorkspace }
+    lib.workspace ++> pages.setup { forgetWorkspace, loadWorkspace }
     models ++> pages.setup { StepView }
     services.flowlines.flowlines ++> pages.setup { GetFlowLine, SeedWorkspace }
     services.projects.projects ++> pages.setup { ListProjects, SaveProject }
@@ -3485,7 +3625,7 @@ graph import {
         ensure_tallies,
         ensure_arrows,
     }
-    services.workspace.workspace ++> services.board.board { workspace_view }
+    services.workspace.workspace ++> services.board.board { workspace_view, GuideView }
     constants ++> services.filters.filters {
         FILTER_TABLES,
         FILTER_SET_PAGES,
@@ -3923,6 +4063,8 @@ graph import {
     models ++> services.workspace.workspace {
         Agents,
         Agent,
+        AgentRuns,
+        AgentRun,
         Project,
         Repo,
         WorkflowSteps,

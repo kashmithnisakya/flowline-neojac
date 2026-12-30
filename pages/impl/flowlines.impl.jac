@@ -253,6 +253,9 @@ impl page -> JsxPage {
         rows: list[Project] = ws["projects"];
         projects = rows;
         roleRows = ws["roles"];
+        if ws["ok"] and ws["guide"] and not ws["guide"].line_seen {
+            launch(noteGuide("line"));
+        }
         if ws["ok"] and ws["flow_name"] {
             lineName = ws["flow_name"];
         }

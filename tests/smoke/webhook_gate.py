@@ -312,6 +312,11 @@ def main() -> int:
     check("AddRepo without a project attaches nothing", not walker("AddRepo", {"full_name": REPO}).get("id"))
     rid = walker("AddRepo", {"full_name": REPO, "project_id": pid_a}).get("id", "")
     check("AddRepo", bool(rid))
+    # #291 item 12: a new repository brings its issues in and moves them to Done,
+    # and writes nothing to GitHub until a person turns that on.
+    check("  a new repository imports and moves to Done, and writes nothing to GitHub",
+          repo_flags(REPO) == (True, True) and not any(repo_flag(REPO, k) for k in ("auto_close", "label_sync", "auto_issue")),
+          [repo_flag(REPO, k) for k in ("auto_sync", "auto_done", "auto_close", "label_sync", "auto_issue")])
     walker("SetRepoAutoSync", {"repo_id": rid, "enabled": True})
     walker("SetRepoAutoDone", {"repo_id": rid, "enabled": True})
     s = walker("SyncGithub")

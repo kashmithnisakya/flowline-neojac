@@ -4,7 +4,23 @@ impl showKeys {
 }
 
 impl HelpItems(mod: str, onKeys: Callable[[], any]) -> JsxElement {
+    view = cachedView();
+    items = guideItems(view);
+    hidden = len(items) > 0
+        and view["guide"].hidden
+        and len([i for i in items if not i.done]) > 0;
     return <>
+        {
+            if hidden {
+                <DropdownMenuItem
+                    key="guide"
+                    className="gap-2 px-2 py-1"
+                    data-menu-help="guide"
+                    onSelect={lambda { launch(noteGuide("show")); }}
+                ><PageIcon name="flowline" className="text-muted-foreground" />
+                    Getting started</DropdownMenuItem>
+            }
+        }
         <DropdownMenuItem asChild={True} className="gap-2 px-2 py-1">
             <a
                 href={DOCS_URL}

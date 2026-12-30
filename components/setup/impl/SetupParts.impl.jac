@@ -21,6 +21,7 @@ impl SetupField(
     onChange: Callable[[str], any],
     autoComplete: str = "off",
     first: bool = False,
+    mono: bool = False,
 ) -> JsxElement {
     noteId = id + ("-error" if error else "-hint");
     return <div className="grid gap-2">
@@ -34,7 +35,8 @@ impl SetupField(
             onChange={lambda (e: any) { onChange(e.target.value) }}
             placeholder={placeholder}
             autoFocus={first}
-            className="h-10"
+            spellCheck={not mono}
+            className={"h-10 font-mono" if mono else "h-10"}
         />
         {
             if error {

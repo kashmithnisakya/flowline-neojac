@@ -13,6 +13,7 @@ def:pub SetupField(
     onChange: Callable[[str], any],
     autoComplete: str = "off",
     first: bool = False,
+    mono: bool = False,
 ) -> JsxElement;
 
 def FieldError(id: str, message: str) -> JsxElement;

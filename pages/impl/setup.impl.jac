@@ -45,7 +45,8 @@ impl templateSteps -> list[StepView] {
 }
 
 impl page -> JsxPage {
-    has ready: bool = False,
+    has step: str = askedStep() or "workspace",
+        ready: bool = False,
         failed: str = "",
         retrying: bool = False,
         orgName: str = "",
@@ -81,13 +82,17 @@ impl page -> JsxPage {
                 savedProject = first.name;
                 projectId = jid(first);
             }
+            made: list[StepView] = [];
             if existingOrg.strip() and len(existing) > 0 {
                 flowResult = await (root spawn GetFlowLine(with_counts=False));
                 made = flowResult.reports[0] if flowResult.reports else [];
-                if len(made) > 0 {
-                    navigate("/board");
-                    return;
-                }
+            }
+            if len(made) > 0 and not askedStep() {
+                navigate("/board");
+                return;
+            }
+            if len(made) == 0 {
+                step = "workspace";
             }
         } except Exception as e {
             failed = failureOf(e);
@@ -97,6 +102,15 @@ impl page -> JsxPage {
         failed = "";
         retrying = False;
         ready = True;
+    }
+    def goTo(next: str) {
+        step = next;
+        showStep(next);
+    }
+    async def finish {
+        ws = await loadWorkspace();
+        held = len([p for p in ws["projects"] if int(p.task_total) > 0]) > 0;
+        navigate("/board" if held else "/board?new=1");
     }
     async def retry {
         retrying = True;
@@ -161,7 +175,8 @@ impl page -> JsxPage {
             fresh = applied.reports[0] if applied.reports else [];
             if len(fresh) > 0 {
                 forgetWorkspace();
-                navigate("/board?new=1");
+                busy = False;
+                goTo("github");
                 return;
             }
             saveError = "The flow line could not be set up. Try again.";
@@ -169,6 +184,50 @@ impl page -> JsxPage {
             saveError = "Could not set up the workspace. Try again.";
         }
         busy = False;
+    }
+
+    def pickStep -> JsxElement {
+        if step == "github" {
+            return <GithubStep
+                key="github"
+                projectId={projectId}
+                projectName={projectName}
+                onNext={lambda { goTo("agents"); }}
+                onBack={lambda { goTo("workspace"); }}
+            />;
+        }
+        if step == "agents" {
+            return <AgentsStep
+                key="agents"
+                onNext={lambda { goTo("tests"); }}
+                onBack={lambda { goTo("github"); }}
+            />;
+        }
+        if step == "tests" {
+            return <TestsStep
+                key="tests"
+                onDone={finish}
+                onBack={lambda { goTo("agents"); }}
+            />;
+        }
+        return <WorkspaceStep
+            key="workspace"
+            orgName={orgName}
+            projectName={projectName}
+            orgError={orgError}
+            projectError={projectError}
+            saveError={saveError}
+            busy={busy}
+            onOrg={lambda (v: str) {
+                orgName = v;
+                orgError = "";
+            }}
+            onProject={lambda (v: str) {
+                projectName = v;
+                projectError = "";
+            }}
+            onSubmit={submit}
+        />;
     }
 
     steps = templateSteps();
@@ -203,25 +262,7 @@ impl page -> JsxPage {
                     ><Skeleton className="h-80 w-full" /></div>
                 </div>
             } else {
-                <SetupCard
-                    key="card"
-                    orgName={orgName}
-                    projectName={projectName}
-                    orgError={orgError}
-                    projectError={projectError}
-                    saveError={saveError}
-                    busy={busy}
-                    steps={steps}
-                    onOrg={lambda (v: str) {
-                        orgName = v;
-                        orgError = "";
-                    }}
-                    onProject={lambda (v: str) {
-                        projectName = v;
-                        projectError = "";
-                    }}
-                    onSubmit={submit}
-                />
+                <SetupCard key="card" at={step} steps={steps} body={pickStep()} />
             }
         }
     </div>;

@@ -36,8 +36,11 @@ impl Sidebar(
             <SidebarLink page={OVERVIEW} path={path} />
             <SidebarAi path={path} />
         </nav>
-        <div className="mt-3"><SidebarProjects path={path} /></div>
+        <div className="mt-3 min-h-0 shrink overflow-y-auto">
+            <SidebarProjects path={path} />
+        </div>
         <div className="flex-1" />
+        <GettingStarted path={path} />
         <button
             type="button"
             data-settings-open="true"

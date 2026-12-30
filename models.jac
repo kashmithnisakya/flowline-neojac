@@ -74,7 +74,9 @@ obj RunPost {
 }
 
 node Organization {
-    has name: str = "";
+    has name: str = "",
+        guide_hidden: bool = False,
+        guide_seen: list[str] = [];
 }
 
 obj OrganizationView {
@@ -734,7 +736,8 @@ obj GhRepoRow {
     has full_name: str,
         private: bool = False,
         description: str = "",
-        attached: bool = False;
+        attached: bool = False,
+        open_issues: int = 0;
 }
 
 obj GhIssueRow {

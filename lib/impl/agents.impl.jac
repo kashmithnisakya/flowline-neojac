@@ -407,3 +407,9 @@ impl saveAgentEdits(id: str, changes: dict[str, any]) -> dict[str, any] {
         "agent": None,
     };
 }
+
+impl askedAgent -> str {
+    w: any = window;
+    params: any = new(w.URLSearchParams, str(w.location.search));
+    return str(params.get("agent") or "");
+}

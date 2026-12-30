@@ -98,3 +98,8 @@ The file is named for its role. `URL` is the browser's own name here: read off
 fields as the server holds them now, with only `changes` over them: a page that
 saves second keeps the other's edit (#198). It decodes the reply's agent, since a
 field read off the dict raises.
+
+## askedAgent
+
+The role's agent an address names (`/ai?agent=<id>`), which the Agents view opens on:
+Getting started's tests item goes to the role whose runs may change code.

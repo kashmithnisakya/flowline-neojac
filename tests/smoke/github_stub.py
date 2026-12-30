@@ -391,7 +391,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"id": int(m.group(1)), "account": {"login": "stub-org"},
                                         "permissions": permissions_of(m.group(1))})
             if url.path == "/installation/repositories":
-                rows = [{"full_name": r, "private": False, "description": "stub"}
+                rows = [{"full_name": r, "private": False, "description": "stub",
+                         "open_issues_count": sum(1 for i in STATE["repos"][r].values() if i.get("state") == "open")}
                         for r in sorted(STATE["repos"])]
                 return self._send(200, {"repositories": rows if q.get("page", "1") == "1" else []})
             m = re.fullmatch(r"/repos/([^/]+/[^/]+)/issues", url.path)

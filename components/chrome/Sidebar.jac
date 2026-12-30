@@ -1,5 +1,5 @@
 """The left sidebar at lg and up: the workspace menu, search, Overview, Agents, the
-projects, and Settings."""
+projects, Getting started and Settings."""
 
 glob OVERVIEW: dict[str, str] = {
     "key": "overview",

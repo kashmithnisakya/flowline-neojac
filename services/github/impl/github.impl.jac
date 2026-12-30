@@ -234,6 +234,7 @@ impl ListGithubRepos.browse with Root entry {
                 private=bool(item.get("private")),
                 description=str(item.get("description") or ""),
                 attached=full in known,
+                open_issues=int(item.get("open_issues_count") or 0),
             ),
         );
     }
@@ -1914,6 +1915,7 @@ impl repo_row_json(r: GhRepoRow) -> dict[str, any] {
         "private": r.private,
         "description": r.description,
         "attached": r.attached,
+        "open_issues": r.open_issues,
     };
 }
 

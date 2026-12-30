@@ -30,6 +30,8 @@ write.
 
 ::: obj WorkspaceView h3
 
+::: obj GuideView h3
+
 ::: obj FilterSetView h3
 
 ## Roadmap

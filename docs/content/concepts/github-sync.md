@@ -171,11 +171,13 @@ GitHub, each on an explicit action.
 ## Per-repo policy
 
 Each flag is a switch in the repository's automation panel in Workspace's GitHub section (`/workspace?tab=github`).
+The defaults are a repository added new (#291): what comes in from GitHub starts on,
+and what writes to GitHub starts off. A repository linked before keeps its switches.
 
 | Flag | Switch | Default | Effect |
 | --- | --- | --- | --- |
-| `auto_sync` | Import issues into *project* | off | File new issues as tasks. Turning it on clears the cursor, so the next sync back-fills the repo's history. |
-| `auto_done` | Move a card to Done when its issue closes or its pull request merges | off | A closed issue, or a merged PR on a card In Progress or in Review, moves the card to the done step. |
+| `auto_sync` | Import issues into *project* | on | File new issues as tasks. Turning it on clears the cursor, so the next sync back-fills the repo's history. |
+| `auto_done` | Move a card to Done when its issue closes or its pull request merges | on | A closed issue, or a merged PR on a card In Progress or in Review, moves the card to the done step. |
 | `auto_close` | Close the issue when its card moves to Done | off | A card landing on Done closes its GitHub issue; a card leaving Done reopens it. |
 | `label_sync` | Add the flow line's labels as work moves | off | A move writes the crossed arrow's GitHub label and takes the left step's unkept labels off. Turning it on creates the labels in the repo. |
 | `auto_issue` | Create a GitHub issue for each new task in *project* | off | A task made in the project opens an issue in this repo with its title and notes. One repo a project can have it on. |
