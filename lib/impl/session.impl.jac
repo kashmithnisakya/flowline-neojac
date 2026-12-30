@@ -51,6 +51,14 @@ impl forgetSession {
     }
 }
 
+impl signOut {
+    forgetSession();
+    localStorage.removeItem(LIVE_KEY);
+    localStorage.setItem(SIGNED_OUT_KEY, "1");
+    await jacLogout();
+    window.location.href = "/login";
+}
+
 impl readMe -> dict[str, any] {
     try {
         name = await signedInName();

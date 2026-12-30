@@ -74,6 +74,17 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                         d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"
                     />
                 </g>
+            } elif name == "help" {
+                <g key="help">
+                    <circle cx={8} cy={8} r={6} />
+                    <path d="M6.3 6.2a1.8 1.8 0 0 1 3.4.8c0 1.2-1.7 1.4-1.7 2.5" />
+                    <path d="M8 11.6v.1" strokeWidth={1.8} />
+                </g>
+            } elif name == "news" {
+                <path
+                    key="news"
+                    d="M8 2.5 9.4 6.6l4.1 1.4-4.1 1.4L8 13.5 6.6 9.4 2.5 8l4.1-1.4Z"
+                />
             } elif name == "close" {
                 <path key="close" d="m4 4 8 8M12 4l-8 8" />
             } elif name == "back" {
@@ -304,6 +315,17 @@ impl CommandPalette(
             firstFree = i + 1;
         }
     }
+    namedAt = -1;
+    for (i, named) in enumerate(pageItems + actionItems) {
+        if namedAt < 0 and q and named["label"].lower() == q {
+            if i >= nPages or not isCurrent(named["to"]) {
+                namedAt = i;
+            }
+        }
+    }
+    if namedAt >= 0 {
+        firstFree = namedAt;
+    }
     cursor = -1;
     if active == CHAT_PICKED and chatTail {
         cursor = chatRow;
@@ -359,6 +381,9 @@ impl CommandPalette(
             key = actionItems[index]["key"];
             if key == "new-task" {
                 go("/board?new=1", "flowline:new-task", "");
+            } elif key == "new-project" {
+                close();
+                openSettings("projects", "new");
             } elif key == "chat" {
                 askChat("");
             } elif key == "keys" {
@@ -368,8 +393,7 @@ impl CommandPalette(
                 close();
             } elif key == "signout" {
                 close();
-                await jacLogout();
-                window.location.href = "/login";
+                await signOut();
             }
             return;
         }

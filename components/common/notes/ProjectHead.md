@@ -1,10 +1,11 @@
 # ProjectHead
 
-The header every project page shares, one row from lg up as a Mac app's
-unified toolbar is (R12 of the polish audit): the project's name, its three
-views as a segmented control (a tab is a route, so a view keeps its own
-address), the page's `tools` (the board's Filter, saved sets, Display and
-search), then the page's actions and the Chat button on the right. The
+The header every project page shares: the project's name, its three views as a
+segmented control (a tab is a route, so a view keeps its own address), then the
+page's actions and the Chat button on the right, and the page's `tools` (the
+board's Filter, saved sets, Display and search) on a row of their own under them
+at every width (#291 item 6; R12 of the polish audit had them share the row while
+it had the room, so they moved as the chat or the task pane docked). The
 segmented control is a grey track with the current view raised on a card with a
 hairline ring, never a shadow: only floating layers cast one.
 

@@ -4,6 +4,9 @@ this browser's caches of both."""
 glob ORG_KEY: str = "flowline-org",
      ACCOUNT_KEY: str = "flowline-account";
 
+glob:pub LIVE_KEY: str = "flowline_session",
+         SIGNED_OUT_KEY: str = "flowline-signed-out";
+
 glob:pub STEPS_KEY: str = "flowline-steps",
          OVERVIEW_SHAPE_KEY: str = "flowline-overview-shape",
          ROADMAP_SHAPE_KEY: str = "flowline-roadmap-shape",
@@ -35,6 +38,7 @@ def:pub rememberOrgName(name: str);
 def:pub rememberAccount(who: str);
 def:pub forgetMe;
 def:pub forgetSession;
+async def:pub signOut;
 
 async def readMe -> dict[str, any];
 async def:pub fetchMe -> dict[str, any];

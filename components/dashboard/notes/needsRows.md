@@ -36,5 +36,7 @@ due date when late, else the day it stopped.
 
 ## withReview
 
-A review queue entry's context (its PR and "in review") on a row, so a
-review that turns late keeps it in Overdue. `held` is the task, if read.
+A review queue entry's context (its PR) on a row, so a review that turns late
+keeps it in Overdue. `held` is the task, if read. It adds no "in review": the row
+already names its step, and every handoff step's status is Review, so a Final
+check task read "Final check · in review" (#291 item 4).

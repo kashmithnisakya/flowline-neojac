@@ -157,7 +157,7 @@ and `dev`. It installs the exojac release `EXOJAC_VERSION` names.
        with the new-task dialog open, create a task from the board and see
        it survive a reload, see each step's header name the role that owns it
        ("Anyone" on a step anyone holds) and no Role column, the header's
-       tools on its own row at 1440 px and wrapping at 1280, New task in ink
+       tools on a row of their own at 1440 px and at 1280, New task in ink
        and a field's focus halo, see a moved row travel to its new place and
        stay put under reduced motion, see a phone's rows keep one shape,
        64 px and two lines, swipe one for Move and Done and hold one for the
@@ -214,9 +214,14 @@ and `dev`. It installs the exojac release `EXOJAC_VERSION` names.
        page completes it with exactly one callback, see a row's AI chip
        catch up when its sheet finds the run ended, open a coding run on the
        task sheet and see the run's plan and steps arrive (the run's replies
-       are stood in, since this server runs no coding agents), and last add a second project and see a page opened before
-       one is picked draw and the board's New task open. A failure uploads a
-       screenshot.
+       are stood in, since this server runs no coding agents), add a second project and see a page opened before
+       one is picked draw and the board's New task open, make a third from
+       the sidebar's + over the roadmap and see it open on the board, open the
+       same dialog from ⌘K and Settings › Projects, open Activity by its
+       address and see the sidebar's projects, and last sign out and see the
+       sign-in page say so, a sign-in refused for too many tries say why and
+       for how long, and ⌘K's Sign out leave nothing of the workspace in the
+       browser. A failure uploads a screenshot.
     12. Prints the tail of the server's and the stubs' logs, pass or fail.
 
 === "docs: build"

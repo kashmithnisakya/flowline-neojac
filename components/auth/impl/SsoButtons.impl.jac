@@ -76,10 +76,10 @@ impl SsoButtons(operation: str, onFailure: Callable[[str], any]) -> JsxElement {
         pending = platform;
         label = "Google" if platform == "google" else "GitHub";
         try {
-            localStorage.setItem("flowline_session", "1");
+            localStorage.setItem(LIVE_KEY, "1");
             await ssoStart(platform);
         } except Exception as e {
-            localStorage.removeItem("flowline_session");
+            localStorage.removeItem(LIVE_KEY);
             pending = "";
             launch(
                 onFailure(

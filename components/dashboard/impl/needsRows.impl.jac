@@ -115,7 +115,6 @@ impl withReview(row: dict[str, any], r: ReviewItem, held: any) -> dict[str, any]
         pr = "PR #" + str(held.pr_number);
     }
     row["meta"] = " · ".join([part for part in [row["meta"], pr] if part]);
-    row["note"] = "in review";
     return row;
 }
 

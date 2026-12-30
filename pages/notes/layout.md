@@ -31,6 +31,12 @@ Settings is a window over the page and changes no address, except on
 path change to any other page closes it, so a link inside it needs no close
 of its own (a close there would step history back under the link).
 
+New project is one dialog the layout keeps (`NewProject`, #291 item 9):
+`showSettings` answers the ask `new` on Projects with it instead of the window, so
+every door opens it over the page it is on. A saved project closes the window
+too, is picked, and opens on the board; a dialog closed on /workspace leaves that
+address the way the window does (`leaveSettingsAddress`).
+
 ## Shell.loadMe
 
 The organization name and the signed-in identity, through the one

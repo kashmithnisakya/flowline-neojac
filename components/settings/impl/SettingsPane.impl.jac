@@ -48,8 +48,6 @@ impl SettingsPane(
                     repos={repos}
                     loading={loading}
                     onChanged={loadAll}
-                    askNew={ask == "new"}
-                    onAsked={onAsked}
                 />
             } elif section == "roles" {
                 <RolesSection

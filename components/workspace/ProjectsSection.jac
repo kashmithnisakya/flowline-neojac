@@ -1,6 +1,6 @@
-"""Settings › Projects: create, rename, link a repository, archive."""
+"""Settings › Projects: rename, link a repository, archive, and the door to a new
+project."""
 
-import from "react" { useEffect }
 import from "sonner" { toast }
 
 def normalizeRepoInput(raw: str) -> str;
@@ -10,6 +10,4 @@ def:pub ProjectsSection(
     repos: list[RepoView] = [],
     loading: bool = False,
     onChanged: Callable[[], any] = None,
-    askNew: bool = False,
-    onAsked: Callable[[], any] = None,
 ) -> JsxElement;

@@ -9,6 +9,9 @@ From lg up the Agents view fills the window and its two sides scroll by themselv
 Activity is as long as its list. The Agents view stays mounted under Activity once
 seen, so the picked role and an edit in hand are there on the way back.
 
+`loadAll` reads the workspace beside its own data, as every page does, so the
+sidebar's projects are drawn on Activity too (#291 item 3).
+
 The key, the daily limit and "What is sent" are in Settings › AI (R13): an old
 `?tab=key` or `?tab=models` opens that section over the Agents view. A key changed
 there sends `AI_CHANGED`, and the page reads its state again.

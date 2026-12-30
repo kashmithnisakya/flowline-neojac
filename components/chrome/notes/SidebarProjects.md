@@ -8,5 +8,6 @@ A count follows a task write at once because the writer calls
 A count reads "16 open", never a bare number: the board's toolbar beside it
 counts open and Done apart, and its open figure is this one while no filter
 is on.
-The "+" opens Settings › Projects on its New project dialog, over the page
-that is open (`openSettings("projects", "new")`).
+The "+" opens the New project dialog over the page that is open
+(`openSettings("projects", "new")`, which the layout answers without the Settings
+window, #291 item 9).

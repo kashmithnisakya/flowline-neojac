@@ -14,10 +14,9 @@ Open work per project from the tallies kept on every task write.
 The GitHub sync never checks `active`, so an archived project with a
 linked repository still receives issues; the confirm says so.
 
-`askNew` is the page asking for the New project dialog (the sidebar's "+"):
-the section opens it and answers `onAsked`, so the page drops the ask and a
-remount does not open it again. It opens a tick late: opened in the window's
-own mount, the dialog sat under the window and Escape closed both.
+New project is the layout's one dialog (`NewProject`, #291 item 9): the add row
+and the table's empty state ask for it with `openSettings("projects", "new")`, and
+it opens over the window. This section's own dialog edits a project only.
 
 ## ProjectsSection.refresh
 
