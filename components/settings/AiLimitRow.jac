@@ -1,4 +1,4 @@
-"""Settings › AI's daily token limit: saved when the field loses focus, with a check
+"""The Agents page's daily token limit: saved when the field loses focus, with a check
 once it is kept."""
 
 import from "sonner" { toast }

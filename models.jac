@@ -379,7 +379,9 @@ node AgentRuns {
     has enabled: bool = False,
         enabled_at: str = "",
         told_always_on: bool = False,
-        day_counts: dict[str, int] = {};
+        day_counts: dict[str, int] = {},
+        paused: bool = False,
+        paused_at: str = "";
 }
 
 node FilterSets {
@@ -625,7 +627,8 @@ obj AiSettings {
     has enabled: bool,
         enabled_at: str,
         came_on: list[str] = [],
-        runner: str = "";
+        runner: str = "",
+        paused: bool = False;
 }
 
 obj AgentView {

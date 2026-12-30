@@ -1,6 +1,5 @@
 # ProjectDialog
 
-Create/edit dialog for a project. Repos are attached here: an optional repo
-field at creation, the full list (`ProjectRepos`) and an add field when editing.
-Removing one or making it the main one is saved at once, not by Save.
-The "Runs on its own" switch (`OnItsOwn`) shows while editing, and is saved at once too.
+Create or rename a project. At creation it takes an optional repository to link; a
+project's repositories, its switches and Runs on its own live on its Settings tab
+(#291 item 13), which renames through this dialog too.

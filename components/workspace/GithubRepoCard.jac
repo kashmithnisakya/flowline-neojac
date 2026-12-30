@@ -1,31 +1,8 @@
-"""One repository in the GitHub section: a card that folds, its switches grouped by
-which side they change."""
+"""One repository in the GitHub section: its project, how many of its switches are on,
+and the way to its issues."""
 
-obj RepoFlip {
-    has key: str,
-        title: str,
-        detail: str,
-        on: bool;
-}
+import from "@jac/runtime" { Link }
 
-def flipsIn(repo: RepoView, startStep: str) -> list[RepoFlip];
+def howMany(flags: list[bool]) -> str;
 
-def flipsOut(repo: RepoView) -> list[RepoFlip];
-
-def howMany(flips: list[RepoFlip]) -> str;
-
-def FlipGroup(
-    title: str,
-    note: str,
-    repo: RepoView,
-    flips: list[RepoFlip],
-    onFlip: Callable[[str, str, bool], any],
-) -> JsxElement;
-
-def:pub GithubRepoCard(
-    repo: RepoView,
-    startStep: str,
-    startOpen: bool,
-    onOpen: Callable[[str], any],
-    onFlip: Callable[[str, str, bool], any],
-) -> JsxElement;
+def:pub GithubRepoCard(repo: RepoView, onOpen: Callable[[str], any]) -> JsxElement;

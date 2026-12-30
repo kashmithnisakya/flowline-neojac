@@ -186,7 +186,12 @@ and `dev`. It installs the exojac release `EXOJAC_VERSION` names.
        role whose runs may change files and of no other, have a joined command
        refused before anything is sent, save two and find them after a reload,
        pick a model from the app's own dropdown, see one
-       side at a time on a phone and beside the chat, name a project's main
+       side at a time on a phone and beside the chat, find the keys, the
+       daily limit and Ready for agents on the Agents page's Settings tab,
+       where every key button lands with its field open, pause the agents and
+       resume them, open a project's own Settings tab from Settings › Projects
+       and find its repositories with their switches, Runs on its own, Rename
+       and Archive there, name a project's main
        repository, see each role name its agent
        in Settings and the Overview count the week's runs by agent,
        see a row's AI cell drawn dashed while its agent codes a task, open the chat from

@@ -158,12 +158,18 @@ def start_suite():
           walker("SeenAlwaysOn").get("ok") is True and walker("GetAiSettings").get("came_on") == [])
     check("  and no step carries an AI mark", all(st.get("ai") == [] for st in flow_steps().values()), flow_steps())
     check("  and the AI page lists no run", walker("ListAgentRuns").get("rows") == [])
+    held = walker("PauseAgents", {"paused": True})
+    check("Pause all agents is kept on the workspace", held.get("paused") is True
+          and walker("GetAiSettings").get("paused") is True, held)
     home = wg.TOKEN
     wg.login("agents-b")
     check("another workspace has neither its key nor a start", walker("GetAiSettings").get("enabled") is False
           and not any(p.get("connected") for p in walker("ListAiKeys").get("providers", [])))
+    check("  nor the pause", walker("GetAiSettings").get("paused") is False)
     check("  and sees none of the task's runs", runs(tid) == [])
     wg.TOKEN = home
+    check("  and resuming clears it", walker("PauseAgents", {"paused": False}).get("paused") is False
+          and walker("GetAiSettings").get("paused") is False)
 
 
 def agents():

@@ -3,8 +3,14 @@ impl refusal(error: str, message: str) -> dict[str, any] {
 }
 
 impl read_ai(holder: Root) -> AiSettings {
+    held = False;
+    for box in [holder --> [?:AgentRuns]] {
+        held = box.paused;
+    }
     if not agents_started(holder) {
-        return AiSettings(enabled=False, enabled_at="", runner=main_runner(holder));
+        return AiSettings(
+            enabled=False, enabled_at="", runner=main_runner(holder), paused=held
+        );
     }
     at = "";
     news: list[str] = [];
@@ -13,7 +19,11 @@ impl read_ai(holder: Root) -> AiSettings {
         news = [] if box.told_always_on else came_on(holder);
     }
     return AiSettings(
-        enabled=True, enabled_at=at, came_on=news, runner=main_runner(holder)
+        enabled=True,
+        enabled_at=at,
+        came_on=news,
+        runner=main_runner(holder),
+        paused=held,
     );
 }
 
@@ -32,6 +42,18 @@ impl came_on(holder: Root) -> list[str] {
 
 impl GetAiSettings.start with Root entry {
     report read_ai(here);
+}
+
+impl PauseAgents.start with Root entry {
+    visit agent_runs_box(here);
+}
+
+impl PauseAgents.hold with AgentRuns entry {
+    if here.paused != self.paused {
+        here.paused = self.paused;
+        here.paused_at = now_iso() if self.paused else "";
+    }
+    report read_ai(root);
 }
 
 impl SeenAlwaysOn.start with Root entry {

@@ -466,141 +466,6 @@ impl GithubSection(
         }
         attaching = "";
     }
-    def flipRepo(key: str, rid: str, enabled: bool) -> any {
-        if key == "auto_sync" {
-            return toggleAutoSync(rid, enabled);
-        }
-        if key == "auto_done" {
-            return toggleAutoDone(rid, enabled);
-        }
-        if key == "auto_close" {
-            return toggleAutoClose(rid, enabled);
-        }
-        if key == "label_sync" {
-            return toggleLabelSync(rid, enabled);
-        }
-        return toggleAutoIssue(rid, enabled);
-    }
-    async def toggleAutoSync(rid: str, enabled: bool) {
-        try {
-            result = await (root spawn SetRepoAutoSync(repo_id=rid, enabled=enabled));
-            payload = result.reports[0] if result.reports else None;
-            if payload and payload["ok"] {
-                forgetWorkspace();
-                rResult = await (root spawn ListRepos());
-                repos = rResult.reports[0] if rResult.reports else [];
-                toast.success(
-                    "Importing issues on. This repository's existing issues arrive on "
-                    "the next sync."
-                        if enabled
-                        else "Importing issues turned off",
-                );
-                await tellPage();
-            } else {
-                toast.error("Could not update that repository");
-            }
-        } except Exception as e {
-            toast.error("Could not update that repository");
-        }
-    }
-    async def toggleAutoDone(rid: str, enabled: bool) {
-        try {
-            result = await (root spawn SetRepoAutoDone(repo_id=rid, enabled=enabled));
-            payload = result.reports[0] if result.reports else None;
-            if payload and payload["ok"] {
-                forgetWorkspace();
-                rResult = await (root spawn ListRepos());
-                repos = rResult.reports[0] if rResult.reports else [];
-                toast.success(
-                    "Merged pull requests and closed issues will move their cards to "
-                    "Done"
-                        if enabled
-                        else "Moving cards to Done turned off",
-                );
-                await tellPage();
-            } else {
-                toast.error("Could not update that repository");
-            }
-        } except Exception as e {
-            toast.error("Could not update that repository");
-        }
-    }
-    async def toggleAutoClose(rid: str, enabled: bool) {
-        try {
-            result = await (root spawn SetRepoAutoClose(repo_id=rid, enabled=enabled));
-            payload = result.reports[0] if result.reports else None;
-            if payload and payload["ok"] {
-                forgetWorkspace();
-                rResult = await (root spawn ListRepos());
-                repos = rResult.reports[0] if rResult.reports else [];
-                toast.success(
-                    "Cards reaching Done will close their GitHub issue, and reopen it "
-                    "when moved back"
-                        if enabled
-                        else "Closing issues from Flowline turned off",
-                );
-                await tellPage();
-            } else {
-                toast.error("Could not update that repository");
-            }
-        } except Exception as e {
-            toast.error("Could not update that repository");
-        }
-    }
-    async def toggleLabelSync(rid: str, enabled: bool) {
-        try {
-            result = await (root spawn SetRepoLabelSync(repo_id=rid, enabled=enabled));
-            payload = result.reports[0] if result.reports else None;
-            if payload and payload["ok"] {
-                forgetWorkspace();
-                rResult = await (root spawn ListRepos());
-                repos = rResult.reports[0] if rResult.reports else [];
-                made = int(payload["labels"] or 0);
-                toast.success(
-                    (
-                        "Moves will add the flow line's labels on GitHub"
-                        + (" · created " + str(made) + " labels" if made > 0 else "")
-                    )
-                        if enabled
-                        else "Writing labels to GitHub turned off",
-                );
-                await tellPage();
-            } else {
-                toast.error("Could not update that repository");
-            }
-        } except Exception as e {
-            toast.error("Could not update that repository");
-        }
-    }
-    async def toggleAutoIssue(rid: str, enabled: bool) {
-        try {
-            result = await (root spawn SetRepoAutoIssue(repo_id=rid, enabled=enabled));
-            payload = result.reports[0] if result.reports else None;
-            if payload and payload["ok"] {
-                forgetWorkspace();
-                rResult = await (root spawn ListRepos());
-                repos = rResult.reports[0] if rResult.reports else [];
-                wasOn: list[str] = payload["turned_off"];
-                toast.success(
-                    (
-                        "Each new task in this project will open a GitHub issue here"
-                        + (
-                            " · turned off for " + ", ".join(wasOn)
-                                if len(wasOn) > 0
-                                else ""
-                        )
-                    )
-                        if enabled
-                        else "New tasks will not open GitHub issues",
-                );
-                await tellPage();
-            } else {
-                toast.error("Could not update that repository");
-            }
-        } except Exception as e {
-            toast.error("Could not update that repository");
-        }
-    }
     async def loadIssues(reset: bool, refresh: bool) {
         if not repoId {
             return;
@@ -900,12 +765,6 @@ impl GithubSection(
     {
         syncLine = "Connected. First sync within ten minutes.";
     }
-    startStep = "";
-    for st in steps {
-        if st.kind == "start" and not startStep {
-            startStep = st.name;
-        }
-    }
     if connectedAgo {
         exactStamps = "Connected " + connectedAgo + " (" + exactStamps + ")";
     }
@@ -930,7 +789,7 @@ impl GithubSection(
         section="github"
         title="GitHub"
         apart={True}
-        help="Choose what each repository sends to Flowline, and what Flowline sends back."
+        help="The connection, and the issues and pull requests in each repository."
     >
         {
             if invalid {
@@ -976,10 +835,8 @@ impl GithubSection(
                                     <GithubRepoList
                                         key="rows"
                                         repos={repos}
-                                        startStep={startStep}
                                         onOpen={openList}
                                         onAdd={openPicker}
-                                        onFlip={flipRepo}
                                     />
                                 }
                             }
@@ -1046,16 +903,32 @@ impl GithubSection(
                                                         x
                                                         for x in repos
                                                         if x.id == repoId
+                                                            and x.project_id
                                                     ] {
-                                                        <RepoAutomation
+                                                        <div
                                                             key={r.id}
-                                                            repo={r}
-                                                            onSync={lambda (v: bool) { toggleAutoSync(r.id, v) }}
-                                                            onDone={lambda (v: bool) { toggleAutoDone(r.id, v) }}
-                                                            onClose={lambda (v: bool) { toggleAutoClose(r.id, v) }}
-                                                            onLabels={lambda (v: bool) { toggleLabelSync(r.id, v) }}
-                                                            onIssue={lambda (v: bool) { toggleAutoIssue(r.id, v) }}
-                                                        />
+                                                            data-repo-switches-at={r.project_id}
+                                                            className="surface flex flex-wrap items-center gap-3 px-4 py-3"
+                                                        >
+                                                            <p
+                                                                className="min-w-0 flex-1 text-ui text-text-secondary"
+                                                            >
+                                                                {"Its switches, into "
+                                                                    "Flowline and out "
+                                                                    "to GitHub, are on "
+                                                                    + r.project_name
+                                                                    + "'s Settings tab."}
+                                                            </p>
+                                                            <Button
+                                                                asChild={True}
+                                                                variant="outline"
+                                                                size="sm"
+                                                            >
+                                                                <Link
+                                                                    to={"/project?id=" + r.project_id}
+                                                                >Open</Link>
+                                                            </Button>
+                                                        </div>
                                                     }
                                                 }
                                                 <div className="surface">

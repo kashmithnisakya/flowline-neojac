@@ -187,7 +187,7 @@ page the server itself serves, so the client has no callback route of its own.
   beside a rail (`?tab=` names the section shown).
 - `/ai` is Agents: one bar that says the agents run, or the one reason nothing
   does, then each role's skill file and model, or the runs. The key, the daily limit
-  and what is sent are in Settings › AI.
+  and what is sent are on the Agents page's Settings tab.
 - Pages are thin stateful shells. They own state and handlers (bodies in
   `pages/impl/`) and compose presentational components from
   `components/<area>/`.

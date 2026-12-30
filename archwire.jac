@@ -106,7 +106,7 @@ graph layers {
                     | lib.guide;
             }
 
-            lib.setup;
+            lib.setup | lib.ready | lib.repos;
         }
 
         """What every area draws with: the registry primitives, glyphs, the shared
@@ -171,6 +171,12 @@ graph layers {
                     | components.workspace.ConfirmDialog
                     | components.workspace.RowActions
                     | components.board.sheet.GrowText;
+            }
+
+            """A titled group of settings on a page, and the tick a done item
+            carries."""
+            layer groupparts {
+                components.common.SettingsGroup | components.common.Tick;
             }
 
             """The step line under a project page's header, and the phone's step
@@ -642,8 +648,8 @@ graph layers {
                     | components.workspace.CopyLine;
             }
 
-            """Settings › GitHub: connecting, the repository's automation, issues and
-            pull requests."""
+            """Settings › GitHub: connecting, the repositories, their issues and pull
+            requests."""
             layer github {
                 """GitHub's cards and tables: connect, scopes, the repository picker,
                 issues, pull requests."""
@@ -655,7 +661,6 @@ graph layers {
                         | components.github.IssueImportTable
                         | components.github.PrTable
                         | components.github.ReconnectBanner
-                        | components.github.RepoAutomation
                         | components.github.RepoPicker
                         | components.github.RepoRail;
                 }
@@ -684,15 +689,29 @@ graph layers {
                     | components.workspace.McpTokenRow;
             }
 
-            """Settings › Projects: the table, the dialogs, its repositories and the
-            on-its-own switch."""
+            """A project's Settings tab, and Settings › Projects with its table and
+            dialogs."""
             layer projectsettings {
-                components.projects.OnItsOwn
-                    | components.projects.NewProject
-                    | components.projects.ProjectDialog
-                    | components.projects.ProjectRepos
-                    | components.projects.ProjectTable
-                    | components.workspace.ProjectsSection;
+                """A project's Settings tab: its repositories and their switches, Runs
+                on its own, its name and Archive."""
+                layer projecttab {
+                    components.projects.ProjectSettings
+                        | components.projects.ProjectRepoGroup
+                        | components.projects.ProjectRepos
+                        | components.projects.RepoSwitches
+                        | components.projects.OnItsOwn
+                        | components.projects.ProjectBasics
+                        | components.projects.ProjectArchive;
+                }
+
+                """Settings › Projects: the list, and the dialog that makes or renames
+                a project."""
+                layer projectlist {
+                    components.projects.NewProject
+                        | components.projects.ProjectDialog
+                        | components.projects.ProjectTable
+                        | components.workspace.ProjectsSection;
+                }
             }
 
             """Settings › Flow line and roles: each role and the steps it owns, read
@@ -710,10 +729,11 @@ graph layers {
                     | components.settings.AccountSection;
             }
 
-            """Settings › AI: a key row for each maker, the daily limit and what is
-            sent."""
+            """The Agents page's Settings tab: a key row for each maker, the daily
+            limit, what is sent and Ready for agents."""
             layer aisettings {
-                components.settings.AiSection
+                components.ai.AgentSettings
+                    | components.ai.ReadyList
                     | components.settings.AiKeyRow
                     | components.settings.AiLimitRow
                     | components.settings.AiSentRow;
@@ -730,8 +750,11 @@ graph layers {
 
         """The routes, one file a page."""
         layer routes {
-            """A project's pages: the board, the flow line and the roadmap."""
-            layer projectpages { pages.board | pages.flowlines | pages.roadmap; }
+            """A project's pages: the board, the flow line, the roadmap and its
+            settings."""
+            layer projectpages {
+                pages.board | pages.flowlines | pages.roadmap | pages.project;
+            }
 
             pages.agent
                 | pages.ai
@@ -775,6 +798,7 @@ graph import {
         | front
         | lanes
         | mcptokens
+        | projectpages
         | routes
         | services.tasks.tasks
         | settings
@@ -782,7 +806,7 @@ graph import {
         | sync
         | views;
     edge Ai: ai --> chrome | front | routes | settings;
-    edge Aisettings: aisettings --> routes | window;
+    edge Aisettings: aisettings --> projectsettings | projecttab | routes;
     edge Aiview: aiview --> aisettings | routes | setupsteps;
     """Pages and components call the walkers; the server never reads the browser's
     code."""
@@ -816,6 +840,7 @@ graph import {
         | groups
         | history
         | kit
+        | lib.ready
         | lib.setup
         | linestation
         | mcptokens
@@ -823,8 +848,10 @@ graph import {
         | newtask
         | parts
         | phone
+        | projectlist
         | projectpages
         | projectsettings
+        | projecttab
         | roadmap
         | roadmappage
         | roles
@@ -854,12 +881,17 @@ graph import {
     edge Choose: choose --> aisettings | aiview | routes | setupsteps | skill;
     edge Chrome: chrome --> routes | settings;
     edge Client: client --> ai
+        | aisettings
         | board
+        | chat
         | chrome
         | dashboard
         | front
         | kit
         | plan
+        | projectpages
+        | projectsettings
+        | projecttab
         | routes
         | settings
         | setupsteps;
@@ -879,12 +911,16 @@ graph import {
         | github
         | heads
         | kit
+        | lib.ready
+        | lib.repos
         | lib.setup
         | marks
         | parts
         | phone
+        | projectlist
         | projectpages
         | projectsettings
+        | projecttab
         | roadmap
         | roles
         | routes
@@ -915,7 +951,8 @@ graph import {
         | mcptokens
         | newtask
         | parts
-        | projectsettings
+        | projectlist
+        | projecttab
         | roadmappage
         | routes
         | settingparts
@@ -946,9 +983,9 @@ graph import {
     edge Frame: frame --> routes;
     edge Front: front --> routes;
     edge General: general --> window;
-    edge Ghparts: ghparts --> ghsection;
+    edge Ghparts: ghparts --> ghsection | projecttab;
     edge Ghsection: ghsection --> window;
-    edge Github: github --> window;
+    edge Github: github --> projectsettings | window;
     edge Groundwork: groundwork --> agentsetup
         | board
         | client
@@ -958,6 +995,7 @@ graph import {
         | ghsection
         | github
         | lanes
+        | projectlist
         | projectpages
         | projectsettings
         | routes
@@ -966,6 +1004,7 @@ graph import {
         | sheet
         | sync
         | views;
+    edge Groupparts: groupparts --> aisettings | projectsettings | projecttab | sidebar;
     edge Groups: groups --> projectpages;
     edge Heads: heads --> phone | projectpages;
     edge History: history --> routes;
@@ -982,6 +1021,8 @@ graph import {
         | general
         | phone
         | plan
+        | projectlist
+        | projectsettings
         | routes
         | settings
         | sheet
@@ -990,15 +1031,14 @@ graph import {
         | skill
         | window;
     edge Landing: landing --> routes;
-    edge Lanes: lanes --> aisettings
-        | board
+    edge Lanes: lanes --> board
         | client
         | clientstate
         | doors
         | front
+        | projectpages
         | routes
         | runs
-        | settings
         | setupsteps;
     edge Linestation: linestation --> projectpages;
     edge Marks: marks --> agenda
@@ -1032,6 +1072,7 @@ graph import {
         | newtask
         | parts
         | phone
+        | projectlist
         | projectsettings
         | roadmap
         | roadmappage
@@ -1070,8 +1111,10 @@ graph import {
         | history
         | mcptokens
         | newtask
+        | projectlist
         | projectpages
         | projectsettings
+        | projecttab
         | roadmap
         | roadmappage
         | roles
@@ -1086,7 +1129,9 @@ graph import {
         | steps;
     edge Phone: phone --> routes;
     edge Plan: plan --> front | routes;
-    edge Projectsettings: projectsettings --> routes | window;
+    edge Projectlist: projectlist --> projecttab | routes | window;
+    edge Projectsettings: projectsettings --> projectpages | routes | window;
+    edge Projecttab: projecttab --> projectpages;
     edge Roadmap: roadmap --> projectpages;
     edge Roadmappage: roadmappage --> projectpages;
     edge Roles: roles --> routes;
@@ -1100,7 +1145,9 @@ graph import {
         | ghsection
         | github
         | mcptokens
+        | projectlist
         | projectsettings
+        | projecttab
         | rolesettings;
     edge Settings: settings --> routes;
     edge Setup: setup --> routes | setupsteps;
@@ -1147,8 +1194,10 @@ graph import {
         | newtask
         | phone
         | plan
+        | projectlist
         | projectpages
         | projectsettings
+        | projecttab
         | roadmap
         | roles
         | rolesettings
@@ -1180,7 +1229,6 @@ graph import {
     edge Steppanel: steppanel --> projectpages;
     edge Steps: steps --> card | chat;
     edge Surfaces: surfaces --> agenda
-        | aisettings
         | aiview
         | boardpage
         | canvas
@@ -1204,8 +1252,8 @@ graph import {
         | panels
         | parts
         | phone
+        | projectlist
         | projectpages
-        | projectsettings
         | roles
         | rolesettings
         | routes
@@ -1272,8 +1320,10 @@ graph import {
         | doors
         | kit
         | needs
+        | projectlist
         | projectpages
         | projectsettings
+        | projecttab
         | routes
         | settings;
     edge Window: window --> routes;
@@ -1480,7 +1530,6 @@ graph import {
     lib.project ++> components.chat.ChatDock { currentProject }
     lib.run ++> components.chat.ChatDock { launch }
     lib.runs ++> components.chat.ChatDock { codingAgent, mergeEvents }
-    lib.settings ++> components.chat.ChatDock { openSettings }
     lib.workspace ++> components.chat.ChatDock { cachedProjects, chatNeedsKey }
     models ++> components.chat.ChatDock { ChatView, ChatLine, RunEventView }
     components.common.AiMark ++> components.chat.ChatHead { AiMark }
@@ -2354,10 +2403,6 @@ graph import {
     models ++> components.github.PrTable { GhPrRow }
     components.common.glyphs ++> components.github.ReconnectBanner { Spinner, WarnIcon }
     components.ui.button ++> components.github.ReconnectBanner { Button }
-    components.github.AutomationRow ++> components.github.RepoAutomation {
-        AutomationRow,
-    }
-    models ++> components.github.RepoAutomation { RepoView }
     components.common.glyphs ++> components.github.RepoPicker { Spinner }
     components.ui.button ++> components.github.RepoPicker { Button }
     components.ui.dialog ++> components.github.RepoPicker {
@@ -2412,10 +2457,6 @@ graph import {
     services.projects.projects ++> components.projects.NewProject { SaveProject }
     services.roster.roster ++> components.projects.NewProject { AddRepo }
     components.common.glyphs ++> components.projects.ProjectDialog { Spinner }
-    components.projects.ProjectRepos ++> components.projects.ProjectDialog {
-        ProjectRepos,
-    }
-    components.projects.OnItsOwn ++> components.projects.ProjectDialog { OnItsOwn }
     components.ui.switch ++> components.projects.OnItsOwn { Switch }
     lib.run ++> components.projects.OnItsOwn { launch }
     lib.workspace ++> components.projects.OnItsOwn { forgetWorkspace }
@@ -2435,9 +2476,7 @@ graph import {
     components.ui.label ++> components.projects.ProjectDialog { Label }
     components.ui.textarea ++> components.projects.ProjectDialog { Textarea }
     lib.run ++> components.projects.ProjectDialog { launch }
-    models ++> components.projects.ProjectDialog { RepoView }
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
-    components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
     models ++> components.projects.ProjectTable { Project, RepoView }
     components.ui.button ++> components.projects.ProjectTable { Button }
     components.common.glyphs ++> components.roadmap.AgendaRow { ClockIcon }
@@ -2647,9 +2686,7 @@ graph import {
     components.workspace.icons ++> components.workspace.GithubMenu { IconMore }
     components.ui.button ++> components.workspace.GithubNoRepo { Button }
     components.workspace.icons ++> components.workspace.GithubNoRepo { IconPlus }
-    components.common.Chevron ++> components.workspace.GithubRepoCard { Chevron }
     components.ui.button ++> components.workspace.GithubRepoCard { Button }
-    components.ui.switch ++> components.workspace.GithubRepoCard { Switch }
     models ++> components.workspace.GithubRepoCard { RepoView }
     components.ui.button ++> components.workspace.GithubRepoList { Button }
     components.workspace.GithubRepoCard ++> components.workspace.GithubRepoList {
@@ -2675,9 +2712,6 @@ graph import {
     components.github.PrTable ++> components.workspace.GithubSection { PrTable }
     components.github.ReconnectBanner ++> components.workspace.GithubSection {
         ReconnectBanner,
-    }
-    components.github.RepoAutomation ++> components.workspace.GithubSection {
-        RepoAutomation,
     }
     components.github.RepoPicker ++> components.workspace.GithubSection { RepoPicker }
     components.github.RepoRail ++> components.workspace.GithubSection { RepoRail }
@@ -2735,11 +2769,6 @@ graph import {
         ListRepoPulls,
         SearchRepoItems,
         ImportIssues,
-        SetRepoAutoSync,
-        SetRepoAutoDone,
-        SetRepoAutoClose,
-        SetRepoAutoIssue,
-        SetRepoLabelSync,
         SyncGithub,
     }
     services.roster.roster ++> components.workspace.GithubSection { ListRepos, AddRepo }
@@ -2809,31 +2838,15 @@ graph import {
     }
     lib.theme ++> components.workspace.PreferencesSection { getThemePref, setThemePref }
     components.common.Reveal ++> components.workspace.ProjectsSection { Reveal }
-    components.projects.ProjectDialog ++> components.workspace.ProjectsSection {
-        ProjectDialog,
-    }
     components.projects.ProjectTable ++> components.workspace.ProjectsSection {
         ProjectTable,
     }
     components.workspace.AddRow ++> components.workspace.ProjectsSection { AddRow }
-    components.workspace.ConfirmDialog ++> components.workspace.ProjectsSection {
-        ConfirmDialog,
-    }
     components.workspace.SectionPanel ++> components.workspace.ProjectsSection {
         SectionPanel,
     }
-    lib.workspace ++> components.workspace.ProjectsSection { forgetWorkspace }
     lib.settings ++> components.workspace.ProjectsSection { openSettings }
     models ++> components.workspace.ProjectsSection { Project, RepoView }
-    services.projects.projects ++> components.workspace.ProjectsSection {
-        SaveProject,
-        ArchiveProject,
-        SetMainRepo,
-    }
-    services.roster.roster ++> components.workspace.ProjectsSection {
-        AddRepo,
-        RemoveRepo,
-    }
     components.common.StepName ++> components.workspace.RoleRow { StepName }
     components.common.AiMark ++> components.workspace.RoleRow { AiMark }
     models ++> components.workspace.RoleRow { RoleView, StepView }
@@ -2922,12 +2935,11 @@ graph import {
     components.common.LoadFailed ++> pages.ai { LoadFailed }
     lib.failure ++> pages.ai { failureOf }
     lib.run ++> pages.ai { together, launch }
-    lib.settings ++> pages.ai { openSettings }
-    components.settings.AiSection ++> pages.ai { AI_CHANGED }
     lib.session ++> pages.ai { AI_SHAPE_KEY }
-    lib.workspace ++> pages.ai { forgetWorkspace, loadWorkspace }
+    lib.workspace ++> pages.ai { cachedView, forgetWorkspace, loadWorkspace }
     models ++> pages.ai { AgentRunLine, AgentRunPage, AgentView, AiKeys, AiSettings }
     services.agents.agents ++> pages.ai {
+        PauseAgents,
         GetAiSettings,
         SeenAlwaysOn,
         ListAgentRuns,
@@ -3083,6 +3095,7 @@ graph import {
     lib.keys ++> pages.layout { modKey }
     lib.run ++> pages.layout { launch }
     lib.settings ++> pages.layout {
+        MOVED_TABS,
         SETTINGS_PATHS,
         askedSettings,
         onSettingsAddress,
@@ -4151,7 +4164,6 @@ graph import {
     components.settings.AccountSection ++> components.settings.SettingsPane {
         AccountSection,
     }
-    components.settings.AiSection ++> components.settings.SettingsPane { AiSection }
     components.workspace.GithubSection ++> components.settings.SettingsPane {
         GithubSection,
     }
@@ -4175,23 +4187,6 @@ graph import {
         RepoView,
         StepView,
     }
-    components.common.AiMark ++> components.settings.AiSection { AiMark }
-    components.common.glyphs ++> components.settings.AiSection { WarnIcon }
-    components.settings.AiKeyRow ++> components.settings.AiSection { AiKeyRow }
-    components.settings.AiLimitRow ++> components.settings.AiSection { AiLimitRow }
-    components.settings.AiSentRow ++> components.settings.AiSection { AiSentRow }
-    components.ui.button ++> components.settings.AiSection { Button }
-    components.ui.skeleton ++> components.settings.AiSection { Skeleton }
-    components.workspace.SectionHeader ++> components.settings.AiSection {
-        SectionHeader,
-    }
-    components.workspace.SettingRow ++> components.settings.AiSection { SettingRow }
-    lib.run ++> components.settings.AiSection { together }
-    lib.agents ++> components.settings.AiSection { makerOf }
-    lib.workspace ++> components.settings.AiSection { forgetWorkspace, loadWorkspace }
-    models ++> components.settings.AiSection { AiKeys, AiSettings }
-    services.agents.agents ++> components.settings.AiSection { GetAiSettings }
-    services.agents.keys ++> components.settings.AiSection { ListAiKeys }
     components.agents.KeyField ++> components.settings.AiKeyRow { KeyField }
     lib.agents ++> components.settings.AiKeyRow {
         CHAT_AGENT,
@@ -4244,4 +4239,120 @@ graph import {
     services.agents.lineup ++> services.agents.coding { acp_agent, model_base }
     services.agents.lineup ++> services.agents.sandbox { acp_agent, model_base }
     services.agents.lineup ++> services.agents.agents { main_runner }
+    models ++> lib.ready { AiKeys }
+    lib.agents ++> lib.ready { keyOf, makerOf }
+    lib.settings ++> lib.ready { openSettings }
+    models ++> lib.repos { GhRepoRow }
+    lib.setup ++> lib.repos { listRepos }
+    lib.workspace ++> lib.repos { forgetWorkspace }
+    services.github.github ++> lib.repos {
+        SetRepoAutoSync,
+        SetRepoAutoDone,
+        SetRepoAutoClose,
+        SetRepoLabelSync,
+        SetRepoAutoIssue,
+    }
+    services.projects.projects ++> lib.repos { SetMainRepo }
+    services.roster.roster ++> lib.repos { RemoveRepo }
+    components.common.Tick ++> components.chrome.GuideRow { Tick }
+    components.common.SettingsGroup ++> components.ai.ReadyList { SettingsGroup }
+    components.common.Tick ++> components.ai.ReadyList { Tick }
+    components.ui.button ++> components.ai.ReadyList { Button }
+    lib.ready ++> components.ai.ReadyList { ReadyItem }
+    lib.run ++> components.ai.ReadyList { launch }
+    components.ai.ReadyList ++> components.ai.AgentSettings { ReadyList }
+    components.common.SettingsGroup ++> components.ai.AgentSettings { SettingsGroup }
+    components.common.glyphs ++> components.ai.AgentSettings { WarnIcon }
+    components.settings.AiKeyRow ++> components.ai.AgentSettings { AiKeyRow }
+    components.settings.AiLimitRow ++> components.ai.AgentSettings { AiLimitRow }
+    components.settings.AiSentRow ++> components.ai.AgentSettings { AiSentRow }
+    components.ui.button ++> components.ai.AgentSettings { Button }
+    components.workspace.SettingRow ++> components.ai.AgentSettings { SettingRow }
+    lib.agents ++> components.ai.AgentSettings { makerOf, modelOfAll, whoRuns }
+    lib.ready ++> components.ai.AgentSettings { ReadyItem }
+    lib.runs ++> components.ai.AgentSettings { codingAgent }
+    models ++> components.ai.AgentSettings { AiKeys, AgentView }
+    components.ai.AgentSettings ++> pages.ai { AgentSettings }
+    components.ui.button ++> pages.ai { Button }
+    lib.ready ++> pages.ai { AGENT_KEY_EVENT, readyItems, openReady }
+    lib.ready ++> components.chat.ChatDock { openAgentKey }
+    components.github.AutomationRow ++> components.projects.RepoSwitches {
+        AutomationRow,
+    }
+    components.common.SettingsGroup ++> components.projects.RepoSwitches {
+        SettingsGroup,
+    }
+    lib.repos ++> components.projects.RepoSwitches { flipRepo }
+    lib.run ++> components.projects.RepoSwitches { launch }
+    models ++> components.projects.RepoSwitches { RepoView }
+    components.common.SettingsGroup ++> components.projects.ProjectRepoGroup {
+        SettingsGroup,
+    }
+    components.github.RepoPicker ++> components.projects.ProjectRepoGroup { RepoPicker }
+    components.projects.ProjectRepos ++> components.projects.ProjectRepoGroup {
+        ProjectRepos,
+    }
+    components.workspace.AddRow ++> components.projects.ProjectRepoGroup { AddRow }
+    lib.repos ++> components.projects.ProjectRepoGroup {
+        makeMainRepo,
+        removeRepo,
+        pickableRepos,
+    }
+    lib.run ++> components.projects.ProjectRepoGroup { launch }
+    lib.settings ++> components.projects.ProjectRepoGroup { openSettings }
+    lib.setup ++> components.projects.ProjectRepoGroup { linkRepo }
+    models ++> components.projects.ProjectRepoGroup { Project, RepoView, GhRepoRow }
+    components.ui.button ++> components.projects.ProjectArchive { Button }
+    components.workspace.ConfirmDialog ++> components.projects.ProjectArchive {
+        ConfirmDialog,
+    }
+    components.workspace.SettingRow ++> components.projects.ProjectArchive {
+        SettingRow,
+    }
+    lib.workspace ++> components.projects.ProjectArchive { forgetWorkspace }
+    models ++> components.projects.ProjectArchive { Project, RepoView }
+    services.projects.projects ++> components.projects.ProjectArchive { ArchiveProject }
+    components.common.SettingsGroup ++> components.projects.ProjectBasics {
+        SettingsGroup,
+    }
+    components.projects.ProjectArchive ++> components.projects.ProjectBasics {
+        ProjectArchive,
+    }
+    components.projects.ProjectDialog ++> components.projects.ProjectBasics {
+        ProjectDialog,
+    }
+    components.ui.button ++> components.projects.ProjectBasics { Button }
+    components.workspace.SettingRow ++> components.projects.ProjectBasics { SettingRow }
+    lib.workspace ++> components.projects.ProjectBasics { forgetWorkspace }
+    models ++> components.projects.ProjectBasics { Project, RepoView }
+    services.projects.projects ++> components.projects.ProjectBasics { SaveProject }
+    components.ai.ReadyList ++> components.projects.ProjectSettings { ReadyList }
+    components.common.SettingsGroup ++> components.projects.ProjectSettings {
+        SettingsGroup,
+    }
+    components.projects.OnItsOwn ++> components.projects.ProjectSettings { OnItsOwn }
+    components.projects.ProjectBasics ++> components.projects.ProjectSettings {
+        ProjectBasics,
+    }
+    components.projects.ProjectRepoGroup ++> components.projects.ProjectSettings {
+        ProjectRepoGroup,
+    }
+    components.projects.RepoSwitches ++> components.projects.ProjectSettings {
+        RepoSwitches,
+    }
+    lib.ready ++> components.projects.ProjectSettings { ReadyItem }
+    models ++> components.projects.ProjectSettings { Project, RepoView }
+    components.common.LoadFailed ++> pages.project { LoadFailed }
+    components.common.ProjectHead ++> pages.project { ProjectHead }
+    components.projects.ProjectSettings ++> pages.project { ProjectSettings }
+    constants ++> pages.project { ACP_AGENTS }
+    lib.filters ++> pages.project { defaultProject }
+    lib.project ++> pages.project { currentProject, pickProject }
+    lib.ready ++> pages.project { readyItems, openReady }
+    lib.run ++> pages.project { together }
+    lib.workspace ++> pages.project { cachedView, loadWorkspace, forgetWorkspace }
+    models ++> pages.project { AiKeys, AiSettings }
+    services.agents.agents ++> pages.project { GetAiSettings }
+    services.agents.keys ++> pages.project { ListAiKeys }
+    components.common.CommandPalette ++> components.projects.ProjectTable { PageIcon }
 }

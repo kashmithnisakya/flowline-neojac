@@ -7,7 +7,7 @@ impl ChooseForm(
     busy: bool,
     refused: str,
     onUse: Callable[[dict[str, any]], any],
-    onKey: Callable[[], any],
+    onKey: Callable[[str], any],
     onCancel: Callable[[], any],
 ) -> JsxElement {
     has picked: str = runner,
@@ -49,7 +49,7 @@ impl ChooseForm(
                 asks={asks}
                 apiKey={apiKey}
                 onType={lambda (v: str) { apiKey = v; }}
-                onKey={onKey}
+                onKey={lambda { onKey(picked) }}
             />
             <div className="flex flex-wrap gap-x-6 gap-y-4">
                 <div className="grid w-44 gap-2">

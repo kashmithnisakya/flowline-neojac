@@ -18,6 +18,15 @@ walker:prot GetAiSettings {
     can start with Root entry;
 }
 
+walker:prot PauseAgents {
+    has paused: bool = True,
+        reports: list[AiSettings] = [];
+
+    can start with Root entry;
+
+    can hold with AgentRuns entry;
+}
+
 walker:prot SeenAlwaysOn {
     can start with Root entry;
 

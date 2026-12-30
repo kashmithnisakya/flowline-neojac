@@ -103,8 +103,9 @@ machine. A server without one has no coding agents and no chat.
     it and press **Start agents**. Every role's agent is on from then, and each one runs when a
     task lands on a step of its role (Model Pilot Engineer owns Building). What it
     does is its [skill file](../api/ai-agents.md#the-skill-file), beside it. In a
-    project with several repositories, pick the main one under **Settings**,
-    **Projects**. To stop them, remove the key they run on under **Settings**, **AI**.
+    project with several repositories, pick the main one on the project's **Settings**
+    tab. To stop them, press **Pause all agents** on the Agents page, or remove the key
+    they run on (the Agents page's **Settings** tab).
 
 5.  **Try it.** Move a task onto the agent's step and open the task. The run
     shows as a card, first Queued, then Working. While it works, `docker ps`
@@ -180,13 +181,13 @@ docker network ls --filter label=flowline.sandbox
 | --- | --- |
 | The Agents page says "This server can't run agents yet" | `FLOWLINE_SANDBOX` is unset or misspelled in the server's environment |
 | "The sandbox could not be started." | The server's output, a line that starts with `sandbox`: Docker is not answering or is older than 28, or the image is not on the machine (`No such image`) |
-| "The coding agent could not sign in. Check the model key.", or "Anthropic refused this key" (or OpenAI) on the Agents page | The key saved under **Settings**, **AI** is wrong, or was revoked. No agent starts on it again until it is replaced |
+| "The coding agent could not sign in. Check the model key.", or "Anthropic refused this key" (or OpenAI) on the Agents page | The key saved on the Agents page's **Settings** tab is wrong, or was revoked. No agent starts on it again until it is replaced |
 | "The coding agent could not be started." for Codex alone | The image was built before Codex was offered. Build it again. |
 | "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
 | "The repository could not be cloned: it is private, or there is no such repository" | The workspace has no GitHub connection, or GitHub gave no token for a run that only reads: a private repository needs both, and **Contents** accepted by the installation |
 | A run skipped with "GitHub has not been given the Contents permission." | The App does not ask for **Contents: read and write**, or the installation has not accepted it ([Contents](github-app.md#contents-read-and-write)) |
 | "GitHub did not give a token for the repository." | GitHub did not answer when the run started. It is tried again like a sandbox that could not start; the server's output has a line that starts with `github:` |
-| A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |
+| A run stays Queued | Two others of the workspace are running, someone pressed Pause all agents on the Agents page, or `FLOWLINE_AGENTS_PAUSED` is set |
 | The chat says "Starting the agent" and nothing comes | The same causes as a run's: the server's output, a line that starts with `chat sandbox` |
 
 **To stop new runs** at once, set `FLOWLINE_AGENTS_PAUSED=1` and start the

@@ -8,15 +8,8 @@ impl ProjectDialog(
     onDescription: Callable[[str], any],
     onOpenChange: Callable[[bool], any],
     onSave: Callable[[], any],
-    repos: list[RepoView] = [],
     repoDraft: str = "",
     onRepoDraft: Callable[[str], any] = None,
-    mainRepo: str = "",
-    onMainRepo: Callable[[str], any] = None,
-    onRemoveRepo: Callable[[str], any] = None,
-    projectId: str = "",
-    onItsOwn: bool = False,
-    onChanged: Callable[[], any] = None,
 ) -> JsxElement {
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="bg-card">
@@ -27,52 +20,38 @@ impl ProjectDialog(
             </DialogHeader>
             <div className="grid gap-4 py-2">
                 <div className="grid gap-2">
-                    <Label>Name</Label>
+                    <Label htmlFor="project-name">Name</Label>
                     <Input
+                        id="project-name"
                         value={name}
                         onChange={lambda (e: any) { onName(e.target.value) }}
                     />
                 </div>
                 <div className="grid gap-2">
-                    <Label>Description</Label>
+                    <Label htmlFor="project-description">Description</Label>
                     <Textarea
+                        id="project-description"
                         value={description}
                         onChange={lambda (e: any) { onDescription(e.target.value) }}
                     />
                 </div>
-                <div className="grid gap-2">
-                    <Label>
-                        {"Repositories" if editing else "GitHub repository (optional)"}
-                    </Label>
-                    {
-                        if editing and len(repos) > 0 {
-                            <ProjectRepos
-                                key="repos"
-                                repos={repos}
-                                mainRepo={mainRepo}
-                                onMain={onMainRepo}
-                                onRemove={onRemoveRepo}
-                            />
-                        }
-                    }
-                    <Input
-                        placeholder="Paste a GitHub link, or org/repo"
-                        value={repoDraft}
-                        onChange={lambda (e: any) {
-                            if onRepoDraft {
-                                launch(onRepoDraft(e.target.value));
-                            }
-                        }}
-                    />
-                </div>
                 {
-                    if editing and projectId {
-                        <OnItsOwn
-                            key="own"
-                            projectId={projectId}
-                            on={onItsOwn}
-                            onChanged={onChanged}
-                        />
+                    if not editing {
+                        <div key="repo" className="grid gap-2">
+                            <Label
+                                htmlFor="project-repo"
+                            >GitHub repository (optional)</Label>
+                            <Input
+                                id="project-repo"
+                                placeholder="Paste a GitHub link, or org/repo"
+                                value={repoDraft}
+                                onChange={lambda (e: any) {
+                                    if onRepoDraft {
+                                        launch(onRepoDraft(e.target.value));
+                                    }
+                                }}
+                            />
+                        </div>
                     }
                 }
             </div>

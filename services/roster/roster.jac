@@ -29,5 +29,6 @@ walker:prot AddRepo {
 walker:prot RemoveRepo {
     has repo_id: str;
 
-    can remove with Root entry;
+    can find with Root entry;
+    can remove with Repo entry;
 }

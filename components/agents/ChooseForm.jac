@@ -10,6 +10,6 @@ def:pub ChooseForm(
     busy: bool,
     refused: str,
     onUse: Callable[[dict[str, any]], any],
-    onKey: Callable[[], any],
+    onKey: Callable[[str], any],
     onCancel: Callable[[], any],
 ) -> JsxElement;

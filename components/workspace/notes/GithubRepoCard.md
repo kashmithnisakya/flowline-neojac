@@ -1,17 +1,12 @@
 # GithubRepoCard
 
 One repository (#272): its whole name over its project and how many switches
-are on, its own Import issues, and, open, its switches in two groups. Into
-Flowline changes tasks, Out to GitHub writes to the repository, so which way
-the data goes is the heading and not a tooltip. The name wraps and is never cut.
-
-## flipsIn
-
-`startStep` is the name of the workspace's own start step, where an imported
-issue lands: a workspace set up before #192 may not call it Incoming.
+are on, Switches and its own Import issues. The name wraps and is never cut.
+The From GitHub switches change tasks and the To GitHub ones write to the
+repository, so the count names which way the data goes.
 
 ## GithubRepoCard
 
-Only the first card starts open (`startOpen`, read once), so a workspace with
-many repositories is a list of names. The longer text about each switch is on
-the repository's own page (`RepoAutomation`), which Import issues opens.
+The switches themselves are on the project's Settings tab (item 13 of #291),
+where Switches goes. Until then the card folded open on them, and only the
+first card started open. A repository with no project has no Switches.

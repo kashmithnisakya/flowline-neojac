@@ -7,5 +7,5 @@ def:pub StartCard(
     busy: bool,
     refused: str,
     onStart: Callable[[str, str], any],
-    onKey: Callable[[], any],
+    onKey: Callable[[str], any],
 ) -> JsxElement;

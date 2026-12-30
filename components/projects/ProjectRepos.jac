@@ -1,4 +1,5 @@
-"""A project's repositories in its dialog: which one is the main one, and Remove."""
+"""A project's repositories on its Settings tab: the one agents clone, Make main, and
+Remove."""
 
 def:pub ProjectRepos(
     repos: list[RepoView],

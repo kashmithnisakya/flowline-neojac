@@ -3,8 +3,7 @@ impl ProjectTable(
     repos: list[RepoView],
     openCounts: dict[str, int],
     countsReady: bool,
-    onEdit: Callable[[Project], any],
-    onArchive: Callable[[Project], any],
+    onOpen: Callable[[Project], any],
     onCreate: Callable[[], any] = None,
     placeholder: int = 0,
 ) -> JsxElement {
@@ -65,10 +64,15 @@ impl ProjectTable(
                 for p in projects {
                     <li
                         key={jid(p)}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-3 transition-colors duration-150 hover:bg-accent md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] md:py-2"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-3 transition-colors duration-150 hover:bg-accent max-lg:gap-y-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] md:py-2"
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
-                            <div className="truncate text-ui font-medium">{p.name}</div>
+                            <button
+                                type="button"
+                                data-open-project={p.name}
+                                className="block max-w-full text-left text-ui font-medium max-lg:leading-11 hover:underline"
+                                onClick={lambda { onOpen(p) }}
+                            ><span className="block truncate">{p.name}</span></button>
                             {
                                 if p.description {
                                     <div
@@ -109,7 +113,7 @@ impl ProjectTable(
                                             key="link"
                                             variant="outline"
                                             size="sm"
-                                            onClick={lambda { onEdit(p) }}
+                                            onClick={lambda { onOpen(p) }}
                                         >Link a repository</Button>
                                     }
                                 }
@@ -136,11 +140,12 @@ impl ProjectTable(
                         <div
                             className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-4 md:row-span-1"
                         >
-                            <RowActions
-                                label={"Actions for " + p.name}
-                                onEdit={lambda { onEdit(p) }}
-                                onDanger={lambda { onArchive(p) }}
-                            />
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label={"Open " + p.name + "'s settings"}
+                                onClick={lambda { onOpen(p) }}
+                            ><PageIcon name="forward" /></Button>
                         </div>
                     </li>
                 }

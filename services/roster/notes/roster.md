@@ -23,3 +23,9 @@ other repo opens issues for new tasks, it stops doing so (`auto_issue`).
 The client normalizes pasted URLs, but the walker is the endpoint
 anyone can call, and this name later lands in an api.github.com
 path. Reject anything that is not plainly "org/repo".
+
+## RemoveRepo.remove
+
+The repository is deleted from its own entry, as `here`, once the root has resolved it
+and checked `owned`. A `del` of the node the root resolved answered "deleted" and kept
+the row on exojac 0.8.8 (#291 item 13 found it), as a delete of a visited node does not.

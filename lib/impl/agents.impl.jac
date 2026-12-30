@@ -107,6 +107,15 @@ impl agentsWords(
             act="Replace key",
         );
     }
+    if state == "paused" {
+        return AgentsWords(
+            title="Your agents are paused",
+            note="No run starts until you resume. A task that lands now waits in the "
+                "queue, and a run already going finishes.",
+            caption="Paused. Runs wait until you resume.",
+            act="Resume",
+        );
+    }
     if state == "runs" {
         return AgentsWords(
             title="All " + str(dailyLimit) + " runs for today are used",
@@ -132,9 +141,8 @@ impl agentsWords(
         note=whoRuns(onIt, total)
             + "On Building an agent changes files and opens a pull request once you "
                 "say yes. "
-            + "On the other steps it reads the code and cannot change it. To stop "
-                "them, remove the "
-            + ("keys." if 0 < onIt and onIt < total else "key."),
+            + "On the other steps it reads the code and cannot change it. Pause all "
+                "agents stops them starting.",
         caption="Always on. An agent starts by itself when a task lands on its step.",
         act="Change agent",
     );

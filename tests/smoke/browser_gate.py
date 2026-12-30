@@ -23,7 +23,11 @@ and walk its sections, turn on AI on the Agents page,
 find an agent for each role, off, each with a skill file of its own, edit one,
 keep the edit while another page is open, save it without losing another's
 edit, replace it from a file, download it and go back to Flowline's version, on
-a phone one side at a time, name a project's main repository, see each role
+a phone one side at a time, find the keys, the limit and Ready for agents on the
+Agents page's Settings tab where every key button lands, pause the agents and
+resume them, open a project's own Settings tab from Settings › Projects and
+find its repositories, their switches, Runs on its own, Rename and Archive
+there, name a project's main repository, see each role
 name its agent and the Overview count the week's runs by agent, see a role drawn dashed while its agent codes a task,
 follow a coding run on the task sheet (stood in: the gated server has no
 sandbox host),
@@ -74,6 +78,7 @@ MODULES = {
     "CreateTask": "services.tasks.tasks",
     "DeleteTask": "services.tasks.tasks",
     "DrainGithubEvents": "services.github.events",
+    "GetAiSettings": "services.agents.agents",
     "GetFlowLine": "services.flowlines.flowlines",
     "GetTask": "services.tasks.tasks",
     "GetWorkspace": "services.workspace.workspace",
@@ -801,6 +806,7 @@ def run(page, tag: str) -> list[str]:
     allowed_commands_once(page)
     agent_menus_once(page)
     choose_agent_once(page)
+    agent_settings_once(page)
     main_repo_once(page)
     on_its_own_once(page)
     agents_elsewhere_once(page)
@@ -811,6 +817,7 @@ def run(page, tag: str) -> list[str]:
     sheet_server_once(page)
     repo_cards_once(page)
     auto_issue_once(page)
+    project_tab_once(page)
     sheet_review_by_once(page)
     undo_place_once(page)
     filter_sets_once(page)
@@ -1550,9 +1557,32 @@ def settings_at(page, tab: str):
     return window
 
 
+def project_tab(page, pid: str):
+    # A project's Settings tab (#291 item 13): its address picks the project.
+    page.goto(f"{BASE}/project?id={urllib.parse.quote(pid)}")
+    shown = page.locator(f"[data-project-settings='{pid}']")
+    expect(shown).to_be_visible()
+    expect(page).to_have_url(re.compile(r"/project$"))
+    return shown
+
+
+def agent_settings(page):
+    # The keys, the limit and What is sent are the Agents page's Settings tab
+    # (#291 item 14), where Settings › AI went.
+    page.goto(f"{BASE}/ai?tab=settings")
+    shown = page.locator("[data-agent-settings]")
+    expect(shown).to_be_visible()
+    return shown
+
+
+# The two Settings tabs of #291 (items 13 and 14), and what says each has loaded.
+SHOWN = {"/ai?tab=settings": "[data-agent-settings] [data-ready-item]",
+         "/project": "[data-project-settings] [data-ready-item]"}
+
+
 # The old Workspace and AI tabs, and the Settings section each opens now.
 OLD_TABS = {"organization": "general", "people": "general", "preferences": "appearance"}
-SETTINGS_KEYS = ("general", "projects", "roles", "ai", "github", "mcp", "appearance", "account")
+SETTINGS_KEYS = ("general", "projects", "roles", "github", "mcp", "appearance", "account")
 
 
 def first_report(answer: dict) -> dict:
@@ -1648,10 +1678,10 @@ def agent_may(where) -> None:
 def ai_bar_once(page) -> None:
     # #222: agents are always on, so the page has no switch. One bar says that
     # they run, or the one reason nothing does, with what puts it right.
-    step("ai: one bar leads both views, with no switch, and this server's says it can't run agents yet")
+    step("ai: one bar leads Agents and Activity, not Settings, with no switch, and this server's says it can't run agents yet")
     page.goto(f"{BASE}/ai?tab=runs")
     tabs = page.get_by_role("tablist", name="Agents view", exact=True)
-    expect(tabs.get_by_role("tab")).to_have_text(["Agents", "Activity"])
+    expect(tabs.get_by_role("tab")).to_have_text(["Agents", "Activity", "Settings"])
     expect(tabs.get_by_role("tab", name="Activity", exact=True)).to_have_attribute("aria-selected", "true")
     bar = page.locator("[data-ai-state]")
     for tab in ("Agents", "Activity"):
@@ -1660,6 +1690,12 @@ def ai_bar_once(page) -> None:
         expect(bar).to_have_attribute("data-ai-state", "no-host")
         expect(bar.get_by_role("heading", name="This server can't run agents yet", exact=True)).to_be_visible()
         expect(page.locator("main").get_by_role("switch")).to_have_count(0)
+    # The Settings tab lists what is missing itself (#291 item 14), so no bar leads it.
+    tabs.get_by_role("tab", name="Settings", exact=True).click()
+    expect(page.locator("[data-agent-settings]")).to_be_visible()
+    expect(bar).to_have_count(0)
+    tabs.get_by_role("tab", name="Activity", exact=True).click()
+    expect(bar).to_have_count(1)
     head, row = tabs.bounding_box(), bar.bounding_box()
     assert head["y"] + head["height"] <= row["y"], "the bar is above the header's Agents and Activity"
     expect(page.get_by_role("tab", name="Key", exact=True)).to_have_count(0)
@@ -1706,26 +1742,27 @@ def ai_bar_once(page) -> None:
         expect(page.locator("main").get_by_role("switch")).to_have_count(0)
     page.set_viewport_size({"width": 1280, "height": 900})
 
-    step("ai: the bar's button opens the key in Settings, which says what stops the agents")
+    step("ai: the bar's button opens the key on the Settings tab, open, saying what stops the agents")
     world.clear()
     world.update({**was, "refused_at": "2026-12-21T08:00:00Z"})
     page.goto(f"{BASE}/ai")
     bar.get_by_role("button", name="Replace key", exact=True).click()
-    window = page.locator("[data-settings=window][data-section=ai]")
+    window = page.locator("[data-agent-settings]")
+    expect(page.get_by_role("tab", name="Settings", exact=True)).to_have_attribute("aria-selected", "true")
+    expect(page.locator("[data-settings=window]")).to_have_count(0)
     row = window.locator("[data-key-row=anthropic]")
     expect(row).to_contain_text("•••• 7788")
     expect(row.locator("[data-key-refused]")).to_have_text("Refused by Anthropic")
     expect(row).to_contain_text("Runs four roles and the chat. Remove the key to stop them.")
     expect(window.get_by_role("switch")).to_have_count(0)
-    row.get_by_role("button", name="Change", exact=True).click()
     expect(row).to_contain_text("Anthropic bills you, and sees the task, the code an agent reads and the changes it makes.")
+    expect(window.locator("[data-ready-item=key]")).to_have_attribute("data-done", "false")
     # The walker is the real one: this workspace holds no key, so it takes nothing away.
     world.update({"key_last": "", "refused_at": "", "started": False})
     row.get_by_role("button", name="Remove key", exact=True).click()
     expect(page.get_by_text("Key removed. Your agents have stopped.", exact=True)).to_be_visible()
     expect(row).to_contain_text("Adding one starts your agents.")
-    page.keyboard.press("Escape")
-    expect(window).to_be_hidden()
+    page.get_by_role("tab", name="Agents", exact=True).click()
     expect(bar).to_have_attribute("data-ai-state", "no-key")
 
     step("ai: a key refused while a run is open changes the bar by itself")
@@ -1738,15 +1775,13 @@ def ai_bar_once(page) -> None:
     expect(bar).to_have_attribute("data-ai-state", "refused", timeout=15_000)
     page.unroute_all(behavior="wait")
 
-    step("ai: What is sent is in Settings › AI too")
-    window = settings_at(page, "ai")
+    step("ai: What is sent is on the Settings tab too")
+    window = agent_settings(page)
     opener = window.get_by_role("button", name=re.compile("^What is sent"))
     expect(opener).to_have_attribute("aria-expanded", "false")
     opener.click()
     expect(window.get_by_text("The task's title, notes and checklist.", exact=True)).to_be_visible()
     agent_may(window)
-    page.keyboard.press("Escape")
-    expect(window).to_be_hidden()
 
 
 def start_agents_once(page) -> None:
@@ -1816,6 +1851,12 @@ def start_agents_once(page) -> None:
     expect(card).to_contain_text("Anthropic key ends in 7788")
     expect(field).to_have_count(0)
     expect(card.get_by_role("button", name="Change key", exact=True)).to_be_visible()
+    # #291 item 14: every key button lands on that key's field, on the Settings tab.
+    card.get_by_role("button", name="Change key", exact=True).click()
+    field_open = page.locator("[data-agent-settings] [data-key-row=anthropic]").get_by_label("Anthropic API key", exact=True)
+    expect(field_open).to_be_visible()
+    page.get_by_role("tab", name="Agents", exact=True).click()
+    expect(card).to_have_attribute("data-ai-state", "ready")
     sent.clear()
     start.focus()
     page.keyboard.press("Enter")
@@ -1909,17 +1950,17 @@ def ai_agents_once(page) -> None:
     page.wait_for_url("**/ai")
     expect(rows).to_have_count(len(owners))
 
-    step("ai: the key and the daily limit are in Settings › AI, and an old Key or Models link opens it")
-    for old in ("key", "models"):
-        page.goto(f"{BASE}/ai?tab={old}")
-        window = page.locator("[data-settings=window][data-section=ai]")
+    step("ai: the keys and the daily limit are the Settings tab, which old Key, Models and AI links open")
+    for old in ("/ai?tab=key", "/ai?tab=models", "/workspace?tab=ai", "/workspace?tab=key"):
+        page.goto(f"{BASE}{old}")
+        window = page.locator("[data-agent-settings]")
         for maker in ("Anthropic", "OpenAI"):
             expect(window.get_by_text(f"{maker} key", exact=True)).to_be_visible()
         expect(window.get_by_label("Daily token limit", exact=True)).to_be_visible()
-        expect(page).to_have_url(re.compile(r"/ai\?tab=agents$"))
-        page.keyboard.press("Escape")
-        expect(window).to_be_hidden()
-        expect(page.get_by_role("tab", name="Agents", exact=True)).to_have_attribute("aria-selected", "true")
+        expect(page.get_by_role("tab", name="Settings", exact=True)).to_have_attribute("aria-selected", "true")
+        expect(page.locator("[data-settings=window]")).to_have_count(0)
+    page.get_by_role("tab", name="Agents", exact=True).click()
+    expect(page.get_by_role("tab", name="Agents", exact=True)).to_have_attribute("aria-selected", "true")
     expect(page.get_by_role("link", name=re.compile(r"^Agents")).first).to_have_attribute("aria-current", "page")
 
 
@@ -2168,12 +2209,10 @@ def agent_menus_once(page) -> None:
     page.keyboard.press("ControlOrMeta+/")
     expect(page.locator("[data-skill]")).to_be_visible()
 
-    step("ai: the token limit is one field in Settings › AI, with no default model beside it")
-    window = settings_at(page, "ai")
+    step("ai: the token limit is one field on the Settings tab, with no default model beside it")
+    window = agent_settings(page)
     expect(window.get_by_label("Daily token limit", exact=True)).to_be_visible()
     expect(window.get_by_text("Default model", exact=False)).to_have_count(0)
-    page.keyboard.press("Escape")
-    expect(window).to_be_hidden()
 
 
 def choose_agent_once(page) -> None:
@@ -2281,11 +2320,9 @@ def choose_agent_once(page) -> None:
     world["refused_at"] = ""
 
     step("settings: both keys say what each one runs")
-    window = settings_at(page, "ai")
+    window = agent_settings(page)
     expect(window.locator("[data-key-row=anthropic]")).to_contain_text("Runs one role and the chat. Remove the key to stop them.")
     expect(window.locator("[data-key-row=openai]")).to_contain_text("Runs three roles. Remove the key to stop them.")
-    page.keyboard.press("Escape")
-    expect(window).to_be_hidden()
 
     step("phone: the choice is a sheet from the bottom, every control 44 px, and All four agents moves them all")
     page.set_viewport_size({"width": 390, "height": 844})
@@ -2331,10 +2368,17 @@ def choose_agent_once(page) -> None:
     expect(note).to_contain_text("The chat runs on Claude, whichever agent your roles use, so it needs an Anthropic key.")
     expect(page.locator("[data-chat-suggest]").first).to_be_hidden()
     note.get_by_role("button", name="Add an Anthropic key", exact=True).click()
-    window = page.locator("[data-settings=window][data-section=ai]")
-    expect(window.locator("[data-key-row=anthropic]")).to_be_visible()
-    page.keyboard.press("Escape")
-    expect(window).to_be_hidden()
+    page.wait_for_url(re.compile(r"/ai\?tab=settings"))
+    row = page.locator("[data-agent-settings] [data-key-row=anthropic]")
+    expect(row.get_by_label("Anthropic API key", exact=True)).to_be_visible()
+    expect(page.locator("[data-settings=window]")).to_have_count(0)
+    # On the Agents page itself the button asks the page, which opens the field again.
+    row.get_by_role("button", name="Close", exact=True).click()
+    expect(row.get_by_label("Anthropic API key", exact=True)).to_have_count(0)
+    page.get_by_role("tab", name="Agents", exact=True).click()
+    note.get_by_role("button", name="Add an Anthropic key", exact=True).click()
+    expect(row.get_by_label("Anthropic API key", exact=True)).to_be_visible()
+    expect(page.get_by_role("tab", name="Settings", exact=True)).to_have_attribute("aria-selected", "true")
     page.locator("[data-chat-launcher]").filter(visible=True).click()
     page.unroute_all(behavior="wait")
 
@@ -2347,10 +2391,7 @@ def main_repo_once(page) -> None:
     api(page, "AddRepo", {"full_name": "ci-org/main-a", "project_id": pid})
 
     def dialog():
-        window = settings_at(page, "projects")
-        window.get_by_role("button", name=re.compile("CI Project")).filter(visible=True).last.click()
-        page.get_by_role("menuitem", name="Edit", exact=True).click()
-        shown = page.locator("[role=dialog][data-state=open]:not([data-settings])")
+        shown = project_tab(page, pid).locator("[data-settings-group=repos]")
         expect(shown.locator("[data-project-repo='ci-org/main-a']")).to_be_visible()
         return shown
 
@@ -2369,8 +2410,6 @@ def main_repo_once(page) -> None:
     shown = dialog()
     expect(shown.get_by_role("button", name="Main: ci-org/main-b", exact=True)).to_be_visible()
     expect(shown.get_by_role("button", name=re.compile("^Main: "))).to_have_count(1)
-    close_over_settings(page)
-    page.keyboard.press("Escape")
     for repo in api(page, "ListRepos", {}):
         if repo["full_name"].startswith("ci-org/main-"):
             api(page, "RemoveRepo", {"repo_id": repo["id"]})
@@ -2378,27 +2417,21 @@ def main_repo_once(page) -> None:
 
 def on_its_own_once(page) -> None:
     # #276: a project's tasks flow on their own only once a person turns it on,
-    # in the project's dialog, saved the moment it is flipped.
-    step("settings: a project's Runs on its own switch starts off, saves at once, and stays")
+    # on the project's Settings tab, saved the moment it is flipped.
+    step("project: Runs on its own starts off on the Settings tab, saves at once, says it merges, and stays")
     pid = api(page, "ListProjects", {})[0]["__jid"]
 
-    def dialog():
-        window = settings_at(page, "projects")
-        window.get_by_role("button", name=re.compile("CI Project")).filter(visible=True).last.click()
-        page.get_by_role("menuitem", name="Edit", exact=True).click()
-        return page.locator("[role=dialog][data-state=open]:not([data-settings])")
+    def group():
+        return project_tab(page, pid).locator("[data-settings-group=agents]")
 
-    shown = dialog()
+    shown = group()
     expect(shown.locator("[data-on-its-own=off]")).to_be_visible()
+    expect(shown).to_contain_text("An approved change merges to the base branch: for test repositories.")
     with page.expect_response("**/SetOnItsOwn"):
         shown.get_by_role("switch", name="Runs on its own").click()
     expect(shown.locator("[data-on-its-own=on]")).to_be_visible()
-    close_over_settings(page)
-    page.keyboard.press("Escape")
-    expect(dialog().locator("[data-on-its-own=on]")).to_be_visible()
+    expect(group().locator("[data-on-its-own=on]")).to_be_visible()
     assert next(p for p in api(page, "ListProjects", {}) if p["__jid"] == pid)["on_its_own"] is True
-    close_over_settings(page)
-    page.keyboard.press("Escape")
     api(page, "SetOnItsOwn", {"project_id": pid, "on_its_own": False})
 
 
@@ -2508,12 +2541,11 @@ def dashed_edges_once(page) -> None:
         route.fulfill(response=real, json=answer)
 
     page.route("**/ListAiKeys", no_store)
-    settings_at(page, "ai")
-    expect(page.get_by_text("This server cannot store keys yet", exact=False)).to_be_visible()
-    expect(page.get_by_text("No key", exact=True).first).to_be_visible()
-    found = page.evaluate(DASHED, "[data-settings-pane=ai]")
-    assert found == [], f"Settings › AI draws a dashed edge on what is not AI's: {found}"
-    page.keyboard.press("Escape")
+    window = agent_settings(page)
+    expect(window.get_by_text("This server cannot store keys yet", exact=False)).to_be_visible()
+    expect(window.get_by_text("No key", exact=True).first).to_be_visible()
+    found = page.evaluate(DASHED, "[data-agent-settings]")
+    assert found == [], f"the Agents page's Settings draws a dashed edge on what is not AI's: {found}"
     page.unroute("**/ListAiKeys")
 
     step("board: a new task's fields are solid chips, with no dashed edge")
@@ -2578,23 +2610,24 @@ def read_cache_once(page) -> None:
     page.wait_for_timeout(1000)
     assert not calls, f"section switches made {len(calls)} requests: {calls}"
 
-    # A roster write drops the cache: the window's own refetch is the one
+    # A roster write drops the cache: the tab's own refetch is the one
     # request, and the overview then mounts on it.
-    step("cache: a project saved in Settings › Projects then the overview makes exactly one GetWorkspace")
+    step("cache: a project saved on its Settings tab then the overview makes exactly one GetWorkspace")
     window.locator("[data-settings-item=projects]").click()
-    actions = window.get_by_role("button", name="Actions for CI Project", exact=True)
-    expect(actions).to_be_visible()
+    window.get_by_role("button", name="Open CI Project's settings", exact=True).click()
+    expect(window).to_have_count(0)
+    basics = page.locator("[data-project-settings] [data-settings-group=project]")
+    expect(basics).to_contain_text("CI Project")
     page.wait_for_timeout(1000)
     del hits[:]
-    actions.click()
-    page.get_by_role("menuitem", name="Edit", exact=True).click()
+    basics.get_by_role("button", name="Rename", exact=True).click()
     dialog = page.locator("[role=dialog][data-state=open]:not([data-settings])")
     expect(dialog.get_by_role("heading", name="Edit project", exact=True)).to_be_visible()
     dialog.locator("textarea").fill("Kept by the cache probe.")
-    dialog.get_by_role("button", name="Save", exact=True).click()
+    with page.expect_response("**/SaveProject"):
+        dialog.get_by_role("button", name="Save", exact=True).click()
     expect(dialog).to_have_count(0)
-    window.get_by_role("button", name="Close settings", exact=True).click()
-    expect(window).to_have_count(0)
+    expect(basics).to_contain_text("Kept by the cache probe.")
     page.get_by_role("link", name="Overview", exact=True).click()
     expect(page.get_by_role("heading", name="Overview", exact=True)).to_be_visible()
     page.wait_for_timeout(1500)
@@ -2647,10 +2680,11 @@ def card_surfaces_once(page) -> None:
     settle(page, "/overview", "Overview")
     page.wait_for_timeout(800)
     judge("the Overview", False)
-    window = settings_at(page, "ai")
+    window = agent_settings(page)
     expect(window.get_by_text("Anthropic key", exact=True)).to_be_visible()
-    judge("Settings › AI", True, "[data-settings=window]")
-    page.keyboard.press("Escape")
+    judge("the Agents page's Settings", True, "[data-agent-settings]")
+    project_tab(page, api(page, "ListProjects", {})[0]["__jid"])
+    judge("a project's Settings tab", True, "[data-project-settings]")
     page.goto(f"{BASE}/ai")
     settle(page, "/ai", "Agents")
     expect(page.locator("[data-ai-state]")).to_be_visible()
@@ -2760,6 +2794,8 @@ def type_scale_once(page) -> None:
         page.goto(f"{BASE}{path}")
         expect(page.get_by_role("navigation", name="Pages", exact=True).filter(visible=True).first).to_be_visible()
         expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+        if path in SHOWN:
+            expect(page.locator(SHOWN[path]).first).to_be_visible()
 
     for width in (1280, 390):
         page.set_viewport_size({"width": width, "height": 900})
@@ -2769,7 +2805,7 @@ def type_scale_once(page) -> None:
         page.locator("[data-task-open]").first.click()
         expect(page.locator("[role=dialog][data-state=open]").get_by_role("button", name="Close", exact=True)).to_be_visible()
         measure(f"the task sheet at {width}", page)
-        for path in ("/flowlines", "/roadmap", "/overview", "/ai?tab=activity", "/ai?tab=agents"):
+        for path in ("/flowlines", "/roadmap", "/overview", "/ai?tab=activity", "/ai?tab=agents", *SHOWN):
             opened(path)
             measure(f"{path} at {width}", page, figures=path == "/overview")
         for key in SETTINGS_KEYS:
@@ -2857,6 +2893,8 @@ def control_heights_once(page) -> None:
         page.goto(f"{BASE}{path}")
         expect(page.get_by_role("navigation", name="Pages", exact=True).filter(visible=True).first).to_be_visible()
         expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+        if path in SHOWN:
+            expect(page.locator(SHOWN[path]).first).to_be_visible()
 
     page.set_viewport_size({"width": 1280, "height": 900})
     opened("/board")
@@ -2875,7 +2913,7 @@ def control_heights_once(page) -> None:
     page.get_by_role("button", name="Close the chat", exact=True).click()
     opened("/flowlines")
     measure("/flowlines", page)
-    for path in ("/roadmap", "/overview", "/ai?tab=activity", "/ai?tab=agents"):
+    for path in ("/roadmap", "/overview", "/ai?tab=activity", "/ai?tab=agents", *SHOWN):
         opened(path)
         measure(path, page)
     for key in SETTINGS_KEYS:
@@ -2914,9 +2952,9 @@ def workspace_sections_once(page) -> None:
     expect(window.get_by_role("heading", name="General", exact=True)).to_be_visible()
     expect(gear).to_have_attribute("aria-expanded", "true")
     assert page.evaluate("window.location.pathname") == "/overview", "⌘, left the page"
-    expect(window.locator("[data-settings-item]")).to_have_count(8)
+    expect(window.locator("[data-settings-item]")).to_have_count(7)
     seen = {}
-    for key in ("general", "projects", "roles", "ai", "github", "mcp", "appearance", "account"):
+    for key in ("general", "projects", "roles", "github", "mcp", "appearance", "account"):
         item = window.locator(f"[data-settings-item={key}]")
         item.click()
         expect(item).to_have_attribute("aria-current", "page")
@@ -3178,7 +3216,7 @@ def sheet_server_once(page) -> None:
 def repo_cards_once(page) -> None:
     # #272: Import issues opened the first repository whichever was meant, what a
     # switch does was a tooltip, and Disconnect was a full button beside Sync now.
-    step("github: Settings has a card a repository, its switches by the side they change, and Disconnect in a menu")
+    step("github: Settings has a card a repository with its switches counted, Switches opens its project's tab")
     pid = api(page, "ListProjects", {})[0]["__jid"]
     names = ["ci-org/first-repo", "ci-org/a-second-repository-with-a-long-name"]
     made = [api(page, "AddRepo", {"full_name": n, "project_id": pid}) for n in names]
@@ -3187,23 +3225,27 @@ def repo_cards_once(page) -> None:
     window = settings_at(page, "github")
     cards = window.locator("[data-repo-card]")
     expect(cards.first).to_be_visible()
-    folds = cards.evaluate_all("els => els.map(e => e.querySelector('[aria-expanded]').getAttribute('aria-expanded'))")
-    assert folds == ["true"] + ["false"] * (len(folds) - 1) and len(folds) >= 2, f"the cards open as {folds}"
-
+    # #291 item 13: a repository's switches are its project's, so this section holds none.
+    expect(window.get_by_role("switch")).to_have_count(0)
     card = window.locator(f'[data-repo-card="{names[1]}"]')
-    if card.get_by_role("button", expanded=False).count():
-        card.get_by_role("button", expanded=False).click()
     # #291 item 12: a new repository brings its issues in, and sends nothing out.
-    expect(card).to_contain_text("2 of 2 into Flowline, 0 of 3 out to GitHub")
-    for group, count in (("Into Flowline", 2), ("Out to GitHub", 3)):
-        expect(card.get_by_role("group", name=re.compile(f"^{group}")).get_by_role("switch")).to_have_count(count)
-    flip = card.get_by_role("switch", name=f"Close finished issues for {names[1]}", exact=True)
+    expect(card).to_contain_text("2 of 2 from GitHub, 0 of 3 to GitHub")
+    card.get_by_role("link", name=f"Switches for {names[1]}", exact=True).click()
+    page.wait_for_url(re.compile(r"/project$"))
+    expect(page.locator("[data-settings=window]")).to_have_count(0)
+    switches = page.locator(f'[data-repo-switches="{names[1]}"]')
+    for group, count in (("from-github", 2), ("to-github", 3)):
+        expect(switches.locator(f"[data-settings-group={group}]").get_by_role("switch")).to_have_count(count)
+    expect(page.locator("main").get_by_role("link", name="Settings", exact=True)).to_have_attribute("aria-current", "page")
+    flip = switches.get_by_role("switch", name="Close finished issues", exact=True)
     with page.expect_response("**/SetRepoAutoClose"):
         flip.click()
     expect(flip).to_have_attribute("aria-checked", "true")
-    expect(card).to_contain_text("2 of 2 into Flowline, 1 of 3 out to GitHub")
     kept = {r["full_name"]: r["auto_close"] for r in api(page, "ListRepos", {})}
     assert kept[names[1]] and not kept[names[0]], f"Close finished issues was saved as {kept}"
+    window = settings_at(page, "github")
+    card = window.locator(f'[data-repo-card="{names[1]}"]')
+    expect(card).to_contain_text("2 of 2 from GitHub, 1 of 3 to GitHub")
 
     page.set_viewport_size({"width": 390, "height": 844})
     over = page.evaluate("""() => [...document.querySelectorAll('[data-repo-card], [data-repo-card] *')]
@@ -3225,6 +3267,7 @@ def repo_cards_once(page) -> None:
 
     card.get_by_role("button", name=f"Import issues from {names[1]}", exact=True).click()
     expect(window.get_by_role("heading", name=names[1], exact=True)).to_be_visible()
+    expect(window.locator(f"[data-repo-switches-at='{pid}']")).to_contain_text("Settings tab")
     for r in made:
         api(page, "RemoveRepo", {"repo_id": r["id"]})
 
@@ -3232,19 +3275,16 @@ def repo_cards_once(page) -> None:
 def auto_issue_once(page) -> None:
     # #221: a repo's switch opens an issue for each task made in its
     # project, and a task GitHub refuses one for is still made, with a toast saying so.
-    step("github: its Settings switch opens an issue for a task made on the board, and says when it cannot")
+    step("github: the project tab's switch opens an issue for a task made on the board, and says when it cannot")
     page.goto(f"{BASE}/board")
     settle(page, "/board", "Board")
     pid = page.evaluate("localStorage.getItem('flowline_project') || ''")
     assert pid, "the board stored no project"
     full = "ci-org/auto-repo"
     repo = api(page, "AddRepo", {"full_name": full, "project_id": pid})
-    window = settings_at(page, "github")
-    card = window.locator(f'[data-repo-card="{full}"]')
+    card = project_tab(page, pid).locator(f'[data-repo-switches="{full}"]')
     expect(card).to_be_visible()
-    if card.get_by_role("button", expanded=False).count():
-        card.get_by_role("button", expanded=False).click()
-    switch = card.get_by_role("switch", name=f"Create an issue for each new task for {full}", exact=True)
+    switch = card.get_by_role("switch", name="Create an issue for each new task", exact=True)
     expect(switch).to_have_attribute("aria-checked", "false")
     with page.expect_response("**/SetRepoAutoIssue"):
         switch.click()
@@ -3278,6 +3318,127 @@ def auto_issue_once(page) -> None:
     for t in (linked, plain):
         api(page, "DeleteTask", {"task_id": t["id"]})
     api(page, "RemoveRepo", {"repo_id": repo["id"]})
+
+
+def agent_settings_once(page) -> None:
+    # #291 item 14: the coding agent, the keys, the limit and Ready for agents
+    # are the Agents page's Settings tab, and Pause all agents holds what is
+    # queued. A server that can run agents is stood in, as on the bar's steps.
+    step("ai: the Settings tab holds the coding agent, both keys and Ready for agents, ticked by what is true")
+    stand_in_agents(page)
+    window = agent_settings(page)
+    expect(window.locator("[data-settings-group=agent]")).to_contain_text("Claude")
+    for maker in ("anthropic", "openai"):
+        expect(window.locator(f"[data-key-row={maker}]")).to_be_visible()
+    items = window.locator("[data-ready-item]")
+    expect(items.first).to_be_visible()
+    keys = items.evaluate_all("els => els.map(e => e.dataset.readyItem)")
+    assert keys[:4] == ["key", "host", "github", "repos"], f"Ready for agents lists {keys}"
+    host = bool((api(page, "GetWorkspace", {}).get("github") or {}).get("sandbox_ready"))
+    expect(window.locator("[data-ready-item=key]")).to_have_attribute("data-done", "true")
+    expect(window.locator("[data-ready-item=host]")).to_have_attribute("data-done", "true" if host else "false")
+    if not host:
+        expect(window.locator("[data-ready-item=host]")).to_contain_text("Whoever runs this server sets one up.")
+    done = items.evaluate_all("els => els.filter(e => e.dataset.done == 'true').length")
+    expect(window.locator("[data-ready]")).to_have_attribute("data-ready", f"{done}/{len(keys)}")
+    expect(window).to_contain_text(f"{done} of {len(keys)}. Shown here and on each project's Settings tab.")
+
+    step("ai: Pause all agents holds what is queued, the bar says so after a reload, and Resume ends it")
+    pause = page.locator("[data-pause]")
+    expect(pause).to_have_text("Pause all agents")
+    with page.expect_response("**/PauseAgents"):
+        pause.click()
+    expect(pause).to_have_attribute("data-pause", "on")
+    expect(pause).to_have_text("Resume agents")
+    expect(page.locator("[data-sonner-toast]").filter(has_text="Queued runs wait until you resume")).to_be_visible()
+    assert api(page, "GetAiSettings", {})["paused"] is True, "the pause was not kept"
+    page.goto(f"{BASE}/ai")
+    bar = page.locator("[data-ai-state]")
+    expect(bar).to_have_attribute("data-ai-state", "paused")
+    expect(bar.get_by_role("heading", name="Your agents are paused", exact=True)).to_be_visible()
+    with page.expect_response("**/PauseAgents"):
+        bar.get_by_role("button", name="Resume", exact=True).click()
+    expect(bar).to_have_attribute("data-ai-state", "on")
+    expect(pause).to_have_attribute("data-pause", "off")
+    assert api(page, "GetAiSettings", {})["paused"] is False, "Resume did not clear the pause"
+
+    step("ai: Change agent's Change key closes the form and opens that key's field on the Settings tab")
+    bar.get_by_role("button", name="Change agent", exact=True).click()
+    form = page.locator("[role=dialog][data-state=open]")
+    form.get_by_role("button", name="Change key", exact=True).click()
+    row = page.locator("[data-agent-settings] [data-key-row=anthropic]")
+    expect(row.get_by_label("Anthropic API key", exact=True)).to_be_visible()
+    expect(page.locator("[role=dialog][data-state=open]")).to_have_count(0)
+    page.unroute_all(behavior="wait")
+
+
+def project_tab_once(page) -> None:
+    # #291 item 13: a project's repositories, their switches, its agents, its
+    # name and Archive are its own Settings tab, beside Ready for agents for it.
+    # Settings › Projects lists the projects and opens that tab.
+    step("project: Settings › Projects opens a project's own Settings tab, the fourth of its views")
+    first = api(page, "ListProjects", {})[0]
+    pid, name = first["__jid"], first["name"]
+    window = settings_at(page, "projects")
+    expect(window.get_by_role("button", name=re.compile("^Actions for "))).to_have_count(0)
+    window.locator(f'[data-open-project="{name}"]').click()
+    page.wait_for_url(re.compile(r"/project$"))
+    expect(page.locator("[data-settings=window]")).to_have_count(0)
+    tab = page.locator(f"[data-project-settings='{pid}']")
+    expect(tab).to_be_visible()
+    views = page.locator("main").get_by_role("link", name=re.compile("^(Board|Flow line|Roadmap|Settings)$"))
+    expect(views).to_have_text(["Board", "Flow line", "Roadmap", "Settings"])
+    expect(page.locator("main").get_by_role("link", name="Settings", exact=True)).to_have_attribute("aria-current", "page")
+    for group in ("repos", "agents", "project", "ready"):
+        expect(tab.locator(f"[data-settings-group={group}]")).to_be_visible()
+
+    step("project: a linked repository is a row with its switches, Ready for agents ticks it, and Remove takes it off")
+    full = "ci-org/tab-repo"
+    api(page, "AddRepo", {"full_name": full, "project_id": pid})
+    tab = project_tab(page, pid)
+    group = tab.locator("[data-settings-group=repos]")
+    expect(group.locator(f"[data-project-repo='{full}']")).to_be_visible()
+    expect(tab.locator(f"[data-repo-switches='{full}']")).to_be_visible()
+    expect(tab.locator("[data-ready-item=repo]")).to_have_attribute("data-done", "true")
+    keys = tab.locator("[data-ready-item]").evaluate_all("els => els.map(e => e.dataset.readyItem)")
+    assert keys[:4] == ["key", "repo", "pulls", "host"], f"the project's Ready for agents lists {keys}"
+    expect(tab).to_contain_text("Shown here and on the Agents page.")
+    if api(page, "GetWorkspace", {}).get("github_connected"):
+        group.get_by_role("button", name=re.compile("Link a repository")).click()
+        picker = page.locator("[role=dialog][data-state=open]")
+        expect(picker).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(picker).to_have_count(0)
+    with page.expect_response("**/RemoveRepo"):
+        group.get_by_role("button", name=f"Remove {full}", exact=True).click()
+    expect(group.locator(f"[data-project-repo='{full}']")).to_have_count(0)
+    assert full not in [r["full_name"] for r in api(page, "ListRepos", {})], f"{full} was not removed"
+
+    step("project: Archive asks first and says what archiving keeps, and Rename saves its name")
+    basics = tab.locator("[data-settings-group=project]")
+    basics.get_by_role("button", name="Archive", exact=True).click()
+    ask = page.get_by_role("dialog", name=f"Archive {name}?")
+    expect(ask).to_contain_text("Its tasks, log entries and repositories keep pointing at it.")
+    ask.get_by_role("button", name="Cancel", exact=True).click()
+    expect(ask).to_be_hidden()
+    assert next(p for p in api(page, "ListProjects", {}) if p["__jid"] == pid)["active"], "Cancel archived the project"
+    basics.get_by_role("button", name="Rename", exact=True).click()
+    dialog = page.locator("[role=dialog][data-state=open]")
+    field = dialog.get_by_label("Name", exact=True)
+    expect(field).to_have_value(name)
+    field.fill(f"{name} renamed")
+    with page.expect_response("**/SaveProject"):
+        dialog.get_by_role("button", name="Save", exact=True).click()
+    expect(dialog).to_have_count(0)
+    expect(basics).to_contain_text(f"{name} renamed")
+    api(page, "SaveProject", {"project_id": pid, "name": name, "description": first.get("description") or ""})
+
+    step("phone: a project's Settings tab is one column, and nothing runs past the screen")
+    page.set_viewport_size({"width": 390, "height": 844})
+    project_tab(page, pid)
+    wide = page.evaluate("document.documentElement.scrollWidth")
+    assert wide <= 390, f"a project's Settings tab is {wide} px wide on a phone"
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def sheet_review_by_once(page) -> None:
@@ -3426,7 +3587,7 @@ def scroll_strips_once(page) -> None:
     box = sheet.evaluate("el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]")
     assert box == [0, 0, 390, 844], f"the Settings sheet is not the whole screen: {box}"
     rows = sheet.locator("[data-settings-item]")
-    expect(rows).to_have_count(8)
+    expect(rows).to_have_count(7)
     top = sheet.locator("[data-more-top]")
     expect(top.get_by_role("link")).to_have_text([re.compile("^Agents"), re.compile("^Help and docs")])
     expect(top.get_by_role("link", name=re.compile("^Help and docs"))).to_have_attribute("target", "_blank")
@@ -5063,6 +5224,8 @@ def touch_targets_once(page) -> None:
         page.goto(f"{BASE}{path}")
         expect(page.get_by_role("navigation", name="Pages", exact=True)).to_be_visible()
         expect(page.locator("main [aria-busy=true]")).to_have_count(0)
+        if path in SHOWN:
+            expect(page.locator(SHOWN[path]).first).to_be_visible()
 
     def press(name, root: str = "body") -> None:
         page.locator(root).filter(visible=True).last.get_by_role("button", name=name, exact=True).filter(visible=True).first.click()
@@ -5093,7 +5256,7 @@ def touch_targets_once(page) -> None:
     measure("the chat", over)
     opened("/flowlines")
     measure("flow line")
-    for path in ("/roadmap", "/overview", "/ai?tab=agents", "/ai?tab=activity"):
+    for path in ("/roadmap", "/overview", "/ai?tab=agents", "/ai?tab=activity", *SHOWN):
         opened(path)
         measure(path)
     page.get_by_role("navigation", name="Pages", exact=True).get_by_role("button", name="More", exact=True).click()
@@ -5196,6 +5359,29 @@ def second_project_once(page) -> None:
     assert kept == before and after.get("Alpha project") not in before.values(), f"colours {before} became {after}"
     title = page.evaluate("""() => (document.querySelector('h1 [class*="bg-project-"]') || {}).className || ''""")
     assert after["Second project"] in title, f"the title's dot is {title!r}, the sidebar's {after['Second project']}"
+
+    # #291 item 13: a run on a task from no issue clones the project's only
+    # repository or its main one, so two with no main one are not ready.
+    step("project: with two repositories and no main one, Ready for agents asks for a main one")
+    alpha = next(p["__jid"] for p in api(page, "ListProjects", {}) if p["name"] == "Alpha project")
+    pair = ("ci-org/alpha-one", "ci-org/alpha-two")
+    for full in pair:
+        api(page, "AddRepo", {"full_name": full, "project_id": alpha})
+    tab = project_tab(page, alpha)
+    group = tab.locator("[data-settings-group=repos]")
+    clone = tab.locator("[data-ready-item=repo]")
+    expect(clone).to_have_attribute("data-done", "false")
+    expect(clone).to_contain_text("Make one of them main.")
+    with page.expect_response("**/SetMainRepo"):
+        group.get_by_role("button", name=f"Make main: {pair[1]}", exact=True).click()
+    expect(clone).to_have_attribute("data-done", "true")
+    expect(clone).to_contain_text("alpha-two")
+    for full in pair:
+        with page.expect_response("**/RemoveRepo"):
+            group.get_by_role("button", name=f"Remove {full}", exact=True).click()
+        expect(group.locator(f"[data-project-repo='{full}']")).to_have_count(0)
+    second = next(p["__jid"] for p in api(page, "ListProjects", {}) if p["name"] == "Second project")
+    page.evaluate("id => localStorage.setItem('flowline_project', id)", second)
 
 
 def new_project_once(page) -> None:

@@ -4,7 +4,7 @@ impl StartCard(
     busy: bool,
     refused: str,
     onStart: Callable[[str, str], any],
-    onKey: Callable[[], any],
+    onKey: Callable[[str], any],
 ) -> JsxElement {
     has shown: bool = False,
         picked: str = runner;
@@ -63,7 +63,7 @@ impl StartCard(
                             </span>
                             <Button
                                 variant="ghost"
-                                onClick={lambda { onKey() }}
+                                onClick={lambda { onKey(picked) }}
                             >Change key</Button>
                         </div>
                     </div>
