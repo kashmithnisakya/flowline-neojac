@@ -171,12 +171,12 @@ about the runtime is replaced by this list wherever the two disagree:
   Postgres 17 or newer, a user that signs in with a password (SCRAM-SHA-256)
   and `DATABASE_URL`; `JAC_STORE_TLS=off` is for a local server without TLS.
   Only the graph is there: accounts stay in `accounts.db` in the data
-  directory. `[packages] pgstore` names a commit on
-  `kashmithnisakya/neojac-postgres`: v0.3.0 plus the fix exojac 0.8 needs
-  (a thread that may not reach its caller's lists, E1308), offered upstream as
-  MusabMahmoodh/neojac-postgres#10. Move the pin back to an upstream release
-  once one carries it. v0.3.0 needs neojac 0.6.9 or newer. v0.2.2 did not
-  build on 0.6.12 or newer, so the store was switched off for a day in
+  directory. `[packages] pgstore` names the upstream release v0.4.0, the first
+  that builds on exojac 0.8.8 (a thread that may not reach its caller's lists,
+  E1308; MusabMahmoodh/neojac-postgres#10). From 2026-12-29 to 2026-12-31 it
+  named a commit on the fork `kashmithnisakya/neojac-postgres` that carried
+  that fix before a release did. v0.3.0 needed neojac 0.6.9 or newer. v0.2.2
+  did not build on 0.6.12 or newer, so the store was switched off for a day in
   December 2026 (PR #104) and the graph was `graph.db` in the data directory:
   nothing reads a `graph.db` left from then.
 - **Deploys.** There is no place in the repo: a deployment is the one
