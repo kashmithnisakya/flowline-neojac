@@ -19,7 +19,8 @@ such as the model's name. `lend` (`key`, `to`, `header`, `key_env`, `base_env`) 
 agent never holds: the bridge opens `bridge/model`'s door with it and gives the agent a
 stand-in in `key_env` and the door's address in `base_env`. A chat's job has
 `chat` (`took`, `preface`, `idle_minutes`), `turn_minutes` in `limits`, tokens
-`bridge` and `chat`, and an empty `repo` unless it reads the repository.
+`bridge` and `chat`, and a `repo` with no `clone_url` unless it reads the repository: in a
+container it still holds the sandbox's `proxy_key`, which the model's door needs.
 
 ## Run.kept
 
@@ -86,7 +87,7 @@ session, in the mode its row names.
 
 ## Run.drive
 
-Clone when the job names a repository, then one prompt, or the chat.
+Clone when the job has a `clone_url`, then one prompt, or the chat.
 
 ## Run.turn
 
