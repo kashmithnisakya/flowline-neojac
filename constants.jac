@@ -476,6 +476,6 @@ comptime MERGE_SUGGEST_STATUSES: list[str] = ["In Progress", "Review"],
              "done": "Done",
          };
 
-glob APP_VERSION: str = "0.1.4",
+glob APP_VERSION: str = "0.1.5",
      DOCS_URL: str = "https://kashmithnisakya.github.io/flowline-neojac/",
      RELEASES_URL: str = "https://github.com/kashmithnisakya/flowline-neojac/releases";
