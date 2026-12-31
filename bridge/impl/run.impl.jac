@@ -301,7 +301,7 @@ impl Run.open_agent {
 
 impl Run.drive -> str {
     repo: dict[str, any] = self.job["repo"];
-    if repo {
+    if repo.get("clone_url") {
         try {
             self.checkout = await clone(repo, self.work, self.kept, self.may_edit());
         } except GitFailed as e {

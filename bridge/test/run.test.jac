@@ -276,7 +276,9 @@ async def play(
             job["chat"] = chat;
             job["tokens"] = {"bridge": "flr_bridge_token", "chat": "flr_chat_token"};
             if not chat.get("cloned") {
-                job["repo"] = {};
+                job["repo"] = {"proxy_key": chat["proxy_key"]}
+                    if chat.get("proxy_key")
+                    else {};
             }
         }
         began = time.monotonic();
@@ -926,6 +928,15 @@ test "a chat answers two messages in one session, the rules before the first onl
     assert desk.words("notice", "title") == [];
     assert desk.results[0]["stop"] == "idle" and desk.results[0]["error"] == "";
     assert desk.results[0]["usage"]["tokens_in"] == 2 * 4310;
+}
+
+test "a chat with no repository clones nothing, though its job holds a proxy key" {
+    desk = Desk(prompts=[{"n": 1, "text": "scenario: tell-prompt"}]);
+    chat = {"took": 0, "idle_minutes": 0.02, "proxy_key": "proxy-key-of-this-sandbox"};
+    t = asyncio.run(play("", desk, chat=chat));
+    assert t.code == 0 and desk.results[0]["error"] == "", t.shown;
+    assert desk.words("message", "body") == ["scenario: tell-prompt"];
+    assert desk.words("notice", "title") == [];
 }
 
 test "Stop cancels the answer, and the chat goes on" {
