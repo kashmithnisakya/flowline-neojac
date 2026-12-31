@@ -27,7 +27,13 @@ impl start_sandbox(job: dict[str, any]) -> str {
     }
     started = False;
     try {
-        started = fake_start(name, job) if host == "fake" else docker_start(name, job);
+        if host == "fake" {
+            started = fake_start(name, job);
+        } elif host == "docker" {
+            started = docker_start(name, job);
+        } else {
+            started = sandjac_start(name, job);
+        }
     } except Exception as e {
         log().warning("sandbox " + name + " raised " + type(e).__name__);
     }
@@ -42,6 +48,8 @@ impl start_sandbox(job: dict[str, any]) -> str {
 impl stop_sandbox(name: str) {
     if sandbox_host() == "docker" {
         docker_stop(name);
+    } elif sandbox_host() == "sandjac" {
+        sandjac("DELETE", name);
     } else {
         fake_stop(name);
     }
@@ -56,6 +64,9 @@ impl sandbox_alive(name: str) -> bool {
             name,
         ]);
         return str(seen["out"]).strip() == "true";
+    }
+    if sandbox_host() == "sandjac" {
+        return sandjac("GET", name)["state"] in ("starting", "running");
     }
     return name in children.snapshot();
 }
@@ -289,8 +300,8 @@ impl docker_steps(name: str, reach: list[str]) -> list[list[str]] {
     ];
 }
 
-impl docker_start(name: str, job: dict[str, any]) -> bool {
-    told = {
+impl told_job(job: dict[str, any]) -> dict[str, any] {
+    return {
         **job,
         "flowline": seen_from_docker(str(job["flowline"])),
         "repo": {
@@ -298,6 +309,94 @@ impl docker_start(name: str, job: dict[str, any]) -> bool {
             "proxy_key": secrets.token_urlsafe(PROXY_KEY_BYTES),
         },
     };
+}
+
+impl sandjac(method: str, name: str, body: str = "") -> dict[str, any] {
+    at = urlsplit(os.environ.get("FLOWLINE_SANDJAC_URL", "").strip());
+    got: dict[str, any] = {"state": "", "why": "no answer"};
+    if at.scheme not in ("http", "https") or not at.hostname {
+        return {"state": "", "why": "FLOWLINE_SANDJAC_URL is not an address"};
+    }
+    c = http.client.HTTPSConnection(at.hostname, at.port, timeout=SANDJAC_SECONDS)
+        if at.scheme == "https"
+        else http.client.HTTPConnection(at.hostname, at.port, timeout=SANDJAC_SECONDS);
+    try {
+        c.request(
+            method,
+            at.path.rstrip("/") + "/v1/sandboxes/" + name,
+            body=body.encode() if body else None,
+            headers={"x-jac-key": os.environ.get("FLOWLINE_SANDJAC_KEY", "").strip()},
+        );
+        r = c.getresponse();
+        said = json.loads(r.read() or b"{}");
+        box = said.get("sandbox") or {};
+        why = (said.get("problem") or {}).get("message") or box.get("reason");
+        got = {
+            "state": str(box.get("state") or ""),
+            "why": str(why or "status " + str(r.status))[:300],
+        };
+    } except (OSError, ValueError, http.client.HTTPException) as e {
+        got["why"] = type(e).__name__;
+    } finally {
+        c.close();
+    }
+    return got;
+}
+
+impl sandjac_spec(told: dict[str, any], reach: list[str]) -> dict[str, any] {
+    rows: list[dict[str, any]] = [];
+    for (i, asked) in enumerate(reach) {
+        (address, _, digest) = asked.partition("#");
+        rows.append({"address": address, "private": i == 0, "key_sha256": digest});
+    }
+    return {
+        "image": os.environ.get("FLOWLINE_SANDBOX_IMAGE", "").strip()
+            or "flowline-bridge",
+        "isolation": os.environ.get("FLOWLINE_SANDJAC_ISOLATION", "").strip()
+            or "gvisor",
+        "limits": {
+            "memory_mb": RUN_LIMITS["memory_mb"],
+            "cpus": RUN_LIMITS["cpus"],
+            "processes": RUN_LIMITS["pids"],
+        },
+        "expires_in_seconds": SANDJAC_LONGEST_SECONDS,
+        "capabilities": ["SETUID", "SETGID", "SETPCAP", "KILL"],
+        "files": [
+            {
+                "path": "/run/flowline/job.json",
+                "content_base64": base64.b64encode(json.dumps(told).encode()).decode(),
+                "mode": "0400",
+                "uid": BRIDGE_USER,
+                "gid": BRIDGE_USER,
+            },
+        ],
+        "egress": rows,
+    };
+}
+
+impl sandjac_start(name: str, job: dict[str, any]) -> bool {
+    told = told_job(job);
+    reach = way_out(told);
+    if not reach {
+        log().warning(
+            "sandbox " + name + ": an address it needs is missing from the job"
+        );
+        return False;
+    }
+    got = sandjac("PUT", name, json.dumps(sandjac_spec(told, reach)));
+    until = time.monotonic() + SANDJAC_START_SECONDS;
+    while got["state"] == "starting" and time.monotonic() < until {
+        time.sleep(0.5);
+        got = sandjac("GET", name);
+    }
+    if got["state"] != "running" {
+        log().warning("sandbox " + name + ": Sandjac: " + str(got["why"]));
+    }
+    return got["state"] == "running";
+}
+
+impl docker_start(name: str, job: dict[str, any]) -> bool {
+    told = told_job(job);
     reach = way_out(told);
     if not reach {
         log().warning(

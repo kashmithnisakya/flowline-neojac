@@ -90,6 +90,14 @@ machine. A server without one has no coding agents and no chat.
     | `FLOWLINE_SANDBOXES_AT_ONCE` | The sandboxes the whole server runs at once, coding runs and chats together | This machine's memory over 4 GB, at least one. Docker Desktop's VM has less memory than the machine, so set it there |
     | `JAC_AUTH_ORIGIN` | The address a sandbox calls back to, which is also the one people reach the app at | The address the server listens on |
 
+    !!! note "On a Sandjac host"
+
+        [Sandjac](https://github.com/kashmithnisakya/sandjac) runs the same image in gVisor, and
+        the server then needs no Docker. Build or pull the image on that host, and set
+        `FLOWLINE_SANDBOX=sandjac`, `FLOWLINE_SANDJAC_URL` and `FLOWLINE_SANDJAC_KEY`.
+        `FLOWLINE_SANDJAC_ISOLATION` is the least isolation accepted, `gvisor` if unset. Use
+        HTTPS unless the host is this machine: the job carries the workspace's model key.
+
     !!! note "With no public address"
 
         A sandbox reaches a server on its own machine too. On Docker Desktop

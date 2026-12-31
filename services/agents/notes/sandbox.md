@@ -13,6 +13,9 @@ where a real workspace is. "docker" runs one container a run, from the image
 the agent then shares a machine with the store, which the security review accepted
 (`docs/content/concepts/sandbox-review.md`).
 
+"sandjac" asks a [Sandjac](https://github.com/kashmithnisakya/sandjac) host for the
+sandbox over HTTP, so the server needs no Docker and the sandbox can be on another machine.
+
 ## HARDENED
 
 What both containers of a sandbox are made with. The image is never pulled by a
@@ -96,10 +99,25 @@ missing, and then nothing starts. GitHub carries the digest of the job's
 git, never the agent, which shares the sandbox's network. So does the model's address
 when the job lends the agent its key, since then only the bridge's door calls it.
 
+## told_job
+
+Makes the sandbox's proxy key, a new one each time, into the job it is given. The fake
+host has no proxy, so its jobs carry none.
+
+## sandjac
+
+One call to the host. `state` is "" when it did not answer or knows no such sandbox, and
+`why` never holds the job.
+
+## sandjac_spec
+
+What `docker_steps` gives a container, as Sandjac's API says it. Isolation is `gvisor`
+unless FLOWLINE_SANDJAC_ISOLATION says otherwise, and a host that gives less refuses.
+Sandjac ends the sandbox after a day if this server never does.
+
 ## docker_start
 
-Makes the sandbox's proxy key, a new one each time, into the job it copies in. The
-fake host has no proxy, so its jobs carry none.
+Copies in the job `told_job` makes.
 
 ## docker_steps
 
