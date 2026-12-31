@@ -6,7 +6,9 @@ impl SiteNav(loggedIn: bool) -> JsxElement {
     short = "Go to your board" if loggedIn else "Create workspace";
     return <header>
         <div className="lp-wrap flex items-center gap-6 py-4">
-            <a href="/" aria-label="Flowline home" className="shrink-0 rounded-sm"><Wordmark /></a>
+            <a href="/" aria-label="Flowline home" className="shrink-0 rounded-sm">
+                <Wordmark />
+            </a>
             <nav
                 aria-label="Page sections"
                 className="hidden items-center gap-6 text-reading md:flex"
@@ -16,7 +18,12 @@ impl SiteNav(loggedIn: bool) -> JsxElement {
                         <a key={s[1]} href={s[1]} className={NAV_LINK}>{s[0]}</a>
                     }
                 }
-                <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className={NAV_LINK}>
+                <a
+                    href={DOCS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={NAV_LINK}
+                >
                         Docs
                     </a>
             </nav>
@@ -69,7 +76,11 @@ impl SiteNav(loggedIn: bool) -> JsxElement {
         </div>
         {
             if menuOpen {
-                <SiteMenu key="menu" loggedIn={loggedIn} onClose={lambda { menuOpen = False; }} />
+                <SiteMenu
+                    key="menu"
+                    loggedIn={loggedIn}
+                    onClose={lambda { menuOpen = False; }}
+                />
             }
         }
     </header>;

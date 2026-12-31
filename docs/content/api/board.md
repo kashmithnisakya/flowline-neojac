@@ -71,6 +71,18 @@ view `github` (what [`GithubStatus`](github.md#githubstatus) reports, no GitHub
 call). Every page other than the board opens with it, fired together with its
 own read, so a page never waits for one roster list after another.
 
+Its `guide` is a [`GuideView`](types.md#guideview): what the sidebar's Getting
+started list cannot read off the rest of the view (whether it is hidden, the flow
+line was opened, the workspace named, the step that may run tests and whether its
+agent has a command, and whether a coding run ever ran).
+
+::: walker NoteGuide
+
+**Reports** the [`GuideView`](types.md#guideview) after the note. `item` is `line`
+(the flow line page was opened), `hide` or `show` (the list's Hide this list and the
+Help menu's Getting started); any other value writes nothing. It is kept on the
+account's `Organization`, so it follows the person to another browser.
+
 ## Deep links
 
 | URL | Opens |

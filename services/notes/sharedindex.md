@@ -9,7 +9,7 @@ outside AI client reaches a workspace with, and the tokens a coding run's
 sandbox calls back with.
 
 On jaclang these were rows of the runtime's `jac_docs` table, written by SQL
-of the app's own. neojac's store answers rows by their ids and has no query
+of the app's own. exojac's store answers rows by their ids and has no query
 language, so each is a node in a box under the shared root, found by walking
 the box. Untyped documents (a delivery's payload, a list's items) are kept as
 JSON text.

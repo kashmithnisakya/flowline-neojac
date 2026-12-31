@@ -2,20 +2,6 @@ impl refusal(error: str, message: str) -> dict[str, any] {
     return {"ok": False, "error": error, "message": message};
 }
 
-impl provider_info(key: str) -> dict[str, any] {
-    for item in AI_PROVIDERS {
-        if item["key"] == key {
-            return item;
-        }
-    }
-    return {};
-}
-
-impl model_base(provider: str) -> str {
-    asked = os.environ.get("FLOWLINE_" + provider.upper() + "_BASE", "").strip().rstrip("/");
-    return asked or str(provider_info(provider).get("base") or "");
-}
-
 impl secrets_ready -> bool {
     return bool(os.environ.get("FLOWLINE_SECRETS_KEY", "").strip());
 }
@@ -52,7 +38,8 @@ impl key_problem(provider: str, secret: str) -> dict[str, any] {
     if not secrets_ready() {
         return refusal(
             "no_secrets",
-            "This server cannot store keys yet. Ask whoever runs it to set FLOWLINE_SECRETS_KEY.",
+            "This server cannot store keys yet. Ask whoever runs it to set "
+            "FLOWLINE_SECRETS_KEY.",
         );
     }
     if not secret {
@@ -94,7 +81,10 @@ impl read_keys(holder: Root) -> AiKeys {
     box = boxes[0] if boxes else None;
     shown: list[ProviderView] = [];
     models: list[list[str]] = [];
-    makers = [acp_agent(a.runner).get("provider", "") for a in agents_for_roles(holder)];
+    makers = [
+        acp_agent(a.runner).get("provider", "")
+        for a in agents_for_roles(holder)
+    ];
     for info in AI_PROVIDERS {
         p = rows.get(info["key"]);
         on = p is not None and p.holds_key();
@@ -111,7 +101,10 @@ impl read_keys(holder: Root) -> AiKeys {
         );
         if on and p is not None {
             for m in info["models"] {
-                models.append([info["key"] + ":" + m, info["name"] + " / " + (m or "its default")]);
+                models.append([
+                    info["key"] + ":" + m,
+                    info["name"] + " / " + (m or "its default"),
+                ]);
             }
         }
     }
@@ -136,15 +129,24 @@ impl provider_credentials(holder: Root, model: str) -> dict[str, any] {
     row = rows_by_key(holder).get(pk);
     if not info or row is None or not row.holds_key() {
         named = str(info.get("name", "model"));
-        return {"ok": False, "error": "No " + named + " key is saved. Add it on the Agents page."};
+        return {
+            "ok": False,
+            "error": "No " + named + " key is saved. Add it on the Agents page.",
+        };
     }
     wanted = info["models"];
     if name not in wanted {
-        return {"ok": False, "error": "That model is not offered by its provider here."};
+        return {
+            "ok": False,
+            "error": "That model is not offered by its provider here.",
+        };
     }
     secret = unseal(row.secret);
     if not secret {
-        return {"ok": False, "error": "The saved key cannot be opened. Replace it in Settings."};
+        return {
+            "ok": False,
+            "error": "The saved key cannot be opened. Replace it in Settings.",
+        };
     }
     return {"ok": True, "api_key": secret};
 }
@@ -308,31 +310,29 @@ impl TestProvider.start with Root entry {
         disengage;
     }
     base = str(info["base"]);
-    headers = {str(k): str(v).replace("{key}", secret) for (k, v) in info["headers"].items()};
-    try {
-        got = requests.get(
-            base.rstrip("/") + "/models",
-            headers=headers,
-            timeout=TEST_SECONDS,
-            allow_redirects=False,
-        );
-        if got.status_code == 200 {
-            row.tested_at = now_iso();
-            row.refused_at = "";
-            report {"ok": True};
-        } elif got.status_code in [401, 403] {
-            if got.status_code == 401 {
-                row.refused_at = now_iso();
-            }
-            report refusal("refused", "The provider refused that key.");
-        } else {
-            report refusal(
-                "unexpected", "The provider answered with status " + str(got.status_code) + "."
-            );
+    headers = {
+        str(k): str(v).replace("{key}", secret)
+        for (k, v) in info["headers"].items()
+    };
+    got = http_call(
+        "GET", base.rstrip("/") + "/models", headers, None, float(TEST_SECONDS), False
+    );
+    if got.status == 200 {
+        row.tested_at = now_iso();
+        row.refused_at = "";
+        report {"ok": True};
+    } elif got.status in [401, 403] {
+        if got.status == 401 {
+            row.refused_at = now_iso();
         }
-    } except Exception as e {
-        log.warning("provider test failed: " + type(e).__name__);
+        report refusal("refused", "The provider refused that key.");
+    } elif got.status == 0 {
+        log().warning("provider test failed: no answer");
         report refusal("unreachable", "Could not reach the provider.");
+    } else {
+        report refusal(
+            "unexpected", "The provider answered with status " + str(got.status) + "."
+        );
     }
 }
 
@@ -340,7 +340,11 @@ impl SaveAiLimits.start with Root entry {
     if self.daily_tokens < TOKENS_MIN or self.daily_tokens > TOKENS_MAX {
         report refusal(
             "bad_budget",
-            "Use a budget between " + str(TOKENS_MIN) + " and " + str(TOKENS_MAX) + " tokens.",
+            "Use a budget between "
+                + str(TOKENS_MIN)
+                + " and "
+                + str(TOKENS_MAX)
+                + " tokens.",
         );
         disengage;
     }
@@ -359,4 +363,8 @@ impl SaveAiLimits.save with AiProviders entry {
     here.daily_tokens = self.daily_tokens;
     report {"ok": True};
     disengage;
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.keys");
 }

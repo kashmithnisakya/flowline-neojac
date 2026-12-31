@@ -27,7 +27,9 @@ impl keyTrouble(keys: AiKeys | None, runner: str) -> str {
     return maker + " refused its key" if held.refused_at else "";
 }
 
-impl agentsState(started: bool, runner: str, keys: AiKeys, runsToday: int, dailyLimit: int) -> str {
+impl agentsState(
+    started: bool, runner: str, keys: AiKeys, runsToday: int, dailyLimit: int
+) -> str {
     held = keyOf(keys, runner);
     if not keys.sandbox_ready {
         return "no-host";
@@ -105,10 +107,21 @@ impl agentsWords(
             act="Replace key",
         );
     }
+    if state == "paused" {
+        return AgentsWords(
+            title="Your agents are paused",
+            note="No run starts until you resume. A task that lands now waits in the "
+                "queue, and a run already going finishes.",
+            caption="Paused. Runs wait until you resume.",
+            act="Resume",
+        );
+    }
     if state == "runs" {
         return AgentsWords(
             title="All " + str(dailyLimit) + " runs for today are used",
-            note="Tasks that land now get no run. The agents start again at " + nextDay() + ".",
+            note="Tasks that land now get no run. The agents start again at "
+                + nextDay()
+                + ".",
             caption="Paused until " + nextDay() + ".",
             act="Change agent",
         );
@@ -126,9 +139,10 @@ impl agentsWords(
     return AgentsWords(
         title="Your agents run on " + codingAgent(runner),
         note=whoRuns(onIt, total)
-            + "On Building an agent changes files and opens a pull request once you say yes. "
-            + "On the other steps it reads the code and cannot change it. To stop them, remove the "
-            + ("keys." if 0 < onIt and onIt < total else "key."),
+            + "On Building an agent changes files and opens a pull request once you "
+                "say yes. "
+            + "On the other steps it reads the code and cannot change it. Pause all "
+                "agents stops them starting.",
         caption="Always on. An agent starts by itself when a task lands on its step.",
         act="Change agent",
     );
@@ -136,15 +150,18 @@ impl agentsWords(
 
 impl keyTerms(maker: str) -> str {
     return maker
-        + " bills you, and sees the task, the code an agent reads and the changes it makes.";
+        + " bills you, and sees the task, the code an agent reads and the changes it "
+            "makes.";
 }
 
 impl editTerms(runner: str) -> str {
     if asksFirst(runner) {
-        return "On Building it changes files and runs commands, and asks you on the task before "
+        return "On Building it changes files and runs commands, and asks you on the "
+            "task before "
             + "anything that does more than read.";
     }
-    return "On Building it changes files and runs commands without asking. You see the whole "
+    return "On Building it changes files and runs commands without asking. You see the "
+        "whole "
         + "change before it is pushed.";
 }
 
@@ -161,7 +178,18 @@ impl chatNote(keys: AiKeys | None, runner: str) -> str {
 }
 
 impl countWord(n: int) -> str {
-    words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    words = [
+        "no",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+    ];
     return words[n] if n < len(words) else str(n);
 }
 
@@ -181,7 +209,11 @@ impl whoRuns(onIt: int, total: int) -> str {
 impl willRun(runner: str, role: str, total: int) -> str {
     name = codingAgent(runner);
     if role {
-        return "The " + role + " will run on " + name + ". Its skill file stays as it is.";
+        return "The "
+            + role
+            + " will run on "
+            + name
+            + ". Its skill file stays as it is.";
     }
     many = "All " + countWord(total) + " roles" if total > 1 else "Your one role";
     return many + " will run on " + name + ". Your skill files stay as they are.";
@@ -242,7 +274,9 @@ impl modelOfAll(agents: list[AgentView], runner: str) -> str {
 
 impl runsOn(runner: str, model: str) -> str {
     said = modelShort(model);
-    return codingAgent(runner) + ", " + ("its default model" if model.endswith(":") else said);
+    return codingAgent(runner)
+        + ", "
+        + ("its default model" if model.endswith(":") else said);
 }
 
 impl stepsOf(agent: AgentView, steps: list[StepView]) -> list[StepView] {
@@ -313,7 +347,9 @@ impl commandsProblem(lines: list[str]) -> str {
     }
     for line in lines {
         if len(line) > AGENT_SETUP["command"] {
-            return "A command is one line of up to " + str(AGENT_SETUP["command"]) + " characters.";
+            return "A command is one line of up to "
+                + str(AGENT_SETUP["command"])
+                + " characters.";
         }
         for mark in COMMAND_JOINS {
             if mark in line {
@@ -378,4 +414,10 @@ impl saveAgentEdits(id: str, changes: dict[str, any]) -> dict[str, any] {
         "message": answer["message"] if answer else "Could not save that agent",
         "agent": None,
     };
+}
+
+impl askedAgent -> str {
+    w: any = window;
+    params: any = new(w.URLSearchParams, str(w.location.search));
+    return str(params.get("agent") or "");
 }

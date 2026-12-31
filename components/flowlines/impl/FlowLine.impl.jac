@@ -32,7 +32,9 @@ impl FlowLine(
         [],
     );
     units = lineUnits(steps);
-    plan = linePlan(steps, order, units["unitW"], units["unitH"], units["labelW"], room);
+    plan = linePlan(
+        steps, order, units["unitW"], units["unitH"], units["labelW"], room
+    );
     rects: dict[str, list[float]] = plan["rects"];
     if layoutRef {
         layoutRef.current = {

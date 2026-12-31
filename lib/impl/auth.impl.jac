@@ -38,27 +38,52 @@ impl jacLogout {
     }
 }
 
-impl jacLogin(email: str, password: str) -> bool {
-    action = await way("login");
-    if action is None {
-        return False;
-    }
+impl jacLogin(email: str, password: str) -> str {
+    w: any = window;
+    plain: any = w.fetch;
+    held: dict[str, str] = {"wait": ""};
+    w.fetch = lambda (url: any, asked: any) -> any {
+        return plain(url, asked).then(
+            lambda (answer: any) -> any {
+                if answer.status == 429 {
+                    held["wait"] = str(answer.headers.get("Retry-After") or "");
+                }
+                return answer;
+            },
+        );
+    };
     try {
+        action = await way("login");
+        if action is None {
+            return "closed";
+        }
         await sign_in_with(action, {"username": email, "password": password});
-        return True;
+        return "";
+    } except RemoteUnavailable as e {
+        return "unreachable";
     } except RemoteError as e {
-        return False;
+        if "too many" in str(e.detail or "").lower() {
+            return "limited:" + held["wait"];
+        }
+        return "wrong";
+    } finally {
+        w.fetch = plain;
     }
 }
 
 impl jacSignup(email: str, password: str) -> dict[str, any] {
     action = await way("register");
     if action is None {
-        return {"success": False, "status": 403, "error": "this app makes no new accounts"};
+        return {
+            "success": False,
+            "status": 403,
+            "error": "this app makes no new accounts",
+        };
     }
     try {
         await sign_in_with(
-            action, {"username": usernameFor(email), "email": email, "password": password}
+            action,
+            {"username": usernameFor(email), "email": email, "password": password},
         );
         return {"success": True, "status": 200, "error": ""};
     } except RemoteError as e {

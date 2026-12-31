@@ -13,7 +13,10 @@ impl keep_usage(run: AgentRun | ChatSession, usage: any) {
         return;
     }
     cost = usage.get("cost");
-    if isinstance(cost, dict) and cost.get("currency") == "USD" and counted(cost.get("amount")) {
+    if isinstance(cost, dict)
+        and cost.get("currency") == "USD"
+        and counted(cost.get("amount"))
+    {
         spent = float(cost["amount"]);
         if spent != run.cost_usd {
             run.cost_usd = spent;
@@ -62,7 +65,9 @@ impl with_run(
     row = read_run_token(bearer_of(asked.headers.get("authorization", "")), "bridge");
     holder = workspace_root(row.root_jid) if row is not None else None;
     if row is None or holder is None {
-        return turned_away(401, "bad_token", {"WWW-Authenticate": "Bearer realm=\"flowline\""});
+        return turned_away(
+            401, "bad_token", {"WWW-Authenticate": "Bearer realm=\"flowline\""}
+        );
     }
     held = consume_limit("agent-runs", jid(row), RUN_CALLS_PER_MINUTE, 60);
     if held > 0 {
@@ -101,7 +106,10 @@ impl good_ask(given: any) -> bool {
     }
     seen: list[str] = [];
     for o in options {
-        if not isinstance(o, dict) or not sent_text(o, "id", 1) or o.get("kind") not in ASK_KINDS {
+        if not isinstance(o, dict)
+            or not sent_text(o, "id", 1)
+            or o.get("kind") not in ASK_KINDS
+        {
             return False;
         }
         seen.append(str(o["id"]));
@@ -154,7 +162,9 @@ impl keep_ask(run: AgentRun, given: any) -> bool {
     }
     run.ask = fresh;
     run.ask_until = stamp_after(ASK_SECONDS);
-    stretch_run_tokens(jid(run), stamp_after(ASK_SECONDS + RUN_SECONDS + TOKEN_SECONDS));
+    stretch_run_tokens(
+        jid(run), stamp_after(ASK_SECONDS + RUN_SECONDS + TOKEN_SECONDS)
+    );
     moved = run.status != "waiting";
     run.status = "waiting";
     return moved;
@@ -186,7 +196,13 @@ impl take_sync(run: AgentRun, said: dict[str, any]) -> Response {
         else None;
     return reply(
         200,
-        {"ok": True, "stored": run.seq, "cancel": run.cancel, "answer": answer, "repo_token": came},
+        {
+            "ok": True,
+            "stored": run.seq,
+            "cancel": run.cancel,
+            "answer": answer,
+            "repo_token": came,
+        },
     );
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke test against a running `neojac run flowline` server: the API rejects
+"""Smoke test against a running `exojac run flowline` server: the API rejects
 anonymous calls, and a fresh account can register, sign in and drive the core
 walkers, including a role name typed in two cases and a burst of concurrent
 reads. Usage: api_gate.py [base_url]"""

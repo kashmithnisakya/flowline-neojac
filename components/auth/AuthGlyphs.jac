@@ -1,6 +1,9 @@
-"""The sign-in form's small line glyphs: the expired clock, the password's eye and the length rule's mark."""
+"""The sign-in form's small line glyphs: the expired clock, the password's eye and the
+length rule's mark."""
 
-def Glyph(size: int, weight: float, className: str = "", children: any = None) -> JsxElement;
+def Glyph(
+    size: int, weight: float, className: str = "", children: any = None
+) -> JsxElement;
 
 def:pub ClockGlyph -> JsxElement;
 

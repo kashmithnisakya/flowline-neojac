@@ -5,7 +5,9 @@ impl still -> bool {
 
 impl token(name: str, fallback: str) -> str {
     w: any = window;
-    v = str(w.getComputedStyle(document.documentElement).getPropertyValue(name)).strip();
+    v = str(
+        w.getComputedStyle(document.documentElement).getPropertyValue(name)
+    ).strip();
     return v or fallback;
 }
 
@@ -116,7 +118,9 @@ impl shown(taskId: str, toKey: str, old: any, first: any, ghost: any) -> bool {
             return False;
         }
     }
-    top = float(w.parseFloat(w.getComputedStyle(group).scrollMarginTop)) if group else 0.0;
+    top = float(w.parseFloat(w.getComputedStyle(group).scrollMarginTop))
+        if group
+        else 0.0;
     foot = roomFoot();
     if now and last.bottom > top and last.top < foot {
         dx = float(first.left - last.left);
@@ -176,7 +180,8 @@ impl titleCopy(src: any, look: any, first: any) -> any {
     top = float(first.top) + (float(first.height) - lineOf(look)) / 2.0;
     ghost.style.cssText = (
         "position:fixed;margin:0;padding:0;pointer-events:none;z-index:100;"
-        + "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform-origin:0 0;"
+        + "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform-origin:0 "
+            "0;"
         + "left:"
         + str(first.left)
         + "px;top:"
@@ -222,7 +227,12 @@ impl landTitle(ghost: any, field: any, first: any, look: any) {
     ease = token("--ease-sheet", SHEET_EASE);
     run: any = ghost.animate(
         [
-            {"transform": "none", "width": str(first.width) + "px", "opacity": 1, "easing": ease},
+            {
+                "transform": "none",
+                "width": str(first.width) + "px",
+                "opacity": 1,
+                "easing": ease,
+            },
             {"opacity": 1, "offset": 0.75},
             {
                 "transform": "translate("
@@ -239,7 +249,8 @@ impl landTitle(ghost: any, field: any, first: any, look: any) {
         {"duration": time, "fill": "forwards"},
     );
     field.animate(
-        [{"opacity": 0}, {"opacity": 0, "offset": 0.75}, {"opacity": 1}], {"duration": time}
+        [{"opacity": 0}, {"opacity": 0, "offset": 0.75}, {"opacity": 1}],
+        {"duration": time},
     );
     gone: any = lambda { ghost.remove(); };
     run.addEventListener("finish", gone);
@@ -248,7 +259,9 @@ impl landTitle(ghost: any, field: any, first: any, look: any) {
 
 impl flyTitle(taskId: str) {
     w: any = window;
-    src: any = document.querySelector('[data-task-row="' + taskId + '"] [data-task-open]');
+    src: any = document.querySelector(
+        '[data-task-row="' + taskId + '"] [data-task-open]'
+    );
     if not src or still() {
         return;
     }

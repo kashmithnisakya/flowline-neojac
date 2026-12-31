@@ -53,7 +53,9 @@ impl StepListRow(
                                     aria-hidden="true"
                                     className="mr-1.5 inline-block w-3 text-subtle"
                                 >{"↩" if o["back"] else "→"}</span>
-                                <span className="font-medium text-foreground">{o["to"]}</span>
+                                <span className="font-medium text-foreground">
+                                    {o["to"]}
+                                </span>
                                 {
                                     if o["note"] {
                                         <span key="note">{" " + o["note"]}</span>

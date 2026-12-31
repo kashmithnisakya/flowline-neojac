@@ -1,4 +1,5 @@
-"""The key under the flow line drawing: what the line holds, the kinds in use, how to read the wires and a pan hint."""
+"""The key under the flow line drawing: what the line holds, the kinds in use, how to
+read the wires and a pan hint."""
 
 def Wire(soft: bool = False) -> JsxElement;
 def:pub FlowKey(

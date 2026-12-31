@@ -1,4 +1,5 @@
-"""The board's filters on a phone: every facet as a list with counts in a bottom sheet."""
+"""The board's filters on a phone: every facet as a list with counts in a bottom
+sheet."""
 
 def:pub FilterSheet(
     open: bool,

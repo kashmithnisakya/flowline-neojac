@@ -9,7 +9,11 @@ impl SheetFooter(
     closing: bool = False,
 ) -> JsxElement {
     if switchLabel or closing {
-        return <div role="group" aria-label="Unsaved changes" className={"grid gap-2 " + FOOT}>
+        return <div
+            role="group"
+            aria-label="Unsaved changes"
+            className={"grid gap-2 " + FOOT}
+        >
             <p id="task-switch-note" className="text-ui">
                 <span className="font-semibold">Unsaved changes.</span>
                 {" Save or discard them "

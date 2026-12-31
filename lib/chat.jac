@@ -1,4 +1,5 @@
-"""The chat in the browser: the walkers it calls, the chat this browser has open, and its events as turns."""
+"""The chat in the browser: the walkers it calls, the chat this browser has open, and
+its events as turns."""
 
 import from stdjac { decode }
 

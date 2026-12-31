@@ -10,7 +10,9 @@ impl StepIcon(color: str = "slate", kind: str = "start", size: int = 14) -> JsxE
     return <KindGlyph kind={kind or "start"} size={size} className={stepIcon(color)} />;
 }
 
-impl StepBadge(name: str, color: str = "slate", kind: str = "", size: str = "md") -> JsxElement {
+impl StepBadge(
+    name: str, color: str = "slate", kind: str = "", size: str = "md"
+) -> JsxElement {
     px = 14 if size == "md" else 12;
     text = "text-ui" if size == "md" else "text-meta";
     return <span

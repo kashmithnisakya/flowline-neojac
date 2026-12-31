@@ -7,7 +7,9 @@ impl FeatureCards -> JsxElement {
                     for p in PROMISES {
                         <div key={p.title} className="surface flex flex-col gap-2 p-6">
                             <h3 className="text-reading font-semibold">{p.title}</h3>
-                            <p className="text-ui leading-[1.55] text-text-secondary">{p.body}</p>
+                            <p className="text-ui leading-[1.55] text-text-secondary">
+                                {p.body}
+                            </p>
                         </div>
                     }
                 }

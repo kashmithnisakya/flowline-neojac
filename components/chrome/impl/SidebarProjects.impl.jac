@@ -68,9 +68,10 @@ impl SidebarProjects(path: str) -> JsxElement {
                         className={"size-2.5 shrink-0 rounded-[3px] " + r["tile"]}
                     />
                     <span className="min-w-0 flex-1 truncate">{r["name"]}</span>
-                    <span data-open-count="true" className="num text-meta text-text-tertiary">
-                        {r["open"]}
-                    </span>
+                    <span
+                        data-open-count="true"
+                        className="num text-meta text-text-tertiary"
+                    >{r["open"]}</span>
                 </button>
             }
         }

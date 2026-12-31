@@ -10,8 +10,8 @@ from a thread of their own, never from a tick or a route.
 is not a sandbox: an agent's commands run as the server's own user. Never set it
 where a real workspace is. "docker" runs one container a run, from the image
 `bridge/Dockerfile` builds, on the Docker the server's `docker` command reaches:
-a developer's machine or a test workspace, since the agent then shares a machine
-with the store.
+the agent then shares a machine with the store, which the security review accepted
+(`docs/content/concepts/sandbox-review.md`).
 
 ## HARDENED
 
@@ -26,17 +26,15 @@ machine, the database included.
 
 ## children
 
-The fake host's running bridges by name. A server that restarts forgets them:
+The fake host's running bridges by name, as their process ids: a
+`ConcurrentDict`, since a `Popen` cannot be handed to another thread (E1308), and
+`fake_see_out` waits on the id instead. A server that restarts forgets them:
 the bridge goes on, and ends at its first sync once its token is void.
 
 ## tidying
 
 Two stops of one sandbox come together when its run ends: the host's own, and the
 tick's. Docker refuses the second while the first is under way, so one waits.
-
-## acp_agent
-
-The row of ACP_AGENTS with this key, or {}.
 
 ## own_address
 
@@ -70,7 +68,7 @@ False also when Docker does not answer.
 
 ## bridge_command
 
-The fake host's bridge: FLOWLINE_BRIDGE, the program `neojac build bridge` makes
+The fake host's bridge: FLOWLINE_BRIDGE, the program `exojac build bridge` makes
 for the server's own machine. Without it the fake host starts nothing.
 
 ## fake_start

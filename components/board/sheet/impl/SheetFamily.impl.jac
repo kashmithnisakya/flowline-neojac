@@ -48,7 +48,10 @@ impl SheetFamily(
             }
             {
                 if len(family) < total {
-                    <p key="ghost" className="px-1 py-2 text-meta text-muted-foreground">
+                    <p
+                        key="ghost"
+                        className="px-1 py-2 text-meta text-muted-foreground"
+                    >
                         {str(total - len(family)) + " more on GitHub, not on the board"}
                     </p>
                 }

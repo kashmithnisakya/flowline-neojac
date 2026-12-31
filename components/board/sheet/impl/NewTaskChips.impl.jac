@@ -31,7 +31,10 @@ impl NewTaskChips(
                     }
                 </SelectContent>
             </Select>
-            <Select value={form["status"]} onValueChange={lambda (v: str) { onField("status", v) }}>
+            <Select
+                value={form["status"]}
+                onValueChange={lambda (v: str) { onField("status", v) }}
+            >
                 <SelectTrigger className={CHIP + " min-w-32"} aria-label="Step">
                     <SelectValue placeholder="Step" />
                 </SelectTrigger>

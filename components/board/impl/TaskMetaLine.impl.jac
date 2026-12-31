@@ -1,5 +1,9 @@
 impl TaskMetaLine(
-    task: TaskRow, today: str, alert: str, merged: bool, onMarkDone: Callable[[str], any]
+    task: TaskRow,
+    today: str,
+    alert: str,
+    merged: bool,
+    onMarkDone: Callable[[str], any],
 ) -> JsxElement {
     parts: list[str] = [];
     if task.category {

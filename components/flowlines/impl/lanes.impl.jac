@@ -205,7 +205,9 @@ impl laneFitCap(boxH: float, naturalH: float) -> float {
     return LANE_ZOOM_CAP;
 }
 
-impl laneGaps(steps: list[StepView], colOf: dict[str, int], cols: int, z: float) -> list[float] {
+impl laneGaps(
+    steps: list[StepView], colOf: dict[str, int], cols: int, z: float
+) -> list[float] {
     uses: list[int] = [];
     k = 0;
     while k < cols {
@@ -346,7 +348,10 @@ impl laneChannel(
 }
 
 impl laneWires(
-    steps: list[StepView], rects: dict[str, list[float]], colGap: float, colOf: dict[str, int]
+    steps: list[StepView],
+    rects: dict[str, list[float]],
+    colGap: float,
+    colOf: dict[str, int],
 ) -> list[dict[str, any]] {
     byId: dict[str, StepView] = {};
     useCols = False;
@@ -418,8 +423,12 @@ impl laneWires(
                 gi2 = -1;
                 if rightward {
                     gi = cs;
-                    if ct > cs + 1 and runBlocked(steps, rects, colR[cs], tr[0], ty, s.id, nid) {
-                        if not runBlocked(steps, rects, sr[0] + sr[2], colL[ct], sy, s.id, nid) {
+                    if ct > cs + 1
+                        and runBlocked(steps, rects, colR[cs], tr[0], ty, s.id, nid)
+                    {
+                        if not runBlocked(
+                            steps, rects, sr[0] + sr[2], colL[ct], sy, s.id, nid
+                        ) {
                             gi = ct - 1;
                         } else {
                             chanY = laneChannel(
@@ -431,9 +440,13 @@ impl laneWires(
                 } elif leftward {
                     gi = cs - 1;
                     if cs > ct + 1
-                        and runBlocked(steps, rects, tr[0] + tr[2], colL[cs], ty, s.id, nid)
+                        and runBlocked(
+                            steps, rects, tr[0] + tr[2], colL[cs], ty, s.id, nid
+                        )
                     {
-                        if not runBlocked(steps, rects, colR[ct], sr[0], sy, s.id, nid) {
+                        if not runBlocked(
+                            steps, rects, colR[ct], sr[0], sy, s.id, nid
+                        ) {
                             gi = ct;
                         } else {
                             chanY = laneChannel(
@@ -640,7 +653,9 @@ impl laneWires(
                 poly = [ex, ey, stop, iy];
                 anchors.append([(ex + ix) / 2.0, ey, 0.0, 1.0, 1.0]);
                 topY = sr[1] if sr[1] < tr[1] else tr[1];
-                botY = sr[1] + sr[3] if sr[1] + sr[3] > tr[1] + tr[3] else tr[1] + tr[3];
+                botY = sr[1] + sr[3]
+                    if sr[1] + sr[3] > tr[1] + tr[3]
+                    else tr[1] + tr[3];
                 anchors.append([(ex + ix) / 2.0, topY - 16.0, 0.0, 1.0, 1.0]);
                 anchors.append([(ex + ix) / 2.0, botY + 16.0, 0.0, 1.0, -1.0]);
             } else {

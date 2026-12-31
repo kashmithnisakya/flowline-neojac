@@ -42,12 +42,14 @@ impl FlowKey(
                             </span>
                         }
                     }
-                    <span className="inline-flex items-center gap-2"><Wire />Moves forward</span>
+                    <span className="inline-flex items-center gap-2"><Wire
+                        />Moves forward</span>
                     {
                         if showBack {
-                            <span key="back" className="inline-flex items-center gap-2"><Wire
-                                    soft={True}
-                                />Sends back or loops
+                            <span
+                                key="back"
+                                className="inline-flex items-center gap-2"
+                            ><Wire soft={True} />Sends back or loops
                             </span>
                         }
                     }
@@ -63,7 +65,8 @@ impl FlowKey(
                 >
                     <WarnIcon size={14} className="shrink-0" />
                     <span className="truncate">
-                        {issues[0] + (" (+" + str(extra) + " more)" if extra > 0 else "")}
+                        {issues[0]
+                            + (" (+" + str(extra) + " more)" if extra > 0 else "")}
                     </span>
                 </span>
             }

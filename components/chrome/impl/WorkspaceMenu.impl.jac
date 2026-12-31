@@ -17,7 +17,9 @@ impl WorkspaceMenu(
             className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-bg-hover data-[state=open]:bg-bg-hover"
         >
             {tile}
-            <span className="min-w-0 flex-1 truncate text-ui font-semibold">{name}</span>
+            <span className="min-w-0 flex-1 truncate text-ui font-semibold">
+                {name}
+            </span>
             <PageIcon name="chevron" size={14} className="text-text-tertiary" />
         </button>
     </DropdownMenuTrigger>;
@@ -36,10 +38,11 @@ impl WorkspaceMenu(
             sideOffset={6}
             className="w-60"
             onCloseAutoFocus={lambda (e: any) {
-                if asked.current {
-                    asked.current = False;
+                wanted = str(asked.current or "");
+                if wanted {
+                    asked.current = "";
                     e.preventDefault();
-                    window.setTimeout(lambda { openSettings("", ""); }, 0);
+                    window.setTimeout(lambda { showKeys() if wanted == "keys" else openSettings("", "") }, 0);
                 }
             }}
         >
@@ -52,12 +55,14 @@ impl WorkspaceMenu(
             <DropdownMenuSeparator />
             <DropdownMenuItem
                 className="gap-2 px-2 py-1"
-                onSelect={lambda { asked.current = True; }}
+                onSelect={lambda { asked.current = "settings"; }}
             ><PageIcon name="settings" className="text-muted-foreground" />
                 Settings
                 {
                     if mod {
-                        <DropdownMenuShortcut key="key">{mod + ","}</DropdownMenuShortcut>
+                        <DropdownMenuShortcut key="key">
+                            {mod + ","}
+                        </DropdownMenuShortcut>
                     }
                 }</DropdownMenuItem>
             <DropdownMenuSub>
@@ -81,6 +86,8 @@ impl WorkspaceMenu(
                     </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
             </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <HelpItems mod={mod} onKeys={lambda { asked.current = "keys"; }} />
             <DropdownMenuSeparator />
             <DropdownMenuItem
                 className="gap-2 px-2 py-1"

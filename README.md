@@ -1,7 +1,7 @@
 # flowline
 
 Your GitHub issues on one line, with an agent for every role. Built in
-[Jac](https://www.jaseci.org/) on [neojac](https://github.com/jaseci-labs/neojac).
+[Jac](https://www.jaseci.org/) on [exojac](https://github.com/exojac/exojac).
 The full documentation is at <https://kashmithnisakya.github.io/flowline-neojac/>.
 
 ![The board: tasks grouped by the flow line's steps, with a task's sheet open beside it](assets/screenshots/board.png)
@@ -12,14 +12,14 @@ The full documentation is at <https://kashmithnisakya.github.io/flowline-neojac/
 
 ![Agents: one coding agent for each role, at work once you add a key](assets/screenshots/agents.png)
 
-## Install neojac
+## Install exojac
 
-The app is written for neojac 0.6.13 (`jac.toml`, and the release CI runs):
+The app is written for exojac 0.8.8 (`jac.toml`, and the release CI runs):
 
 ```bash
-curl -fsSL https://github.com/jaseci-labs/neojac/releases/download/v0.6.13/install.sh \
-  | bash -s -- --version 0.6.13
-neojac --version
+curl -fsSL https://github.com/exojac/exojac/releases/download/v0.8.8/install.sh \
+  | bash -s -- --version 0.8.8
+exojac --version
 ```
 
 ## Run
@@ -27,20 +27,20 @@ neojac --version
 You need Postgres 17 or newer, with a user that signs in with a password.
 
 ```bash
-neojac install                  # the packages jac.toml lists
+exojac install                  # the packages jac.toml lists
 cp .env.example .env            # then fill in DATABASE_URL at least
 set -a; . ./.env; set +a        # the server reads its environment, not the file
-neojac run flowline             # build and serve at http://127.0.0.1:8000
+exojac run flowline             # build and serve at http://127.0.0.1:8000
 ```
 
-`neojac dev flowline` rebuilds as you edit. `neojac build flowline` writes one
+`exojac dev flowline` rebuilds as you edit. `exojac build flowline` writes one
 program to `dist/flowline-<os>-<arch>/`, run as `dist/flowline-*/flowline`.
 
 Coding agents and the chat run in a Docker container. Build its image once,
 then set `FLOWLINE_SANDBOX=docker`:
 
 ```bash
-neojac build bridge --target linux-x86_64     # or linux-aarch64
+exojac build bridge --target linux-x86_64     # or linux-aarch64
 docker build -t flowline-bridge -f bridge/Dockerfile dist
 ```
 

@@ -61,3 +61,8 @@ pointer is a finger (`touchOnly`): a phone has no keys to list.
 
 The ⌘/ hint: open the chat with what is typed in its composer, not sent.
 Stopped here so the layout's own ⌘/ does not toggle the chat behind the palette.
+
+A row whose label is exactly what was typed starts selected, ahead of the pages and
+sections listed above it: "sign out" and Enter signs out, where Settings › Account
+(which holds the button) came first (#291 item 5). The page already open is still
+passed over.

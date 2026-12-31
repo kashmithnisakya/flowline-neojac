@@ -3,7 +3,11 @@ impl FacetList(facet: dict[str, any]) -> JsxElement {
 
     held: str = facet["value"];
     rest: list[list[str]] = facet["rest"];
-    options: list[list[str]] = facet["options"] + [r for r in rest if showRest or r[0] == held];
+    options: list[list[str]] = facet["options"] + [
+        r
+        for r in rest
+        if showRest or r[0] == held
+    ];
     counts: list[int] = facet["counts"] + [
         facet["restCounts"][at]
         for (at, r) in enumerate(rest)
@@ -19,7 +23,9 @@ impl FacetList(facet: dict[str, any]) -> JsxElement {
 
     def onKeys(e: KeyboardEvent) {
         target: any = e.target;
-        row: any = target.closest("[role=option]") if target and target.closest else None;
+        row: any = target.closest("[role=option]")
+            if target and target.closest
+            else None;
         box: any = e.currentTarget;
         if not row or not box {
             return;

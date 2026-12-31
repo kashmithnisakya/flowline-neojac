@@ -39,7 +39,11 @@ impl SheetContent(**props: any) -> JsxElement {
             {props.get("children")}
             {showCloseButton
                 and <SheetPrimitive.Close data-slot="sheet-close" asChild={True}>
-                    <Button variant="ghost" className="absolute top-3 right-3" size="icon-sm">
+                    <Button
+                        variant="ghost"
+                        className="absolute top-3 right-3"
+                        size="icon-sm"
+                    >
                         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
                         <span className="sr-only">Close</span>
                     </Button>

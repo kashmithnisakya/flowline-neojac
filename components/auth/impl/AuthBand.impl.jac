@@ -11,7 +11,9 @@ impl AuthBand -> JsxElement {
                                 <span key="w" className={WIRE} />
                             }
                         }
-                        <span className={NODE + ("bg-primary" if i == STEPS - 1 else "")} />
+                        <span
+                            className={NODE + ("bg-primary" if i == STEPS - 1 else "")}
+                        />
                     </span>
                 }
             }

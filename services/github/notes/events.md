@@ -14,7 +14,7 @@ The largest delivery read, 2 MiB.
 
 Whether `signature` (the X-Hub-Signature-256 header) is the HMAC-SHA256 of
 the body under the App's webhook secret. jac-scale's runtime checked this
-before the walker ran; neojac gives a route the request as it came, so the
+before the walker ran; exojac gives a route the request as it came, so the
 app checks it. An empty secret refuses every delivery.
 
 ## event_kind

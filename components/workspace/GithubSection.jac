@@ -1,7 +1,9 @@
-"""Settings › GitHub: the App installation, the repositories it reads and their automations."""
+"""Settings › GitHub: the App installation, the repositories it reads and the issues
+they hold."""
 
 import from "sonner" { toast }
 import from "react" { useEffect }
+import from "@jac/runtime" { Link }
 
 glob INSTALL_ONCE: dict[str, any] = {"pending": None},
      SYNC_ROUNDS: int = 6,

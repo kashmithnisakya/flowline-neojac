@@ -1,4 +1,5 @@
-"""The bridge's two calls to Flowline: the sync that carries events out and messages in, and the result."""
+"""The bridge's two calls to Flowline: the sync that carries events out and messages in,
+and the result."""
 
 import asyncio;
 import json;
@@ -17,6 +18,8 @@ class Stay(HTTPRedirectHandler) {
         req: Request, fp: any, code: int, msg: str, headers: any, newurl: str
     ) -> Request | None;
 }
+
+def post_text(url: str, token: str, text: str) -> tuple[int, str, float];
 
 obj Answer {
     has status: int,
@@ -45,7 +48,7 @@ obj Line {
         fresh_after: float = 0.0,
         git_since: float = 0.0;
 
-    def call(path: str, body: dict[str, any]) -> Answer;
+    async def call(path: str, body: dict[str, any]) -> Answer;
     def slow_down(answer: Answer);
     def heard(said: dict[str, any], relay: Relay);
     def hurry;

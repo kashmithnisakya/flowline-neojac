@@ -1,4 +1,5 @@
-"""The repository a run works on: the checkout the agent may only read, and the bridge's own git folder."""
+"""The repository a run works on: the checkout the agent may only read, and the bridge's
+own git folder."""
 
 import asyncio;
 import os;
@@ -78,4 +79,6 @@ def binary_paths(diff: str) -> list[str];
 def size_words(size: int) -> str;
 def shown_diff(diff: str, most: int, sizes: dict[str, int] = {}) -> str;
 async def pull_head(repo: dict[str, any], work: str, token: str, mask: int);
-async def clone(repo: dict[str, any], work: str, kept: str, writable: bool = False) -> Checkout;
+async def clone(
+    repo: dict[str, any], work: str, kept: str, writable: bool = False
+) -> Checkout;

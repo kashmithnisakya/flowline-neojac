@@ -23,13 +23,17 @@ Seconds between two reads of a pull request whose checks have not finished
 
 What `keep_post` answers once nothing is left to write.
 
-## posts
+## Posts
 
-What each run's post came to, by the run's jid: asked (a thread is on it), sent (its
+What each run's post came to (`news`), by the run's jid: asked (a thread is on it), sent (its
 answers, for the next tick) or kept (written back, waiting `gap` seconds to try what
-is left). In memory, like `pulls`: a restart forgets it and the next tick asks again
+is left). In memory, like `Pulls`: a restart forgets it and the next tick asks again
 for what the run still holds, so a comment posted just before a restart can be posted
 twice.
+
+## POSTS
+
+The one `Posts` the tick and the post threads share, read inside `with POSTS as book`.
 
 ## plan_post
 

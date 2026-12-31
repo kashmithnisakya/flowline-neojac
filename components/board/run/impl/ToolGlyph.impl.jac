@@ -17,7 +17,10 @@ impl ToolGlyph(tool: str) -> JsxElement {
             } elif tool in ["edit", "delete", "move"] {
                 <path key="edit" d="m10.5 3 2.5 2.5-7 7-3 .5.5-3zM9 4.5 11.5 7" />
             } elif tool == "search" {
-                <g key="search"><circle cx={7} cy={7} r={4.5} /><path d="m10.5 10.5 3 3" /></g>
+                <g key="search">
+                    <circle cx={7} cy={7} r={4.5} />
+                    <path d="m10.5 10.5 3 3" />
+                </g>
             } elif tool == "execute" {
                 <path key="execute" d="m3 4.5 3.5 3.5L3 11.5M8.5 12H13" />
             } elif tool == "push" {
@@ -25,10 +28,19 @@ impl ToolGlyph(tool: str) -> JsxElement {
             } elif tool == "fetch" {
                 <g key="fetch">
                     <circle cx={8} cy={8} r={5.75} />
-                    <path d="M2.5 8h11M8 2.5c3.5 3.5 3.5 7.5 0 11M8 2.5c-3.5 3.5-3.5 7.5 0 11" />
+                    <path
+                        d="M2.5 8h11M8 2.5c3.5 3.5 3.5 7.5 0 11M8 2.5c-3.5 3.5-3.5 7.5 0 11"
+                    />
                 </g>
             } else {
-                <circle key="other" cx={8} cy={8} r={2} fill="currentColor" stroke="none" />
+                <circle
+                    key="other"
+                    cx={8}
+                    cy={8}
+                    r={2}
+                    fill="currentColor"
+                    stroke="none"
+                />
             }
         }
     </svg>;

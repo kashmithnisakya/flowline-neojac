@@ -1,4 +1,5 @@
-"""The flow line's lane view: step cards in their owners' lanes over the arrows, with every gesture handed to the page."""
+"""The flow line's lane view: step cards in their owners' lanes over the arrows, with
+every gesture handed to the page."""
 
 import from "react" { useEffect }
 

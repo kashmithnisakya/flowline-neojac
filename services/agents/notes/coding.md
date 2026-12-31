@@ -92,20 +92,30 @@ told "do not run commands", its first real run read nothing (2026-12-22). The ag
 not load the repository's own instructions by itself (see ACP_AGENTS), so it is told to
 read them.
 
-## starting
+## Starts
+
+What the start threads tell the tick, in four fields read and written only
+inside `with STARTS as held` (E1308: no thread may reach a plain module dict).
+The fields follow.
+
+## STARTS
+
+The one `Starts` the tick and every start thread share.
+
+### starting
 
 A sandbox's name to "asked", "up" or "down", from the claim until a tick has seen
 what came of the start. While it is "asked" the run is left alone: a start can take
 longer than a lease. "refused" is a write token GitHub would not give (#231), which
 skips the run; "down" with a `why` in `token_news` is GitHub not answering.
 
-## token_news
+### token_news
 
 What a start learned of the installation's Contents and why a token failed, for the
 tick that sees the start (`learn_contents`, `watch_run`). Kept beside `starting`,
 since the start's thread has no store to write to.
 
-## fresh
+### fresh
 
 A fresh token minted for a sandbox, handed over by its next sync once (`fresh_token`).
 `minting` stamps when one was asked for, so a bridge that asks every 2 seconds starts
@@ -181,8 +191,9 @@ is minted. A cancelled run is given none.
 
 ## with_budget
 
-A copy of the agent's session settings with the cost limit in dollars at `path`. The
-row's own dict is the glob's, so it is never written.
+A copy of the agent's session settings with the cost limit in dollars at `path`, built
+one level at a time: a nested dict given to a typed local is a copy in an exojac 0.8
+build, so a walk down a chain of locals wrote to nothing and no run was told its limit.
 
 ## limit_words
 

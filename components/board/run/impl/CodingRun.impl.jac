@@ -15,7 +15,8 @@ impl CodingRun(
     panelId = "run-" + run.id;
     useEffect(
         lambda -> any {
-            lost = not document.activeElement or document.activeElement == document.body;
+            lost = not document.activeElement
+                or document.activeElement == document.body;
             if not asking and askHeld.current and lost and headRef.current {
                 headRef.current.focus();
             }
@@ -52,7 +53,9 @@ impl CodingRun(
             title={stampAt(run.ask_until) if asking and not run.ask.answer else None}
         >{codingLine(run)}</p>
         <p className="sr-only" aria-live="polite">
-            {"The agent asks: " + run.ask.title if asking and not run.ask.answer else ""}
+            {"The agent asks: " + run.ask.title
+                if asking and not run.ask.answer
+                else ""}
         </p>
         {
             if run.status == "done" and run.summary and not open {

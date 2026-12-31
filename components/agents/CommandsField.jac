@@ -1,4 +1,5 @@
-"""An agent's allowed commands as the lines they are written in, with how a line is matched and how many there are."""
+"""An agent's allowed commands as the lines they are written in, with how a line is
+matched and how many there are."""
 
 def:pub CommandsField(
     agent: AgentView,

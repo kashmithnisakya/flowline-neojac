@@ -1,4 +1,5 @@
-"""The run API: the two routes a run's or a chat's bridge reports through, with its own token."""
+"""The run API: the two routes a run's or a chat's bridge reports through, with its own
+token."""
 
 import json;
 import from stdjac { Request, Response, consume_limit }
@@ -13,7 +14,12 @@ glob RUN_CALLS_PER_MINUTE: int = 120,
          "summary": 8000,
          "error": 1000,
      },
-     ASK_KINDS: list[str] = ["allow_once", "allow_always", "reject_once", "reject_always"],
+     ASK_KINDS: list[str] = [
+         "allow_once",
+         "allow_always",
+         "reject_once",
+         "reject_always",
+     ],
      ASK_OPTIONS: int = 8,
      ASK_WORDS: int = 200;
 

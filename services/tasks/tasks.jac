@@ -1,4 +1,5 @@
-"""The task walkers: list, count, create, update, move and delete a task, its checklist, and the moves a trigger makes."""
+"""The task walkers: list, count, create, update, move and delete a task, its checklist,
+and the moves a trigger makes."""
 
 def status_for_step(holder: Root, step_id: str) -> str;
 def shown_step(holder: Root, status: str) -> str;
@@ -54,7 +55,8 @@ walker:prot ListTasks {
 
     can gather with Project entry;
     def store_page(holder: Root, projects: list[Project]) -> TaskPage | None;
-    def history_base(holder: Root, projects: list[Project], cutoff: str) -> HistoryBase | None;
+    def history_base(holder: Root, projects: list[Project], cutoff: str) -> HistoryBase
+        | None;
     def store_order -> tuple[str, bool];
     def narrowed -> bool;
     def history_total(holder: Root, projects: list[Project], cutoff: str) -> int;
@@ -66,7 +68,9 @@ walker:prot ListTasks {
 }
 
 def week_of(monday: str) -> str;
-def task_totals(holder: Root, open: list[Task], week_done: list[Task], monday: str) -> TaskTotals;
+def task_totals(
+    holder: Root, open: list[Task], week_done: list[Task], monday: str
+) -> TaskTotals;
 
 walker:prot TaskCounts {
     has monday: str = "",

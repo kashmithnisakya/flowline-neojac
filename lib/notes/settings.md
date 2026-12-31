@@ -22,10 +22,18 @@ a modifier, or a link to a new tab, keeps the address.
 
 ## OLD_TABS
 
-The names the Workspace page and the Agents page's Key tab used, so an old link
-lands on the section that took their place.
+The names the Workspace page used, so an old link lands on the section that took
+their place.
+
+## MOVED_TABS
+
+The AI section and the Agents page's old Key and Models tabs, which became the
+Agents page's Settings tab (#291 item 14). The layout and `settingsLink` send an
+address that names one to `/ai?tab=settings`.
 
 ## ask
 
-A one-shot request for the opened section: `new` opens Projects' New project
-dialog (the sidebar's plus).
+A one-shot request for the opened section. `new` on Projects is the one that does
+not open the window: the layout opens its New project dialog over the page instead
+(#291 item 9), and `settingsLink` reads it off a link's `?new=1`
+(`NEW_PROJECT_LINK`), so every "Add a project" link opens the dialog in place.

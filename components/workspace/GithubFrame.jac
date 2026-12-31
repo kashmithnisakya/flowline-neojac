@@ -1,4 +1,5 @@
-"""The GitHub section's first-load frame: the repository cards if this browser last saw a connection, else the card."""
+"""The GitHub section's first-load frame: the repository cards if this browser last saw
+a connection, else the card."""
 
 def wasConnected -> bool;
 

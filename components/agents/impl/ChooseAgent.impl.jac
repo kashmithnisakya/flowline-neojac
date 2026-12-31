@@ -27,9 +27,9 @@ impl ChooseAgent(
                     <SheetTitle className="pr-12 text-section font-semibold">
                         {CHOOSE_TITLE}
                     </SheetTitle>
-                    <SheetDescription className="text-ui text-pretty text-text-secondary">
-                        {CHOOSE_HELP}
-                    </SheetDescription>
+                    <SheetDescription
+                        className="text-ui text-pretty text-text-secondary"
+                    >{CHOOSE_HELP}</SheetDescription>
                 </SheetHeader>
                 {children}
             </SheetContent>

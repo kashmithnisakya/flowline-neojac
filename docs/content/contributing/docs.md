@@ -59,7 +59,7 @@ are read too. Type names that are documented elsewhere on the site link to
 their page. A walker is listed when it is declared under `services/` with an
 access tag (`walker:prot` or `walker:pub`), which is also what makes the
 server answer it. Two placeholders, `jac_version` and `walker_count` wrapped
-in double curly braces, expand to the `neojac` value in `jac.toml` and the
+in double curly braces, expand to the `exojac` value in `jac.toml` and the
 number of walkers the server answers.
 
 !!! tip "Improve the reference by improving the notes"

@@ -8,11 +8,15 @@ impl NeedsRow(row: dict[str, any]) -> JsxElement {
         >
             <StepIcon color={step["color"]} kind={step["kind"]} />
             <span className="min-w-0">
-                <span className="block truncate text-ui font-medium">{row["title"]}</span>
+                <span className="block truncate text-ui font-medium">
+                    {row["title"]}
+                </span>
                 <span className="meta block truncate">
                     {lead}
                     {" · " if lead and row["note"] else ""}
-                    <span className={"text-warning" if row["noteWarn"] else ""}>{row["note"]}</span>
+                    <span className={"text-warning" if row["noteWarn"] else ""}>
+                        {row["note"]}
+                    </span>
                 </span>
             </span>
             <time

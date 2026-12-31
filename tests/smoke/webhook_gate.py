@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke test for the GitHub integration against a running `neojac run flowline`
+"""Smoke test for the GitHub integration against a running `exojac run flowline`
 server whose GITHUB_API_BASE / GITHUB_WEB_BASE point at github_stub.py: the
 real connect round trip binds the installation, the poll back-fills the
 stub's issues, and signed deliveries to /webhook/GithubEvent are queued by
@@ -312,6 +312,11 @@ def main() -> int:
     check("AddRepo without a project attaches nothing", not walker("AddRepo", {"full_name": REPO}).get("id"))
     rid = walker("AddRepo", {"full_name": REPO, "project_id": pid_a}).get("id", "")
     check("AddRepo", bool(rid))
+    # #291 item 12: a new repository brings its issues in and moves them to Done,
+    # and writes nothing to GitHub until a person turns that on.
+    check("  a new repository imports and moves to Done, and writes nothing to GitHub",
+          repo_flags(REPO) == (True, True) and not any(repo_flag(REPO, k) for k in ("auto_close", "label_sync", "auto_issue")),
+          [repo_flag(REPO, k) for k in ("auto_sync", "auto_done", "auto_close", "label_sync", "auto_issue")])
     walker("SetRepoAutoSync", {"repo_id": rid, "enabled": True})
     walker("SetRepoAutoDone", {"repo_id": rid, "enabled": True})
     s = walker("SyncGithub")
@@ -672,6 +677,10 @@ def main() -> int:
     check("a repo moved into a project that has one stops opening issues", moved.get("auto_issue") is False and repo_flag(REPO, "auto_issue") is True and repo_flag(OTHER, "auto_issue") is False, (moved, repo_flag(REPO, "auto_issue")))
     for rid in (rid_o, rid_t):
         walker("RemoveRepo", {"repo_id": rid})
+    # RemoveRepo said "deleted" and kept the row until #291 item 13's Settings tab showed it.
+    check("RemoveRepo takes each repository off and keeps the rest",
+          repo_flag(OTHER, "auto_issue") is None and repo_flag(THIRD, "auto_issue") is None and repo_flag(REPO, "auto_issue") is True,
+          (repo_flag(OTHER, "auto_issue"), repo_flag(THIRD, "auto_issue")))
     walker("SetRepoAutoIssue", {"repo_id": rid_a, "enabled": False})
     off = make("Switched off again")
     check("switched off, a new task opens none again", off.get("id") and off.get("gh_issue_number") == 0 and len(opened()) == 5, (off, opened()))

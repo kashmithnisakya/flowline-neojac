@@ -5,21 +5,21 @@ Checking a running deployment, reading its signals, and changing it safely.
 
 !!! warning "This page describes the jaclang deployment"
 
-    flowline now builds with neojac, and this page has not been carried over.
+    flowline now builds with exojac, and this page has not been carried over.
     Its health endpoints, pod commands, worker metrics and upgrade steps are
-    the earlier deployment's. A neojac build has no `/healthz/*` (ask
+    the earlier deployment's. An exojac build has no `/healthz/*` (ask
     `GET /__jac/auth/` whether it is up), serves `/metrics` behind basic auth
     with `GRAFANA_ADMIN_PASSWORD`, and runs the scheduled GitHub sync and the
     coding lane inside the one program
     ([The reconcile poll](../concepts/github-sync.md#the-reconcile-poll),
     [Coding runs](../concepts/coding-runs.md#where-it-runs)).
 
-    What is verified for neojac: the app is one program, built with
-    `neojac build flowline`, configured by environment
+    What is verified for exojac: the app is one program, built with
+    `exojac build flowline`, configured by environment
     variables ([Configuration](../get-started/configuration.md)) and run
     beside Postgres 17
-    ([The database](../get-started/run-locally.md#the-database)). neojac
-    has a hosting command of its own, `neojac launch`; it has not been tried
+    ([The database](../get-started/run-locally.md#the-database)). exojac
+    has a hosting command of its own, `exojac launch`; it has not been tried
     with flowline.
 
 ## Health
@@ -119,7 +119,9 @@ The `flowline_ai_*` series sit on the app's `/metrics`, which answers only while
 **Kill switch.** Set `FLOWLINE_AGENTS_PAUSED=1` in the program's environment and
 start it again: the coding lane claims nothing, moves keep queuing, and every
 queued run waits until the variable is removed. To stop new runs for one
-workspace, its owner removes the key in Settings › AI, which cancels what runs.
+workspace, its owner presses Pause all agents on the Agents page: queued runs wait and
+a run already going finishes. Removing the key on that page's Settings tab stops them
+too, and cancels what runs.
 
 ## Changing a running deployment
 

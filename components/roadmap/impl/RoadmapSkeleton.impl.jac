@@ -36,7 +36,9 @@ impl RoadmapSkeleton(fallback: int) -> JsxElement {
                                 className="flex h-10 max-lg:h-[45px] w-full items-center border-b border-border-subtle"
                             >
                                 <LabelCell className="flex h-full items-center">
-                                    <Skeleton className={"h-3.5 " + PH_WIDTHS[(gi + i) % 4]} />
+                                    <Skeleton
+                                        className={"h-3.5 " + PH_WIDTHS[(gi + i) % 4]}
+                                    />
                                 </LabelCell>
                                 <span className="relative h-full flex-1">
                                     <Skeleton

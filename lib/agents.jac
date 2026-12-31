@@ -1,4 +1,5 @@
-"""Agents in the browser: the state they are in and its words, their coding agent, steps and skill file, and the one save."""
+"""Agents in the browser: the state they are in and its words, their coding agent, steps
+and skill file, and the one save."""
 
 import from stdjac { decode }
 
@@ -44,6 +45,7 @@ def:pub answeredOn(places: list[str]) -> bool;
 def:pub commandLines(text: str) -> list[str];
 def:pub commandsProblem(lines: list[str]) -> str;
 def:pub countText(n: int) -> str;
+def:pub askedAgent -> str;
 
 async def:pub readSkill(file: any) -> str;
 def:pub downloadSkill(name: str, text: str);

@@ -1,4 +1,5 @@
-"""The Overview page: a sentence of what needs someone, four figures, the worklist beside throughput, then History."""
+"""The Overview page: a sentence of what needs someone, four figures, the worklist
+beside throughput, then History."""
 
 import from "@jac/runtime" { useState }
 import from "react" { useEffect }

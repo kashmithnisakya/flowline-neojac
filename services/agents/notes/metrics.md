@@ -13,7 +13,7 @@ Count one settled attempt. A metrics failure never touches the run.
 `GET /metrics`, in Prometheus's text format, for whoever scrapes with the
 basic-auth user `admin` and the password in `GRAFANA_ADMIN_PASSWORD`. With no
 password set the route answers 404: nothing is served to a scraper nobody set
-up. On jaclang this was jac-scale's own endpoint; neojac serves none, so the
+up. On jaclang this was jac-scale's own endpoint; exojac serves none, so the
 app declares the route itself.
 
 One process answers with its own counters. Several instances are scraped one

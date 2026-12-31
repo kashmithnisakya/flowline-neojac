@@ -1,4 +1,5 @@
-"""One figure's last weeks as a small neutral line that ends in a dot on the newest week."""
+"""One figure's last weeks as a small neutral line that ends in a dot on the newest
+week."""
 
 glob SPARK_W: int = 72,
      SPARK_H: int = 24,

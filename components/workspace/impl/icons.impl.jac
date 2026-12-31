@@ -85,7 +85,10 @@ impl IconLock(size: int = 14, className: str = "") -> JsxElement {
         strokeLinejoin="round"
         className={className}
         aria-hidden="true"
-    ><rect x={5} y={11} width={14} height={10} rx={2} /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
+    >
+        <rect x={5} y={11} width={14} height={10} rx={2} />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>;
 }
 
 impl IconX(size: int = 12, className: str = "") -> JsxElement {

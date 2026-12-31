@@ -1,15 +1,11 @@
-"""Settings › Projects: create, rename, link a repository, archive."""
+"""Settings › Projects: the workspace's projects, each opening its own Settings tab, and
+the door to a new project."""
 
-import from "react" { useEffect }
-import from "sonner" { toast }
-
-def normalizeRepoInput(raw: str) -> str;
+import from "@jac/runtime" { navigate }
 
 def:pub ProjectsSection(
     projects: list[Project] = [],
     repos: list[RepoView] = [],
     loading: bool = False,
     onChanged: Callable[[], any] = None,
-    askNew: bool = False,
-    onAsked: Callable[[], any] = None,
 ) -> JsxElement;

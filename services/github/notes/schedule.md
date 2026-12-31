@@ -47,7 +47,7 @@ time must not hold the head of the queue.
 
 ## sync_connected_workspaces
 
-neojac fixes a scheduled function's interval as the program compiles, and
+exojac fixes a scheduled function's interval as the program compiles, and
 Flowline's is a deployment's to choose (FLOWLINE_SYNC_INTERVAL_SECONDS). So
 the function is due every ten seconds, the least the knob allows, and does
 nothing until the chosen interval has passed since its last pass.
@@ -62,4 +62,7 @@ workspace's root is looked up by its id and the pass is spawned on it.
 A scheduled function runs on the thread that listens, and a pass waits on
 GitHub, so the tick only starts the pass, on a thread of its own, and no
 request waits for it. A tick that finds the last pass still running starts
-none.
+none. The store serves one thread at a time, so the pass's graph work is
+safe there; what it may not reach is a mutable module global or CPython
+(E1308), which is why the tables it reads are `comptime` and its App JWT
+is `held_jwt()`.

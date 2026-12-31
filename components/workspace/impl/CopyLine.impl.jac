@@ -1,4 +1,6 @@
-impl CopyLine(value: str, label: str, said: str = "Copied", wrap: bool = False) -> JsxElement {
+impl CopyLine(
+    value: str, label: str, said: str = "Copied", wrap: bool = False
+) -> JsxElement {
     def copy {
         try {
             navigator.clipboard.writeText(value);
@@ -13,7 +15,13 @@ impl CopyLine(value: str, label: str, said: str = "Copied", wrap: bool = False) 
             title={value}
             className={"num min-w-0 flex-1 rounded-md border bg-bg-hover px-2 py-1 text-ui " + ("break-all" if wrap else "truncate")}
         >{value}</code>
-        <Button type="button" variant="outline" size="sm" aria-label={label} onClick={copy}>
+        <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={label}
+            onClick={copy}
+        >
             Copy
         </Button>
     </div>;

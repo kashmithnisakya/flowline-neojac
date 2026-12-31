@@ -1,4 +1,5 @@
-"""The Done group's footer: opens the Done history older than the board's window and pages through it."""
+"""The Done group's footer: opens the Done history older than the board's window and
+pages through it."""
 
 def:pub OlderDone(
     total: int,

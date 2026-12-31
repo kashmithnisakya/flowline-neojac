@@ -1,4 +1,5 @@
-"""The step line below lg: one thin strip of every step's load, which a tap opens as a menu of the steps."""
+"""The step line below lg: one thin strip of every step's load, which a tap opens as a
+menu of the steps."""
 
 import from "react" { useEffect }
 

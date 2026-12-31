@@ -1,4 +1,5 @@
-"""The window events the chrome follows: a rename, the theme, the chat, the Settings window, the viewport bands."""
+"""The window events the chrome follows: a rename, the theme, the chat, the Settings
+window, the viewport bands."""
 
 import from "react" { useEffect }
 

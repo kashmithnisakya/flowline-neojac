@@ -1,4 +1,5 @@
-"""One step on the step line: its status icon, name and count as a button, over a track its load fills."""
+"""One step on the step line: its status icon, name and count as a button, over a track
+its load fills."""
 
 glob LOAD_FLOOR: float = 6.0;
 

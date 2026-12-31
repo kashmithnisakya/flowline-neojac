@@ -78,7 +78,9 @@ impl ChatDock(
         }
         sending = True;
         reply = await (
-            sendChat(chatId, text) if chatId else startChat(text, currentProject(), withRepo)
+            sendChat(chatId, text)
+                if chatId
+                else startChat(text, currentProject(), withRepo)
         );
         sending = False;
         made = reply.chat;
@@ -256,7 +258,7 @@ impl ChatDock(
                         window.setTimeout(lambda { focusComposer(); }, 30);
                     }}
                     needsKey={needsKey}
-                    onKey={lambda { openSettings("ai", ""); }}
+                    onKey={lambda { openAgentKey("anthropic"); }}
                 />
             }
         }

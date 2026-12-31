@@ -1,4 +1,5 @@
-"""Whether the workspace's agents have started, and their runs: a task's, the page's, a retry and a cancel."""
+"""Whether the workspace's agents have started, and their runs: a task's, the page's, a
+retry and a cancel."""
 
 import from stdjac { encode }
 
@@ -15,6 +16,15 @@ walker:prot GetAiSettings {
     has reports: list[AiSettings] = [];
 
     can start with Root entry;
+}
+
+walker:prot PauseAgents {
+    has paused: bool = True,
+        reports: list[AiSettings] = [];
+
+    can start with Root entry;
+
+    can hold with AgentRuns entry;
 }
 
 walker:prot SeenAlwaysOn {

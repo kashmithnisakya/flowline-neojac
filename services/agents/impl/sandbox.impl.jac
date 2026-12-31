@@ -1,12 +1,3 @@
-impl acp_agent(key: str) -> dict[str, any] {
-    for row in ACP_AGENTS {
-        if row["key"] == key {
-            return row;
-        }
-    }
-    return {};
-}
-
 impl own_address -> str {
     named = os.environ.get("JAC_AUTH_ORIGIN", "").strip().rstrip("/");
     at = os.environ.get("JAC_FLOWLINE_LISTEN", "").strip() or "127.0.0.1:8000";
@@ -19,7 +10,10 @@ impl sandbox_host -> str {
 }
 
 impl sandbox_name(run: str, attempt: int) -> str {
-    return "flowline-run-" + hashlib.sha256(run.encode()).hexdigest()[:16] + "-" + str(attempt);
+    return "flowline-run-"
+        + hashlib.sha256(run.encode()).hexdigest()[:16]
+        + "-"
+        + str(attempt);
 }
 
 impl start_sandbox(job: dict[str, any]) -> str {
@@ -35,13 +29,13 @@ impl start_sandbox(job: dict[str, any]) -> str {
     try {
         started = fake_start(name, job) if host == "fake" else docker_start(name, job);
     } except Exception as e {
-        log.warning("sandbox " + name + " raised " + type(e).__name__);
+        log().warning("sandbox " + name + " raised " + type(e).__name__);
     }
     if not started {
         stop_sandbox(name);
         return "";
     }
-    log.info("sandbox " + name + " started on " + host);
+    log().info("sandbox " + name + " started on " + host);
     return name;
 }
 
@@ -55,19 +49,22 @@ impl stop_sandbox(name: str) {
 
 impl sandbox_alive(name: str) -> bool {
     if sandbox_host() == "docker" {
-        seen = docker(["inspect", "--type=container", "--format={{.State.Running}}", name]);
+        seen = docker([
+            "inspect",
+            "--type=container",
+            "--format={{.State.Running}}",
+            name,
+        ]);
         return str(seen["out"]).strip() == "true";
     }
-    with guard {
-        return name in children;
-    }
+    return name in children.snapshot();
 }
 
 impl note_end(name: str, code: str) {
     if code in ["0", "-9", "137", ""] {
-        log.info("sandbox " + name + " ended");
+        log().info("sandbox " + name + " ended");
     } else {
-        log.warning("sandbox " + name + ": its bridge exited with " + code);
+        log().warning("sandbox " + name + ": its bridge exited with " + code);
     }
 }
 
@@ -82,7 +79,7 @@ impl bridge_command -> list[str] {
 impl fake_start(name: str, job: dict[str, any]) -> bool {
     program = bridge_command();
     if not program {
-        log.warning("sandbox " + name + ": FLOWLINE_BRIDGE names no bridge to run");
+        log().warning("sandbox " + name + ": FLOWLINE_BRIDGE names no bridge to run");
         return False;
     }
     folder = folder_of(name);
@@ -105,33 +102,34 @@ impl fake_start(name: str, job: dict[str, any]) -> bool {
             start_new_session=True,
         );
     }
-    with guard {
-        children[name] = child;
-    }
-    threading.Thread(target=fake_see_out, args=(name, child), name="sandbox", daemon=True).start();
+    children[name] = child.pid;
+    threading.Thread(
+        target=fake_see_out, args=(name, child.pid), name="sandbox", daemon=True
+    ).start();
     return True;
 }
 
-impl fake_see_out(name: str, child: subprocess.Popen) {
-    code = child.wait();
+impl fake_see_out(name: str, pid: int) {
+    code = "";
     try {
-        os.killpg(child.pid, signal.SIGKILL);
+        code = str(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]));
+    } except ChildProcessError {}
+    try {
+        os.killpg(pid, signal.SIGKILL);
     } except OSError {}
     shutil.rmtree(folder_of(name), ignore_errors=True);
-    with guard {
-        children.pop(name, None);
-    }
-    note_end(name, str(code));
+    try {
+        children.pop(name);
+    } except KeyError {}
+    note_end(name, code);
 }
 
 impl fake_stop(name: str) {
-    with guard {
-        child = children.get(name);
-        if child is not None {
-            try {
-                os.killpg(child.pid, signal.SIGKILL);
-            } except OSError {}
-        }
+    pid = children.snapshot().get(name, 0);
+    if pid {
+        try {
+            os.killpg(pid, signal.SIGKILL);
+        } except OSError {}
     }
     for turn in range(200) {
         if not sandbox_alive(name) {
@@ -197,7 +195,9 @@ impl docker(
     args: list[str], sent: bytes = b"", seconds: int | None = DOCKER_SECONDS
 ) -> dict[str, any] {
     try {
-        done = subprocess.run(["docker", *args], input=sent, capture_output=True, timeout=seconds);
+        done = subprocess.run(
+            ["docker", *args], input=sent, capture_output=True, timeout=seconds
+        );
         return {
             "ok": done.returncode == 0,
             "out": done.stdout.decode("utf-8", "replace"),
@@ -214,11 +214,15 @@ impl docker_ready -> bool {
     seen = docker(["version", "--format={{.Server.Version}}"]);
     first = str(seen["out"]).strip().split(".")[0];
     if not seen["ok"] or not first.isdigit() {
-        log.warning("sandbox: Docker is not answering: " + str(seen["why"]));
+        log().warning("sandbox: Docker is not answering: " + str(seen["why"]));
         return False;
     }
     if int(first) < DOCKER_OLDEST {
-        log.warning("sandbox: Docker " + first + " cannot close a sandbox's network, it takes 28");
+        log().warning(
+            "sandbox: Docker "
+                + first
+                + " cannot close a sandbox's network, it takes 28",
+        );
         return False;
     }
     return True;
@@ -289,11 +293,16 @@ impl docker_start(name: str, job: dict[str, any]) -> bool {
     told = {
         **job,
         "flowline": seen_from_docker(str(job["flowline"])),
-        "repo": {**(job.get("repo") or {}), "proxy_key": secrets.token_urlsafe(PROXY_KEY_BYTES)},
+        "repo": {
+            **(job.get("repo") or {}),
+            "proxy_key": secrets.token_urlsafe(PROXY_KEY_BYTES),
+        },
     };
     reach = way_out(told);
     if not reach {
-        log.warning("sandbox " + name + ": an address it needs is missing from the job");
+        log().warning(
+            "sandbox " + name + ": an address it needs is missing from the job"
+        );
         return False;
     }
     if not docker_ready() {
@@ -302,11 +311,15 @@ impl docker_start(name: str, job: dict[str, any]) -> bool {
     for step in docker_steps(name, reach) {
         done = docker(step, job_archive(told) if step[0] == "cp" else b"");
         if not done["ok"] {
-            log.warning("sandbox " + name + ": docker " + step[0] + ": " + str(done["why"]));
+            log().warning(
+                "sandbox " + name + ": docker " + step[0] + ": " + str(done["why"])
+            );
             return False;
         }
     }
-    threading.Thread(target=docker_see_out, args=(name,), name="sandbox", daemon=True).start();
+    threading.Thread(
+        target=docker_see_out, args=(name,), name="sandbox", daemon=True
+    ).start();
     return True;
 }
 
@@ -325,8 +338,12 @@ impl docker_stop(name: str) {
             done = docker(step);
             why = str(done["why"]);
             if not done["ok"] and "No such" not in why and "not found" not in why {
-                log.warning("sandbox " + name + ": docker " + step[0] + ": " + why);
+                log().warning("sandbox " + name + ": docker " + step[0] + ": " + why);
             }
         }
     }
+}
+
+impl log -> logging.Logger {
+    return logging.getLogger("flowline.sandbox");
 }

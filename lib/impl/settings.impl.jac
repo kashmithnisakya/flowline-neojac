@@ -60,5 +60,13 @@ impl settingsLink(e: any) {
         return;
     }
     e.preventDefault();
-    openSettings(askedSettings(str(a.pathname), str(a.search)));
+    params: any = new(w.URLSearchParams, str(a.search));
+    if str(params.get("tab") or "") in MOVED_TABS {
+        navigate("/ai?tab=settings");
+        return;
+    }
+    openSettings(
+        askedSettings(str(a.pathname), str(a.search)),
+        "new" if params.get("new") else "",
+    );
 }

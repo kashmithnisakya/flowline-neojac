@@ -1,4 +1,6 @@
-impl RunnerRows(picked: str, keys: AiKeys | None, onPick: Callable[[str], any]) -> JsxElement {
+impl RunnerRows(
+    picked: str, keys: AiKeys | None, onPick: Callable[[str], any]
+) -> JsxElement {
     def standing(runner: str) -> str {
         held = keyOf(keys, runner);
         if held is None {
@@ -25,11 +27,17 @@ impl RunnerRows(picked: str, keys: AiKeys | None, onPick: Callable[[str], any]) 
                         onChange={lambda { onPick(str(a["key"])) }}
                     />
                     <span className="min-w-0 flex-1">
-                        <span className="block text-reading font-semibold">{a["name"]}</span>
+                        <span className="block text-reading font-semibold">
+                            {a["name"]}
+                        </span>
                         <span className="block text-meta text-text-secondary">
                             {str(makerOf(str(a["key"]))["name"])
                                 + " · "
-                                + ("Asks before it acts" if a["asks"] else "Does not ask")}
+                                + (
+                                    "Asks before it acts"
+                                        if a["asks"]
+                                        else "Does not ask"
+                                )}
                         </span>
                     </span>
                     <span className="num shrink-0 text-meta text-text-secondary">

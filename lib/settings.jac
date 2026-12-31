@@ -1,7 +1,11 @@
-"""The Settings window's sections, the event that opens it on one, and how an old address names a section."""
+"""The Settings window's sections, the event that opens it on one, and how an old
+address names a section."""
+
+import from "@jac/runtime" { navigate }
 
 glob:pub SETTINGS_EVENT: str = "flowline:settings",
-         SETTINGS_PATHS: list[str] = ["/workspace", "/github"];
+         SETTINGS_PATHS: list[str] = ["/workspace", "/github"],
+         NEW_PROJECT_LINK: str = "/workspace?tab=projects&new=1";
 
 glob:pub SETTINGS_GROUPS: list[list[str]] = [
     ["workspace", "Workspace"],
@@ -13,7 +17,6 @@ glob:pub SETTINGS_SECTIONS: list[list[str]] = [
     ["general", "General", "workspace", "name organization rename"],
     ["projects", "Projects", "workspace", "rename archive repository"],
     ["roles", "Flow line & roles", "workspace", "roles steps owners flow line"],
-    ["ai", "AI", "workspace", "agents claude codex anthropic openai key token limit what is sent"],
     ["github", "GitHub", "workspace", "issues pull requests repositories sync"],
     ["mcp", "MCP", "workspace", "tokens client server access"],
     ["appearance", "Appearance", "browser", "theme dark light system"],
@@ -24,9 +27,9 @@ glob OLD_TABS: dict[str, str] = {
     "organization": "general",
     "people": "general",
     "preferences": "appearance",
-    "key": "ai",
-    "models": "ai",
 };
+
+glob:pub MOVED_TABS: list[str] = ["ai", "key", "models"];
 
 def:pub openSettings(section: str = "", ask: str = "");
 def:pub sectionNamed(tab: str) -> str;

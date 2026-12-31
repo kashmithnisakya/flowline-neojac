@@ -24,13 +24,18 @@ impl BoardSkeleton -> JsxElement {
         {
             for i in range(n) {
                 <div key={"g" + str(i)} className="flex flex-col gap-2">
-                    <div className="flex h-9 items-center gap-3 border-b border-border px-2">
+                    <div
+                        className="flex h-9 items-center gap-3 border-b border-border px-2"
+                    >
                         <Skeleton className="h-4 w-28 rounded-md" />
                         <Skeleton className="h-3 w-4" />
                     </div>
                     {
                         for j in range(2 + (i % 2)) {
-                            <div key={"r" + str(j)} className="flex h-12 items-center gap-3 px-3">
+                            <div
+                                key={"r" + str(j)}
+                                className="flex h-12 items-center gap-3 px-3"
+                            >
                                 <Skeleton className="size-2 rounded-full" />
                                 <Skeleton className={"h-3 " + WIDTHS[(i + j) % 4]} />
                                 <Skeleton className="ml-auto size-6 rounded-full" />

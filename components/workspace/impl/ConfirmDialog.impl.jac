@@ -11,10 +11,16 @@ impl ConfirmDialog(
         <DialogContent className="bg-card p-4 sm:max-w-md" showCloseButton={False}>
             <DialogHeader>
                 <DialogTitle className="section-title">{title}</DialogTitle>
-                <DialogDescription className="leading-relaxed">{body}</DialogDescription>
+                <DialogDescription className="leading-relaxed">
+                    {body}
+                </DialogDescription>
             </DialogHeader>
             <DialogFooter className="mx-0 mb-0 mt-1 border-t-0 bg-transparent p-0">
-                <Button variant="outline" onClick={lambda { onOpenChange(False) }} disabled={busy}>
+                <Button
+                    variant="outline"
+                    onClick={lambda { onOpenChange(False) }}
+                    disabled={busy}
+                >
                         Cancel
                     </Button>
                 <Button variant="destructive" onClick={onConfirm} disabled={busy}>

@@ -25,7 +25,10 @@ impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
                 }
                 {
                     if total > 0 {
-                        <span key="ck" className="hidden shrink-0 text-meta lg:inline-flex">
+                        <span
+                            key="ck"
+                            className="hidden shrink-0 text-meta lg:inline-flex"
+                        >
                             <ChecklistCount done={task.checklist_done} total={total} />
                         </span>
                     }
@@ -41,9 +44,10 @@ impl TaskTitle(task: TaskRow, color: str, kind: str, alert: str) -> JsxElement {
             </div>
             {
                 if alert {
-                    <span key="alert" className="text-meta text-destructive max-lg:hidden">
-                        {alert}
-                    </span>
+                    <span
+                        key="alert"
+                        className="text-meta text-destructive max-lg:hidden"
+                    >{alert}</span>
                 }
             }
         </div>

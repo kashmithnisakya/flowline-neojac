@@ -8,7 +8,10 @@ impl NoFlowLine -> JsxElement {
                     Each group here is a step your team moves work through, in the order of the flow line. Flowline sets up that line for you.
                 </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-                <Button className="rounded-md" onClick={lambda { navigate("/flowlines"); }}>
+                <Button
+                    className="rounded-md"
+                    onClick={lambda { navigate("/flowlines"); }}
+                >
                         Set up the flow line
                     </Button>
             </div>
@@ -17,9 +20,9 @@ impl NoFlowLine -> JsxElement {
             {
                 for i in [0, 1, 2] {
                     <div key={"ghost" + str(i)} className="flex flex-col gap-2">
-                        <div className="flex h-12 items-center rounded-2xl bg-muted/70 px-3">
-                            <span className="h-6 w-24 rounded-full bg-muted" />
-                        </div>
+                        <div
+                            className="flex h-12 items-center rounded-2xl bg-muted/70 px-3"
+                        ><span className="h-6 w-24 rounded-full bg-muted" /></div>
                         {
                             for j in range(2 - (i % 2)) {
                                 <div

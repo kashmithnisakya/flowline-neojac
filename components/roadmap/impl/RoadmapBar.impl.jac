@@ -24,7 +24,8 @@ impl RoadmapBar(
     css = spanStyle(first, last, win["origin"], win["total"]);
     fill = "bg-bg-surface border-border";
     if tone == "done" {
-        css["backgroundColor"] = "color-mix(in srgb, var(--bg-surface) 50%, var(--card))";
+        css["backgroundColor"] = "color-mix(in srgb, var(--bg-surface) 50%, "
+            "var(--card))";
         css["borderColor"] = "color-mix(in srgb, var(--border) 50%, var(--card))";
         fill = "text-text-tertiary";
     } elif tone == "late" {
@@ -48,8 +49,9 @@ impl RoadmapBar(
         data-roadmap-bar={tone}
         aria-hidden="true"
     >
-        <span className="min-w-0 truncate px-2 text-meta text-text-primary" data-bar-text="">
-            {text}
-        </span>
+        <span
+            className="min-w-0 truncate px-2 text-meta text-text-primary"
+            data-bar-text=""
+        >{text}</span>
     </span>;
 }

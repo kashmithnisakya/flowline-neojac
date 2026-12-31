@@ -19,6 +19,7 @@ obj BoardData {
         board_filters: dict[str, str],
         board_set: str,
         board_saved: bool,
+        guide: GuideView,
         ai_open: int = 0,
         chat_needs_key: bool = False;
 }

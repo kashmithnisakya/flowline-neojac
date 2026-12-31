@@ -1,25 +1,9 @@
 # ProjectsSection
 
-flowline - Projects section of the workspace: create, rename, link a repo,
-archive. The lists are the page's (one workspace read), and the open count
-is the tallies a project carries (total minus done), so a row says how much
-work is still standing without a count call.
+Settings › Projects: a list and New project (#291 item 13). A row opens the project's
+own Settings tab (`/project?id=`), which holds its repositories, their switches, Runs on
+its own, Rename and Archive; the path change closes the window. The open count is the
+tallies a project carries (total minus done), so a row needs no count call.
 
-Implementations for the Projects section.
-
-## ProjectsSection
-
-Open work per project from the tallies kept on every task write.
-
-The GitHub sync never checks `active`, so an archived project with a
-linked repository still receives issues; the confirm says so.
-
-`askNew` is the page asking for the New project dialog (the sidebar's "+"):
-the section opens it and answers `onAsked`, so the page drops the ask and a
-remount does not open it again. It opens a tick late: opened in the window's
-own mount, the dialog sat under the window and Escape closed both.
-
-## ProjectsSection.refresh
-
-After a write here: drop the cached view and let the page reload its
-lists, so the section and the page never disagree.
+New project is the layout's one dialog (`NewProject`, #291 item 9): the add row and the
+table's empty state ask for it with `openSettings("projects", "new")`.

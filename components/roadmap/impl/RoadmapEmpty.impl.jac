@@ -18,9 +18,12 @@ impl RoadmapEmpty(
                     Fit to the work
                 </Button>
             } elif action in LINKS {
-                <Button key="link" size="sm" className="h-8 rounded-md px-4" asChild={True}>
-                    <Link to={LINKS[action][0]}>{LINKS[action][1]}</Link>
-                </Button>
+                <Button
+                    key="link"
+                    size="sm"
+                    className="h-8 rounded-md px-4"
+                    asChild={True}
+                ><Link to={LINKS[action][0]}>{LINKS[action][1]}</Link></Button>
             }
         }
     </div>;

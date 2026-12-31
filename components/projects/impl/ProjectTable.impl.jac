@@ -3,13 +3,14 @@ impl ProjectTable(
     repos: list[RepoView],
     openCounts: dict[str, int],
     countsReady: bool,
-    onEdit: Callable[[Project], any],
-    onArchive: Callable[[Project], any],
+    onOpen: Callable[[Project], any],
     onCreate: Callable[[], any] = None,
     placeholder: int = 0,
 ) -> JsxElement {
     if len(projects) == 0 and placeholder == 0 {
-        return <div className="surface flex flex-col items-center gap-2 px-6 py-12 text-center">
+        return <div
+            className="surface flex flex-col items-center gap-2 px-6 py-12 text-center"
+        >
             <p className="text-reading font-semibold">No projects yet</p>
             <p className="max-w-sm text-reading text-muted-foreground">
                     Tasks, log entries and repositories all belong to a project.
@@ -35,7 +36,9 @@ impl ProjectTable(
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
                             <div className="flex h-5 items-center">
-                                <Skeleton className={"h-3.5 " + ("w-24" if i % 2 else "w-32")} />
+                                <Skeleton
+                                    className={"h-3.5 " + ("w-24" if i % 2 else "w-32")}
+                                />
                             </div>
                             <div className="flex h-4 items-center">
                                 <Skeleton className="h-3 w-40" />
@@ -61,10 +64,15 @@ impl ProjectTable(
                 for p in projects {
                     <li
                         key={jid(p)}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-3 transition-colors duration-150 hover:bg-accent md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] md:py-2"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-3 transition-colors duration-150 hover:bg-accent max-lg:gap-y-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_72px_40px] md:py-2"
                     >
                         <div className="col-start-1 row-start-1 min-w-0">
-                            <div className="truncate text-ui font-medium">{p.name}</div>
+                            <button
+                                type="button"
+                                data-open-project={p.name}
+                                className="block max-w-full text-left text-ui font-medium max-lg:leading-11 hover:underline"
+                                onClick={lambda { onOpen(p) }}
+                            ><span className="block truncate">{p.name}</span></button>
                             {
                                 if p.description {
                                     <div
@@ -79,23 +87,33 @@ impl ProjectTable(
                         >
                             <div className="min-w-0 md:col-start-2">
                                 {
-                                    for r in [x for x in repos if x.project_id == jid(p)] {
+                                    for r in [
+                                        x
+                                        for x in repos
+                                        if x.project_id == jid(p)
+                                    ] {
                                         <a
                                             key={r.id}
                                             href={"https://github.com/" + r.full_name}
                                             target="_blank"
                                             rel="noreferrer"
                                             className="num block max-lg:leading-11 text-meta text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                        ><span className="block truncate">{r.full_name}</span></a>
+                                        >
+                                            <span className="block truncate">
+                                                {r.full_name}
+                                            </span>
+                                        </a>
                                     }
                                 }
                                 {
-                                    if len([x for x in repos if x.project_id == jid(p)]) == 0 {
+                                    if len([x for x in repos if x.project_id == jid(p)])
+                                        == 0
+                                    {
                                         <Button
                                             key="link"
                                             variant="outline"
                                             size="sm"
-                                            onClick={lambda { onEdit(p) }}
+                                            onClick={lambda { onOpen(p) }}
                                         >Link a repository</Button>
                                     }
                                 }
@@ -122,11 +140,12 @@ impl ProjectTable(
                         <div
                             className="col-start-2 row-span-2 row-start-1 justify-self-end md:col-start-4 md:row-span-1"
                         >
-                            <RowActions
-                                label={"Actions for " + p.name}
-                                onEdit={lambda { onEdit(p) }}
-                                onDanger={lambda { onArchive(p) }}
-                            />
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label={"Open " + p.name + "'s settings"}
+                                onClick={lambda { onOpen(p) }}
+                            ><PageIcon name="forward" /></Button>
                         </div>
                     </li>
                 }

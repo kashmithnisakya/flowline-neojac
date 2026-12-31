@@ -1,4 +1,5 @@
-"""A step group's header: the fold chevron, the step's status icon and name, its counts and an add button."""
+"""A step group's header: the fold chevron, the step's status icon and name, its counts
+and an add button."""
 
 def:pub StepHeader(
     label: str,

@@ -86,7 +86,7 @@ class JacLexer(RegexLexer):
             (
                 words(
                     (
-                        "has", "glob", "static", "async", "with", "entry", "exit",
+                        "has", "glob", "comptime", "static", "async", "with", "entry", "exit",
                         "visit", "report", "disengage", "spawn", "by", "if", "elif",
                         "else", "for", "in", "while", "return", "try", "except",
                         "finally", "lambda", "and", "or", "not", "is", "del", "await",
@@ -140,6 +140,7 @@ class Decl:
     name: str
     file: str  # repo-relative
     line: int
+    keyword: str = "glob"  # or "comptime", for a glob
     base: str = ""  # walker base, or an edge's "From --> To"
     doc: str = ""
     decorators: list[str] = field(default_factory=list)
@@ -418,12 +419,14 @@ def parse_file(path: Path) -> list[Decl]:
             i = k + 1
             stmt_start = True
             continue
-        if stmt_start and word == "glob":
+        # A comptime table is a glob a thread may read (E1308).
+        if stmt_start and word in ("glob", "comptime"):
             fields, end = parse_fields(src, toks, i + 1)
             first = True
             for f in fields:
                 doc = f.doc or (" ".join(pending) if first else "")
                 g = Decl("glob", f.name, rel, t.line, doc=doc)
+                g.keyword = word
                 g.fields = [f]
                 decls.append(g)
                 first = False
@@ -671,7 +674,7 @@ def render_glob(d: Decl) -> list[str]:
     lines = []
     if d.doc:
         lines += [d.doc, ""]
-    lines += ["```jac", f"glob {f.name}: {f.type} = {pretty_value(f.default_src)};", "```", ""]
+    lines += ["```jac", f"{d.keyword} {f.name}: {f.type} = {pretty_value(f.default_src)};", "```", ""]
     lines.append(f"<p class='jac-src-line'><a class='jac-src' href='{source_url(d)}'>{d.file}:{d.line}</a></p>")
     return lines + [""]
 
@@ -772,7 +775,7 @@ def on_config(config):
     global REGISTRY, CONFIG
     REGISTRY = Registry()
     CONFIG = config
-    pin = tomllib.loads((ROOT / "jac.toml").read_text(encoding="utf-8"))["project"]["neojac"]
+    pin = tomllib.loads((ROOT / "jac.toml").read_text(encoding="utf-8"))["project"]["exojac"]
     config.extra["jac_version"] = pin.lstrip("=<>~! ")
     return config
 

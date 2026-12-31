@@ -9,7 +9,7 @@ common change: a new walker.
 ```text
 flowline/
 ├── archwire.jac             # the spaces, the two apps, and every wire between modules
-├── jac.toml                 # project, neojac release, model plugin, PyPI and npm packages
+├── jac.toml                 # project, exojac release, model plugin, PyPI and npm packages
 ├── main.jac                 # the site's entry: the app shell and the stylesheet
 ├── models.jac               # every node, edge and obj, plus graph helpers
 ├── constants.jac            # vocabularies shared by the pages and the server
@@ -46,8 +46,8 @@ declaration is for.
 - **`dev` is the default branch** and the base for pull requests. `main` is
   protected: branch, open a PR, merge. Direct pushes are rejected for everyone,
   including admins, and merged branches are deleted automatically.
-- **Format and check with the neojac release CI installs**
-  (`NEOJAC_VERSION` in `.github/workflows/ci.yml`), not whatever `neojac` is
+- **Format and check with the exojac release CI installs**
+  (`EXOJAC_VERSION` in `.github/workflows/ci.yml`), not whatever `exojac` is
   on your `PATH`; the formatter's output is the release's.
 - **Commit messages** carry no `Co-Authored-By` trailers for AI tools.
 - **Product copy describes what the app does.** The original design mock
@@ -66,7 +66,7 @@ declaration is for.
   (`## Name`, or `## Name.field`); anything longer belongs in `CLAUDE.md` or
   a plan.
 - A module holds declarations only. Bodies are in its impl annex.
-  `neojac fmt --fix .` moves a stray body or comment where it belongs.
+  `exojac fmt --fix .` moves a stray body or comment where it belongs.
 - `.jac` file names are one lowercase word (`flowlines.jac`), and the route
   slug follows.
 
@@ -117,7 +117,7 @@ declaration is for.
 6. **Document it.** Add a `::: walker <Name>` directive to the matching page
    under `docs/content/api/` with a line on what it reports. The docs build
    fails until you do ([Writing these docs](docs.md)).
-7. **Verify.** `neojac check flowline`, build and serve
+7. **Verify.** `exojac check flowline`, build and serve
    ([Verification](verification.md#before-you-push)), and call the walker at
    `POST /__jac/spawn/api/services.<section>.<module>/<Name>`
    ([API reference](../api/index.md)).
@@ -132,7 +132,7 @@ other: a declaration in `components/ui/<name>.jac`, its body in
 generates or rewrites them, so edit one in place.
 
 - A primitive that wraps an npm package needs the package under
-  `[npm."eco/web".dependencies]` in `jac.toml`, then `neojac install`.
+  `[npm."eco/web".dependencies]` in `jac.toml`, then `exojac install`.
 - Never name the module after the npm package it imports (the toaster lives
   in `toaster.jac`, not `sonner.jac`).
 
@@ -142,7 +142,7 @@ The logo variants and the link preview card in `assets/brand/` are committed
 files. This docs site publishes the SVGs from there.
 
 `brand/logo.jac` and `brand/social.jac` are the scripts that drew them. They
-were written for the Jac runtime the app used before neojac, are left out of
-the neojac project (`[project] exclude` in `jac.toml`), and have not been run
-with neojac. To change the mark today, change the committed files, and keep
+were written for the Jac runtime the app used before exojac, are left out of
+the exojac project (`[project] exclude` in `jac.toml`), and have not been run
+with exojac. To change the mark today, change the committed files, and keep
 the generators' palette and geometry in step if you edit them.

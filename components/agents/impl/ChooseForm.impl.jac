@@ -7,7 +7,7 @@ impl ChooseForm(
     busy: bool,
     refused: str,
     onUse: Callable[[dict[str, any]], any],
-    onKey: Callable[[], any],
+    onKey: Callable[[str], any],
     onCancel: Callable[[], any],
 ) -> JsxElement {
     has picked: str = runner,
@@ -31,7 +31,12 @@ impl ChooseForm(
         if lacking {
             document.getElementById("choose-key").focus();
         } elif not busy {
-            onUse({"runner": picked, "model": chosen, "api_key": apiKey.strip(), "only": only});
+            onUse({
+                "runner": picked,
+                "model": chosen,
+                "api_key": apiKey.strip(),
+                "only": only,
+            });
         }
     }
 
@@ -44,7 +49,7 @@ impl ChooseForm(
                 asks={asks}
                 apiKey={apiKey}
                 onType={lambda (v: str) { apiKey = v; }}
-                onKey={onKey}
+                onKey={lambda { onKey(picked) }}
             />
             <div className="flex flex-wrap gap-x-6 gap-y-4">
                 <div className="grid w-44 gap-2">
@@ -67,12 +72,19 @@ impl ChooseForm(
                     }
                 }
             </div>
-            <p data-choose-says="true" aria-live="polite" className="text-ui text-pretty">
-                {willRun(picked, role if only else "", total) + (" " + chat if chat else "")}
+            <p
+                data-choose-says="true"
+                aria-live="polite"
+                className="text-ui text-pretty"
+            >
+                {willRun(picked, role if only else "", total)
+                    + (" " + chat if chat else "")}
             </p>
             {
                 if refused {
-                    <div key="refused" role="alert"><ErrorNote message={refused} /></div>
+                    <div key="refused" role="alert">
+                        <ErrorNote message={refused} />
+                    </div>
                 }
             }
         </div>

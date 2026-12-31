@@ -217,10 +217,10 @@ When a mockup and a rule disagree, the rule wins and the PR says so.
   up, and 104 px below it: the phone's header (48), the step strip (20) and the
   header of the step in view (36). Two pinned bars never say the same thing: the
   strip shows where, the step's header says which (#77, #99).
-- **A page's tools share its header row.** The board's Filter, saved sets,
-  Display and search sit in `ProjectHead`'s row (`tools`) beside its tabs, New
-  task and Chat, and wrap to a second row where the header is under 1120 px (a
-  container query), so the first task starts higher (R12). Below md they stay
+- **A page's tools have a row of their own.** The board's Filter, saved sets,
+  Display and search sit in `ProjectHead` (`tools`) on a row under its tabs, New
+  task and Chat at every width, so they never move when the chat or the task
+  pane docks (#291 item 6, which replaced R12's shared row). Below md they stay
   behind the phone's filter icon (#99).
 - **On a phone a page's h1 is its large title** (34 px), and the phone bar's
   title shows only once that h1 has scrolled under the bar (`PhoneHeader`,

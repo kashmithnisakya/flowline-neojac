@@ -8,20 +8,20 @@ small program for inside a sandbox, has unit tests.
 ## Before you push
 
 ```bash
-neojac fmt --fix .                                    # format and apply the fixes
-neojac check flowline                                 # the server space and the site
-neojac check bridge && neojac test bridge             # only after touching bridge/
+exojac fmt --fix .                                    # format and apply the fixes
+exojac check flowline                                 # the server space and the site
+exojac check bridge && exojac test bridge             # only after touching bridge/
 python3 tests/smoke/scale_check.py                    # type sizes on the scale, and the spacing ratchet
-neojac build flowline                                 # the program and the pages
+exojac build flowline                                 # the program and the pages
 JAC_FLOWLINE_DATA=$PWD/.gate-data dist/flowline-*/flowline &
 python3 tests/smoke/api_gate.py http://127.0.0.1:8000
 ```
 
-- `neojac check flowline` checks the whole app at once: both spaces, every
+- `exojac check flowline` checks the whole app at once: both spaces, every
   module and every wire in `archwire.jac`.
-- Format with the release CI installs (`NEOJAC_VERSION` in
+- Format with the release CI installs (`EXOJAC_VERSION` in
   `.github/workflows/ci.yml`). The formatter's output is the release's, so
-  another release's formatting fails `neojac fmt --check .`.
+  another release's formatting fails `exojac fmt --check .`.
 - A build does not restart a running program, and a program left running
   keeps its port. Stop the old process before you start the new one.
 - `JAC_FLOWLINE_DATA` gives the gates a data directory of their own, so they
@@ -35,21 +35,21 @@ python3 tests/smoke/api_gate.py http://127.0.0.1:8000
 ## What CI runs
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`
-and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
+and `dev`. It installs the exojac release `EXOJAC_VERSION` names.
 
-=== "check: neojac check / fmt"
+=== "check: exojac check / fmt"
 
-    1. Installs the pinned neojac and runs `neojac install`, since the check
+    1. Installs the pinned exojac and runs `exojac install`, since the check
        resolves imports in the PyPI packages `jac.toml` lists.
-    2. `neojac check flowline` and `neojac check bridge`.
-    3. `neojac fmt --check .`, which still runs when a check fails, so one
+    2. `exojac check flowline` and `exojac check bridge`.
+    3. `exojac fmt --check .`, which still runs when a check fails, so one
        run reports both.
     4. `tests/smoke/scale_check.py`, plain Python: it refuses a type size
        that is not one of the six roles in the pages' and components' own
        sources, and counts the gap and padding classes off the spacing
        scale against a baseline that may only go down.
-    5. `neojac build bridge`, which has to give one file.
-    6. `neojac test bridge`, which plays whole runs against
+    5. `exojac build bridge`, which has to give one file.
+    6. `exojac test bridge`, which plays whole runs against
        `tests/smoke/fake_agent.py`.
 
 === "serve: app builds / API gates / browser"
@@ -57,12 +57,12 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
     The job runs once, beside a `postgres:17` service container: `jac.toml`
     names the Postgres store plugin, so every build keeps its graph there.
 
-    1. Installs the pinned neojac and runs `neojac install`, which also
+    1. Installs the pinned exojac and runs `exojac install`, which also
        fetches the store plugin into `eco/jac`.
-    2. **Build.** `neojac build flowline`, then `DATABASE_URL` and
+    2. **Build.** `exojac build flowline`, then `DATABASE_URL` and
        `JAC_STORE_TLS=off` in the job's environment
        ([The database](../get-started/run-locally.md#the-database)), and
-       `neojac build bridge` for the coding run gate.
+       `exojac build bridge` for the coding run gate.
     3. Starts `tests/smoke/github_stub.py`, a local stand-in for the GitHub
        endpoints the app calls and for a repository to clone, and exports App
        variables pointing at it (`GITHUB_API_BASE`, `GITHUB_WEB_BASE`, a
@@ -157,7 +157,7 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        with the new-task dialog open, create a task from the board and see
        it survive a reload, see each step's header name the role that owns it
        ("Anyone" on a step anyone holds) and no Role column, the header's
-       tools on its own row at 1440 px and wrapping at 1280, New task in ink
+       tools on a row of their own at 1440 px and at 1280, New task in ink
        and a field's focus halo, see a moved row travel to its new place and
        stay put under reduced motion, see a phone's rows keep one shape,
        64 px and two lines, swipe one for Move and Done and hold one for the
@@ -186,7 +186,12 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        role whose runs may change files and of no other, have a joined command
        refused before anything is sent, save two and find them after a reload,
        pick a model from the app's own dropdown, see one
-       side at a time on a phone and beside the chat, name a project's main
+       side at a time on a phone and beside the chat, find the keys, the
+       daily limit and Ready for agents on the Agents page's Settings tab,
+       where every key button lands with its field open, pause the agents and
+       resume them, open a project's own Settings tab from Settings › Projects
+       and find its repositories with their switches, Runs on its own, Rename
+       and Archive there, name a project's main
        repository, see each role name its agent
        in Settings and the Overview count the week's runs by agent,
        see a row's AI cell drawn dashed while its agent codes a task, open the chat from
@@ -214,9 +219,14 @@ and `dev`. It installs the neojac release `NEOJAC_VERSION` names.
        page completes it with exactly one callback, see a row's AI chip
        catch up when its sheet finds the run ended, open a coding run on the
        task sheet and see the run's plan and steps arrive (the run's replies
-       are stood in, since this server runs no coding agents), and last add a second project and see a page opened before
-       one is picked draw and the board's New task open. A failure uploads a
-       screenshot.
+       are stood in, since this server runs no coding agents), add a second project and see a page opened before
+       one is picked draw and the board's New task open, make a third from
+       the sidebar's + over the roadmap and see it open on the board, open the
+       same dialog from ⌘K and Settings › Projects, open Activity by its
+       address and see the sidebar's projects, and last sign out and see the
+       sign-in page say so, a sign-in refused for too many tries say why and
+       for how long, and ⌘K's Sign out leave nothing of the workspace in the
+       browser. A failure uploads a screenshot.
     12. Prints the tail of the server's and the stubs' logs, pass or fail.
 
 === "docs: build"
@@ -240,7 +250,7 @@ python3 tests/smoke/automation_gate.py http://127.0.0.1:8000 http://127.0.0.1:80
 python3 tests/smoke/agents_gate.py     http://127.0.0.1:8000 http://127.0.0.1:8099
 python3 tests/smoke/mcp_gate.py        http://127.0.0.1:8000
 
-neojac build bridge                                   # one file, dist/bridge-<os>-<arch>
+exojac build bridge                                   # one file, dist/bridge-<os>-<arch>
 FLOWLINE_BRIDGE=$(ls -d $PWD/dist/bridge-*) \
     python3 tests/smoke/acp_gate.py    http://127.0.0.1:8000 http://127.0.0.1:8099
 ```
@@ -265,13 +275,13 @@ python3 tests/smoke/browser_gate.py http://127.0.0.1:8000 http://127.0.0.1:8099
 
 ## Browser QA by hand
 
-Use `neojac browse` (or Playwright) against a served build.
+Use `exojac browse` (or Playwright) against a served build.
 
 ```bash
-neojac browse open http://127.0.0.1:8000/
-neojac browse snapshot -i          # what can be acted on, with its refs
-neojac browse click @e3
-neojac browse errors --clear       # what the page raised, then forget it
+exojac browse open http://127.0.0.1:8000/
+exojac browse snapshot -i          # what can be acted on, with its refs
+exojac browse click @e3
+exojac browse errors --clear       # what the page raised, then forget it
 ```
 
 - Assert on rendered text, not only coordinates. A stale `@eN` ref can produce

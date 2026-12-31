@@ -55,7 +55,13 @@ impl BurnUpPlot(series: list[dict[str, any]], top: int, hover: int) -> JsxElemen
         {
             for s in (series if n > 0 else []) {
                 <div key={s["label"]}>
-                    <Dot i={n - 1} n={n} v={s["values"][n - 1]} top={top} color={s["color"]} />
+                    <Dot
+                        i={n - 1}
+                        n={n}
+                        v={s["values"][n - 1]}
+                        top={top}
+                        color={s["color"]}
+                    />
                     {
                         if hover >= 0 and hover < n - 1 {
                             <Dot

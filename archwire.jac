@@ -3,12 +3,773 @@ graph layers {
     layer shared { models | constants; }
 
     """The server: the walkers that are the API, and the coding runs they start."""
-    layer api { services.*; }
+    layer api {
+        """What every service stands on: shared helpers, the shared index, the log,
+        the GitHub client and the registries."""
+        layer groundwork {
+            services.util
+                | services.sharedindex
+                | services.log.log
+                | services.tasks.history
+                | services.github.util
+                | services.github.merge
+                | services.agents.metrics
+                | services.agents.lineup
+                | services.filters.filters
+                | services.roster.roster;
+        }
+
+        """Who may run and on what: model keys, each role's agent, the sandbox host,
+        the run queue and its tokens."""
+        layer agentsetup {
+            services.agents.sandbox
+                | services.agents.keys
+                | services.agents.crew
+                | services.mcp.tokens
+                | services.agents.runtokens
+                | services.agents.runs;
+        }
+
+        services.tasks.tasks;
+
+        """What a run's result does on GitHub: comments, labels and merges, the pull
+        request, and the verdict's move."""
+        layer delivery {
+            services.agents.outbox | services.agents.pulls | services.agents.verdicts;
+        }
+
+        """The GitHub sync: the poll, the webhook's queue and its drain, and the
+        GitHub page's walkers."""
+        layer sync {
+            services.github.github | services.github.events | services.github.schedule;
+        }
+
+        """The walkers pages read and write: the workspace, board, flow line,
+        roadmap, Overview and projects."""
+        layer views {
+            services.workspace.workspace
+                | services.board.board
+                | services.flowlines.flowlines
+                | services.roadmap.roadmap
+                | services.insights.insights
+                | services.projects.projects;
+        }
+
+        """The lanes that run agents: the runs and their events, the coding lane and
+        the chat."""
+        layer lanes {
+            services.agents.agents
+                | services.agents.events
+                | services.agents.coding
+                | services.agents.chat;
+        }
+
+        """The doors from outside: the MCP server and its tools, and the run API a
+        sandbox calls."""
+        layer doors {
+            services.mcp.tools | services.mcp.server | services.agents.runapi;
+        }
+    }
 
     """The browser: pages, the components they are made of, and the client's helpers."""
-    layer site { pages.* | components.* | lib.*; }
+    layer site {
+        """The client's helpers: the session, the cached workspace, the run helpers
+        and the calendar rules."""
+        layer client {
+            """Helpers that read nothing else of the client: running work, dates,
+            failures, keys, motion and theme."""
+            layer basics {
+                lib.run
+                    | lib.utils
+                    | lib.dates
+                    | lib.failure
+                    | lib.keys
+                    | lib.motion
+                    | lib.strip
+                    | lib.theme
+                    | lib.settings
+                    | lib.signup;
+            }
 
-    """Inside a sandbox: the bridge beside a coding agent, and the sandbox's one way out."""
+            """What the client keeps: the session, the cached workspace, the project,
+            runs, agents, chat and filters."""
+            layer clientstate {
+                lib.auth
+                    | lib.project
+                    | lib.workspace
+                    | lib.runs
+                    | lib.agents
+                    | lib.chat
+                    | lib.session
+                    | lib.filters
+                    | lib.facets
+                    | lib.guide;
+            }
+
+            lib.setup | lib.ready | lib.repos;
+        }
+
+        """What every area draws with: the registry primitives, glyphs, the shared
+        parts, the step line and the palette."""
+        layer kit {
+            """The jac-shadcn registry primitives, imported and never edited."""
+            layer ui {
+                """The registry's controls: buttons, fields, labels, switches and the
+                toaster."""
+                layer controls {
+                    components.ui.button
+                        | components.ui.checkbox
+                        | components.ui.input
+                        | components.ui.label
+                        | components.ui.select
+                        | components.ui.switch
+                        | components.ui.textarea
+                        | components.ui.badge
+                        | components.ui.separator
+                        | components.ui.toaster;
+                }
+
+                """The registry's surfaces: cards, dialogs, menus, popovers, sheets,
+                skeletons, tables and tabs."""
+                layer surfaces {
+                    components.ui.card
+                        | components.ui.dialog
+                        | components.ui.dropdown_menu
+                        | components.ui.popover
+                        | components.ui.sheet
+                        | components.ui.skeleton
+                        | components.ui.table
+                        | components.ui.tabs;
+                }
+            }
+
+            """Small marks: glyphs and icons, the AI mark, a step's badge and name,
+            priority, progress and a project's dot."""
+            layer marks {
+                components.common.glyphs
+                    | components.common.Chevron
+                    | components.common.AiMark
+                    | components.common.KindGlyph
+                    | components.common.StepBadge
+                    | components.common.StepName
+                    | components.common.PriorityIcon
+                    | components.common.ProgressRing
+                    | components.common.ProjectDot
+                    | components.workspace.icons;
+            }
+
+            """Shared parts: loading and failure states, Markdown, the date picker, a
+            confirm dialog and a growing field."""
+            layer parts {
+                components.common.Busy
+                    | components.common.ErrorNote
+                    | components.common.LoadFailed
+                    | components.common.Markdown
+                    | components.common.Reveal
+                    | components.common.SetByFlowline
+                    | components.common.DatePicker
+                    | components.workspace.ConfirmDialog
+                    | components.workspace.RowActions
+                    | components.board.sheet.GrowText;
+            }
+
+            """A titled group of settings on a page, and the tick a done item
+            carries."""
+            layer groupparts {
+                components.common.SettingsGroup | components.common.Tick;
+            }
+
+            """The step line under a project page's header, and the phone's step
+            strip."""
+            layer stepline {
+                components.common.LineBar
+                    | components.common.LineStep
+                    | components.common.StepStrip
+                    | components.common.StepPick;
+            }
+
+            components.common.CommandPalette;
+        }
+
+        """The board: its rows, columns and filters, the task sheet, the new task
+        dialog and a run's card."""
+        layer board {
+            """A board row and the step group it sits in."""
+            layer rows {
+                """What a row shows: its title, cells, meta line and chips, and its
+                move and swipe."""
+                layer cells {
+                    components.board.TaskCells
+                        | components.board.TaskMetaLine
+                        | components.board.TaskTitle
+                        | components.board.AiChip
+                        | components.board.GitHubChip
+                        | components.board.taskFacts
+                        | components.board.MoveMenu
+                        | components.board.RowMove
+                        | components.board.swipeMath
+                        | components.board.RowSwipe;
+                }
+
+                """A step's group on the board: its header and drop target, and the
+                rows under it."""
+                layer groups {
+                    components.board.RowShell
+                        | components.board.StepDrop
+                        | components.board.TaskLine
+                        | components.board.StepHeader
+                        | components.board.StepHeadName
+                        | components.board.StepAdd
+                        | components.board.StepGroup;
+                }
+            }
+
+            """The board's column heads, their widths and handles, and the Display
+            menu."""
+            layer columns {
+                components.board.ColumnGuide
+                    | components.board.ColumnHandle
+                    | components.board.ColumnHeads
+                    | components.board.columnWidths
+                    | components.board.DisplayMenu;
+            }
+
+            """The board's filters: the bar, the popover and sheet, the facets,
+            search and saved filter sets."""
+            layer filters {
+                components.board.FilterBar
+                    | components.board.FilterMenu
+                    | components.board.FilterPanel
+                    | components.board.FilterSheet
+                    | components.board.FacetList
+                    | components.board.FacetRow
+                    | components.board.BoardSearch
+                    | components.common.FilterSets;
+            }
+
+            """A task's agent runs in the sheet: each run's card, its ask, and its
+            plan and steps."""
+            layer runs {
+                """A coding run's panel: its facts, plan and steps."""
+                layer steps {
+                    components.board.run.RunStep
+                        | components.board.run.RunSteps
+                        | components.board.run.ToolGlyph
+                        | components.board.run.RunPlan
+                        | components.board.run.RunFacts
+                        | components.board.run.RunPanel;
+                }
+
+                """A coding run's card: its head, actions, ask and diff, and its
+                verdict."""
+                layer card {
+                    components.board.run.AskCard
+                        | components.board.run.AskDiff
+                        | components.board.run.CodingRun
+                        | components.board.run.RunActions
+                        | components.board.run.RunVerdict;
+                }
+
+                components.board.AgentRunRow | components.board.AgentRuns;
+            }
+
+            """The task sheet: its head, properties, notes, checklist, travel log and
+            footer."""
+            layer sheet {
+                """The task sheet's parts: its head, rows of properties, notes,
+                family, footer and delete."""
+                layer sheetparts {
+                    components.board.sheet.PropRow
+                        | components.board.sheet.AddFields
+                        | components.board.sheet.LinkRow
+                        | components.board.sheet.IssueMaker
+                        | components.board.sheet.SheetFamily
+                        | components.board.sheet.SheetFooter
+                        | components.board.sheet.SheetNotes
+                        | components.board.sheet.SheetHead
+                        | components.board.sheet.DeleteTaskDialog;
+                }
+
+                """A task's checklist: its rows and the row that adds one."""
+                layer checklist {
+                    components.board.Checklist
+                        | components.board.ChecklistAdd
+                        | components.board.ChecklistRow;
+                }
+
+                components.board.TravelLog | components.board.TaskDialog;
+            }
+
+            """The new task dialog, its chips and its more fields."""
+            layer newtask {
+                components.board.NewTaskDialog
+                    | components.board.sheet.NewTaskChips
+                    | components.board.sheet.NewTaskMore;
+            }
+
+            """What the board draws around its rows: actions, empty states, its
+            skeleton, older Done, the move dialog."""
+            layer boardpage {
+                components.board.BoardActions
+                    | components.board.BoardSkeleton
+                    | components.board.FilteredEmpty
+                    | components.board.FirstTask
+                    | components.board.NoFlowLine
+                    | components.board.OlderDone
+                    | components.board.MoveDialog;
+            }
+        }
+
+        """The flow line and the roadmap."""
+        layer plan {
+            """The flow line page: the canvas, the line, a step's panel, the step
+            list and the toolbar."""
+            layer flowlines {
+                """The flow line's rules and numbers: step kinds, geometry, lanes,
+                the line's plan and units."""
+                layer flowbase {
+                    components.flowlines.kinds
+                        | components.flowlines.geometry
+                        | components.flowlines.lanes
+                        | components.flowlines.measure
+                        | components.flowlines.lineplan
+                        | components.flowlines.lineunits
+                        | components.flowlines.controls;
+                }
+
+                """The flow line's canvas: step nodes, the edges and their chips, and
+                the lane labels."""
+                layer canvas {
+                    components.flowlines.FlowCanvas
+                        | components.flowlines.EdgeChip
+                        | components.flowlines.EdgeFacts
+                        | components.flowlines.LaneLabels
+                        | components.flowlines.StepNode
+                        | components.flowlines.NodeMeta
+                        | components.flowlines.NodeTitles;
+                }
+
+                """The flow line drawn as one line: its stations and wires."""
+                layer linestation {
+                    components.flowlines.FlowLine
+                        | components.flowlines.LineWires
+                        | components.flowlines.Station
+                        | components.flowlines.StationMark;
+                }
+
+                """A step's panel and the step list: its facts, AI card, tasks and
+                counts."""
+                layer steppanel {
+                    components.flowlines.StepTasksPanel
+                        | components.flowlines.StepAiCard
+                        | components.flowlines.StepFacts
+                        | components.flowlines.StepSheetHead
+                        | components.flowlines.StepTaskList
+                        | components.flowlines.StepTaskRow
+                        | components.flowlines.StepList
+                        | components.flowlines.StepListRow
+                        | components.flowlines.CountChip;
+                }
+
+                """What the flow line page draws around it: toolbar, view switches,
+                zoom, key, facts and states."""
+                layer flowpage {
+                    components.flowlines.FlowToolbar
+                        | components.flowlines.ViewSwitches
+                        | components.flowlines.ZoomControls
+                        | components.flowlines.FlowKey
+                        | components.flowlines.FlowFacts
+                        | components.flowlines.FlowSkeleton
+                        | components.flowlines.EmptyFlowLine;
+                }
+            }
+
+            """The roadmap: its timeline, the phone's agenda by week, and the page's
+            toolbar and notes."""
+            layer roadmap {
+                """The roadmap's timeline: its axis, groups, rows and bars, today,
+                and the span and fit rules."""
+                layer timeline {
+                    components.roadmap.Timeline
+                        | components.roadmap.RoadmapAxis
+                        | components.roadmap.RoadmapBar
+                        | components.roadmap.RoadmapGroup
+                        | components.roadmap.RoadmapRow
+                        | components.roadmap.RoadmapSkeleton
+                        | components.roadmap.TodayMark
+                        | components.roadmap.LabelCell
+                        | components.roadmap.barFit
+                        | components.roadmap.span;
+                }
+
+                """The roadmap on a phone: a list by week."""
+                layer agenda {
+                    components.roadmap.RoadmapAgenda
+                        | components.roadmap.AgendaRow
+                        | components.roadmap.AgendaSkeleton
+                        | components.roadmap.AgendaWeek
+                        | components.roadmap.WeekBar
+                        | components.roadmap.agenda;
+                }
+
+                """What the roadmap page draws around it: its toolbar, notes and
+                empty state."""
+                layer roadmappage {
+                    components.roadmap.RoadmapEmpty
+                        | components.roadmap.RoadmapNotes
+                        | components.roadmap.RoadmapToolbar;
+                }
+            }
+        }
+
+        """The Overview: its figures, what needs a person, its charts and its
+        history."""
+        layer dashboard {
+            """The Overview's panel frame and charts: burn-up, throughput by day,
+            sparks and their tips."""
+            layer panels {
+                components.dashboard.Panel
+                    | components.dashboard.ChartTip
+                    | components.dashboard.ChartAxes
+                    | components.dashboard.BurnUpPlot
+                    | components.dashboard.BurnUpChart
+                    | components.dashboard.DayChart
+                    | components.dashboard.ThroughputChart
+                    | components.dashboard.Spark;
+            }
+
+            """What needs a person, grouped."""
+            layer needs {
+                components.dashboard.NeedsYou
+                    | components.dashboard.NeedsGroup
+                    | components.dashboard.NeedsRow
+                    | components.dashboard.needsRows;
+            }
+
+            """The Overview's sentence and figures, its projects, the agents' week
+            and a first run."""
+            layer figures {
+                components.dashboard.OverviewFigures
+                    | components.dashboard.figureRows
+                    | components.dashboard.Headline
+                    | components.dashboard.ProjectBars
+                    | components.dashboard.ProjectRow
+                    | components.dashboard.AgentsWeek
+                    | components.dashboard.FirstRun;
+            }
+
+            """The Overview's history: over time, its table and its filters."""
+            layer history {
+                components.dashboard.OverTime
+                    | components.dashboard.HistoryTable
+                    | components.dashboard.HistoryFilters;
+            }
+        }
+
+        """What a visitor sees: the landing page, sign-in and sign-up, and setup."""
+        layer front {
+            """The landing page: the hero and its pictures, its sections, and its
+            header and footer."""
+            layer landing {
+                """The landing page's hero and its pictures of the board."""
+                layer shots {
+                    components.landing.BoardShot
+                        | components.landing.PhoneShot
+                        | components.landing.shotData
+                        | components.landing.Hero
+                        | components.landing.PrimaryCta;
+                }
+
+                """The landing page's header, menu, footer and wordmark."""
+                layer sitenav {
+                    components.landing.SiteNav
+                        | components.landing.SiteMenu
+                        | components.landing.SiteFooter
+                        | components.landing.Wordmark;
+                }
+
+                """The landing page's sections: features, how it works and the
+                questions."""
+                layer copy {
+                    components.landing.Faq
+                        | components.landing.FeatureCards
+                        | components.landing.HowItWorks;
+                }
+            }
+
+            """Sign-in and sign-up: the band, the password field and the single sign-
+            on buttons."""
+            layer auth {
+                components.auth.AuthBand
+                    | components.auth.AuthGlyphs
+                    | components.auth.PasswordField
+                    | components.auth.SsoButtons;
+            }
+
+            """Setup's card: its frame, its parts, the stepper and the steps it gives
+            a workspace."""
+            layer setup {
+                components.setup.SetupCard
+                    | components.setup.SetupParts
+                    | components.setup.SetupSteps
+                    | components.setup.SetupStepper
+                    | components.setup.StepFoot;
+            }
+
+            """Setup's four steps: the workspace, GitHub, the agents and the tests."""
+            layer setupsteps {
+                components.setup.WorkspaceStep
+                    | components.setup.GithubStep
+                    | components.setup.GithubView
+                    | components.setup.GithubPick
+                    | components.setup.AgentsStep
+                    | components.setup.AgentsKey
+                    | components.setup.TestsStep;
+            }
+        }
+
+        """The agents: each role's agent and skill file, the Agents page's views, and
+        the chat."""
+        layer ai {
+            """Each role's agent: choosing a coding agent and key, the skill file,
+            and the roles list."""
+            layer agents {
+                """Choosing a coding agent: the form, its key, its picks and its
+                rows."""
+                layer choose {
+                    components.agents.ChooseAgent
+                        | components.agents.ChooseFoot
+                        | components.agents.ChooseForm
+                        | components.agents.ChooseKey
+                        | components.agents.PickMenu
+                        | components.agents.RunnerRows
+                        | components.agents.ScopePick
+                        | components.agents.RunnerTabs
+                        | components.agents.KeyField;
+                }
+
+                """A role's skill file: its head, menu and foot, and its allowed
+                commands."""
+                layer skill {
+                    components.agents.SkillPane
+                        | components.agents.SkillHead
+                        | components.agents.SkillMenu
+                        | components.agents.SkillFoot
+                        | components.agents.AgentCommands
+                        | components.agents.CommandsField
+                        | components.agents.CommandsHead;
+                }
+
+                """The roles list beside the skill file, and the Agents page's tabs."""
+                layer roles {
+                    components.agents.RoleList
+                        | components.agents.RoleAgent
+                        | components.agents.AgentsPanel
+                        | components.agents.AiTabs;
+                }
+            }
+
+            """The Agents page's bar, its start card, the note of what came on, and
+            the Activity view."""
+            layer aiview {
+                components.ai.AiState
+                    | components.ai.CameOnNote
+                    | components.ai.RunLine
+                    | components.ai.RunList
+                    | components.ai.StartCard
+                    | components.ai.WhatIsSent;
+            }
+
+            """The chat: its dock, head, log, turns and composer, its history and its
+            button."""
+            layer chat {
+                components.chat.ChatButton
+                    | components.chat.ChatComposer
+                    | components.chat.ChatDock
+                    | components.chat.ChatHead
+                    | components.chat.ChatHistory
+                    | components.chat.ChatKeyNote
+                    | components.chat.ChatLog
+                    | components.chat.ChatTurnView
+                    | components.chat.Waiting;
+            }
+        }
+
+        """The app's frame: the sidebar, the phone's bars, a project page's head,
+        shortcuts and toasts."""
+        layer chrome {
+            """The sidebar: its links, its projects, the AI link, the workspace menu
+            and the mark."""
+            layer sidebar {
+                components.chrome.Sidebar
+                    | components.chrome.SidebarAi
+                    | components.chrome.SidebarLink
+                    | components.chrome.SidebarProjects
+                    | components.chrome.WorkspaceMenu
+                    | components.chrome.HelpItems
+                    | components.chrome.GettingStarted
+                    | components.chrome.GuideRow
+                    | components.chrome.Mark;
+            }
+
+            """The phone's header, its project picker and its tab bar."""
+            layer phone {
+                components.chrome.PhoneHeader
+                    | components.chrome.PhoneProject
+                    | components.chrome.TabBar;
+            }
+
+            """A project page's head and its project picker."""
+            layer heads {
+                components.common.ProjectHead | components.common.ProjectLine;
+            }
+
+            """The rest of the frame: its events, the keyboard sheet, shortcuts,
+            setup's bar and toasts."""
+            layer frame {
+                components.chrome.ChromeEvents
+                    | components.chrome.KeyboardSheet
+                    | components.chrome.Shortcuts
+                    | components.chrome.SetupBar
+                    | components.chrome.Toasts;
+            }
+        }
+
+        """The Settings window: each section, GitHub's, the MCP tokens, projects,
+        roles and the AI keys."""
+        layer settings {
+            """What a settings section is made of: its panel, header, rows, add row
+            and copy line."""
+            layer settingparts {
+                components.workspace.SectionPanel
+                    | components.workspace.SectionHeader
+                    | components.workspace.SettingRow
+                    | components.workspace.AddRow
+                    | components.workspace.CopyLine;
+            }
+
+            """Settings › GitHub: connecting, the repositories, their issues and pull
+            requests."""
+            layer github {
+                """GitHub's cards and tables: connect, scopes, the repository picker,
+                issues, pull requests."""
+                layer ghparts {
+                    components.github.AutomationRow
+                        | components.github.ConnectCard
+                        | components.github.ConnectScopes
+                        | components.github.ContentsNote
+                        | components.github.IssueImportTable
+                        | components.github.PrTable
+                        | components.github.ReconnectBanner
+                        | components.github.RepoPicker
+                        | components.github.RepoRail;
+                }
+
+                """Settings › GitHub's section: its frame, head, menu, lists and
+                search."""
+                layer ghsection {
+                    components.workspace.GithubFrame
+                        | components.workspace.GithubHead
+                        | components.workspace.GithubListBar
+                        | components.workspace.GithubMenu
+                        | components.workspace.GithubNoRepo
+                        | components.workspace.GithubRepoCard
+                        | components.workspace.GithubRepoList
+                        | components.workspace.GithubSearchBox
+                        | components.workspace.GithubSection;
+                }
+            }
+
+            """Settings › MCP: the access tokens, the dialog that makes one and the
+            token shown once."""
+            layer mcptokens {
+                components.workspace.McpSection
+                    | components.workspace.McpTokenDialog
+                    | components.workspace.McpTokenMade
+                    | components.workspace.McpTokenRow;
+            }
+
+            """A project's Settings tab, and Settings › Projects with its table and
+            dialogs."""
+            layer projectsettings {
+                """A project's Settings tab: its repositories and their switches, Runs
+                on its own, its name and Archive."""
+                layer projecttab {
+                    components.projects.ProjectSettings
+                        | components.projects.ProjectRepoGroup
+                        | components.projects.ProjectRepos
+                        | components.projects.RepoSwitches
+                        | components.projects.OnItsOwn
+                        | components.projects.ProjectBasics
+                        | components.projects.ProjectArchive;
+                }
+
+                """Settings › Projects: the list, and the dialog that makes or renames
+                a project."""
+                layer projectlist {
+                    components.projects.NewProject
+                        | components.projects.ProjectDialog
+                        | components.projects.ProjectTable
+                        | components.workspace.ProjectsSection;
+                }
+            }
+
+            """Settings › Flow line and roles: each role and the steps it owns, read
+            only."""
+            layer rolesettings {
+                components.workspace.RoleRow
+                    | components.workspace.RolesFrame
+                    | components.workspace.RolesSection;
+            }
+
+            """Settings › General, Appearance and Account."""
+            layer general {
+                components.workspace.OrganizationSection
+                    | components.workspace.PreferencesSection
+                    | components.settings.AccountSection;
+            }
+
+            """The Agents page's Settings tab: a key row for each maker, the daily
+            limit, what is sent and Ready for agents."""
+            layer aisettings {
+                components.ai.AgentSettings
+                    | components.ai.ReadyList
+                    | components.settings.AiKeyRow
+                    | components.settings.AiLimitRow
+                    | components.settings.AiSentRow;
+            }
+
+            """The Settings window: its nav and the pane that holds one section."""
+            layer window {
+                components.settings.SettingsWindow
+                    | components.settings.SettingsNav
+                    | components.settings.MoreTop
+                    | components.settings.SettingsPane;
+            }
+        }
+
+        """The routes, one file a page."""
+        layer routes {
+            """A project's pages: the board, the flow line, the roadmap and its
+            settings."""
+            layer projectpages {
+                pages.board | pages.flowlines | pages.roadmap | pages.project;
+            }
+
+            pages.agent
+                | pages.ai
+                | pages.overview
+                | pages.workspace
+                | pages.github
+                | pages.layout
+                | pages.setup
+                | pages.index
+                | pages.login;
+        }
+    }
+
+    """Inside a sandbox: the bridge beside a coding agent, and the sandbox's one way
+    out."""
     layer sandbox { bridge.*; }
 
     main;
@@ -25,16 +786,560 @@ graph spaces {
 }
 
 graph import {
+    edge Agenda: agenda --> projectpages;
+    edge Agents: agents --> aisettings | aiview | routes | setupsteps;
+    edge Agentsetup: agentsetup --> aisettings
+        | client
+        | clientstate
+        | dashboard
+        | delivery
+        | doors
+        | figures
+        | front
+        | lanes
+        | mcptokens
+        | projectpages
+        | routes
+        | services.tasks.tasks
+        | settings
+        | setupsteps
+        | sync
+        | views;
+    edge Ai: ai --> chrome | front | routes | settings;
+    edge Aisettings: aisettings --> projectsettings | projecttab | routes;
+    edge Aiview: aiview --> aisettings | routes | setupsteps;
+    """Pages and components call the walkers; the server never reads the browser's
+    code."""
+    edge Api: api --> board | checklist | kit | projectpages | routes | sheet | site;
+    edge Auth: auth --> routes;
+    edge Basics: basics --> agenda
+        | agents
+        | aisettings
+        | aiview
+        | auth
+        | boardpage
+        | canvas
+        | card
+        | cells
+        | chat
+        | checklist
+        | choose
+        | clientstate
+        | columns
+        | controls
+        | figures
+        | filters
+        | flowbase
+        | flowlines
+        | flowpage
+        | frame
+        | general
+        | ghparts
+        | ghsection
+        | github
+        | groups
+        | history
+        | kit
+        | lib.ready
+        | lib.setup
+        | linestation
+        | mcptokens
+        | needs
+        | newtask
+        | parts
+        | phone
+        | projectlist
+        | projectpages
+        | projectsettings
+        | projecttab
+        | roadmap
+        | roadmappage
+        | roles
+        | routes
+        | rows
+        | runs
+        | setup
+        | setupsteps
+        | sheet
+        | sheetparts
+        | sidebar
+        | skill
+        | stepline
+        | steppanel
+        | steps
+        | surfaces
+        | timeline
+        | ui
+        | window;
+    edge Board: board --> ai | routes;
+    edge Boardpage: boardpage --> projectpages;
+    edge Canvas: canvas --> linestation | projectpages;
+    edge Card: card --> components.board.AgentRunRow;
+    edge Cells: cells --> columns | groups | projectpages | sheet | sheetparts;
+    edge Chat: chat --> heads | routes;
+    edge Checklist: checklist --> components.board.TaskDialog;
+    edge Choose: choose --> aisettings | aiview | routes | setupsteps | skill;
+    edge Chrome: chrome --> routes | settings;
+    edge Client: client --> ai
+        | aisettings
+        | board
+        | chat
+        | chrome
+        | dashboard
+        | front
+        | kit
+        | plan
+        | projectpages
+        | projectsettings
+        | projecttab
+        | routes
+        | settings
+        | setupsteps;
+    edge Clientstate: clientstate --> agenda
+        | agents
+        | aisettings
+        | aiview
+        | auth
+        | boardpage
+        | card
+        | chat
+        | choose
+        | filters
+        | frame
+        | general
+        | ghsection
+        | github
+        | heads
+        | kit
+        | lib.ready
+        | lib.repos
+        | lib.setup
+        | marks
+        | parts
+        | phone
+        | projectlist
+        | projectpages
+        | projectsettings
+        | projecttab
+        | roadmap
+        | roles
+        | routes
+        | runs
+        | setupsteps
+        | sidebar
+        | skill
+        | steps
+        | timeline
+        | window;
+    edge Columns: columns --> filters | projectpages;
+    edge Controls: controls --> aisettings
+        | aiview
+        | auth
+        | boardpage
+        | card
+        | chat
+        | checklist
+        | choose
+        | figures
+        | filters
+        | flowpage
+        | frame
+        | general
+        | ghparts
+        | ghsection
+        | history
+        | mcptokens
+        | newtask
+        | parts
+        | projectlist
+        | projecttab
+        | roadmappage
+        | routes
+        | settingparts
+        | setup
+        | setupsteps
+        | sheet
+        | sheetparts
+        | shots
+        | sidebar
+        | sitenav
+        | skill
+        | steppanel
+        | surfaces;
+    edge Copy: copy --> routes;
+    edge Dashboard: dashboard --> routes;
+    edge Delivery: delivery --> doors | lanes | views;
+    edge Figures: figures --> history | routes;
+    edge Filters: filters --> projectpages;
+    edge Flowbase: flowbase --> canvas
+        | flowpage
+        | linestation
+        | projectpages
+        | roadmappage
+        | setup
+        | steppanel;
+    edge Flowlines: flowlines --> projectpages | roadmap | setup;
+    edge Flowpage: flowpage --> projectpages;
+    edge Frame: frame --> routes;
+    edge Front: front --> routes;
+    edge General: general --> window;
+    edge Ghparts: ghparts --> ghsection | projecttab;
+    edge Ghsection: ghsection --> window;
+    edge Github: github --> projectsettings | window;
+    edge Groundwork: groundwork --> agentsetup
+        | board
+        | client
+        | delivery
+        | doors
+        | filters
+        | ghsection
+        | github
+        | lanes
+        | projectlist
+        | projectpages
+        | projectsettings
+        | routes
+        | services.tasks.tasks
+        | settings
+        | sheet
+        | sync
+        | views;
+    edge Groupparts: groupparts --> aisettings | projectsettings | projecttab | sidebar;
+    edge Groups: groups --> projectpages;
+    edge Heads: heads --> phone | projectpages;
+    edge History: history --> routes;
+    edge Kit: kit --> agents
+        | ai
+        | aisettings
+        | aiview
+        | board
+        | boardpage
+        | chrome
+        | dashboard
+        | frame
+        | front
+        | general
+        | phone
+        | plan
+        | projectlist
+        | projectsettings
+        | routes
+        | settings
+        | sheet
+        | sheetparts
+        | sidebar
+        | skill
+        | window;
+    edge Landing: landing --> routes;
+    edge Lanes: lanes --> board
+        | client
+        | clientstate
+        | doors
+        | front
+        | projectpages
+        | routes
+        | runs
+        | setupsteps;
+    edge Linestation: linestation --> projectpages;
+    edge Marks: marks --> agenda
+        | agents
+        | aisettings
+        | aiview
+        | auth
+        | boardpage
+        | canvas
+        | card
+        | cells
+        | chat
+        | choose
+        | columns
+        | components.common.CommandPalette
+        | figures
+        | filters
+        | flowlines
+        | flowpage
+        | frame
+        | general
+        | ghparts
+        | ghsection
+        | github
+        | groups
+        | heads
+        | landing
+        | linestation
+        | mcptokens
+        | needs
+        | newtask
+        | parts
+        | phone
+        | projectlist
+        | projectsettings
+        | roadmap
+        | roadmappage
+        | roles
+        | rolesettings
+        | routes
+        | rows
+        | runs
+        | settingparts
+        | setup
+        | setupsteps
+        | sheet
+        | sheetparts
+        | shots
+        | sidebar
+        | skill
+        | stepline
+        | steppanel
+        | timeline
+        | window;
+    edge Mcptokens: mcptokens --> window;
+    edge Needs: needs --> routes;
+    edge Newtask: newtask --> projectpages;
+    edge Panels: panels --> figures | history | needs | routes;
+    edge Parts: parts --> agents
+        | aiview
+        | boardpage
+        | card
+        | chat
+        | choose
+        | filters
+        | flowlines
+        | flowpage
+        | ghsection
+        | github
+        | history
+        | mcptokens
+        | newtask
+        | projectlist
+        | projectpages
+        | projectsettings
+        | projecttab
+        | roadmap
+        | roadmappage
+        | roles
+        | rolesettings
+        | routes
+        | runs
+        | setup
+        | setupsteps
+        | sheet
+        | sheetparts
+        | skill
+        | steps;
+    edge Phone: phone --> routes;
+    edge Plan: plan --> front | routes;
+    edge Projectlist: projectlist --> projecttab | routes | window;
+    edge Projectsettings: projectsettings --> projectpages | routes | window;
+    edge Projecttab: projecttab --> projectpages;
+    edge Roadmap: roadmap --> projectpages;
+    edge Roadmappage: roadmappage --> projectpages;
+    edge Roles: roles --> routes;
+    edge Rolesettings: rolesettings --> window;
+    edge Rows: rows --> columns | projectpages | sheet;
+    edge Runs: runs --> aiview | chat | sheet;
+    edge Setupsteps: setupsteps --> routes;
+    edge Tasks: services.tasks.tasks --> delivery | doors | sync | views;
+    edge Settingparts: settingparts --> aisettings
+        | general
+        | ghsection
+        | github
+        | mcptokens
+        | projectlist
+        | projectsettings
+        | projecttab
+        | rolesettings;
+    edge Settings: settings --> routes;
+    edge Setup: setup --> routes | setupsteps;
     """The types and the fixed lists are read on both sides, and read neither."""
-    edge Shared: shared --> api | site;
-    """Pages and components call the walkers; the server never reads the browser's code."""
-    edge Api: api --> site;
+    edge Shared: shared --> agenda
+        | agents
+        | agentsetup
+        | ai
+        | aisettings
+        | aiview
+        | api
+        | board
+        | boardpage
+        | canvas
+        | card
+        | cells
+        | chat
+        | checklist
+        | choose
+        | chrome
+        | client
+        | clientstate
+        | dashboard
+        | delivery
+        | doors
+        | figures
+        | filters
+        | flowbase
+        | flowlines
+        | front
+        | ghparts
+        | ghsection
+        | github
+        | groundwork
+        | groups
+        | heads
+        | kit
+        | landing
+        | lanes
+        | linestation
+        | marks
+        | mcptokens
+        | needs
+        | newtask
+        | phone
+        | plan
+        | projectlist
+        | projectpages
+        | projectsettings
+        | projecttab
+        | roadmap
+        | roles
+        | rolesettings
+        | routes
+        | rows
+        | runs
+        | settings
+        | setup
+        | setupsteps
+        | sheet
+        | sheetparts
+        | sidebar
+        | site
+        | sitenav
+        | skill
+        | steppanel
+        | steps
+        | sync
+        | timeline
+        | views
+        | window;
+    edge Sheet: sheet --> newtask | projectpages;
+    edge Sheetparts: sheetparts --> components.board.TaskDialog | newtask;
+    edge Shots: shots --> routes;
+    edge Sidebar: sidebar --> frame | phone | routes | window;
+    edge Sitenav: sitenav --> routes;
+    edge Skill: skill --> roles;
+    edge Stepline: stepline --> projectpages;
+    edge Steppanel: steppanel --> projectpages;
+    edge Steps: steps --> card | chat;
+    edge Surfaces: surfaces --> agenda
+        | aiview
+        | boardpage
+        | canvas
+        | cells
+        | chat
+        | choose
+        | columns
+        | components.common.CommandPalette
+        | figures
+        | filters
+        | flowpage
+        | frame
+        | general
+        | ghparts
+        | ghsection
+        | heads
+        | history
+        | mcptokens
+        | needs
+        | newtask
+        | panels
+        | parts
+        | phone
+        | projectlist
+        | projectpages
+        | roles
+        | rolesettings
+        | routes
+        | setupsteps
+        | sheet
+        | sheetparts
+        | sidebar
+        | skill
+        | stepline
+        | steppanel
+        | steps
+        | timeline
+        | window;
+    edge Sync: sync --> client
+        | front
+        | ghsection
+        | github
+        | projectpages
+        | routes
+        | settings
+        | setupsteps
+        | views;
+    edge Timeline: timeline --> agenda | projectpages;
+    edge Ui: ui --> agents
+        | aisettings
+        | aiview
+        | auth
+        | boardpage
+        | chat
+        | columns
+        | components.common.CommandPalette
+        | figures
+        | filters
+        | flowlines
+        | frame
+        | general
+        | github
+        | heads
+        | history
+        | landing
+        | mcptokens
+        | needs
+        | newtask
+        | panels
+        | parts
+        | phone
+        | projectpages
+        | projectsettings
+        | roadmap
+        | rolesettings
+        | routes
+        | rows
+        | runs
+        | settingparts
+        | setup
+        | setupsteps
+        | sheet
+        | sidebar
+        | stepline
+        | window;
+    edge Views: views --> client
+        | clientstate
+        | dashboard
+        | doors
+        | kit
+        | needs
+        | projectlist
+        | projectpages
+        | projectsettings
+        | projecttab
+        | routes
+        | settings;
+    edge Window: window --> routes;
 
     bridge.acp ++> bridge.run { Agent, AgentFailed }
     bridge.egress ++> bridge.main { keep_door }
     bridge.egress ++> bridge.model { pipe }
     bridge.git ++> bridge.model { PROXY_USER }
-    bridge.git ++> bridge.run { Checkout, GitFailed, binary_paths, clone, shown_diff, surroundings }
+    bridge.git ++> bridge.run {
+        Checkout,
+        GitFailed,
+        binary_paths,
+        clone,
+        shown_diff,
+        surroundings,
+    }
     bridge.model ++> bridge.run { DOOR_HOST, Door, made_door, made_stand_in }
     bridge.policy ++> bridge.run {
         NO_ONCE,
@@ -88,7 +1393,13 @@ graph import {
     components.agents.ChooseFoot ++> components.agents.ChooseForm { ChooseFoot }
     components.ui.button ++> components.agents.ChooseFoot { Button }
     components.ui.label ++> components.agents.ChooseForm { Label }
-    lib.agents ++> components.agents.ChooseForm { chatNote, keyOf, makerOf, modelOptions, willRun }
+    lib.agents ++> components.agents.ChooseForm {
+        chatNote,
+        keyOf,
+        makerOf,
+        modelOptions,
+        willRun,
+    }
     lib.runs ++> components.agents.ChooseForm { codingAgent }
     models ++> components.agents.ChooseForm { AiKeys }
     components.agents.SkillMenu ++> components.agents.SkillHead { SkillMenu }
@@ -122,7 +1433,9 @@ graph import {
     constants ++> components.agents.SkillFoot { AGENT_SETUP }
     lib.agents ++> components.agents.SkillFoot { countText, placesText }
     components.agents.CommandsHead ++> components.agents.AgentCommands { CommandsHead }
-    components.agents.CommandsField ++> components.agents.AgentCommands { CommandsField }
+    components.agents.CommandsField ++> components.agents.AgentCommands {
+        CommandsField,
+    }
     lib.agents ++> components.agents.AgentCommands { commandLines, commandsProblem }
     lib.run ++> components.agents.AgentCommands { launch }
     models ++> components.agents.AgentCommands { AgentView }
@@ -137,7 +1450,12 @@ graph import {
     components.agents.SkillPane ++> components.agents.AgentsPanel { SkillPane }
     components.common.LoadFailed ++> components.agents.AgentsPanel { LoadFailed }
     components.ui.skeleton ++> components.agents.AgentsPanel { Skeleton }
-    lib.agents ++> components.agents.AgentsPanel { editPlaces, runsOn, saveAgentEdits }
+    lib.agents ++> components.agents.AgentsPanel {
+        askedAgent,
+        editPlaces,
+        runsOn,
+        saveAgentEdits,
+    }
     lib.run ++> components.agents.AgentsPanel { launch }
     lib.workspace ++> components.agents.AgentsPanel { loadWorkspace, forgetWorkspace }
     models ++> components.agents.AgentsPanel { AgentView, AiKeys, StepView }
@@ -212,7 +1530,6 @@ graph import {
     lib.project ++> components.chat.ChatDock { currentProject }
     lib.run ++> components.chat.ChatDock { launch }
     lib.runs ++> components.chat.ChatDock { codingAgent, mergeEvents }
-    lib.settings ++> components.chat.ChatDock { openSettings }
     lib.workspace ++> components.chat.ChatDock { cachedProjects, chatNeedsKey }
     models ++> components.chat.ChatDock { ChatView, ChatLine, RunEventView }
     components.common.AiMark ++> components.chat.ChatHead { AiMark }
@@ -237,6 +1554,7 @@ graph import {
     components.common.glyphs ++> components.auth.SsoButtons { Spinner }
     lib.auth ++> components.auth.SsoButtons { ssoWays, ssoStart }
     lib.run ++> components.auth.SsoButtons { launch, shared, Kept }
+    lib.session ++> components.auth.SsoButtons { LIVE_KEY }
     components.common.AiMark ++> components.board.AgentRunRow { AiMark }
     components.board.run.CodingRun ++> components.board.AgentRunRow { CodingRun }
     components.board.run.RunActions ++> components.board.AgentRunRow { RunActions }
@@ -301,7 +1619,10 @@ graph import {
     components.board.FacetRow ++> components.board.FacetList { FacetRow }
     components.board.BoardSearch ++> components.board.FilterBar { BoardSearch }
     components.board.DisplayMenu ++> components.board.FilterBar { DisplayMenu }
-    components.board.FilterMenu ++> components.board.FilterBar { FilterMenu, optionLabel }
+    components.board.FilterMenu ++> components.board.FilterBar {
+        FilterMenu,
+        optionLabel,
+    }
     components.board.FilterPanel ++> components.board.FilterBar { facetOf }
     components.board.FilterSheet ++> components.board.FilterBar { FilterSheet }
     components.ui.button ++> components.board.FilterBar { Button }
@@ -355,8 +1676,12 @@ graph import {
     lib.keys ++> components.board.MoveMenu { keyHint }
     lib.run ++> components.board.MoveMenu { launch }
     models ++> components.board.MoveMenu { StepView }
-    components.board.sheet.NewTaskChips ++> components.board.NewTaskDialog { NewTaskChips }
-    components.board.sheet.NewTaskMore ++> components.board.NewTaskDialog { NewTaskMore }
+    components.board.sheet.NewTaskChips ++> components.board.NewTaskDialog {
+        NewTaskChips,
+    }
+    components.board.sheet.NewTaskMore ++> components.board.NewTaskDialog {
+        NewTaskMore,
+    }
     components.common.glyphs ++> components.board.NewTaskDialog { Spinner }
     components.ui.button ++> components.board.NewTaskDialog { Button }
     components.ui.dialog ++> components.board.NewTaskDialog {
@@ -404,7 +1729,9 @@ graph import {
     components.board.MoveMenu ++> components.board.TaskDialog { routeFrom }
     components.board.TravelLog ++> components.board.TaskDialog { TravelLog }
     components.board.sheet.AddFields ++> components.board.TaskDialog { AddFields }
-    components.board.sheet.DeleteTaskDialog ++> components.board.TaskDialog { DeleteTaskDialog }
+    components.board.sheet.DeleteTaskDialog ++> components.board.TaskDialog {
+        DeleteTaskDialog,
+    }
     components.board.sheet.GrowText ++> components.board.TaskDialog { GrowText }
     components.board.sheet.IssueMaker ++> components.board.TaskDialog { IssueMaker }
     components.board.sheet.LinkRow ++> components.board.TaskDialog { LinkRow }
@@ -448,7 +1775,10 @@ graph import {
         TaskView,
     }
     services.tasks.tasks ++> components.board.TaskDialog { GetTask }
-    components.board.GitHubChip ++> components.board.TaskLine { GitHubChip, suggestsDone }
+    components.board.GitHubChip ++> components.board.TaskLine {
+        GitHubChip,
+        suggestsDone,
+    }
     components.board.RowMove ++> components.board.TaskLine { RowMove }
     components.board.RowShell ++> components.board.TaskLine { RowShell }
     components.board.TaskCells ++> components.board.TaskLine { TaskCells, ROW_COLUMNS }
@@ -457,7 +1787,10 @@ graph import {
     components.board.taskFacts ++> components.board.TaskLine { alertLine }
     models ++> components.board.TaskLine { TaskRow }
     components.board.AiChip ++> components.board.TaskMetaLine { AiChip }
-    components.board.GitHubChip ++> components.board.TaskMetaLine { GitHubChip, ghNumber }
+    components.board.GitHubChip ++> components.board.TaskMetaLine {
+        GitHubChip,
+        ghNumber,
+    }
     components.board.taskFacts ++> components.board.TaskMetaLine { dateFact, isLate }
     components.common.glyphs ++> components.board.TaskMetaLine { ClockIcon }
     components.common.ProgressRing ++> components.board.TaskMetaLine { ChecklistCount }
@@ -477,7 +1810,12 @@ graph import {
     components.common.AiMark ++> components.board.run.CodingRun { AiMark }
     components.common.Chevron ++> components.board.run.CodingRun { Chevron }
     components.common.Markdown ++> components.board.run.CodingRun { Markdown }
-    lib.runs ++> components.board.run.CodingRun { codingStatus, codingLine, leadOf, stampAt }
+    lib.runs ++> components.board.run.CodingRun {
+        codingStatus,
+        codingLine,
+        leadOf,
+        stampAt,
+    }
     components.board.run.AskCard ++> components.board.run.CodingRun { AskCard }
     components.board.run.AskDiff ++> components.board.run.AskCard { AskDiff }
     components.board.run.ToolGlyph ++> components.board.run.AskCard { ToolGlyph }
@@ -499,7 +1837,11 @@ graph import {
     lib.failure ++> components.board.run.RunPanel { failureOf, failureText }
     lib.run ++> components.board.run.RunPanel { launch }
     lib.runs ++> components.board.run.RunPanel { eventsAfter, mergeEvents, planOf }
-    models ++> components.board.run.RunPanel { AgentRunView, RunEventView, RunEventPage }
+    models ++> components.board.run.RunPanel {
+        AgentRunView,
+        RunEventView,
+        RunEventPage,
+    }
     lib.runs ++> components.board.run.RunPlan { PlanEntry }
     components.board.run.ToolGlyph ++> components.board.run.RunStep { ToolGlyph }
     components.common.Markdown ++> components.board.run.RunStep { Markdown }
@@ -508,7 +1850,9 @@ graph import {
     components.common.Markdown ++> components.board.run.RunSteps { Markdown }
     lib.runs ++> components.board.run.RunSteps { timeline, sameWords }
     models ++> components.board.run.RunSteps { AgentRunView, RunEventView }
-    components.workspace.ConfirmDialog ++> components.board.sheet.DeleteTaskDialog { ConfirmDialog }
+    components.workspace.ConfirmDialog ++> components.board.sheet.DeleteTaskDialog {
+        ConfirmDialog,
+    }
     components.board.sheet.PropRow ++> components.board.sheet.IssueMaker { PropRow }
     components.common.glyphs ++> components.board.sheet.IssueMaker { Spinner }
     components.ui.button ++> components.board.sheet.IssueMaker { Button }
@@ -520,7 +1864,10 @@ graph import {
         SelectItem,
     }
     models ++> components.board.sheet.IssueMaker { RepoView }
-    components.board.sheet.PropRow ++> components.board.sheet.LinkRow { PropRow, GHOST_INPUT }
+    components.board.sheet.PropRow ++> components.board.sheet.LinkRow {
+        PropRow,
+        GHOST_INPUT,
+    }
     components.ui.input ++> components.board.sheet.LinkRow { Input }
     components.common.DatePicker ++> components.board.sheet.NewTaskChips { DatePicker }
     components.common.StepName ++> components.board.sheet.NewTaskChips { StepName }
@@ -578,6 +1925,16 @@ graph import {
         DropdownMenuRadioItem,
     }
     lib.settings ++> components.chrome.WorkspaceMenu { openSettings }
+    components.chrome.HelpItems ++> components.chrome.WorkspaceMenu {
+        HelpItems,
+        showKeys,
+    }
+    components.common.CommandPalette ++> components.chrome.HelpItems { PageIcon }
+    components.ui.dropdown_menu ++> components.chrome.HelpItems {
+        DropdownMenuItem,
+        DropdownMenuShortcut,
+    }
+    constants ++> components.chrome.HelpItems { APP_VERSION, DOCS_URL, RELEASES_URL }
     lib.theme ++> components.chrome.WorkspaceMenu { THEME_CHOICES }
     lib.chat ++> components.chrome.ChromeEvents { CHAT_EVENT, CHAT_FLIP_EVENT }
     lib.settings ++> components.chrome.ChromeEvents { SETTINGS_EVENT }
@@ -589,7 +1946,12 @@ graph import {
         DialogTitle,
         DialogDescription,
     }
-    lib.keys ++> components.chrome.KeyboardSheet { KEY_GROUPS, keyName, keySpoken, rowsOf }
+    lib.keys ++> components.chrome.KeyboardSheet {
+        KEY_GROUPS,
+        keyName,
+        keySpoken,
+        rowsOf,
+    }
     components.chrome.WorkspaceMenu ++> components.chrome.PhoneHeader { WorkspaceMenu }
     components.chrome.Mark ++> components.chrome.PhoneHeader { Mark }
     components.chrome.PhoneProject ++> components.chrome.PhoneHeader { PhoneProject }
@@ -616,6 +1978,25 @@ graph import {
         ITEM_OFF,
     }
     components.chrome.SidebarProjects ++> components.chrome.Sidebar { SidebarProjects }
+    components.chrome.GettingStarted ++> components.chrome.Sidebar { GettingStarted }
+    components.chrome.GuideRow ++> components.chrome.GettingStarted { GuideRow }
+    components.ui.button ++> components.chrome.GettingStarted { Button }
+    lib.guide ++> components.chrome.GettingStarted {
+        guideItems,
+        guideOpen,
+        openGuideItem,
+        noteGuide,
+    }
+    lib.run ++> components.chrome.GettingStarted { launch }
+    lib.workspace ++> components.chrome.GettingStarted { cachedView }
+    lib.guide ++> components.chrome.GuideRow { GuideItem }
+    lib.guide ++> components.chrome.HelpItems { guideItems, noteGuide }
+    lib.run ++> components.chrome.HelpItems { launch }
+    lib.workspace ++> components.chrome.HelpItems { cachedView }
+    lib.settings ++> lib.guide { openSettings }
+    lib.workspace ++> lib.guide { rememberGuide }
+    services.workspace.workspace ++> lib.guide { NoteGuide }
+    lib.guide ++> pages.flowlines { noteGuide }
     components.common.CommandPalette ++> components.chrome.Sidebar { PageIcon }
     lib.keys ++> components.chrome.Sidebar { keyHint }
     lib.settings ++> components.chrome.Sidebar { openSettings }
@@ -628,9 +2009,16 @@ graph import {
     components.common.AiMark ++> components.chrome.SidebarAi { AiMark }
     lib.workspace ++> components.chrome.SidebarAi { cachedAiOpen }
     components.common.CommandPalette ++> components.chrome.SidebarLink { PageIcon }
-    components.chrome.SidebarLink ++> components.chrome.SidebarProjects { ITEM, ITEM_ON, ITEM_OFF }
+    components.chrome.SidebarLink ++> components.chrome.SidebarProjects {
+        ITEM,
+        ITEM_ON,
+        ITEM_OFF,
+    }
     components.common.CommandPalette ++> components.chrome.SidebarProjects { PageIcon }
-    components.common.ProjectDot ++> components.chrome.SidebarProjects { projectDot, projectTone }
+    components.common.ProjectDot ++> components.chrome.SidebarProjects {
+        projectDot,
+        projectTone,
+    }
     lib.filters ++> components.chrome.SidebarProjects { defaultProject }
     lib.project ++> components.chrome.SidebarProjects { currentProject, pickProject }
     lib.workspace ++> components.chrome.SidebarProjects { cachedProjects }
@@ -644,9 +2032,13 @@ graph import {
     components.ui.toaster ++> components.chrome.Toasts { Toaster }
     components.common.glyphs ++> components.common.Busy { Spinner }
     components.common.StepName ++> components.common.CommandPalette { StepName }
-    components.ui.dialog ++> components.common.CommandPalette { Dialog, DialogContent, DialogTitle }
+    components.ui.dialog ++> components.common.CommandPalette {
+        Dialog,
+        DialogContent,
+        DialogTitle,
+    }
     constants ++> components.common.CommandPalette { STATUS_KIND }
-    lib.auth ++> components.common.CommandPalette { jacLogout }
+    lib.session ++> components.common.CommandPalette { signOut }
     lib.chat ++> components.common.CommandPalette { openChat }
     lib.keys ++> components.common.CommandPalette { modKey, touchOnly }
     lib.run ++> components.common.CommandPalette { launch }
@@ -684,17 +2076,26 @@ graph import {
         DropdownMenuSeparator,
     }
     components.ui.input ++> components.common.FilterSets { Input }
-    components.workspace.ConfirmDialog ++> components.common.FilterSets { ConfirmDialog }
+    components.workspace.ConfirmDialog ++> components.common.FilterSets {
+        ConfirmDialog,
+    }
     lib.filters ++> components.common.FilterSets { filterKey, filterSummary }
     lib.run ++> components.common.FilterSets { launch }
     lib.workspace ++> components.common.FilterSets { forgetWorkspace }
     models ++> components.common.FilterSets { FilterSetView }
-    services.filters.filters ++> components.common.FilterSets { SaveFilterSet, DeleteFilterSet }
+    services.filters.filters ++> components.common.FilterSets {
+        SaveFilterSet,
+        DeleteFilterSet,
+    }
     components.common.LineStep ++> components.common.LineBar { LineStep }
     components.common.StepStrip ++> components.common.LineBar { StepStrip }
     lib.strip ++> components.common.LineBar { watchStrip, showItem }
     components.common.StepBadge ++> components.common.LineStep { StepIcon }
-    components.common.glyphs ++> components.common.LoadFailed { WarnIcon, OfflineIcon, Spinner }
+    components.common.glyphs ++> components.common.LoadFailed {
+        WarnIcon,
+        OfflineIcon,
+        Spinner,
+    }
     components.ui.button ++> components.common.LoadFailed { Button }
     lib.failure ++> components.common.LoadFailed { failureText, offersWayOut }
     lib.run ++> components.common.LoadFailed { launch }
@@ -706,7 +2107,10 @@ graph import {
     components.chat.ChatButton ++> components.common.ProjectHead { ChatButton }
     models ++> components.common.ProjectHead { Project }
     components.common.Chevron ++> components.common.ProjectLine { Chevron }
-    components.common.ProjectDot ++> components.common.ProjectLine { ProjectDot, projectTone }
+    components.common.ProjectDot ++> components.common.ProjectLine {
+        ProjectDot,
+        projectTone,
+    }
     components.ui.dropdown_menu ++> components.common.ProjectLine {
         DropdownMenu,
         DropdownMenuTrigger,
@@ -734,7 +2138,10 @@ graph import {
         Gridlines,
         XLabels,
     }
-    components.dashboard.ChartTip ++> components.dashboard.BurnUpChart { SeriesKey, ChartTip }
+    components.dashboard.ChartTip ++> components.dashboard.BurnUpChart {
+        SeriesKey,
+        ChartTip,
+    }
     components.dashboard.Panel ++> components.dashboard.BurnUpChart { Panel }
     components.dashboard.ChartTip ++> components.dashboard.BurnUpPlot { colX }
     components.dashboard.ChartTip ++> components.dashboard.DayChart { ChartTip }
@@ -760,11 +2167,16 @@ graph import {
     components.dashboard.BurnUpChart ++> components.dashboard.OverTime { BurnUpChart }
     components.dashboard.HistoryTable ++> components.dashboard.OverTime { HistoryTable }
     components.dashboard.Panel ++> components.dashboard.OverTime { Panel }
-    components.dashboard.figureRows ++> components.dashboard.OverTime { dataFrom, fromWeek }
+    components.dashboard.figureRows ++> components.dashboard.OverTime {
+        dataFrom,
+        fromWeek,
+    }
     components.ui.skeleton ++> components.dashboard.OverTime { Skeleton }
     lib.dates ++> components.dashboard.OverTime { prettyDay }
     components.dashboard.Spark ++> components.dashboard.OverviewFigures { Spark }
-    components.dashboard.figureRows ++> components.dashboard.OverviewFigures { plainFigure }
+    components.dashboard.figureRows ++> components.dashboard.OverviewFigures {
+        plainFigure,
+    }
     components.ui.skeleton ++> components.dashboard.OverviewFigures { Skeleton }
     components.dashboard.Panel ++> components.dashboard.ProjectBars { Panel, EmptyLine }
     components.dashboard.ProjectRow ++> components.dashboard.ProjectBars {
@@ -772,6 +2184,7 @@ graph import {
         ProjectLegend,
     }
     components.ui.skeleton ++> components.dashboard.ProjectBars { Skeleton }
+    lib.settings ++> components.dashboard.ProjectBars { NEW_PROJECT_LINK }
     components.dashboard.DayChart ++> components.dashboard.ThroughputChart { DayChart }
     components.dashboard.Panel ++> components.dashboard.ThroughputChart { Panel }
     components.ui.skeleton ++> components.dashboard.ThroughputChart { Skeleton }
@@ -780,7 +2193,10 @@ graph import {
     constants ++> components.dashboard.needsRows { STATUS_KIND, KIND_COLORS }
     lib.dates ++> components.dashboard.needsRows { daysUntil, prettyDay }
     models ++> components.dashboard.needsRows { StepView, TaskRow }
-    services.insights.insights ++> components.dashboard.needsRows { ReviewItem, BlockedItem }
+    services.insights.insights ++> components.dashboard.needsRows {
+        ReviewItem,
+        BlockedItem,
+    }
     components.flowlines.EdgeFacts ++> components.flowlines.EdgeChip { EdgeFacts }
     components.ui.button ++> components.flowlines.EmptyFlowLine { Button }
     lib.run ++> components.flowlines.EmptyFlowLine { launch }
@@ -823,7 +2239,10 @@ graph import {
     models ++> components.flowlines.FlowCanvas { StepView }
     components.flowlines.LineWires ++> components.flowlines.FlowLine { LineWires }
     components.flowlines.Station ++> components.flowlines.FlowLine { Station }
-    components.flowlines.lineunits ++> components.flowlines.FlowLine { lineUnits, wireLooks }
+    components.flowlines.lineunits ++> components.flowlines.FlowLine {
+        lineUnits,
+        wireLooks,
+    }
     components.flowlines.lineplan ++> components.flowlines.FlowLine { linePlan }
     components.flowlines.measure ++> components.flowlines.FlowLine { clearMeasure }
     lib.run ++> components.flowlines.FlowLine { launch }
@@ -844,16 +2263,28 @@ graph import {
     models ++> components.flowlines.lineunits { StepView }
     components.common.KindGlyph ++> components.flowlines.FlowKey { KindGlyph }
     components.common.glyphs ++> components.flowlines.FlowKey { WarnIcon }
-    components.flowlines.kinds ++> components.flowlines.FlowKey { KIND_LABEL, KIND_TONE }
+    components.flowlines.kinds ++> components.flowlines.FlowKey {
+        KIND_LABEL,
+        KIND_TONE,
+    }
     components.ui.skeleton ++> components.flowlines.FlowSkeleton { Skeleton }
     components.common.glyphs ++> components.common.SetByFlowline { LockIcon }
-    components.common.SetByFlowline ++> components.flowlines.FlowToolbar { SetByFlowline }
-    components.flowlines.ViewSwitches ++> components.flowlines.FlowToolbar { ViewSwitches }
-    components.flowlines.ZoomControls ++> components.flowlines.FlowToolbar { ZoomControls }
+    components.common.SetByFlowline ++> components.flowlines.FlowToolbar {
+        SetByFlowline,
+    }
+    components.flowlines.ViewSwitches ++> components.flowlines.FlowToolbar {
+        ViewSwitches,
+    }
+    components.flowlines.ZoomControls ++> components.flowlines.FlowToolbar {
+        ZoomControls,
+    }
     lib.run ++> components.flowlines.FlowToolbar { launch }
     components.flowlines.lanes ++> components.flowlines.LaneLabels { LANE_LABEL_W }
     lib.run ++> components.flowlines.LaneLabels { launch }
-    components.flowlines.kinds ++> components.flowlines.NodeMeta { ownerWord, nodeCount }
+    components.flowlines.kinds ++> components.flowlines.NodeMeta {
+        ownerWord,
+        nodeCount,
+    }
     models ++> components.flowlines.NodeMeta { StepView }
     components.common.AiMark ++> components.flowlines.StepAiCard { AiMark }
     components.flowlines.StationMark ++> components.flowlines.Station { StationMark }
@@ -873,11 +2304,17 @@ graph import {
     }
     models ++> components.flowlines.StepFacts { StepView }
     components.flowlines.StepListRow ++> components.flowlines.StepList { StepListRow }
-    components.flowlines.kinds ++> components.flowlines.StepList { CARRY_LABEL, triggerNote }
+    components.flowlines.kinds ++> components.flowlines.StepList {
+        CARRY_LABEL,
+        triggerNote,
+    }
     models ++> components.flowlines.StepList { StepView }
     components.common.StepBadge ++> components.flowlines.StepListRow { StepBadge }
     components.flowlines.CountChip ++> components.flowlines.StepListRow { CountChip }
-    components.flowlines.kinds ++> components.flowlines.StepListRow { colorKey, sentence }
+    components.flowlines.kinds ++> components.flowlines.StepListRow {
+        colorKey,
+        sentence,
+    }
     lib.run ++> components.flowlines.StepListRow { launch }
     models ++> components.flowlines.StepListRow { StepView }
     components.common.StepBadge ++> components.flowlines.StepNode { StepIcon }
@@ -891,7 +2328,9 @@ graph import {
     components.flowlines.kinds ++> components.flowlines.StepSheetHead { colorKey }
     lib.run ++> components.flowlines.StepSheetHead { launch }
     models ++> components.flowlines.StepSheetHead { StepView }
-    components.flowlines.StepTaskRow ++> components.flowlines.StepTaskList { StepTaskRow }
+    components.flowlines.StepTaskRow ++> components.flowlines.StepTaskList {
+        StepTaskRow,
+    }
     components.ui.skeleton ++> components.flowlines.StepTaskList { Skeleton }
     lib.run ++> components.flowlines.StepTaskList { launch }
     models ++> components.flowlines.StepTaskList { TaskRow }
@@ -900,10 +2339,16 @@ graph import {
     lib.dates ++> components.flowlines.StepTaskRow { dueTone, dueLabel, prettyDay }
     lib.run ++> components.flowlines.StepTaskRow { launch }
     models ++> components.flowlines.StepTaskRow { TaskRow }
-    components.flowlines.StepAiCard ++> components.flowlines.StepTasksPanel { StepAiCard }
+    components.flowlines.StepAiCard ++> components.flowlines.StepTasksPanel {
+        StepAiCard,
+    }
     components.flowlines.StepFacts ++> components.flowlines.StepTasksPanel { StepFacts }
-    components.flowlines.StepSheetHead ++> components.flowlines.StepTasksPanel { StepSheetHead }
-    components.flowlines.StepTaskList ++> components.flowlines.StepTasksPanel { StepTaskList }
+    components.flowlines.StepSheetHead ++> components.flowlines.StepTasksPanel {
+        StepSheetHead,
+    }
+    components.flowlines.StepTaskList ++> components.flowlines.StepTasksPanel {
+        StepTaskList,
+    }
     components.flowlines.kinds ++> components.flowlines.StepTasksPanel { sentence }
     lib.dates ++> components.flowlines.StepTasksPanel { todayIso }
     models ++> components.flowlines.StepTasksPanel { StepView, TaskRow }
@@ -932,7 +2377,10 @@ graph import {
     components.ui.button ++> components.github.ConnectCard { Button }
     components.workspace.icons ++> components.github.ConnectCard { IconGithub }
     components.github.ConnectScopes ++> components.github.ConnectCard { ConnectScopes }
-    components.workspace.icons ++> components.github.ConnectScopes { IconCheck, IconLock }
+    components.workspace.icons ++> components.github.ConnectScopes {
+        IconCheck,
+        IconLock,
+    }
     components.common.glyphs ++> components.github.ContentsNote { LockIcon }
     components.common.StepName ++> components.github.IssueImportTable { StepName }
     components.common.glyphs ++> components.github.IssueImportTable { Spinner }
@@ -955,8 +2403,6 @@ graph import {
     models ++> components.github.PrTable { GhPrRow }
     components.common.glyphs ++> components.github.ReconnectBanner { Spinner, WarnIcon }
     components.ui.button ++> components.github.ReconnectBanner { Button }
-    components.github.AutomationRow ++> components.github.RepoAutomation { AutomationRow }
-    models ++> components.github.RepoAutomation { RepoView }
     components.common.glyphs ++> components.github.RepoPicker { Spinner }
     components.ui.button ++> components.github.RepoPicker { Button }
     components.ui.dialog ++> components.github.RepoPicker {
@@ -988,16 +2434,29 @@ graph import {
     components.ui.button ++> components.landing.Hero { Button }
     components.common.StepBadge ++> components.landing.PhoneShot { StepIcon }
     components.common.AiMark ++> components.landing.PhoneShot { AiMark }
-    components.landing.shotData ++> components.landing.PhoneShot { ShotRow, SHOT_STEPS, SHOT_ROWS }
+    components.landing.shotData ++> components.landing.PhoneShot {
+        ShotRow,
+        SHOT_STEPS,
+        SHOT_ROWS,
+    }
     components.ui.button ++> components.landing.PrimaryCta { Button }
-    components.landing.SiteMenu ++> components.landing.SiteFooter { DOCS_URL, REPO_URL }
+    components.landing.SiteMenu ++> components.landing.SiteFooter { REPO_URL }
+    constants ++> components.landing.SiteFooter { DOCS_URL }
     components.landing.Wordmark ++> components.landing.SiteFooter { RouteMark }
-    components.landing.SiteMenu ++> components.landing.SiteNav { SiteMenu, SECTIONS, DOCS_URL }
+    components.landing.SiteMenu ++> components.landing.SiteNav { SiteMenu, SECTIONS }
+    constants ++> components.landing.SiteNav { DOCS_URL }
+    constants ++> components.landing.SiteMenu { DOCS_URL }
     components.landing.Wordmark ++> components.landing.SiteNav { Wordmark }
     components.ui.button ++> components.landing.SiteNav { Button }
+    components.projects.ProjectDialog ++> components.projects.NewProject {
+        ProjectDialog,
+    }
+    lib.run ++> components.projects.NewProject { launch }
+    lib.utils ++> components.projects.NewProject { normalizeRepoInput }
+    lib.workspace ++> components.projects.NewProject { forgetWorkspace, loadWorkspace }
+    services.projects.projects ++> components.projects.NewProject { SaveProject }
+    services.roster.roster ++> components.projects.NewProject { AddRepo }
     components.common.glyphs ++> components.projects.ProjectDialog { Spinner }
-    components.projects.ProjectRepos ++> components.projects.ProjectDialog { ProjectRepos }
-    components.projects.OnItsOwn ++> components.projects.ProjectDialog { OnItsOwn }
     components.ui.switch ++> components.projects.OnItsOwn { Switch }
     lib.run ++> components.projects.OnItsOwn { launch }
     lib.workspace ++> components.projects.OnItsOwn { forgetWorkspace }
@@ -1017,9 +2476,7 @@ graph import {
     components.ui.label ++> components.projects.ProjectDialog { Label }
     components.ui.textarea ++> components.projects.ProjectDialog { Textarea }
     lib.run ++> components.projects.ProjectDialog { launch }
-    models ++> components.projects.ProjectDialog { RepoView }
     components.ui.skeleton ++> components.projects.ProjectTable { Skeleton }
-    components.workspace.RowActions ++> components.projects.ProjectTable { RowActions }
     models ++> components.projects.ProjectTable { Project, RepoView }
     components.ui.button ++> components.projects.ProjectTable { Button }
     components.common.glyphs ++> components.roadmap.AgendaRow { ClockIcon }
@@ -1032,21 +2489,37 @@ graph import {
     lib.session ++> components.roadmap.AgendaSkeleton { ROADMAP_SHAPE_KEY }
     components.roadmap.AgendaRow ++> components.roadmap.AgendaWeek { AgendaRow }
     components.roadmap.agenda ++> components.roadmap.AgendaWeek { LATE_KEY }
-    components.roadmap.AgendaSkeleton ++> components.roadmap.RoadmapAgenda { AgendaSkeleton }
+    components.roadmap.AgendaSkeleton ++> components.roadmap.RoadmapAgenda {
+        AgendaSkeleton,
+    }
     components.roadmap.AgendaWeek ++> components.roadmap.RoadmapAgenda { AgendaWeek }
     components.roadmap.agenda ++> components.roadmap.RoadmapAgenda { partsOf }
     lib.session ++> components.roadmap.RoadmapAgenda { ROADMAP_SHAPE_KEY }
-    components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis { LabelCell, LABEL_OFFSET }
-    components.roadmap.span ++> components.roadmap.RoadmapAxis { dayNumber, isoOfDay, ticksOf, pct }
+    components.roadmap.LabelCell ++> components.roadmap.RoadmapAxis {
+        LabelCell,
+        LABEL_OFFSET,
+    }
+    components.roadmap.span ++> components.roadmap.RoadmapAxis {
+        dayNumber,
+        isoOfDay,
+        ticksOf,
+        pct,
+    }
     lib.dates ++> components.roadmap.RoadmapAxis { prettyDay }
     components.roadmap.span ++> components.roadmap.RoadmapBar { spanStyle, dayNumber }
     components.ui.button ++> components.roadmap.RoadmapEmpty { Button }
+    lib.settings ++> components.roadmap.RoadmapEmpty { NEW_PROJECT_LINK }
     components.common.StepBadge ++> components.roadmap.RoadmapGroup { StepIcon }
     components.roadmap.RoadmapRow ++> components.roadmap.RoadmapGroup { RoadmapRow }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapRow { LabelCell }
     components.roadmap.RoadmapBar ++> components.roadmap.RoadmapRow { RoadmapBar }
     components.roadmap.TodayMark ++> components.roadmap.RoadmapRow { TodayMark }
-    lib.dates ++> components.roadmap.RoadmapRow { prettyDay, dueTone, dueLabel, daysUntil }
+    lib.dates ++> components.roadmap.RoadmapRow {
+        prettyDay,
+        dueTone,
+        dueLabel,
+        daysUntil,
+    }
     models ++> components.roadmap.RoadmapRow { TaskRow }
     components.roadmap.LabelCell ++> components.roadmap.RoadmapSkeleton { LabelCell }
     components.ui.skeleton ++> components.roadmap.RoadmapSkeleton { Skeleton }
@@ -1055,21 +2528,102 @@ graph import {
     components.common.Chevron ++> components.roadmap.RoadmapToolbar { Chevron }
     components.flowlines.controls ++> components.roadmap.RoadmapToolbar { Segmented }
     components.ui.button ++> components.roadmap.RoadmapToolbar { Button }
-    components.roadmap.RoadmapAxis ++> components.roadmap.Timeline { RoadmapAxis, WeekLines }
+    components.roadmap.RoadmapAxis ++> components.roadmap.Timeline {
+        RoadmapAxis,
+        WeekLines,
+    }
     components.roadmap.barFit ++> components.roadmap.Timeline { watchBars }
     components.roadmap.RoadmapGroup ++> components.roadmap.Timeline { RoadmapGroup }
-    components.roadmap.RoadmapSkeleton ++> components.roadmap.Timeline { RoadmapSkeleton }
-    components.roadmap.span ++> components.roadmap.Timeline { dayNumber, isoOfDay, ticksOf }
+    components.roadmap.RoadmapSkeleton ++> components.roadmap.Timeline {
+        RoadmapSkeleton,
+    }
+    components.roadmap.span ++> components.roadmap.Timeline {
+        dayNumber,
+        isoOfDay,
+        ticksOf,
+    }
     lib.session ++> components.roadmap.Timeline { ROADMAP_SHAPE_KEY }
     components.roadmap.span ++> components.roadmap.WeekBar { dayNumber }
-    components.roadmap.span ++> components.roadmap.agenda { dayNumber, shiftIso, mondayOf }
+    components.roadmap.span ++> components.roadmap.agenda {
+        dayNumber,
+        shiftIso,
+        mondayOf,
+    }
     lib.dates ++> components.roadmap.agenda { prettyDay, dueTone }
     models ++> components.roadmap.agenda { TaskRow }
-    components.common.glyphs ++> components.setup.SetupCard { Spinner }
-    components.setup.SetupParts ++> components.setup.SetupCard { StepTitle, SetupField, SaveError }
+    components.setup.SetupStepper ++> components.setup.SetupCard { SetupStepper }
     components.setup.SetupSteps ++> components.setup.SetupCard { SetupSteps }
-    components.ui.button ++> components.setup.SetupCard { Button }
     models ++> components.setup.SetupCard { StepView }
+    components.common.glyphs ++> components.setup.WorkspaceStep { Spinner }
+    components.setup.SetupParts ++> components.setup.WorkspaceStep {
+        StepTitle,
+        SetupField,
+        SaveError,
+    }
+    components.ui.button ++> components.setup.WorkspaceStep { Button }
+    components.common.glyphs ++> components.setup.StepFoot { Spinner }
+    components.ui.button ++> components.setup.StepFoot { Button }
+    lib.run ++> components.setup.StepFoot { launch }
+    lib.run ++> components.setup.GithubStep { launch }
+    lib.run ++> components.setup.AgentsStep { launch }
+    lib.run ++> components.setup.TestsStep { launch }
+    components.setup.GithubView ++> components.setup.GithubStep { GithubView }
+    lib.setup ++> components.setup.GithubStep {
+        INSTALL_BACK,
+        installFromAddress,
+        listRepos,
+        linkRepo,
+    }
+    lib.workspace ++> components.setup.GithubStep { loadWorkspace }
+    services.github.github ++> components.setup.GithubStep { StartGithubInstall }
+    components.setup.GithubPick ++> components.setup.GithubView { GithubPick }
+    components.setup.SetupParts ++> components.setup.GithubView { StepTitle, SaveError }
+    components.setup.StepFoot ++> components.setup.GithubView { StepFoot }
+    components.ui.skeleton ++> components.setup.GithubView { Skeleton }
+    components.ui.switch ++> components.setup.GithubPick { Switch }
+    components.common.ErrorNote ++> components.setup.AgentsStep { ErrorNote }
+    components.setup.AgentsKey ++> components.setup.AgentsStep { AgentsKey }
+    components.setup.SetupParts ++> components.setup.AgentsStep { StepTitle }
+    components.setup.StepFoot ++> components.setup.AgentsStep { StepFoot }
+    components.ui.skeleton ++> components.setup.AgentsStep { Skeleton }
+    constants ++> components.setup.AgentsStep { ACP_AGENTS }
+    lib.agents ++> components.setup.AgentsStep { agentsState, agentsWords }
+    lib.runs ++> components.setup.AgentsStep { codingAgent }
+    lib.workspace ++> components.setup.AgentsStep { forgetWorkspace }
+    models ++> components.setup.AgentsStep { AiKeys }
+    services.agents.agents ++> components.setup.AgentsStep { GetAiSettings }
+    services.agents.keys ++> components.setup.AgentsStep { ListAiKeys, StartAgents }
+    components.agents.KeyField ++> components.setup.AgentsKey { KeyField }
+    components.agents.RunnerTabs ++> components.setup.AgentsKey { RunnerTabs }
+    components.ai.WhatIsSent ++> components.setup.AgentsKey { WhatIsSent }
+    components.ui.button ++> components.setup.AgentsKey { Button }
+    lib.agents ++> components.setup.AgentsKey {
+        makerOf,
+        keyOf,
+        chatNote,
+        keyTerms,
+        editTerms,
+    }
+    lib.run ++> components.setup.AgentsKey { launch }
+    models ++> components.setup.AgentsKey { AiKeys }
+    components.setup.SetupParts ++> components.setup.TestsStep { StepTitle, SetupField }
+    components.setup.StepFoot ++> components.setup.TestsStep { StepFoot }
+    components.ui.skeleton ++> components.setup.TestsStep { Skeleton }
+    lib.setup ++> components.setup.TestsStep { saveTests }
+    lib.workspace ++> components.setup.TestsStep { loadWorkspace }
+    models ++> components.setup.TestsStep { AgentView }
+    services.agents.crew ++> components.setup.TestsStep { ListAgents }
+    lib.agents ++> lib.setup { commandLines, commandsProblem, saveAgentEdits }
+    lib.run ++> lib.setup { promised }
+    models ++> lib.setup { AgentView }
+    lib.workspace ++> lib.setup { forgetWorkspace }
+    services.github.github ++> lib.setup {
+        CompleteGithubInstall,
+        ListGithubRepos,
+        SetRepoAutoSync,
+        SyncGithub,
+    }
+    services.roster.roster ++> lib.setup { AddRepo }
     components.common.glyphs ++> components.setup.SetupParts { WarnIcon }
     components.ui.input ++> components.setup.SetupParts { Input }
     components.ui.label ++> components.setup.SetupParts { Label }
@@ -1132,44 +2686,70 @@ graph import {
     components.workspace.icons ++> components.workspace.GithubMenu { IconMore }
     components.ui.button ++> components.workspace.GithubNoRepo { Button }
     components.workspace.icons ++> components.workspace.GithubNoRepo { IconPlus }
-    components.common.Chevron ++> components.workspace.GithubRepoCard { Chevron }
     components.ui.button ++> components.workspace.GithubRepoCard { Button }
-    components.ui.switch ++> components.workspace.GithubRepoCard { Switch }
     models ++> components.workspace.GithubRepoCard { RepoView }
     components.ui.button ++> components.workspace.GithubRepoList { Button }
-    components.workspace.GithubRepoCard ++> components.workspace.GithubRepoList { GithubRepoCard }
+    components.workspace.GithubRepoCard ++> components.workspace.GithubRepoList {
+        GithubRepoCard,
+    }
     components.workspace.icons ++> components.workspace.GithubRepoList { IconPlus }
     models ++> components.workspace.GithubRepoList { RepoView }
     components.ui.input ++> components.workspace.GithubSearchBox { Input }
-    components.workspace.icons ++> components.workspace.GithubSearchBox { IconSearch, IconX }
+    components.workspace.icons ++> components.workspace.GithubSearchBox {
+        IconSearch,
+        IconX,
+    }
     lib.run ++> components.workspace.GithubSearchBox { launch }
     components.common.Chevron ++> components.workspace.GithubSection { Chevron }
     components.common.Reveal ++> components.workspace.GithubSection { Reveal }
     components.github.ConnectCard ++> components.workspace.GithubSection { ConnectCard }
-    components.github.ContentsNote ++> components.workspace.GithubSection { ContentsNote }
-    components.github.IssueImportTable ++> components.workspace.GithubSection { IssueImportTable }
+    components.github.ContentsNote ++> components.workspace.GithubSection {
+        ContentsNote,
+    }
+    components.github.IssueImportTable ++> components.workspace.GithubSection {
+        IssueImportTable,
+    }
     components.github.PrTable ++> components.workspace.GithubSection { PrTable }
-    components.github.ReconnectBanner ++> components.workspace.GithubSection { ReconnectBanner }
-    components.github.RepoAutomation ++> components.workspace.GithubSection { RepoAutomation }
+    components.github.ReconnectBanner ++> components.workspace.GithubSection {
+        ReconnectBanner,
+    }
     components.github.RepoPicker ++> components.workspace.GithubSection { RepoPicker }
     components.github.RepoRail ++> components.workspace.GithubSection { RepoRail }
     components.ui.button ++> components.workspace.GithubSection { Button }
-    components.workspace.ConfirmDialog ++> components.workspace.GithubSection { ConfirmDialog }
-    components.workspace.GithubFrame ++> components.workspace.GithubSection { GithubFrame }
+    components.workspace.ConfirmDialog ++> components.workspace.GithubSection {
+        ConfirmDialog,
+    }
+    components.workspace.GithubFrame ++> components.workspace.GithubSection {
+        GithubFrame,
+    }
     components.workspace.GithubHead ++> components.workspace.GithubSection {
         GithubConnNote,
         GithubConnActions,
         GithubConnBar,
     }
-    components.workspace.GithubListBar ++> components.workspace.GithubSection { GithubListBar }
-    components.workspace.GithubNoRepo ++> components.workspace.GithubSection { GithubNoRepo }
-    components.workspace.GithubRepoList ++> components.workspace.GithubSection { GithubRepoList }
-    components.workspace.GithubSearchBox ++> components.workspace.GithubSection { GithubSearchBox }
-    components.workspace.SectionPanel ++> components.workspace.GithubSection { SectionPanel, FLUSH }
+    components.workspace.GithubListBar ++> components.workspace.GithubSection {
+        GithubListBar,
+    }
+    components.workspace.GithubNoRepo ++> components.workspace.GithubSection {
+        GithubNoRepo,
+    }
+    components.workspace.GithubRepoList ++> components.workspace.GithubSection {
+        GithubRepoList,
+    }
+    components.workspace.GithubSearchBox ++> components.workspace.GithubSection {
+        GithubSearchBox,
+    }
+    components.workspace.SectionPanel ++> components.workspace.GithubSection {
+        SectionPanel,
+        FLUSH,
+    }
     components.workspace.icons ++> components.workspace.GithubSection { IconGithub }
     lib.run ++> components.workspace.GithubSection { launch, promised }
     lib.session ++> components.workspace.GithubSection { GITHUB_KEY }
-    lib.workspace ++> components.workspace.GithubSection { loadWorkspace, forgetWorkspace }
+    lib.workspace ++> components.workspace.GithubSection {
+        loadWorkspace,
+        forgetWorkspace,
+    }
     models ++> components.workspace.GithubSection {
         Project,
         RepoView,
@@ -1189,21 +2769,22 @@ graph import {
         ListRepoPulls,
         SearchRepoItems,
         ImportIssues,
-        SetRepoAutoSync,
-        SetRepoAutoDone,
-        SetRepoAutoClose,
-        SetRepoAutoIssue,
-        SetRepoLabelSync,
         SyncGithub,
     }
     services.roster.roster ++> components.workspace.GithubSection { ListRepos, AddRepo }
     components.ui.skeleton ++> components.workspace.McpSection { Skeleton }
     components.workspace.AddRow ++> components.workspace.McpSection { AddRow }
-    components.workspace.ConfirmDialog ++> components.workspace.McpSection { ConfirmDialog }
+    components.workspace.ConfirmDialog ++> components.workspace.McpSection {
+        ConfirmDialog,
+    }
     components.workspace.CopyLine ++> components.workspace.McpSection { CopyLine }
-    components.workspace.McpTokenDialog ++> components.workspace.McpSection { McpTokenDialog }
+    components.workspace.McpTokenDialog ++> components.workspace.McpSection {
+        McpTokenDialog,
+    }
     components.workspace.McpTokenRow ++> components.workspace.McpSection { McpTokenRow }
-    components.workspace.SectionPanel ++> components.workspace.McpSection { SectionPanel }
+    components.workspace.SectionPanel ++> components.workspace.McpSection {
+        SectionPanel,
+    }
     components.workspace.SettingRow ++> components.workspace.McpSection { SettingRow }
     models ++> components.workspace.McpSection { AccessTokenView }
     services.mcp.tokens ++> components.workspace.McpSection {
@@ -1223,7 +2804,9 @@ graph import {
     }
     components.ui.input ++> components.workspace.McpTokenDialog { Input }
     components.ui.label ++> components.workspace.McpTokenDialog { Label }
-    components.workspace.McpTokenMade ++> components.workspace.McpTokenDialog { McpTokenMade }
+    components.workspace.McpTokenMade ++> components.workspace.McpTokenDialog {
+        McpTokenMade,
+    }
     lib.run ++> components.workspace.McpTokenDialog { launch }
     components.ui.label ++> components.workspace.McpTokenMade { Label }
     components.workspace.CopyLine ++> components.workspace.McpTokenMade { CopyLine }
@@ -1235,31 +2818,35 @@ graph import {
     components.ui.button ++> components.workspace.OrganizationSection { Button }
     components.ui.input ++> components.workspace.OrganizationSection { Input }
     components.ui.skeleton ++> components.workspace.OrganizationSection { Skeleton }
-    components.workspace.SectionPanel ++> components.workspace.OrganizationSection { SectionPanel }
-    components.workspace.SettingRow ++> components.workspace.OrganizationSection { SettingRow }
+    components.workspace.SectionPanel ++> components.workspace.OrganizationSection {
+        SectionPanel,
+    }
+    components.workspace.SettingRow ++> components.workspace.OrganizationSection {
+        SettingRow,
+    }
     lib.run ++> components.workspace.OrganizationSection { launch }
     lib.session ++> components.workspace.OrganizationSection {
         fetchProfile,
         patchProfile,
         cachedOrgName,
     }
-    components.workspace.SectionPanel ++> components.workspace.PreferencesSection { SectionPanel }
-    components.workspace.SettingRow ++> components.workspace.PreferencesSection { SettingRow }
+    components.workspace.SectionPanel ++> components.workspace.PreferencesSection {
+        SectionPanel,
+    }
+    components.workspace.SettingRow ++> components.workspace.PreferencesSection {
+        SettingRow,
+    }
     lib.theme ++> components.workspace.PreferencesSection { getThemePref, setThemePref }
     components.common.Reveal ++> components.workspace.ProjectsSection { Reveal }
-    components.projects.ProjectDialog ++> components.workspace.ProjectsSection { ProjectDialog }
-    components.projects.ProjectTable ++> components.workspace.ProjectsSection { ProjectTable }
-    components.workspace.AddRow ++> components.workspace.ProjectsSection { AddRow }
-    components.workspace.ConfirmDialog ++> components.workspace.ProjectsSection { ConfirmDialog }
-    components.workspace.SectionPanel ++> components.workspace.ProjectsSection { SectionPanel }
-    lib.workspace ++> components.workspace.ProjectsSection { forgetWorkspace }
-    models ++> components.workspace.ProjectsSection { Project, RepoView }
-    services.projects.projects ++> components.workspace.ProjectsSection {
-        SaveProject,
-        ArchiveProject,
-        SetMainRepo,
+    components.projects.ProjectTable ++> components.workspace.ProjectsSection {
+        ProjectTable,
     }
-    services.roster.roster ++> components.workspace.ProjectsSection { AddRepo, RemoveRepo }
+    components.workspace.AddRow ++> components.workspace.ProjectsSection { AddRow }
+    components.workspace.SectionPanel ++> components.workspace.ProjectsSection {
+        SectionPanel,
+    }
+    lib.settings ++> components.workspace.ProjectsSection { openSettings }
+    models ++> components.workspace.ProjectsSection { Project, RepoView }
     components.common.StepName ++> components.workspace.RoleRow { StepName }
     components.common.AiMark ++> components.workspace.RoleRow { AiMark }
     models ++> components.workspace.RoleRow { RoleView, StepView }
@@ -1267,10 +2854,17 @@ graph import {
     components.workspace.RoleRow ++> components.workspace.RolesFrame { ROLE_GRID }
     components.common.Reveal ++> components.workspace.RolesSection { Reveal }
     components.workspace.RoleRow ++> components.workspace.RolesSection { RoleRow }
-    components.workspace.RolesFrame ++> components.workspace.RolesSection { RolesFrame, RolesHeads }
-    components.workspace.SectionPanel ++> components.workspace.RolesSection { SectionPanel }
+    components.workspace.RolesFrame ++> components.workspace.RolesSection {
+        RolesFrame,
+        RolesHeads,
+    }
+    components.workspace.SectionPanel ++> components.workspace.RolesSection {
+        SectionPanel,
+    }
     models ++> components.workspace.RolesSection { RoleView, StepView }
-    components.common.SetByFlowline ++> components.workspace.RolesSection { SetByFlowline }
+    components.common.SetByFlowline ++> components.workspace.RolesSection {
+        SetByFlowline,
+    }
     components.ui.button ++> components.workspace.RowActions { Button }
     components.ui.dropdown_menu ++> components.workspace.RowActions {
         DropdownMenu,
@@ -1280,7 +2874,9 @@ graph import {
         DropdownMenuSeparator,
     }
     components.workspace.icons ++> components.workspace.RowActions { IconMore }
-    components.workspace.SectionHeader ++> components.workspace.SectionPanel { SectionHeader }
+    components.workspace.SectionHeader ++> components.workspace.SectionPanel {
+        SectionHeader,
+    }
     lib.dates ++> lib.facets { daysUntil, dueTone }
     models ++> lib.facets { TaskRow }
     constants ++> lib.filters { BOARD_FILTERS }
@@ -1303,7 +2899,13 @@ graph import {
     lib.runs ++> lib.chat { RunMoment, timeline }
     lib.workspace ++> lib.chat { recountProjects }
     models ++> lib.chat { ChatAsk, ChatView, ChatLine, ChatPage, RunEventView }
-    services.agents.chat ++> lib.chat { StartChat, SendChat, StopChat, ListChats, ListChatEvents }
+    services.agents.chat ++> lib.chat {
+        StartChat,
+        SendChat,
+        StopChat,
+        ListChats,
+        ListChatEvents,
+    }
     lib.auth ++> lib.session { jacIsLoggedIn, jacLogout, signedInName }
     lib.chat ++> lib.session { CHAT_KEY }
     lib.project ++> lib.session { PROJECT_KEY }
@@ -1333,12 +2935,11 @@ graph import {
     components.common.LoadFailed ++> pages.ai { LoadFailed }
     lib.failure ++> pages.ai { failureOf }
     lib.run ++> pages.ai { together, launch }
-    lib.settings ++> pages.ai { openSettings }
-    components.settings.AiSection ++> pages.ai { AI_CHANGED }
     lib.session ++> pages.ai { AI_SHAPE_KEY }
-    lib.workspace ++> pages.ai { forgetWorkspace, loadWorkspace }
+    lib.workspace ++> pages.ai { cachedView, forgetWorkspace, loadWorkspace }
     models ++> pages.ai { AgentRunLine, AgentRunPage, AgentView, AiKeys, AiSettings }
     services.agents.agents ++> pages.ai {
+        PauseAgents,
         GetAiSettings,
         SeenAlwaysOn,
         ListAgentRuns,
@@ -1436,7 +3037,12 @@ graph import {
         LANE_LABEL_W,
         LANE_LABEL_NARROW,
     }
-    components.ui.sheet ++> pages.flowlines { Sheet, SheetContent, SheetTitle, SheetDescription }
+    components.ui.sheet ++> pages.flowlines {
+        Sheet,
+        SheetContent,
+        SheetTitle,
+        SheetDescription,
+    }
     constants ++> pages.flowlines { KIND_STATUS }
     lib.failure ++> pages.flowlines { failureOf }
     lib.filters ++> pages.flowlines { defaultProject }
@@ -1449,8 +3055,19 @@ graph import {
         cachedProjects,
         recountProjects,
     }
-    models ++> pages.flowlines { Project, StepView, TaskRow, TaskView, RoleView, TaskPage }
-    services.flowlines.flowlines ++> pages.flowlines { GetFlowLine, ListStepTasks, SeedWorkspace }
+    models ++> pages.flowlines {
+        Project,
+        StepView,
+        TaskRow,
+        TaskView,
+        RoleView,
+        TaskPage,
+    }
+    services.flowlines.flowlines ++> pages.flowlines {
+        GetFlowLine,
+        ListStepTasks,
+        SeedWorkspace,
+    }
     services.tasks.tasks ++> pages.flowlines { UpdateTask, DeleteTask }
     pages.workspace ++> pages.github { page as WorkspacePage }
     components.landing.Faq ++> pages.index { Faq }
@@ -1463,6 +3080,7 @@ graph import {
     lib.session ++> pages.index { checkSession }
     components.chat.ChatDock ++> pages.layout { ChatDock }
     lib.chat ++> pages.layout { tellChatShown }
+    lib.setup ++> pages.layout { backToSetup }
     components.chrome.ChromeEvents ++> pages.layout { ChromeEvents }
     components.chrome.KeyboardSheet ++> pages.layout { KeyboardSheet }
     components.chrome.PhoneHeader ++> pages.layout { PhoneHeader }
@@ -1473,10 +3091,11 @@ graph import {
     components.chrome.TabBar ++> pages.layout { TabBar }
     components.chrome.Toasts ++> pages.layout { Toasts }
     components.common.CommandPalette ++> pages.layout { CommandPalette, NAV_PAGES }
-    lib.auth ++> pages.layout { jacIsLoggedIn, jacLogout }
+    lib.auth ++> pages.layout { jacIsLoggedIn }
     lib.keys ++> pages.layout { modKey }
     lib.run ++> pages.layout { launch }
     lib.settings ++> pages.layout {
+        MOVED_TABS,
         SETTINGS_PATHS,
         askedSettings,
         onSettingsAddress,
@@ -1484,13 +3103,15 @@ graph import {
         settingsLink,
     }
     components.settings.SettingsWindow ++> pages.layout { SettingsWindow }
+    components.projects.NewProject ++> pages.layout { NewProject }
+    lib.project ++> pages.layout { pickProject }
     lib.session ++> pages.layout {
         cachedOrgName,
         cachedAccount,
         rememberOrgName,
         rememberAccount,
-        forgetSession,
         fetchMe,
+        signOut,
     }
     lib.theme ++> pages.layout { getThemePref, applyTheme, watchTheme, setThemePref }
     components.auth.AuthBand ++> pages.login { AuthBand }
@@ -1503,9 +3124,16 @@ graph import {
     components.ui.input ++> pages.login { Input }
     components.ui.label ++> pages.login { Label }
     lib.auth ++> pages.login { jacIsLoggedIn, jacLogin, jacSignup }
-    lib.session ++> pages.login { forgetSession, checkSession, rememberAccount }
+    lib.session ++> pages.login {
+        forgetSession,
+        checkSession,
+        rememberAccount,
+        LIVE_KEY,
+        SIGNED_OUT_KEY,
+    }
     lib.signup ++> pages.login { signupProblem }
     components.common.LoadFailed ++> pages.overview { LoadFailed }
+    lib.settings ++> pages.overview { NEW_PROJECT_LINK }
     components.common.Reveal ++> pages.overview { Reveal }
     components.dashboard.FirstRun ++> pages.overview { FirstRun }
     components.dashboard.Headline ++> pages.overview { Headline, headlineParts }
@@ -1583,11 +3211,16 @@ graph import {
     services.tasks.tasks ++> pages.roadmap { UpdateTask, DeleteTask }
     components.common.LoadFailed ++> pages.setup { LoadFailed }
     components.setup.SetupCard ++> pages.setup { SetupCard }
+    components.setup.WorkspaceStep ++> pages.setup { WorkspaceStep }
+    components.setup.GithubStep ++> pages.setup { GithubStep }
+    components.setup.AgentsStep ++> pages.setup { AgentsStep }
+    components.setup.TestsStep ++> pages.setup { TestsStep }
+    lib.setup ++> pages.setup { askedStep, showStep }
     components.ui.skeleton ++> pages.setup { Skeleton }
     constants ++> pages.setup { FLOW_LINE_TEMPLATES, SETUP_TEMPLATE }
     lib.failure ++> pages.setup { failureOf }
     lib.session ++> pages.setup { fetchProfile, patchProfile }
-    lib.workspace ++> pages.setup { forgetWorkspace }
+    lib.workspace ++> pages.setup { forgetWorkspace, loadWorkspace }
     models ++> pages.setup { StepView }
     services.flowlines.flowlines ++> pages.setup { GetFlowLine, SeedWorkspace }
     services.projects.projects ++> pages.setup { ListProjects, SaveProject }
@@ -1616,7 +3249,12 @@ graph import {
     }
     services.agents.runs ++> services.agents.agents { CODING }
     services.sharedindex ++> services.agents.agents { note_queued }
-    services.util ++> services.agents.agents { now_iso, page_bounds, shift_day, today_iso }
+    services.util ++> services.agents.agents {
+        now_iso,
+        page_bounds,
+        shift_day,
+        today_iso,
+    }
     constants ++> services.agents.crew {
         AGENT_TOOLS,
         AGENT_DUTIES,
@@ -1649,18 +3287,13 @@ graph import {
     }
     services.agents.keys ++> services.agents.crew {
         refusal,
-        provider_info,
         has_key,
         key_problem,
         keep_key,
     }
-    services.agents.crew ++> services.agents.keys { agents_for_roles, main_runner, run_on }
-    services.agents.crew ++> services.agents.agents { main_runner }
     services.util ++> services.agents.crew { now_iso, today_iso }
     services.agents.crew ++> services.flowlines.flowlines { role_agents }
-    services.agents.sandbox ++> services.agents.crew { acp_agent }
-    constants ++> services.agents.sandbox { ACP_AGENTS, RUN_LIMITS }
-    services.agents.keys ++> services.agents.sandbox { model_base }
+    constants ++> services.agents.sandbox { RUN_LIMITS }
     services.github.util ++> services.agents.sandbox { GITHUB_WEB }
     models ++> services.agents.events {
         AgentRun,
@@ -1699,9 +3332,16 @@ graph import {
     }
     services.agents.agents ++> services.agents.runapi { settle_run_task }
     constants ++> services.agents.runapi { RUN_LIMITS }
-    services.agents.runtokens ++> services.agents.runapi { read_run_token, open_run, open_chat }
+    services.agents.runtokens ++> services.agents.runapi {
+        read_run_token,
+        open_run,
+        open_chat,
+    }
     services.mcp.server ++> services.agents.runapi { MAX_BODY_BYTES, bearer_of, reply }
-    services.sharedindex ++> services.agents.runapi { workspace_root, stretch_run_tokens }
+    services.sharedindex ++> services.agents.runapi {
+        workspace_root,
+        stretch_run_tokens,
+    }
     services.util ++> services.agents.runapi { minutes_since, now_iso }
     models ++> services.agents.runtokens { AgentRun, ChatSession, resolve, owned }
     services.mcp.tokens ++> services.agents.runtokens { token_digest }
@@ -1753,7 +3393,10 @@ graph import {
         key_trouble,
         note_refused,
     }
-    services.agents.runtokens ++> services.agents.chat { CHAT_TOKEN_SCOPES, make_run_tokens }
+    services.agents.runtokens ++> services.agents.chat {
+        CHAT_TOKEN_SCOPES,
+        make_run_tokens,
+    }
     services.agents.sandbox ++> services.agents.chat {
         own_address,
         sandbox_host,
@@ -1782,7 +3425,7 @@ graph import {
         agents_started,
         ai_providers_box,
     }
-    services.agents.sandbox ++> services.agents.keys { acp_agent, sandbox_host }
+    services.agents.sandbox ++> services.agents.keys { sandbox_host }
     services.util ++> services.agents.keys { now_iso, today_iso }
     constants ++> services.agents.runs { AGENT_LIMITS, RUN_LIMITS, RUN_NAMES }
     models ++> services.agents.runs {
@@ -1833,7 +3476,6 @@ graph import {
     }
     services.agents.crew ++> services.agents.coding { runner_problem, skill_of }
     services.agents.keys ++> services.agents.coding {
-        model_base,
         provider_credentials,
         tokens_left,
         note_tokens,
@@ -1855,13 +3497,13 @@ graph import {
     services.agents.runs ++> services.tasks.tasks { queue_agents }
     services.agents.runtokens ++> services.agents.coding { make_run_tokens, OPEN_RUN }
     services.agents.sandbox ++> services.agents.coding {
-        acp_agent,
         own_address,
         sandbox_host,
         sandbox_name,
         start_sandbox,
         stop_sandbox,
     }
+    services.github.util ++> services.agents.keys { http_call }
     services.github.util ++> services.agents.coding {
         GITHUB_WEB,
         NO_CONTENTS,
@@ -1912,7 +3554,11 @@ graph import {
         before_words,
         follow_verdict,
     }
-    services.agents.outbox ++> services.agents.coding { due_posts, tend_posts, start_posts }
+    services.agents.outbox ++> services.agents.coding {
+        due_posts,
+        tend_posts,
+        start_posts,
+    }
     services.agents.outbox ++> services.agents.verdicts { plan_post }
     services.agents.outbox ++> services.agents.pulls { plan_post }
     models ++> services.agents.outbox {
@@ -1953,7 +3599,11 @@ graph import {
     services.agents.keys ++> services.agents.verdicts { saved_secrets }
     services.agents.verdicts ++> services.mcp.tools { give_verdict }
     services.agents.verdicts ++> services.projects.projects { ensure_verdicts }
-    services.github.util ++> services.agents.pulls { open_pull, repo_policy, shift_label }
+    services.github.util ++> services.agents.pulls {
+        open_pull,
+        repo_policy,
+        shift_label,
+    }
     services.log.log ++> services.agents.pulls { record_task_event }
     services.tasks.tasks ++> services.agents.pulls { land_on_step }
     services.sharedindex ++> services.agents.coding {
@@ -1988,8 +3638,12 @@ graph import {
         ensure_tallies,
         ensure_arrows,
     }
-    services.workspace.workspace ++> services.board.board { workspace_view }
-    constants ++> services.filters.filters { FILTER_TABLES, FILTER_SET_PAGES, PRIORITIES }
+    services.workspace.workspace ++> services.board.board { workspace_view, GuideView }
+    constants ++> services.filters.filters {
+        FILTER_TABLES,
+        FILTER_SET_PAGES,
+        PRIORITIES,
+    }
     models ++> services.filters.filters {
         FilterSet,
         FilterSets,
@@ -2115,7 +3769,11 @@ graph import {
         read_repo_list,
         store_repo_list,
     }
-    services.tasks.tasks ++> services.github.github { find_task, status_for_step, follow_trigger }
+    services.tasks.tasks ++> services.github.github {
+        find_task,
+        status_for_step,
+        follow_trigger,
+    }
     services.agents.sandbox ++> services.github.github { sandbox_host }
     services.util ++> services.github.github {
         now_iso,
@@ -2154,7 +3812,11 @@ graph import {
         on_its_own,
     }
     services.log.log ++> services.github.util { record_task_event }
-    services.sharedindex ++> services.github.util { acquire_lease, release_lease, lease_holder }
+    services.sharedindex ++> services.github.util {
+        acquire_lease,
+        release_lease,
+        lease_holder,
+    }
     services.util ++> services.github.util { ensure_arrows }
     models ++> services.insights.insights {
         Project,
@@ -2177,7 +3839,11 @@ graph import {
         needs_attention,
         order_attention,
     }
-    services.util ++> services.insights.insights { now_iso, ensure_tallies, ensure_history }
+    services.util ++> services.insights.insights {
+        now_iso,
+        ensure_tallies,
+        ensure_history,
+    }
     models ++> services.log.log {
         Project,
         Task,
@@ -2198,7 +3864,11 @@ graph import {
     }
     services.util ++> services.log.log { today_iso, shift_day, page_bounds }
     models ++> services.mcp.server { ChatSession }
-    services.agents.runtokens ++> services.mcp.server { read_run_token, open_run, open_chat }
+    services.agents.runtokens ++> services.mcp.server {
+        read_run_token,
+        open_run,
+        open_chat,
+    }
     services.mcp.tokens ++> services.mcp.server { read_token, touch_token }
     services.mcp.tools ++> services.mcp.server { listed_tools, call_tool, find_tool }
     services.sharedindex ++> services.mcp.server { AccessToken, workspace_root }
@@ -2211,6 +3881,7 @@ graph import {
         access_tokens_of,
     }
     services.util ++> services.mcp.tokens { now_iso, minutes_since }
+    constants ++> services.mcp.server { APP_VERSION }
     constants ++> services.mcp.tools { PRIORITIES, STATUS_KIND, BAD_PR, is_pr_link }
     models ++> services.mcp.tools {
         Project,
@@ -2237,7 +3908,10 @@ graph import {
         CHECKLIST_TEXT_MAX,
     }
     services.util ++> services.mcp.tools { iso_day }
-    services.workspace.workspace ++> services.mcp.tools { GetWorkspace, organization_of }
+    services.workspace.workspace ++> services.mcp.tools {
+        GetWorkspace,
+        organization_of,
+    }
     models ++> services.projects.projects {
         HasRepo,
         Project,
@@ -2288,7 +3962,13 @@ graph import {
     }
     services.sharedindex ++> services.roster.roster { drop_repo_lists }
     constants ++> services.tasks.history { STATUSES, STATUS_KIND }
-    models ++> services.tasks.history { Project, Projects, Task, WorkflowStep, steps_of }
+    models ++> services.tasks.history {
+        Project,
+        Projects,
+        Task,
+        WorkflowStep,
+        steps_of,
+    }
     constants ++> services.tasks.tasks {
         STATUSES,
         STATUS_KIND,
@@ -2396,6 +4076,8 @@ graph import {
     models ++> services.workspace.workspace {
         Agents,
         Agent,
+        AgentRuns,
+        AgentRun,
         Project,
         Repo,
         WorkflowSteps,
@@ -2424,11 +4106,19 @@ graph import {
         ensure_bound,
         LIVE_WINDOW_MINUTES,
     }
-    services.util ++> services.workspace.workspace { minutes_since, ensure_tallies, ensure_arrows }
+    services.util ++> services.workspace.workspace {
+        minutes_since,
+        ensure_tallies,
+        ensure_arrows,
+    }
     services.agents.keys ++> services.workspace.workspace { has_key }
     services.agents.sandbox ++> services.workspace.workspace { sandbox_host }
     constants ++> services.workspace.workspace { ROLE_AGENT_MODEL }
-    components.landing.shotData ++> components.landing.BoardShot { ShotRow, SHOT_STEPS, SHOT_ROWS }
+    components.landing.shotData ++> components.landing.BoardShot {
+        ShotRow,
+        SHOT_STEPS,
+        SHOT_ROWS,
+    }
     components.common.AiMark ++> components.landing.BoardShot { AiMark }
     components.common.StepBadge ++> components.landing.BoardShot { StepIcon }
     components.common.StepBadge ++> components.board.StepHeadName { StepIcon }
@@ -2437,25 +4127,46 @@ graph import {
     lib.keys ++> components.chat.ChatButton { keyHint, modKey }
     lib.settings ++> components.chrome.TabBar { openSettings }
     lib.settings ++> components.chrome.SidebarProjects { openSettings }
-    lib.settings ++> components.common.CommandPalette { SETTINGS_SECTIONS, openSettings }
+    lib.settings ++> components.common.CommandPalette {
+        SETTINGS_SECTIONS,
+        openSettings,
+    }
     lib.settings ++> components.workspace.GithubSection { onSettingsAddress }
     components.common.CommandPalette ++> components.settings.SettingsWindow { PageIcon }
-    components.settings.SettingsNav ++> components.settings.SettingsWindow { SettingsNav }
-    components.settings.SettingsPane ++> components.settings.SettingsWindow { SettingsPane }
+    components.settings.SettingsNav ++> components.settings.SettingsWindow {
+        SettingsNav,
+    }
+    components.settings.SettingsPane ++> components.settings.SettingsWindow {
+        SettingsPane,
+    }
     components.ui.dialog ++> components.settings.SettingsWindow {
         Dialog,
         DialogContent,
         DialogTitle,
     }
     lib.run ++> components.settings.SettingsWindow { launch }
-    components.chrome.SidebarLink ++> components.settings.SettingsNav { ITEM, ITEM_ON, ITEM_OFF }
-    components.common.AiMark ++> components.settings.SettingsNav { AiMark }
+    components.chrome.SidebarLink ++> components.settings.SettingsNav {
+        ITEM,
+        ITEM_ON,
+        ITEM_OFF,
+    }
     components.common.CommandPalette ++> components.settings.SettingsNav { PageIcon }
-    lib.settings ++> components.settings.SettingsNav { SETTINGS_GROUPS, SETTINGS_SECTIONS }
+    components.settings.MoreTop ++> components.settings.SettingsNav { MoreTop }
+    components.common.AiMark ++> components.settings.MoreTop { AiMark }
+    components.common.CommandPalette ++> components.settings.MoreTop { PageIcon }
+    constants ++> components.settings.MoreTop { DOCS_URL }
+    lib.workspace ++> components.settings.MoreTop { cachedAiOpen }
+    lib.settings ++> components.settings.SettingsNav {
+        SETTINGS_GROUPS,
+        SETTINGS_SECTIONS,
+    }
     lib.workspace ++> components.settings.SettingsNav { cachedProjects }
-    components.settings.AccountSection ++> components.settings.SettingsPane { AccountSection }
-    components.settings.AiSection ++> components.settings.SettingsPane { AiSection }
-    components.workspace.GithubSection ++> components.settings.SettingsPane { GithubSection }
+    components.settings.AccountSection ++> components.settings.SettingsPane {
+        AccountSection,
+    }
+    components.workspace.GithubSection ++> components.settings.SettingsPane {
+        GithubSection,
+    }
     components.workspace.McpSection ++> components.settings.SettingsPane { McpSection }
     components.workspace.OrganizationSection ++> components.settings.SettingsPane {
         OrganizationSection,
@@ -2463,27 +4174,26 @@ graph import {
     components.workspace.PreferencesSection ++> components.settings.SettingsPane {
         PreferencesSection,
     }
-    components.workspace.ProjectsSection ++> components.settings.SettingsPane { ProjectsSection }
-    components.workspace.RolesSection ++> components.settings.SettingsPane { RolesSection }
+    components.workspace.ProjectsSection ++> components.settings.SettingsPane {
+        ProjectsSection,
+    }
+    components.workspace.RolesSection ++> components.settings.SettingsPane {
+        RolesSection,
+    }
     lib.workspace ++> components.settings.SettingsPane { loadWorkspace }
-    models ++> components.settings.SettingsPane { Project, RoleView, RepoView, StepView }
-    components.common.AiMark ++> components.settings.AiSection { AiMark }
-    components.common.glyphs ++> components.settings.AiSection { WarnIcon }
-    components.settings.AiKeyRow ++> components.settings.AiSection { AiKeyRow }
-    components.settings.AiLimitRow ++> components.settings.AiSection { AiLimitRow }
-    components.settings.AiSentRow ++> components.settings.AiSection { AiSentRow }
-    components.ui.button ++> components.settings.AiSection { Button }
-    components.ui.skeleton ++> components.settings.AiSection { Skeleton }
-    components.workspace.SectionHeader ++> components.settings.AiSection { SectionHeader }
-    components.workspace.SettingRow ++> components.settings.AiSection { SettingRow }
-    lib.run ++> components.settings.AiSection { together }
-    lib.agents ++> components.settings.AiSection { makerOf }
-    lib.workspace ++> components.settings.AiSection { forgetWorkspace, loadWorkspace }
-    models ++> components.settings.AiSection { AiKeys, AiSettings }
-    services.agents.agents ++> components.settings.AiSection { GetAiSettings }
-    services.agents.keys ++> components.settings.AiSection { ListAiKeys }
+    models ++> components.settings.SettingsPane {
+        Project,
+        RoleView,
+        RepoView,
+        StepView,
+    }
     components.agents.KeyField ++> components.settings.AiKeyRow { KeyField }
-    lib.agents ++> components.settings.AiKeyRow { CHAT_AGENT, countWord, keyTerms, makerOf }
+    lib.agents ++> components.settings.AiKeyRow {
+        CHAT_AGENT,
+        countWord,
+        keyTerms,
+        makerOf,
+    }
     constants ++> components.settings.AiKeyRow { ACP_AGENTS }
     components.ui.button ++> components.settings.AiKeyRow { Button }
     components.workspace.SettingRow ++> components.settings.AiKeyRow { SettingRow }
@@ -2503,7 +4213,146 @@ graph import {
     components.common.CommandPalette ++> components.settings.AiSentRow { PageIcon }
     components.common.CommandPalette ++> components.settings.AccountSection { PageIcon }
     components.ui.button ++> components.settings.AccountSection { Button }
-    components.workspace.SectionPanel ++> components.settings.AccountSection { SectionPanel }
-    components.workspace.SettingRow ++> components.settings.AccountSection { SettingRow }
+    components.workspace.SectionPanel ++> components.settings.AccountSection {
+        SectionPanel,
+    }
+    components.workspace.SettingRow ++> components.settings.AccountSection {
+        SettingRow,
+    }
     lib.run ++> components.settings.AccountSection { launch }
+    constants ++> services.agents.lineup { ACP_AGENTS, AI_PROVIDERS }
+    models ++> services.agents.lineup { Agent, Agents }
+    services.util ++> services.agents.lineup { now_iso }
+    services.agents.lineup ++> services.agents.crew {
+        acp_agent,
+        agents_for_roles,
+        provider_info,
+        run_on,
+    }
+    services.agents.lineup ++> services.agents.keys {
+        acp_agent,
+        agents_for_roles,
+        main_runner,
+        provider_info,
+        run_on,
+    }
+    services.agents.lineup ++> services.agents.coding { acp_agent, model_base }
+    services.agents.lineup ++> services.agents.sandbox { acp_agent, model_base }
+    services.agents.lineup ++> services.agents.agents { main_runner }
+    models ++> lib.ready { AiKeys }
+    lib.agents ++> lib.ready { keyOf, makerOf }
+    lib.settings ++> lib.ready { openSettings }
+    models ++> lib.repos { GhRepoRow }
+    lib.setup ++> lib.repos { listRepos }
+    lib.workspace ++> lib.repos { forgetWorkspace }
+    services.github.github ++> lib.repos {
+        SetRepoAutoSync,
+        SetRepoAutoDone,
+        SetRepoAutoClose,
+        SetRepoLabelSync,
+        SetRepoAutoIssue,
+    }
+    services.projects.projects ++> lib.repos { SetMainRepo }
+    services.roster.roster ++> lib.repos { RemoveRepo }
+    components.common.Tick ++> components.chrome.GuideRow { Tick }
+    components.common.SettingsGroup ++> components.ai.ReadyList { SettingsGroup }
+    components.common.Tick ++> components.ai.ReadyList { Tick }
+    components.ui.button ++> components.ai.ReadyList { Button }
+    lib.ready ++> components.ai.ReadyList { ReadyItem }
+    lib.run ++> components.ai.ReadyList { launch }
+    components.ai.ReadyList ++> components.ai.AgentSettings { ReadyList }
+    components.common.SettingsGroup ++> components.ai.AgentSettings { SettingsGroup }
+    components.common.glyphs ++> components.ai.AgentSettings { WarnIcon }
+    components.settings.AiKeyRow ++> components.ai.AgentSettings { AiKeyRow }
+    components.settings.AiLimitRow ++> components.ai.AgentSettings { AiLimitRow }
+    components.settings.AiSentRow ++> components.ai.AgentSettings { AiSentRow }
+    components.ui.button ++> components.ai.AgentSettings { Button }
+    components.workspace.SettingRow ++> components.ai.AgentSettings { SettingRow }
+    lib.agents ++> components.ai.AgentSettings { makerOf, modelOfAll, whoRuns }
+    lib.ready ++> components.ai.AgentSettings { ReadyItem }
+    lib.runs ++> components.ai.AgentSettings { codingAgent }
+    models ++> components.ai.AgentSettings { AiKeys, AgentView }
+    components.ai.AgentSettings ++> pages.ai { AgentSettings }
+    components.ui.button ++> pages.ai { Button }
+    lib.ready ++> pages.ai { AGENT_KEY_EVENT, readyItems, openReady }
+    lib.ready ++> components.chat.ChatDock { openAgentKey }
+    components.github.AutomationRow ++> components.projects.RepoSwitches {
+        AutomationRow,
+    }
+    components.common.SettingsGroup ++> components.projects.RepoSwitches {
+        SettingsGroup,
+    }
+    lib.repos ++> components.projects.RepoSwitches { flipRepo }
+    lib.run ++> components.projects.RepoSwitches { launch }
+    models ++> components.projects.RepoSwitches { RepoView }
+    components.common.SettingsGroup ++> components.projects.ProjectRepoGroup {
+        SettingsGroup,
+    }
+    components.github.RepoPicker ++> components.projects.ProjectRepoGroup { RepoPicker }
+    components.projects.ProjectRepos ++> components.projects.ProjectRepoGroup {
+        ProjectRepos,
+    }
+    components.workspace.AddRow ++> components.projects.ProjectRepoGroup { AddRow }
+    lib.repos ++> components.projects.ProjectRepoGroup {
+        makeMainRepo,
+        removeRepo,
+        pickableRepos,
+    }
+    lib.run ++> components.projects.ProjectRepoGroup { launch }
+    lib.settings ++> components.projects.ProjectRepoGroup { openSettings }
+    lib.setup ++> components.projects.ProjectRepoGroup { linkRepo }
+    models ++> components.projects.ProjectRepoGroup { Project, RepoView, GhRepoRow }
+    components.ui.button ++> components.projects.ProjectArchive { Button }
+    components.workspace.ConfirmDialog ++> components.projects.ProjectArchive {
+        ConfirmDialog,
+    }
+    components.workspace.SettingRow ++> components.projects.ProjectArchive {
+        SettingRow,
+    }
+    lib.workspace ++> components.projects.ProjectArchive { forgetWorkspace }
+    models ++> components.projects.ProjectArchive { Project, RepoView }
+    services.projects.projects ++> components.projects.ProjectArchive { ArchiveProject }
+    components.common.SettingsGroup ++> components.projects.ProjectBasics {
+        SettingsGroup,
+    }
+    components.projects.ProjectArchive ++> components.projects.ProjectBasics {
+        ProjectArchive,
+    }
+    components.projects.ProjectDialog ++> components.projects.ProjectBasics {
+        ProjectDialog,
+    }
+    components.ui.button ++> components.projects.ProjectBasics { Button }
+    components.workspace.SettingRow ++> components.projects.ProjectBasics { SettingRow }
+    lib.workspace ++> components.projects.ProjectBasics { forgetWorkspace }
+    models ++> components.projects.ProjectBasics { Project, RepoView }
+    services.projects.projects ++> components.projects.ProjectBasics { SaveProject }
+    components.ai.ReadyList ++> components.projects.ProjectSettings { ReadyList }
+    components.common.SettingsGroup ++> components.projects.ProjectSettings {
+        SettingsGroup,
+    }
+    components.projects.OnItsOwn ++> components.projects.ProjectSettings { OnItsOwn }
+    components.projects.ProjectBasics ++> components.projects.ProjectSettings {
+        ProjectBasics,
+    }
+    components.projects.ProjectRepoGroup ++> components.projects.ProjectSettings {
+        ProjectRepoGroup,
+    }
+    components.projects.RepoSwitches ++> components.projects.ProjectSettings {
+        RepoSwitches,
+    }
+    lib.ready ++> components.projects.ProjectSettings { ReadyItem }
+    models ++> components.projects.ProjectSettings { Project, RepoView }
+    components.common.LoadFailed ++> pages.project { LoadFailed }
+    components.common.ProjectHead ++> pages.project { ProjectHead }
+    components.projects.ProjectSettings ++> pages.project { ProjectSettings }
+    constants ++> pages.project { ACP_AGENTS }
+    lib.filters ++> pages.project { defaultProject }
+    lib.project ++> pages.project { currentProject, pickProject }
+    lib.ready ++> pages.project { readyItems, openReady }
+    lib.run ++> pages.project { together }
+    lib.workspace ++> pages.project { cachedView, loadWorkspace, forgetWorkspace }
+    models ++> pages.project { AiKeys, AiSettings }
+    services.agents.agents ++> pages.project { GetAiSettings }
+    services.agents.keys ++> pages.project { ListAiKeys }
+    components.common.CommandPalette ++> components.projects.ProjectTable { PageIcon }
 }

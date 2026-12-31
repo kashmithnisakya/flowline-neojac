@@ -14,12 +14,17 @@ impl Agent.start {
     } except OSError as e {
         raise AgentFailed("The coding agent could not be started: " + str(e.strerror));
     }
-    self.ears = [asyncio.create_task(self.listen()), asyncio.create_task(self.keep_log())];
+    self.ears = [
+        asyncio.create_task(self.listen()),
+        asyncio.create_task(self.keep_log()),
+    ];
 }
 
 impl Agent.write(message: dict[str, any]) {
     if self.child is not None and self.child.stdin is not None and not self.ended {
-        self.child.stdin.write((json.dumps({"jsonrpc": "2.0", **message}) + "\n").encode());
+        self.child.stdin.write(
+            (json.dumps({"jsonrpc": "2.0", **message}) + "\n").encode()
+        );
     }
 }
 
@@ -37,7 +42,9 @@ impl Agent.call(method: str, params: dict[str, any]) -> dict[str, any] {
     if isinstance(failed, dict) {
         said_why = str(failed.get("message"));
         if failed.get("code") == SIGN_IN_NEEDED or KEY_REFUSED in said_why {
-            raise AgentFailed("The coding agent could not sign in. Check the model key.");
+            raise AgentFailed(
+                "The coding agent could not sign in. Check the model key."
+            );
         }
         raise AgentFailed("The coding agent refused " + method + ": " + said_why);
     }
@@ -172,13 +179,16 @@ impl Agent.open(
     }
     self.session = str(opened["sessionId"]);
     if ask_mode {
-        await self.call("session/set_mode", {"sessionId": self.session, "modeId": ask_mode});
+        await self.call(
+            "session/set_mode", {"sessionId": self.session, "modeId": ask_mode}
+        );
     }
 }
 
 impl Agent.prompt(text: str) -> dict[str, any] {
     return await self.call(
-        "session/prompt", {"sessionId": self.session, "prompt": [{"type": "text", "text": text}]}
+        "session/prompt",
+        {"sessionId": self.session, "prompt": [{"type": "text", "text": text}]},
     );
 }
 

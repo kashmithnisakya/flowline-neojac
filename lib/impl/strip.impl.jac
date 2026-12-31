@@ -66,7 +66,10 @@ impl showItem(strip: any, item: any, smooth: bool = True) {
             w: any = window;
             calm: bool = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
             strip.scrollTo({
-                "left": strip.scrollLeft + at.left - box.left - (box.width - at.width) / 2,
+                "left": strip.scrollLeft
+                    + at.left
+                    - box.left
+                    - (box.width - at.width) / 2,
                 "behavior": "smooth" if smooth and not calm else "instant",
             });
         }

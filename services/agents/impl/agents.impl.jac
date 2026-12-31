@@ -3,8 +3,14 @@ impl refusal(error: str, message: str) -> dict[str, any] {
 }
 
 impl read_ai(holder: Root) -> AiSettings {
+    held = False;
+    for box in [holder --> [?:AgentRuns]] {
+        held = box.paused;
+    }
     if not agents_started(holder) {
-        return AiSettings(enabled=False, enabled_at="", runner=main_runner(holder));
+        return AiSettings(
+            enabled=False, enabled_at="", runner=main_runner(holder), paused=held
+        );
     }
     at = "";
     news: list[str] = [];
@@ -12,7 +18,13 @@ impl read_ai(holder: Root) -> AiSettings {
         at = box.enabled_at;
         news = [] if box.told_always_on else came_on(holder);
     }
-    return AiSettings(enabled=True, enabled_at=at, came_on=news, runner=main_runner(holder));
+    return AiSettings(
+        enabled=True,
+        enabled_at=at,
+        came_on=news,
+        runner=main_runner(holder),
+        paused=held,
+    );
 }
 
 impl came_on(holder: Root) -> list[str] {
@@ -30,6 +42,18 @@ impl came_on(holder: Root) -> list[str] {
 
 impl GetAiSettings.start with Root entry {
     report read_ai(here);
+}
+
+impl PauseAgents.start with Root entry {
+    visit agent_runs_box(here);
+}
+
+impl PauseAgents.hold with AgentRuns entry {
+    if here.paused != self.paused {
+        here.paused = self.paused;
+        here.paused_at = now_iso() if self.paused else "";
+    }
+    report read_ai(root);
 }
 
 impl SeenAlwaysOn.start with Root entry {
@@ -57,7 +81,9 @@ impl ListRuns.gather with AgentRuns entry {
 impl attention_runs(box: AgentRuns) -> list[AgentRun] {
     since = shift_day(today_iso(), -ATTENTION_DAYS);
     out = list([box --> [?:AgentRun, status == "failed", queued_at >= since]]);
-    out.extend([box --> [?:AgentRun, verdict == "request_changes", queued_at >= since]]);
+    out.extend(
+        [box --> [?:AgentRun, verdict == "request_changes", queued_at >= since]]
+    );
     out.extend([box --> [?:AgentRun, status == "waiting"]]);
     out.sort(key=lambda (r: AgentRun) { jid(r) }, reverse=True);
     out.sort(key=lambda (r: AgentRun) { r.queued_at }, reverse=True);
@@ -72,8 +98,12 @@ impl ListAgentRuns.start with Root entry {
 }
 
 impl ListAgentRuns.gather with AgentRuns entry {
-    (_, size, start, stop) = page_bounds(self.page, self.page_size, RUNS_PAGE, RUNS_PAGE_MAX);
-    found: list[AgentRun] = attention_runs(here) if self.attention else [here --> [?:AgentRun]];
+    (_, size, start, stop) = page_bounds(
+        self.page, self.page_size, RUNS_PAGE, RUNS_PAGE_MAX
+    );
+    found: list[AgentRun] = attention_runs(here)
+        if self.attention
+        else [here --> [?:AgentRun]];
     if not self.attention {
         found.sort(key=lambda (r: AgentRun) { r.queued_at }, reverse=True);
     }
@@ -121,15 +151,21 @@ impl settle_run_task(holder: Root, run: AgentRun, stamp: str) {
 
 impl RetryRun.retry with AgentRun entry {
     if here.status not in ["failed", "skipped", "cancelled"] {
-        report refusal("not_retryable", "Only a failed, skipped or cancelled run can run again.");
+        report refusal(
+            "not_retryable", "Only a failed, skipped or cancelled run can run again."
+        );
         disengage;
     }
     if here.kind != CODING {
-        report refusal("not_retryable", "Reviews no longer run, so this one cannot run again.");
+        report refusal(
+            "not_retryable", "Reviews no longer run, so this one cannot run again."
+        );
         disengage;
     }
     if not agents_started(root) {
-        report refusal("stopped", "Your agents are stopped. Start them on the Agents page first.");
+        report refusal(
+            "stopped", "Your agents are stopped. Start them on the Agents page first."
+        );
         disengage;
     }
     stamp = now_iso();
@@ -154,7 +190,9 @@ impl RetryRun.retry with AgentRun entry {
 
 impl CancelRun.cancel with AgentRun entry {
     if here.status not in ["queued", "running", "waiting"] {
-        report refusal("not_cancellable", "Only a queued or running run can be cancelled.");
+        report refusal(
+            "not_cancellable", "Only a queued or running run can be cancelled."
+        );
         disengage;
     }
     if here.kind == CODING and here.status in ["running", "waiting"] {

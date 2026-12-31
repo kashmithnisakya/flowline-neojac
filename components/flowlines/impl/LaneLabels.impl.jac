@@ -1,5 +1,8 @@
 impl LaneLabels(
-    rows: list[dict[str, any]], left: float, width: float, onHover: Callable[[str], any] = None
+    rows: list[dict[str, any]],
+    left: float,
+    width: float,
+    onHover: Callable[[str], any] = None,
 ) -> JsxElement {
     return <div
         className="absolute inset-y-0 z-30 border-r bg-background"

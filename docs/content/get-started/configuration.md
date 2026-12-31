@@ -13,12 +13,12 @@ shell before starting the program.
 
 ```bash
 set -a; . ./.env; set +a
-neojac run flowline
+exojac run flowline
 ```
 
 - Nothing is required. A variable left out or exported empty turns its feature
   off; the table below says what the app does then.
-- A secret is never written in `jac.toml`. The settings neojac's own plugins
+- A secret is never written in `jac.toml`. The settings exojac's own plugins
   take (the model key, the sign-in clients, the database address) are read
   from the environment where the program runs.
 - A variable is read by the running program, so a change needs a restart, not
@@ -43,8 +43,8 @@ neojac run flowline
 | `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | [GitHub sign-in](sso.md) (an OAuth app, not the GitHub App) | The sign-in page shows no GitHub button. |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` | The [GitHub integration](github-app.md) | The GitHub page says GitHub is not set up on this server instead of failing; `GithubStatus` names the missing ones. |
 | `GITHUB_APP_WEBHOOK_SECRET` | Verifying signed webhook deliveries | Every delivery is answered `401`. |
-| `FLOWLINE_SECRETS_KEY` | Sealing each workspace's own model key before it is stored. Any long random string, never changed afterwards | Settings › AI cannot save a key. |
-| `FLOWLINE_SANDBOX` | Starting [coding runs](../concepts/coding-runs.md): `docker` runs each in a container. **For test workspaces only**: read [Run a sandbox host](sandbox-host.md) first | No coding agents: the Agents page says so and `StartAgents` refuses. |
+| `FLOWLINE_SECRETS_KEY` | Sealing each workspace's own model key before it is stored. Any long random string, never changed afterwards | The Agents page cannot save a key. |
+| `FLOWLINE_SANDBOX` | Starting [coding runs](../concepts/coding-runs.md): `docker` runs each in a container. Read [Run a sandbox host](sandbox-host.md) first, and what its security review accepted | No coding agents: the Agents page says so and `StartAgents` refuses. |
 | `FLOWLINE_SANDBOX_IMAGE` | Another name for the sandbox's image | `flowline-bridge` |
 | `GRAFANA_ADMIN_PASSWORD` | `/metrics`: the password of its basic auth (user `admin`) | `/metrics` answers `404`. |
 | `FLOWLINE_MCP_ORIGINS` | Accepting calls to the [MCP endpoint](mcp.md) that carry another `Origin` than the app's own: the origins, comma-separated | A call with a foreign `Origin` is answered `403`. A call with none, which is most AI clients, is unaffected. |
@@ -88,22 +88,22 @@ pass within a minute.
 ## `jac.toml`, table by table
 
 `[project]`
-:   `name = "flowline"`, its `version`, and `neojac = "{{ jac_version }}"`, the
+:   `name = "flowline"`, its `version`, and `exojac = "{{ jac_version }}"`, the
     release line the project is written for. `exclude` keeps `docs/`,
     `tests/`, `brand/`, `assets/` and `styles/` out of the project's modules.
 
 `[fmt]`
-:   `notes = true`: when `neojac fmt --fix` removes a comment or a docstring
+:   `notes = true`: when `exojac fmt --fix` removes a comment or a docstring
     from a source, what it said is kept in the module's notes,
     `notes/<module>.md`. `exclude` leaves `docs/`, `tests/` and `brand/`
     unformatted.
 
 `[test]`
-:   Where `neojac test` looks for tests.
+:   Where `exojac test` looks for tests.
 
 `[packages]`
-:   The plugins that are not neojac's own: `pgstore`, the Postgres store, a
-    git repository pinned by `rev`. `neojac install` fetches it into
+:   The plugins that are not exojac's own: `pgstore`, the Postgres store, a
+    git repository pinned by `rev`. `exojac install` fetches it into
     `eco/jac/` and `jac.lock` records the commit.
 
 `[store]`, `[store.pgstore]`
@@ -112,7 +112,7 @@ pass within a minute.
     Postgres schema the plugin makes and uses, `flowline`. The database's
     address is never written here: it is `DATABASE_URL` where the program
     runs. The other abstractions (accounts, limits, files, jobs, the
-    schedule, mail) keep neojac's standard plugins.
+    schedule, mail) keep exojac's standard plugins.
 
 `[dependencies.pypi]`
 :   The Python packages the server imports: `requests`, `pyjwt`,
@@ -120,7 +120,7 @@ pass within a minute.
 
 `[npm."eco/web"]`, `.dependencies`, `.devDependencies`
 :   The client's npm tree, in `eco/web/`: React, Radix, Tailwind, the fonts
-    and Vite. `neojac install` writes that directory's `package.json` and
+    and Vite. `exojac install` writes that directory's `package.json` and
     `package-lock.json` from these tables, so edit the tables, not the files.
     `eco/web/vite.config.ts` and `eco/web/index.html` are the project's own
     and are tracked.

@@ -52,7 +52,11 @@ impl ColumnHeads -> JsxElement {
         <span aria-hidden="true" />
         {
             for (i, label) in enumerate(LABELS) {
-                <span key={"h" + str(i)} data-head={str(i)} className="relative min-w-0">
+                <span
+                    key={"h" + str(i)}
+                    data-head={str(i)}
+                    className="relative min-w-0"
+                >
                     <ColumnHandle
                         label={label}
                         width={widths[i]}

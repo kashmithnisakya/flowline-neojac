@@ -1227,18 +1227,12 @@
     --tw-duration: var(--motion-menu);
     --tw-ease: var(--ease-accelerate);
 }
-/* A project page's header is one row while it has the room, as a Mac app's
-   unified toolbar is (R12); in less (the chat or the task pane docked, a small
-   window) the page's tools take a row under it. Outside the layers, so it
-   beats the tools' own flex-1. */
-.project-head {
-    container: project-head / inline-size;
-}
-@container project-head (max-width: 1119px) {
-    .project-head > [data-head-tools] {
-        order: 1;
-        flex: 1 1 100%;
-    }
+/* A project page's tools always take a row of their own under its name, tabs,
+   New task and Chat, so they sit in one place at every width (#291 item 6, which
+   replaced R12's one row). Outside the layers, so it beats the tools' own flex-1. */
+.project-head > [data-head-tools] {
+    order: 1;
+    flex: 1 1 100%;
 }
 
 /* A count that changes cross-fades in (keyed on its value). */

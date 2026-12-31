@@ -70,8 +70,8 @@ To run agents, give the server a Linux machine with Docker 28 or newer outside t
 `FLOWLINE_SANDBOX=docker`, `DOCKER_HOST` naming that machine's Docker over TLS (with its
 certificates mounted and `DOCKER_TLS_VERIFY=1`, `DOCKER_CERT_PATH`), `FLOWLINE_SANDBOX_IMAGE`
 set to `kashmithnisakya/flowline-bridge:<tag>` pulled on that machine, and a `JAC_AUTH_ORIGIN`
-its containers reach. This is untried in a cluster, and coding agents are for test workspaces
-only until the sandbox's security review is done (`docs/content/get-started/sandbox-host.md`).
+its containers reach. This is untried in a cluster. Read what the sandbox's security review accepted first
+(`docs/content/get-started/sandbox-host.md`).
 Never mount a node's Docker socket into the pod: that is root on the node.
 
 ## Removing it

@@ -3,7 +3,10 @@
 glob SIGNUP_REASONS: list[list[str]] = [
     ["is taken", "That email already has an account. Try signing in."],
     ["isn't an email address", "Enter a full email address, like you@company.com."],
-    ["too many attempts", "Too many tries from this network. Wait a few minutes, then try again."],
+    [
+        "too many attempts",
+        "Too many tries from this network. Wait a few minutes, then try again.",
+    ],
     [
         "makes no new accounts",
         "This server is not taking new accounts. Ask whoever runs it for one.",

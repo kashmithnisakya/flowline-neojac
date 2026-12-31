@@ -1,6 +1,11 @@
-"""The board's tools: the Filter popover with its active chips, saved sets, Display and the title filter."""
+"""The board's tools: the Filter popover with its active chips, saved sets, Display and
+the title filter."""
 
-glob PRIORITY_ROWS: list[list[str]] = [["High", "High"], ["Medium", "Medium"], ["Low", "Low"]],
+glob PRIORITY_ROWS: list[list[str]] = [
+         ["High", "High"],
+         ["Medium", "Medium"],
+         ["Low", "Low"],
+     ],
      ESTIMATE_ROWS: list[list[str]] = [["yes", "Estimated"], ["no", "Unestimated"]];
 
 def countText(openCount: int, doneCount: int, hiddenCount: int) -> str;

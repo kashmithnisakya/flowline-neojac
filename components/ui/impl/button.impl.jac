@@ -12,7 +12,8 @@ impl Button(**props: any) -> JsxElement {
 
     computedClass = cn(
         _buttonVariants.call(
-            None, {"variant": variant, "size": size, "className": props.get("className")}
+            None,
+            {"variant": variant, "size": size, "className": props.get("className")},
         ),
     );
 

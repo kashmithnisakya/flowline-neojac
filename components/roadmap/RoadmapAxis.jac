@@ -1,4 +1,5 @@
-"""The week row above the roadmap, with today named once, and the week lines behind its rows."""
+"""The week row above the roadmap, with today named once, and the week lines behind its
+rows."""
 
 def:pub RoadmapAxis(fromDate: str, weeks: int, today: str) -> JsxElement;
 

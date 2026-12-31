@@ -1,4 +1,5 @@
-"""The fixed lists the browser's dropdowns and the server's validation share: statuses, priorities, step kinds, templates."""
+"""The fixed lists the browser's dropdowns and the server's validation share: statuses,
+priorities, step kinds, templates."""
 
 glob STATUSES: list[str] = [
          "Backlog",
@@ -10,7 +11,6 @@ glob STATUSES: list[str] = [
      ],
      PRIORITIES: list[str] = ["High", "Medium", "Low"],
      ACTIVE_STATUSES: list[str] = ["In Progress", "Review", "Changes Requested"],
-     MERGE_SUGGEST_STATUSES: list[str] = ["In Progress", "Review"],
      STEP_KINDS: list[str] = ["start", "active", "handoff", "blocked", "done"],
      KIND_COLORS: dict[str, str] = {
          "start": "sky",
@@ -36,9 +36,9 @@ glob STATUSES: list[str] = [
          {
              "key": "jaseci",
              "name": "Software team",
-             "description": "Seven steps from the GitHub issue pool to Done: validate, pick, "
-                 "review the PR, then oversight decides. GitHub labels and merges move the work. "
-                 "Adds four roles.",
+             "description": "Seven steps from the GitHub issue pool to Done: validate, "
+                 "pick, review the PR, then oversight decides. GitHub labels and "
+                 "merges move the work. Adds four roles.",
              "roles": [
                  {
                      "name": "Product Engineer",
@@ -128,7 +128,17 @@ glob STATUSES: list[str] = [
                      "y": 260.0,
                  },
              ],
-             "links": [[0, 1], [1, 2], [2, 3], [3, 2], [2, 4], [4, 2], [4, 5], [5, 6], [5, 4]],
+             "links": [
+                 [0, 1],
+                 [1, 2],
+                 [2, 3],
+                 [3, 2],
+                 [2, 4],
+                 [4, 2],
+                 [4, 5],
+                 [5, 6],
+                 [5, 4],
+             ],
              "link_labels": [
                  "validated, with priority",
                  "picked up",
@@ -140,7 +150,17 @@ glob STATUSES: list[str] = [
                  "correct, no polish",
                  "polish needed",
              ],
-             "link_carries": ["issue", "issue", "issue", "issue", "pr", "pr", "pr", "pr", "pr"],
+             "link_carries": [
+                 "issue",
+                 "issue",
+                 "issue",
+                 "issue",
+                 "pr",
+                 "pr",
+                 "pr",
+                 "pr",
+                 "pr",
+             ],
              "link_triggers": [
                  "label",
                  "",
@@ -163,7 +183,17 @@ glob STATUSES: list[str] = [
                  "",
                  "",
              ],
-             "link_keep_labels": [True, False, False, False, False, False, False, False, False],
+             "link_keep_labels": [
+                 True,
+                 False,
+                 False,
+                 False,
+                 False,
+                 False,
+                 False,
+                 False,
+                 False,
+             ],
              "link_verdicts": [
                  "",
                  "valid",
@@ -175,7 +205,17 @@ glob STATUSES: list[str] = [
                  "clean",
                  "",
              ],
-             "link_added": [False, False, False, False, False, False, False, False, True],
+             "link_added": [
+                 False,
+                 False,
+                 False,
+                 False,
+                 False,
+                 False,
+                 False,
+                 False,
+                 True,
+             ],
          },
      ],
      AGENT_RUN_STATUSES: list[str] = [
@@ -187,9 +227,12 @@ glob STATUSES: list[str] = [
          "skipped",
          "cancelled",
      ],
-     AGENT_LIMITS: dict[str, int] = {"daily_runs": 50, "max_attempts": 3},
      AGENT_TOOLS: list[dict[str, str]] = [
-         {"key": "read_task", "kind": "read", "does": "Title, notes, checklist and step"},
+         {
+             "key": "read_task",
+             "kind": "read",
+             "does": "Title, notes, checklist and step",
+         },
          {
              "key": "read_repo",
              "kind": "read",
@@ -219,35 +262,45 @@ glob STATUSES: list[str] = [
          {
              "key": "implement",
              "name": "Implement the task",
-             "tools": ["read_task", "read_repo", "edit_repo", "run_commands", "open_pr"],
+             "tools": [
+                 "read_task",
+                 "read_repo",
+                 "edit_repo",
+                 "run_commands",
+                 "open_pr",
+             ],
              "kind": "active",
              "event": "",
-             "prompt": "Implement {task.title} with the smallest change that meets its notes and "
-                 "checklist. Run the checks, then say what changed and what you left out.",
+             "prompt": "Implement {task.title} with the smallest change that meets its "
+                 "notes and checklist. Run the checks, then say what changed and what "
+                 "you left out.",
              "needs": "sandbox",
          },
      ],
      ROLE_SKILLS: list[dict[str, any]] = [
          {
              "role": "Product Engineer",
-             "lead": "You check tasks before anyone builds them, and you check the work when it "
-                 "comes back for review.",
+             "lead": "You check tasks before anyone builds them, and you check the "
+                 "work when it comes back for review.",
              "steps": [
                  {
                      "name": "Ready",
                      "text": "- Read the task, its notes and its checklist.\n"
-                         "- Find the code it is about and say whether the problem is real.\n"
-                         "- List what is missing: how to see the problem, what should happen, who "
-                         "it affects.\n"
+                         "- Find the code it is about and say whether the problem is "
+                         "real.\n"
+                         "- List what is missing: how to see the problem, what should "
+                         "happen, who it affects.\n"
                          "- Suggest a priority and how big the change is.",
                  },
                  {
                      "name": "In review",
-                     "text": "- Read the task's notes and checklist, then the pull request's "
-                         "change. Your copy is the pull request's head, and the end of this prompt "
-                         "says how to see what it changes. Without a pull request named there, "
-                         "your copy is the base branch.\n"
-                         "- List what the change has to get right, the riskiest first.\n"
+                     "text": "- Read the task's notes and checklist, then the pull "
+                         "request's change. Your copy is the pull request's head, and "
+                         "the end of this prompt says how to see what it changes. "
+                         "Without a pull request named there, your copy is the base "
+                         "branch.\n"
+                         "- List what the change has to get right, the riskiest "
+                         "first.\n"
                          "- Say how a reviewer can check each point.\n"
                          "- Say what you could not check.",
                  },
@@ -255,16 +308,19 @@ glob STATUSES: list[str] = [
          },
          {
              "role": "Model Pilot Engineer",
-             "lead": "You make the change a task asks for, small enough to review in one sitting.",
+             "lead": "You make the change a task asks for, small enough to review in "
+                 "one sitting.",
              "steps": [
                  {
                      "name": "Building",
-                     "text": "- Read AGENTS.md or CLAUDE.md first, then the code the task "
-                         "touches.\n"
-                         "- Make the smallest change that meets the notes and the checklist.\n"
+                     "text": "- Read AGENTS.md or CLAUDE.md first, then the code the "
+                         "task touches.\n"
+                         "- Make the smallest change that meets the notes and the "
+                         "checklist.\n"
                          "- Run the checks the repository has for what you changed.\n"
-                         "- Say what you changed, file by file, what you left out and what is "
-                         "still unclear. Flowline offers your change as a pull request.",
+                         "- Say what you changed, file by file, what you left out and "
+                         "what is still unclear. Flowline offers your change as a pull "
+                         "request.",
                  },
              ],
          },
@@ -275,7 +331,8 @@ glob STATUSES: list[str] = [
                  {
                      "name": "Design",
                      "text": "- Read every part of the code the change crosses.\n"
-                         "- Offer two or three ways to build it, each with its cost and its risk.\n"
+                         "- Offer two or three ways to build it, each with its cost "
+                         "and its risk.\n"
                          "- Recommend one and say why.\n"
                          "- List what a person has to decide before anyone starts.",
                  },
@@ -283,7 +340,8 @@ glob STATUSES: list[str] = [
          },
          {
              "role": "Model Oversight Engineer",
-             "lead": "You check that finished work solves the problem it was meant to solve.",
+             "lead": "You check that finished work solves the problem it was meant to "
+                 "solve.",
              "steps": [
                  {
                      "name": "Final check",
@@ -293,102 +351,19 @@ glob STATUSES: list[str] = [
                  },
                  {
                      "name": "Done",
-                     "text": "- Write three lines on what changed, for someone who was not there.\n"
+                     "text": "- Write three lines on what changed, for someone who was "
+                         "not there.\n"
                          "- List any follow-up that deserves its own task.",
                  },
              ],
          },
      ],
-     ACP_AGENTS: list[dict[str, any]] = [
-         {
-             "key": "claude",
-             "name": "Claude",
-             "command": ["claude-agent-acp", "--hide-claude-auth"],
-             "provider": "anthropic",
-             "default_model": "anthropic:claude-sonnet-5-5",
-             "key_env": "ANTHROPIC_API_KEY",
-             "base_env": "ANTHROPIC_BASE_URL",
-             "key_header": "x-api-key",
-             "sign_in": "",
-             "model_env": "ANTHROPIC_MODEL",
-             "model_value": "{model}",
-             "ask_mode": "default",
-             "asks": True,
-             "session_meta": {
-                 "claudeCode": {
-                     "options": {"settingSources": [], "allowedTools": ["mcp__flowline"]},
-                 },
-             },
-             "budget_path": ["claudeCode", "options", "maxBudgetUsd"],
-         },
-         {
-             "key": "codex",
-             "name": "Codex",
-             "command": ["codex-acp"],
-             "provider": "openai",
-             "default_model": "openai:",
-             "key_env": "",
-             "base_env": "",
-             "key_header": "",
-             "sign_in": "api-key",
-             "model_env": "CODEX_CONFIG",
-             "model_value": "{\"model\": \"{model}\"}",
-             "ask_mode": "agent-full-access",
-             "asks": False,
-             "session_meta": {},
-             "budget_path": [],
-         },
-     ],
-     RUN_NAMES: dict[str, str] = {"implement": "Coding run", "code_review": "Code review"},
-     RUN_LIMITS: dict[str, int] = {
-         "sandboxes_at_once": 3,
-         "chat_sandboxes": 1,
-         "chats": 20,
-         "chat_idle_minutes": 10,
-         "chat_chars": 4000,
-         "minutes": 30,
-         "steps": 300,
-         "cost_cents": 500,
-         "ask_minutes": 30,
-         "lease_seconds": 90,
-         "events": 2000,
-         "diff_bytes": 20000,
-         "rounds": 3,
-         "checks_minutes": 120,
-         "memory_mb": 4096,
-         "cpus": 2,
-         "pids": 512,
-     },
      AGENT_MODES: list[str] = ["suggest", "apply"],
      AGENT_SETUP: dict[str, int] = {"prompt": 8000, "commands": 20, "command": 200},
      COMMAND_JOINS: list[str] = [";", "&", "|", "$", "`", "<", ">", "(", ")"],
-     COMMAND_JOINED: str = "Put each command on a line of its own: one joined to another, or "
+     COMMAND_JOINED: str = "Put each command on a line of its own: one joined to "
+         "another, or "
          + "holding $, < or >, never runs without asking.",
-     AI_PROVIDERS: list[dict[str, any]] = [
-         {
-             "key": "anthropic",
-             "name": "Anthropic",
-             "models": ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
-             "base": "https://api.anthropic.com/v1",
-             "headers": {"x-api-key": "{key}", "anthropic-version": "2023-06-01"},
-             "old_keys": True,
-         },
-         {
-             "key": "openai",
-             "name": "OpenAI",
-             "models": ["", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra"],
-             "base": "https://api.openai.com/v1",
-             "headers": {"Authorization": "Bearer {key}"},
-             "old_keys": False,
-         },
-     ],
-     KIND_STATUS: dict[str, str] = {
-         "start": "Backlog",
-         "active": "In Progress",
-         "handoff": "Review",
-         "blocked": "Blocked",
-         "done": "Done",
-     },
      STATUS_KIND: dict[str, str] = {
          "Backlog": "start",
          "In Progress": "active",
@@ -398,10 +373,109 @@ glob STATUSES: list[str] = [
          "Blocked": "blocked",
      };
 
-glob BAD_PR: str = "Not a pull request link: paste one like https://github.com/org/repo/pull/12.";
+glob BAD_PR: str = "Not a pull request link: paste one like "
+    "https://github.com/org/repo/pull/12.";
 
 glob SETUP_TEMPLATE: str = "jaseci";
 
 glob ROLE_AGENT_MODEL: str = "anthropic:claude-sonnet-5-5";
 
 def is_pr_link(link: str) -> bool;
+
+comptime MERGE_SUGGEST_STATUSES: list[str] = ["In Progress", "Review"],
+         AGENT_LIMITS: dict[str, int] = {"daily_runs": 50, "max_attempts": 3},
+         ACP_AGENTS: list[dict[str, any]] = [
+             {
+                 "key": "claude",
+                 "name": "Claude",
+                 "command": ["claude-agent-acp", "--hide-claude-auth"],
+                 "provider": "anthropic",
+                 "default_model": "anthropic:claude-sonnet-5-5",
+                 "key_env": "ANTHROPIC_API_KEY",
+                 "base_env": "ANTHROPIC_BASE_URL",
+                 "key_header": "x-api-key",
+                 "sign_in": "",
+                 "model_env": "ANTHROPIC_MODEL",
+                 "model_value": "{model}",
+                 "ask_mode": "default",
+                 "asks": True,
+                 "session_meta": {
+                     "claudeCode": {
+                         "options": {
+                             "settingSources": [],
+                             "allowedTools": ["mcp__flowline"],
+                         },
+                     },
+                 },
+                 "budget_path": ["claudeCode", "options", "maxBudgetUsd"],
+             },
+             {
+                 "key": "codex",
+                 "name": "Codex",
+                 "command": ["codex-acp"],
+                 "provider": "openai",
+                 "default_model": "openai:",
+                 "key_env": "",
+                 "base_env": "",
+                 "key_header": "",
+                 "sign_in": "api-key",
+                 "model_env": "CODEX_CONFIG",
+                 "model_value": "{\"model\": \"{model}\"}",
+                 "ask_mode": "agent-full-access",
+                 "asks": False,
+                 "session_meta": {},
+                 "budget_path": [],
+             },
+         ],
+         RUN_NAMES: dict[str, str] = {
+             "implement": "Coding run",
+             "code_review": "Code review",
+         },
+         RUN_LIMITS: dict[str, int] = {
+             "sandboxes_at_once": 3,
+             "chat_sandboxes": 1,
+             "chats": 20,
+             "chat_idle_minutes": 10,
+             "chat_chars": 4000,
+             "minutes": 30,
+             "steps": 300,
+             "cost_cents": 500,
+             "ask_minutes": 30,
+             "lease_seconds": 90,
+             "events": 2000,
+             "diff_bytes": 20000,
+             "rounds": 3,
+             "checks_minutes": 120,
+             "memory_mb": 4096,
+             "cpus": 2,
+             "pids": 512,
+         },
+         AI_PROVIDERS: list[dict[str, any]] = [
+             {
+                 "key": "anthropic",
+                 "name": "Anthropic",
+                 "models": ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+                 "base": "https://api.anthropic.com/v1",
+                 "headers": {"x-api-key": "{key}", "anthropic-version": "2023-06-01"},
+                 "old_keys": True,
+             },
+             {
+                 "key": "openai",
+                 "name": "OpenAI",
+                 "models": ["", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra"],
+                 "base": "https://api.openai.com/v1",
+                 "headers": {"Authorization": "Bearer {key}"},
+                 "old_keys": False,
+             },
+         ],
+         KIND_STATUS: dict[str, str] = {
+             "start": "Backlog",
+             "active": "In Progress",
+             "handoff": "Review",
+             "blocked": "Blocked",
+             "done": "Done",
+         };
+
+glob APP_VERSION: str = "0.1.4",
+     DOCS_URL: str = "https://kashmithnisakya.github.io/flowline-neojac/",
+     RELEASES_URL: str = "https://github.com/kashmithnisakya/flowline-neojac/releases";

@@ -20,6 +20,8 @@ impl StepPick(
         <span aria-hidden="true" className="line-load w-20 shrink-0">
             <span style={{"width": str(loadShare(count, peak)) + "%"}} />
         </span>
-        <span className="num w-6 shrink-0 text-right text-text-secondary">{str(count)}</span>
+        <span className="num w-6 shrink-0 text-right text-text-secondary">
+            {str(count)}
+        </span>
     </DropdownMenuItem>;
 }

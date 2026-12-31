@@ -13,7 +13,9 @@ impl HowItWorks -> JsxElement {
                                 {"Step " + str(i + 1)}
                             </span>
                             <h3 className="text-reading font-semibold">{s[0]}</h3>
-                            <p className="text-ui leading-[1.55] text-text-secondary">{s[1]}</p>
+                            <p className="text-ui leading-[1.55] text-text-secondary">
+                                {s[1]}
+                            </p>
                         </li>
                     }
                 }

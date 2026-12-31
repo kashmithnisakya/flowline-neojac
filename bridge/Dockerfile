@@ -1,5 +1,5 @@
 # A sandbox for one coding run: the bridge as one user, the coding agent as another.
-#   neojac build bridge --target linux-x86_64     (linux-aarch64 on an ARM machine)
+#   exojac build bridge --target linux-x86_64     (linux-aarch64 on an ARM machine)
 #   docker build -t flowline-bridge -f bridge/Dockerfile dist
 ARG TARGETARCH
 FROM scratch AS program-amd64

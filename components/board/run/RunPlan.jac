@@ -1,4 +1,5 @@
-"""The plan a coding agent sent: its entries, each done, under way or not started. Nothing without a plan."""
+"""The plan a coding agent sent: its entries, each done, under way or not started.
+Nothing without a plan."""
 
 def PlanMark(status: str) -> JsxElement;
 def planWord(status: str) -> str;

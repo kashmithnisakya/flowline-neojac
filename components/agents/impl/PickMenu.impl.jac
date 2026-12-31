@@ -17,7 +17,9 @@ impl PickMenu(
         <SelectContent>
             {
                 for o in options {
-                    <SelectItem key={o[0] or BLANK} value={o[0] or BLANK}>{o[1]}</SelectItem>
+                    <SelectItem key={o[0] or BLANK} value={o[0] or BLANK}>
+                        {o[1]}
+                    </SelectItem>
                 }
             }
         </SelectContent>

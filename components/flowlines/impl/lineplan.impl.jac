@@ -52,7 +52,10 @@ impl bez(p: list[float], t: float) -> list[float] {
     b = 3.0 * u * u * t;
     c = 3.0 * u * t * t;
     e = t * t * t;
-    return [a * p[0] + b * p[2] + c * p[4] + e * p[6], a * p[1] + b * p[3] + c * p[5] + e * p[7]];
+    return [
+        a * p[0] + b * p[2] + c * p[4] + e * p[6],
+        a * p[1] + b * p[3] + c * p[5] + e * p[7],
+    ];
 }
 
 impl arrowHead(tx: float, ty: float, fx: float, fy: float) -> dict[str, any] {
@@ -123,7 +126,11 @@ impl hookAt(p: list[float], leftmost: bool) -> list[float] {
 }
 
 impl pendants(
-    sides: list[str], unitW: dict[str, float], foot: float, labelW: dict[str, float], host: str
+    sides: list[str],
+    unitW: dict[str, float],
+    foot: float,
+    labelW: dict[str, float],
+    host: str,
 ) -> dict[str, any] {
     widest = 0.0;
     for sid in sides {
@@ -296,7 +303,12 @@ impl linePlan(
         }
         slot[sid] = i;
         at[sid] = [x, 0.0];
-        rects[sid] = [x - unitW[sid] / 2.0, 0.0 - MARK_HALF, unitW[sid], MARK_HALF + unitH[sid]];
+        rects[sid] = [
+            x - unitW[sid] / 2.0,
+            0.0 - MARK_HALF,
+            unitW[sid],
+            MARK_HALF + unitH[sid],
+        ];
     }
     wires: list[dict[str, any]] = [];
     for h in main {
@@ -412,7 +424,16 @@ impl linePlan(
         apex = 0.0 - ARC_RISE - ARC_STEP * float(level - 1);
         lift = (apex + 0.25 * 11.6) / 0.75;
         reach = (ex - sx) * 0.18;
-        arcDrawn = cubicPath([sx, -11.6, sx + reach, lift, ex - reach, lift, ex, -11.6]);
+        arcDrawn = cubicPath([
+            sx,
+            -11.6,
+            sx + reach,
+            lift,
+            ex - reach,
+            lift,
+            ex,
+            -11.6,
+        ]);
         aw = float(arc["lw"]);
         wires.append({
             "key": arc["key"],
@@ -470,5 +491,12 @@ impl linePlan(
             eb[3] = float(w["ly"]) + LABEL_H;
         }
     }
-    return {"at": at, "rects": rects, "wires": wires, "nodes": nb, "extent": eb, "hosts": hosts};
+    return {
+        "at": at,
+        "rects": rects,
+        "wires": wires,
+        "nodes": nb,
+        "extent": eb,
+        "hosts": hosts,
+    };
 }

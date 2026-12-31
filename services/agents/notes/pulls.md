@@ -1,10 +1,15 @@
 # pulls
 
-## pulls
+## Pulls
 
-What each pushed run's pull request came to, by sandbox name: asked, open or failed,
-with its tries. In memory, like `starting` in the coding lane, so a restart forgets it
+What each pushed run's pull request came to (`news`), by sandbox name: asked, open or
+failed, with its tries. In memory, like `Starts` in the coding lane, so a restart forgets it
 and the next tick asks again.
+
+## PULLS
+
+The one `Pulls` the tick and the pull request threads share, read inside
+`with PULLS as book`.
 
 ## pull_due
 

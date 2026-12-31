@@ -6,7 +6,8 @@ impl FilteredEmpty(hidden: int, onClear: Callable[[], any]) -> JsxElement {
         {
             if hidden > 0 {
                 <p key="n" className="text-ui text-text-secondary">
-                    {str(hidden) + (" task is hidden" if hidden == 1 else " tasks are hidden")}
+                    {str(hidden)
+                        + (" task is hidden" if hidden == 1 else " tasks are hidden")}
                 </p>
             }
         }

@@ -38,7 +38,9 @@ def laneWidthZoom(
     return lo;
 }
 
-def trackPointer(pts: list[list[float]], pid: float, x: float, y: float) -> list[list[float]] {
+def trackPointer(
+    pts: list[list[float]], pid: float, x: float, y: float
+) -> list[list[float]] {
     out: list[list[float]] = [];
     found = False;
     for p in pts {
@@ -181,7 +183,9 @@ impl page -> JsxPage {
         lambda -> any {
             onRefresh = lambda { launch(refreshLine()); };
             window.addEventListener("flowline:refresh", onRefresh);
-            return lambda { window.removeEventListener("flowline:refresh", onRefresh); };
+            return lambda {
+                window.removeEventListener("flowline:refresh", onRefresh);
+            };
         },
         [projectId, peekId],
     );
@@ -249,6 +253,9 @@ impl page -> JsxPage {
         rows: list[Project] = ws["projects"];
         projects = rows;
         roleRows = ws["roles"];
+        if ws["ok"] and ws["guide"] and not ws["guide"].line_seen {
+            launch(noteGuide("line"));
+        }
         if ws["ok"] and ws["flow_name"] {
             lineName = ws["flow_name"];
         }
@@ -366,7 +373,9 @@ impl page -> JsxPage {
         have = [t for t in peekTasks];
         try {
             result = await (
-                root spawn ListStepTasks(step_id=stepId, project_id=pid, page=wanted, page_size=50)
+                root spawn ListStepTasks(
+                    step_id=stepId, project_id=pid, page=wanted, page_size=50
+                )
             );
             got: TaskPage | None = result.reports[0] if result.reports else None;
             if got and peekRef.current == stepId {
@@ -442,7 +451,9 @@ impl page -> JsxPage {
             "title": peekTask.title,
             "category": peekTask.category,
             "tags": ", ".join(peekTask.tags),
-            "estimate": fmtEstimate(peekTask.estimate) if peekTask.estimate > 0.0 else "",
+            "estimate": fmtEstimate(peekTask.estimate)
+                if peekTask.estimate > 0.0
+                else "",
             "project": peekTask.project_id,
             "priority": peekTask.priority,
             "status": key,
@@ -486,7 +497,9 @@ impl page -> JsxPage {
         fromStep = peekId;
         landedName = stepName(landing);
         pid = projectId;
-        refusal = moveRefusal(steps, landing, fromStep, taskForm["due_date"], taskForm["pr"]);
+        refusal = moveRefusal(
+            steps, landing, fromStep, taskForm["due_date"], taskForm["pr"]
+        );
         if refusal {
             toast.error(refusal);
             taskSaving = False;
@@ -561,7 +574,9 @@ impl page -> JsxPage {
     def mappedStatus(key: str) -> str {
         for st in steps {
             if st.id == key {
-                return KIND_STATUS[st.kind] if st.kind in KIND_STATUS else "In Progress";
+                return KIND_STATUS[st.kind]
+                    if st.kind in KIND_STATUS
+                    else "In Progress";
             }
         }
         return "In Progress";
@@ -587,7 +602,11 @@ impl page -> JsxPage {
             return;
         }
         z1 = float(zoomRef.current) if zoomRef.current else zoom;
-        zoomTo(nextStop(z1, dirn), float(view.clientWidth) / 2.0, float(view.clientHeight) / 2.0);
+        zoomTo(
+            nextStop(z1, dirn),
+            float(view.clientWidth) / 2.0,
+            float(view.clientHeight) / 2.0,
+        );
     }
     def zoomActual {
         view: any = viewportRef.current;
@@ -687,7 +706,9 @@ impl page -> JsxPage {
         panX = nx;
         panY = ny;
     }
-    def panAxis(want: float, lo: float, hi: float, v0: float, v1: float, pinned: bool) -> float {
+    def panAxis(
+        want: float, lo: float, hi: float, v0: float, v1: float, pinned: bool
+    ) -> float {
         gap = 0.0 if pinned else PAN_MARGIN;
         span = hi - lo;
         room = v1 - v0;
@@ -754,7 +775,13 @@ impl page -> JsxPage {
         }
         plan = lanePlan();
         return laneRects(
-            steps, plan["positions"], plan["colOf"], z, stepTitles, need, laneLabelW() + 16.0
+            steps,
+            plan["positions"],
+            plan["colOf"],
+            z,
+            stepTitles,
+            need,
+            laneLabelW() + 16.0,
         )["rects"];
     }
     def drawnRects -> dict[str, list[float]] {
@@ -830,7 +857,9 @@ impl page -> JsxPage {
             panY = 0.0;
             lastFitRef.current = [best, 0.0, 0.0];
         } else {
-            eb: list[float] = laid["extent"] if laid and "extent" in laid else [0.0, 0.0, 0.0, 0.0];
+            eb: list[float] = laid["extent"]
+                if laid and "extent" in laid
+                else [0.0, 0.0, 0.0, 0.0];
             spanW = eb[2] - eb[0];
             spanH = eb[3] - eb[1];
             px = (w - spanW) / 2.0 - eb[0];
@@ -848,7 +877,9 @@ impl page -> JsxPage {
                     }
                 }
             }
-            py = (h - spanH) / 2.0 - eb[1] if spanH + 2.0 * FIT_PAD <= h else FIT_PAD - eb[1];
+            py = (h - spanH) / 2.0 - eb[1]
+                if spanH + 2.0 * FIT_PAD <= h
+                else FIT_PAD - eb[1];
             zoomRef.current = 1.0;
             zoom = 1.0;
             panRef.current = [px, py];
@@ -914,7 +945,9 @@ impl page -> JsxPage {
     }
     def onKeyDown(e: any) {
         w: any = window;
-        dialogOpen = bool(w.document.querySelector("[role=dialog][data-state=open], [role=menu]"));
+        dialogOpen = bool(
+            w.document.querySelector("[role=dialog][data-state=open], [role=menu]")
+        );
         if e.key == "Escape" {
             if peekRef.current and not dialogOpen {
                 closePeek();
@@ -958,14 +991,20 @@ impl page -> JsxPage {
     }
     def beginDrag(e: any) {
         target: any = e.target;
-        if target and target.closest and target.closest("[data-panel], input, textarea, a") {
+        if target
+            and target.closest
+            and target.closest("[data-panel], input, textarea, a")
+        {
             return;
         }
         if e.pointerType == "mouse" and e.button != 0 and e.button != 1 {
             return;
         }
         pts: list[list[float]] = trackPointer(
-            pointersRef.current or [], float(e.pointerId), float(e.clientX), float(e.clientY)
+            pointersRef.current or [],
+            float(e.pointerId),
+            float(e.clientX),
+            float(e.clientY),
         );
         pointersRef.current = pts;
         pan: list[float] = panRef.current or [panX, panY];
@@ -995,7 +1034,10 @@ impl page -> JsxPage {
     }
     def moveDrag(e: any) {
         pts: list[list[float]] = trackPointer(
-            pointersRef.current or [], float(e.pointerId), float(e.clientX), float(e.clientY)
+            pointersRef.current or [],
+            float(e.pointerId),
+            float(e.clientX),
+            float(e.clientY),
         );
         pointersRef.current = pts;
         surface: any = e.currentTarget;
@@ -1073,7 +1115,9 @@ impl page -> JsxPage {
     laneBands: list[dict[str, any]] = plan["lanes"];
     laneOfStep: dict[str, str] = plan["laneOf"] if "laneOf" in plan else {};
     laneColOf: dict[str, int] = plan["colOf"] if "colOf" in plan else {};
-    listPlan: dict[str, any] = laneLayout(steps, roleRows) if showList else {"colOf": {}};
+    listPlan: dict[str, any] = laneLayout(steps, roleRows)
+        if showList
+        else {"colOf": {}};
     listCols: dict[str, int] = listPlan["colOf"];
     ownerNames: list[str] = [];
     for s in steps {
@@ -1283,7 +1327,9 @@ impl page -> JsxPage {
                 } else {
                     <div key="line" className="flex min-w-0 flex-col gap-3">
                         {toolbarRow(False)}
-                        <div className="surface flex min-w-0 flex-col overflow-hidden rounded-xl">
+                        <div
+                            className="surface flex min-w-0 flex-col overflow-hidden rounded-xl"
+                        >
                             {
                                 if showList {
                                     <div key="list" className="bg-card">
@@ -1426,7 +1472,11 @@ impl page -> JsxPage {
                 }
             }}
         >
-            <SheetContent side="bottom" showCloseButton={False} className="max-h-[85dvh] gap-0 p-0">
+            <SheetContent
+                side="bottom"
+                showCloseButton={False}
+                className="max-h-[85dvh] gap-0 p-0"
+            >
                 <SheetTitle className="sr-only">
                     {peeked[0].name if len(peeked) > 0 else "Step"}
                 </SheetTitle>

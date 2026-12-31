@@ -1,4 +1,5 @@
-"""Every node, edge and obj the app persists or reports, and the readers of the data graph."""
+"""Every node, edge and obj the app persists or reports, and the readers of the data
+graph."""
 
 import from stdjac { jobj }
 
@@ -73,7 +74,9 @@ obj RunPost {
 }
 
 node Organization {
-    has name: str = "";
+    has name: str = "",
+        guide_hidden: bool = False,
+        guide_seen: list[str] = [];
 }
 
 obj OrganizationView {
@@ -376,7 +379,9 @@ node AgentRuns {
     has enabled: bool = False,
         enabled_at: str = "",
         told_always_on: bool = False,
-        day_counts: dict[str, int] = {};
+        day_counts: dict[str, int] = {},
+        paused: bool = False,
+        paused_at: str = "";
 }
 
 node FilterSets {
@@ -622,7 +627,8 @@ obj AiSettings {
     has enabled: bool,
         enabled_at: str,
         came_on: list[str] = [],
-        runner: str = "";
+        runner: str = "",
+        paused: bool = False;
 }
 
 obj AgentView {
@@ -733,7 +739,8 @@ obj GhRepoRow {
     has full_name: str,
         private: bool = False,
         description: str = "",
-        attached: bool = False;
+        attached: bool = False,
+        open_issues: int = 0;
 }
 
 obj GhIssueRow {
@@ -784,7 +791,9 @@ def days_between(holder: Root, since: str, until: str) -> list[LogDay];
 def day_entries(day: LogDay, start: int, stop: int) -> list[LogEntry];
 def day_task_entries(day: LogDay, tid: str) -> list[LogEntry];
 def day_import_lines(day: LogDay, full_name: str) -> list[LogEntry];
-def task_entries_between(holder: Root, tid: str, since: str, until: str) -> list[LogEntry];
+def task_entries_between(
+    holder: Root, tid: str, since: str, until: str
+) -> list[LogEntry];
 def blocked_lines(holder: Root, tid: str, since: str, until: str) -> list[LogEntry];
 def entry_key(at: str, date: str, id: str) -> str;
 def tally_entry(day: LogDay, row: LogEntry, delta: int);

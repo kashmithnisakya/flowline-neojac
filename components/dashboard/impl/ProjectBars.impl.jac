@@ -8,7 +8,7 @@ impl ProjectBars(
                     key="empty"
                     text="No active projects."
                     action="Add a project"
-                    to="/workspace?tab=projects"
+                    to={NEW_PROJECT_LINK}
                 />
             } else {
                 <div key="list">

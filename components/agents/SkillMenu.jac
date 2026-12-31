@@ -1,4 +1,5 @@
-"""The skill file's menu: put a Markdown file in its place, download it, or go back to Flowline's version."""
+"""The skill file's menu: put a Markdown file in its place, download it, or go back to
+Flowline's version."""
 
 import from "sonner" { toast }
 

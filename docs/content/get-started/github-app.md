@@ -143,22 +143,26 @@ Once connected, a card at the top shows the GitHub account (`@login`), either
 "Live · last event N ago" while deliveries are arriving or the last sync and
 event times, **Sync now**, and a **•••** menu with **Re-sync history** (reads every
 issue again) and **Disconnect**. Below it is a card for each repository this
-workspace reads; **Add repository** picks one the installation was granted and
-the project its issues land in. An open card holds the repository's switches,
-each off by default, in two groups: **Into Flowline**, where GitHub changes
-your tasks, and **Out to GitHub**, where your tasks change GitHub.
+workspace reads, with its project and how many of its switches are on; **Add
+repository** picks one the installation was granted and the project its issues land
+in. A repository's switches are on its project's **Settings** tab (the project's
+fourth tab, beside Board, Flow line and Roadmap), which the card's **Switches** opens,
+in two groups: **From GitHub**, where GitHub changes your tasks, and **To GitHub**,
+where your tasks change GitHub. The same tab links a repository to the project, makes
+one the main repository agents clone, and removes one. A repository added new starts
+with the two From GitHub switches on and the three To GitHub ones off.
 
 | Group | Switch | Effect |
 | --- | --- | --- |
-| Into Flowline | Import new issues | New issues arrive as tasks on your start step. Turning it on brings in the repository's existing issues on the next sync, closed ones on Done. |
-| Into Flowline | Move tasks to Done | A closed issue, or a merged pull request on a card In Progress or in Review, moves the linked card to the done step. |
-| Out to GitHub | Close finished issues | A card landing on Done closes its GitHub issue, and moving it back out reopens it. |
-| Out to GitHub | Sync labels | Crossing an arrow with a GitHub label adds it to the issue or its pull request. Turning it on creates the labels in the repository. |
-| Out to GitHub | Create an issue for each new task | A new task in the project opens an issue with its title and notes. One repository a project can have this on. |
+| From GitHub | Import new issues | New issues arrive as tasks on your start step. Turning it on brings in the repository's existing issues on the next sync, closed ones on Done. |
+| From GitHub | Move tasks to Done | A closed issue, or a merged pull request on a card In Progress or in Review, moves the linked card to the done step. |
+| To GitHub | Close finished issues | A card landing on Done closes its GitHub issue, and moving it back out reopens it. |
+| To GitHub | Sync labels | Crossing an arrow with a GitHub label adds it to the issue or its pull request. Turning it on creates the labels in the repository. |
+| To GitHub | Create an issue for each new task | A new task in the project opens an issue with its title and notes. One repository a project can have this on. |
 
 Flowline's only other writes are a coding run's branch and pull request. **Import
 issues** on a card opens that repository's issues (select some to import them as
-tasks) and pull requests, with the same switches above them.
+tasks) and pull requests, with a link to its project's Settings tab above them.
 
 ## Local development: tunnel the webhook
 

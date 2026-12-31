@@ -1,4 +1,6 @@
-impl McpTokenRow(token: AccessTokenView, onRevoke: Callable[[AccessTokenView], any]) -> JsxElement {
+impl McpTokenRow(
+    token: AccessTokenView, onRevoke: Callable[[AccessTokenView], any]
+) -> JsxElement {
     used = "never used";
     if token.last_used_at {
         used = "last used " + prettyDay(token.last_used_at);

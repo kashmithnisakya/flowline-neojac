@@ -25,9 +25,10 @@ impl RunStep(moment: RunMoment, live: bool, asking: bool = False) -> JsxElement 
         >{"Attempt " + str(row.attempt)}</li>;
     }
     if moment.kind != "step" {
-        return <li data-moment={moment.kind} className="break-words text-meta text-text-tertiary">
-            {row.title or row.body}
-        </li>;
+        return <li
+            data-moment={moment.kind}
+            className="break-words text-meta text-text-tertiary"
+        >{row.title or row.body}</li>;
     }
     word = "" if row.body else stepWord(row.status, live, asking);
     title = row.title or row.path or "A step with no name";
@@ -46,7 +47,9 @@ impl RunStep(moment: RunMoment, live: bool, asking: bool = False) -> JsxElement 
                 if word {
                     <span key="word">{word}</span>
                 } else {
-                    <span key="done" className="sr-only">{"" if row.body else "Done"}</span>
+                    <span key="done" className="sr-only">
+                        {"" if row.body else "Done"}
+                    </span>
                 }
             }
         </span>

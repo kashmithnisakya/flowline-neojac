@@ -6,7 +6,10 @@ impl ChecklistEditor(
     def absorb(result: any) {
         view: TaskView | None = result.reports[0] if result.reports else None;
         if view {
-            rows = [{"id": c.id, "text": c.text, "done": c.done} for c in view.checklist];
+            rows = [
+                {"id": c.id, "text": c.text, "done": c.done}
+                for c in view.checklist
+            ];
             if onChange {
                 launch(onChange(view));
             }
@@ -45,7 +48,9 @@ impl ChecklistEditor(
     async def removeItem(itemId: str) {
         busy = True;
         try {
-            absorb(await (root spawn RemoveChecklistItem(task_id=taskId, item_id=itemId)));
+            absorb(
+                await (root spawn RemoveChecklistItem(task_id=taskId, item_id=itemId))
+            );
         } except Exception as e {
             toast.error("Could not update the checklist");
         }

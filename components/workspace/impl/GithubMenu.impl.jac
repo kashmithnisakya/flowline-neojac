@@ -19,14 +19,20 @@ impl GithubMenu(
                 className="text-text-secondary hover:text-foreground aria-expanded:text-foreground"
             ><IconMore /></Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60 p-1" onCloseAutoFocus={openAsked}>
+        <DropdownMenuContent
+            align="end"
+            className="w-60 p-1"
+            onCloseAutoFocus={openAsked}
+        >
             <DropdownMenuItem
                 className="flex-col items-start gap-0 px-2 py-2 text-ui"
                 disabled={syncing}
                 onSelect={lambda { onResync() }}
             >
                 <span className="font-medium">Re-sync history</span>
-                <span className="text-meta text-text-secondary">Reads every issue again</span>
+                <span
+                    className="text-meta text-text-secondary"
+                >Reads every issue again</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

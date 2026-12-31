@@ -7,15 +7,15 @@ on and where the data goes.
 ## Install dependencies
 
 ```bash
-neojac install
+exojac install
 ```
 
-`neojac install` reads `[dependencies.pypi]` (Python packages such as
+`exojac install` reads `[dependencies.pypi]` (Python packages such as
 `requests`, `pyjwt` and `cryptography`), the npm tree `[npm."eco/web"]`
 (React, Radix, Tailwind and friends) and the Postgres store plugin under
 `[packages]` from `jac.toml`, and records exactly what it installed in
 `jac.lock`. The Python packages go into `.jac/venv`; the npm tree is installed
-in `eco/web/`, where neojac writes `package.json` and `package-lock.json` from
+in `eco/web/`, where exojac writes `package.json` and `package-lock.json` from
 `jac.toml`; the plugin is fetched into `eco/jac/` (all three are gitignored).
 Run it again whenever those tables change.
 
@@ -73,10 +73,10 @@ server.
 === "Build and run"
 
     ```bash
-    neojac run flowline
+    exojac run flowline
     ```
 
-    Builds the app as `neojac build flowline` does, then runs it. One program
+    Builds the app as `exojac build flowline` does, then runs it. One program
     serves the client's pages and the API on one address,
     `http://127.0.0.1:8000`. This is the form the smoke gates drive and the
     form a deployment runs.
@@ -87,14 +87,14 @@ server.
     packages under `lib/`. Once built, the program starts on its own:
 
     ```bash
-    neojac build flowline
+    exojac build flowline
     dist/flowline-linux-x86_64/flowline
     ```
 
 === "Rebuild as you edit"
 
     ```bash
-    neojac dev flowline
+    exojac dev flowline
     ```
 
     Builds the app, starts it, and from then on builds again what each edit
@@ -113,7 +113,7 @@ Stop either with ++ctrl+c++.
 The app listens on `127.0.0.1:8000` unless `JAC_FLOWLINE_LISTEN` says otherwise:
 
 ```bash
-JAC_FLOWLINE_LISTEN=0.0.0.0:8080 neojac run flowline
+JAC_FLOWLINE_LISTEN=0.0.0.0:8080 exojac run flowline
 ```
 
 An address it cannot listen on is said in one line and the program stops
@@ -132,13 +132,25 @@ It never moves to another port by itself.
 2. **Name your workspace** and its first project, on one card. One account is
    one organization: everything it owns hangs under the account's own graph
    root, and every task belongs to a project.
-3. **Create workspace** gives the workspace the Software team flow line (Incoming,
-   Ready, Building, Design, In review, Final check, Done) and its four roles,
-   and opens the board with a new task ready to type (`/board?new=1`). There
-   is nothing to choose: every workspace works the same steps. See
+3. **Continue** gives the workspace the Software team flow line (Incoming,
+   Ready, Building, Design, In review, Final check, Done) and its four roles.
+   There is nothing to choose: every workspace works the same steps. See
    [Flow lines](../concepts/flow-lines.md).
+4. Three steps follow, each one you can skip:
 
-Once a flow line exists, `/setup` sends you to the board.
+    | Step | What it does |
+    | --- | --- |
+    | GitHub | Connects the GitHub App, picks the project's repository and brings its open issues in (Import new issues on). GitHub's install sends you back to this step. |
+    | Agents | Claude or Codex, and that maker's key, then **Start agents**. Without a sandbox host (`FLOWLINE_SANDBOX`) it says so instead. |
+    | Tests | The command the step that opens a pull request may run without asking (Building, on the Software team line). |
+
+5. **Open the board** ends setup: the board, or the new-task dialog
+   (`/board?new=1`) while the workspace has no task. What was skipped waits in
+   the sidebar's **Getting started** list, which ticks each item by what is true in
+   the workspace.
+
+Once a flow line exists, `/setup` sends you to the board, unless the address names
+a step (`/setup?step=github`).
 
 ## Useful local URLs
 
@@ -147,7 +159,7 @@ Once a flow line exists, `/setup` sends you to the board.
 | `/` | The public landing page |
 | `/login` | Sign in; `?mode=signup` opens the sign-up tab |
 | `/flowlines`, `/board`, `/roadmap`, `/overview`, `/ai`, `/workspace` | The app (signed in) |
-| `/setup` | Setup: the workspace's name and first project |
+| `/setup` | Setup: the workspace and first project, then GitHub, the agents and the tests (`?step=`) |
 | `/workspace?tab=github` | The GitHub connection (`/github`, the App's callback, renders the same section) |
 | `/workspace?tab=preferences` | The theme |
 | `/__jac/auth/` | What signing in takes, as JSON. It answers `200` as soon as the server is up, so the gates wait on it. |
@@ -174,7 +186,7 @@ the variable set.
 | `flowline can't start ...: the server does not ask for a SCRAM-SHA-256 password` | The database lets the user in with no password (`trust`). Give the user a password and a `scram-sha-256` line in `pg_hba.conf`. |
 | `flowline can't start with the data it kept in ...`, for another reason | A node type changed under kept data. Give the new field a default. |
 | Data seems to vanish after building on another machine | The default data directory is an absolute path from the build. Set `JAC_FLOWLINE_DATA`. |
-| `neojac check flowline` passes but the build fails in Vite | The bundler resolves what the checker does not, such as an npm import. Read the build's output. |
+| `exojac check flowline` passes but the build fails in Vite | The bundler resolves what the checker does not, such as an npm import. Read the build's output. |
 | A page renders with no styling | Tailwind only scans the directories `styles/global.css` names with `@source`. Add the new directory there. |
 | A walker answers `500` and the reply says only `<name> failed` | The exception and the calls it passed through are printed on the server's output. |
 | GitHub's deliveries are all answered `401` | `GITHUB_APP_WEBHOOK_SECRET` is empty or differs from the App's secret. See [Connect GitHub](github-app.md). |

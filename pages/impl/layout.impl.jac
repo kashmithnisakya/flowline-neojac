@@ -11,6 +11,7 @@ impl layout -> JsxLayout {
         settingsOpen: bool = False,
         settingsSection: str = "",
         settingsAsk: str = "",
+        newProjectOpen: bool = False,
         chatOver: bool = False,
         prevPath: Ref[any] = Ref(),
         popped: Ref[any] = Ref();
@@ -68,15 +69,17 @@ impl layout -> JsxLayout {
         }
     }
     async def logout {
-        forgetSession();
-        await jacLogout();
-        window.location.href = "/login";
+        await signOut();
     }
     def pickTheme(pref: str) {
         setThemePref(pref);
         themeChoice = pref;
     }
     def showSettings(section: str, ask: str) {
+        if ask == "new" and sectionNamed(section) == "projects" {
+            newProjectOpen = True;
+            return;
+        }
         settingsSection = sectionNamed(section) if section else "";
         settingsAsk = ask;
         settingsOpen = True;
@@ -95,6 +98,9 @@ impl layout -> JsxLayout {
         }
         settingsAsk = "";
         chatOver = False;
+        leaveSettingsAddress();
+    }
+    def leaveSettingsAddress {
         if onSettingsAddress() {
             w: any = window;
             held: any = w.history.state;
@@ -106,6 +112,20 @@ impl layout -> JsxLayout {
                 w.dispatchEvent(new(w.PopStateEvent, "popstate"));
             }
         }
+    }
+    def shutNewProject(o: bool) {
+        newProjectOpen = o;
+        if not o and not settingsOpen {
+            leaveSettingsAddress();
+        }
+    }
+    def openCreated(projectId: str) {
+        newProjectOpen = False;
+        settingsOpen = False;
+        settingsAsk = "";
+        chatOver = False;
+        pickProject(projectId);
+        navigate("/board");
     }
     def flipChatPanel {
         if settingsOpen and wide {
@@ -136,7 +156,11 @@ impl layout -> JsxLayout {
         lambda {
             wasPop = popped.current;
             popped.current = False;
-            if prevPath.current and prevPath.current != path and not wasPop and not loc.hash {
+            if prevPath.current
+                and prevPath.current != path
+                and not wasPop
+                and not loc.hash
+            {
                 w: any = window;
                 w.scrollTo({"top": 0, "left": 0, "behavior": "instant"});
             }
@@ -145,10 +169,17 @@ impl layout -> JsxLayout {
     );
     useEffect(
         lambda {
-            if path in SETTINGS_PATHS and loggedIn {
+            if path in SETTINGS_PATHS
+                and loggedIn
+                and not backToSetup(path, str(loc.search))
+            {
                 params: any = new(window.URLSearchParams, str(loc.search));
-                wanted = askedSettings(path, str(loc.search));
-                showSettings(wanted, "new" if params.get("new") else "");
+                if str(params.get("tab") or "") in MOVED_TABS {
+                    navigate("/ai?tab=settings", {"replace": True});
+                } else {
+                    wanted = askedSettings(path, str(loc.search));
+                    showSettings(wanted, "new" if params.get("new") else "");
+                }
             }
         },
         [path, str(loc.search)],
@@ -258,7 +289,12 @@ impl layout -> JsxLayout {
             docked={wide and not chatOver}
             narrow={narrow}
         />
-        <TabBar path={path} chatOpen={chatOpen} settingsOpen={settingsOpen} onChat={toggleChat} />
+        <TabBar
+            path={path}
+            chatOpen={chatOpen}
+            settingsOpen={settingsOpen}
+            onChat={toggleChat}
+        />
         <SettingsWindow
             open={settingsOpen}
             section={settingsSection}
@@ -270,8 +306,19 @@ impl layout -> JsxLayout {
             onAsked={lambda { settingsAsk = ""; }}
             onSignOut={logout}
         />
-        <CommandPalette open={paletteOpen} onOpenChange={lambda (o: bool) { paletteOpen = o; }} />
-        <KeyboardSheet open={keysOpen} onOpenChange={lambda (o: bool) { keysOpen = o; }} />
+        <NewProject
+            open={newProjectOpen}
+            onOpenChange={shutNewProject}
+            onCreated={openCreated}
+        />
+        <CommandPalette
+            open={paletteOpen}
+            onOpenChange={lambda (o: bool) { paletteOpen = o; }}
+        />
+        <KeyboardSheet
+            open={keysOpen}
+            onOpenChange={lambda (o: bool) { keysOpen = o; }}
+        />
         <Shortcuts
             onPalette={openPalette}
             onChat={toggleChat}

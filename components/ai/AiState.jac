@@ -1,4 +1,5 @@
-"""The bar over the Agents page: that the agents run, on what model and key, or the one reason that nothing runs."""
+"""The bar over the Agents page: that the agents run, on what model and key, or the one
+reason that nothing runs."""
 
 def:pub AiState(
     state: str,

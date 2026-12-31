@@ -1,4 +1,5 @@
-"""The app's toaster, placed clear of the docked chat column, the phone tab bar and the chat sheet."""
+"""The app's toaster, placed clear of the docked chat column, the phone tab bar and the
+chat sheet."""
 
 glob TAB_CLEAR: str = "calc(4.5rem + env(safe-area-inset-bottom))",
      OPTIONS: dict[str, any] = {

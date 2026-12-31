@@ -1,4 +1,5 @@
-"""The flow line as one line: stations in the board's order, side steps hung below, every other arrow an arc."""
+"""The flow line as one line: stations in the board's order, side steps hung below,
+every other arrow an arc."""
 
 glob:pub MARK_HALF: float = 24.0,
          LABEL_H: float = 20.0;
@@ -21,7 +22,11 @@ def arrowHead(tx: float, ty: float, fx: float, fy: float) -> dict[str, any];
 def cubicPath(p: list[float]) -> dict[str, any];
 def hookAt(p: list[float], leftmost: bool) -> list[float];
 def pendants(
-    sides: list[str], unitW: dict[str, float], foot: float, labelW: dict[str, float], host: str
+    sides: list[str],
+    unitW: dict[str, float],
+    foot: float,
+    labelW: dict[str, float],
+    host: str,
 ) -> dict[str, any];
 def:pub linePlan(
     steps: list[StepView],

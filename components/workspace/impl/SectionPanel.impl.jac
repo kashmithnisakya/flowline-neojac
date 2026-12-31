@@ -14,7 +14,13 @@ impl SectionPanel(
         aria-labelledby={heading}
         className="scroll-mt-[calc(var(--phone-bar)+60px)] md:scroll-mt-[calc(var(--phone-bar)+1rem)] lg:scroll-mt-6"
     >
-        <SectionHeader id={heading} title={title} help={help} count={count} actions={actions} />
+        <SectionHeader
+            id={heading}
+            title={title}
+            help={help}
+            count={count}
+            actions={actions}
+        />
         <div
             className={"flex flex-col gap-3" if apart else ("surface bg-bg-elevated " + (FLUSH if flush else ""))}
         >{children}</div>

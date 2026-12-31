@@ -33,6 +33,18 @@ sidebar hears `flowline:workspace` and redraws its projects from the cache.
 The cached view's projects, whatever its age: the sidebar lists them and
 never reads the workspace itself. Empty before any page has read it.
 
+## cachedView
+
+The whole cached view, whatever its age, or None before any page has read it.
+Getting started draws from it (`lib/guide`).
+
+## rememberGuide
+
+Put a guide `NoteGuide` answered into the cached view and tell the parts that draw it,
+with no second read: the flow line page notes its first visit this way, and the gate
+counts every `GetWorkspace` those pages make. It stores a new view, not the old one
+changed: a part that keeps the view in its state redraws only for a new object.
+
 ## workspaceKnown
 
 False until a page has read the workspace once, so an empty `cachedProjects`

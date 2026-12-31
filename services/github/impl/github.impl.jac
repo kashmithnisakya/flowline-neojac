@@ -30,7 +30,10 @@ impl connection_view(c: any) -> GithubConnectionView {
 }
 
 impl ensure_bound(holder: Root, c: any) {
-    if not isinstance(c, GithubConnection) or c.installation_id == 0 or c.status == "invalid" {
+    if not isinstance(c, GithubConnection)
+        or c.installation_id == 0
+        or c.status == "invalid"
+    {
         return;
     }
     if not root_for_installation(c.installation_id) {
@@ -55,7 +58,11 @@ impl mark_invalid(c: any, result: dict[str, any]) {
 }
 
 impl not_connected -> dict[str, any] {
-    return {"ok": False, "error": "not_connected", "message": "Connect the GitHub App first."};
+    return {
+        "ok": False,
+        "error": "not_connected",
+        "message": "Connect the GitHub App first.",
+    };
 }
 
 impl read_connection(holder: Root) -> GithubConnectionView {
@@ -227,6 +234,7 @@ impl ListGithubRepos.browse with Root entry {
                 private=bool(item.get("private")),
                 description=str(item.get("description") or ""),
                 attached=full in known,
+                open_issues=int(item.get("open_issues_count") or 0),
             ),
         );
     }
@@ -321,7 +329,9 @@ impl linked_pulls(holder: Root, full_name: str, items: list[any]) -> dict[int, s
     return found;
 }
 
-impl issue_row(item: dict[str, any], linked: dict[int, str], full_name: str) -> GhIssueRow {
+impl issue_row(
+    item: dict[str, any], linked: dict[int, str], full_name: str
+) -> GhIssueRow {
     number = int(item.get("number") or 0);
     labels = label_names(item);
     return GhIssueRow(
@@ -574,7 +584,9 @@ impl ListRepoIssues.browse with Root entry {
         report stored_page(here, self.repo_id, full_name, "issues", want);
         disengage;
     }
-    report live_page(here, connection_of(here), self.repo_id, full_name, "issues", want, page);
+    report live_page(
+        here, connection_of(here), self.repo_id, full_name, "issues", want, page
+    );
 }
 
 impl ListRepoPulls.browse with Root entry {
@@ -589,7 +601,9 @@ impl ListRepoPulls.browse with Root entry {
         report stored_page(here, self.repo_id, full_name, "pulls", want);
         disengage;
     }
-    report live_page(here, connection_of(here), self.repo_id, full_name, "pulls", want, page);
+    report live_page(
+        here, connection_of(here), self.repo_id, full_name, "pulls", want, page
+    );
 }
 
 impl SearchRepoItems.search with Root entry {
@@ -636,7 +650,9 @@ impl SearchRepoItems.search with Root entry {
         total = int(data.get("total_count") or 0);
     }
     linked = (
-        linked_pulls(here, full_name, items) if pulls else linked_issues(here, full_name, items)
+        linked_pulls(here, full_name, items)
+            if pulls
+            else linked_issues(here, full_name, items)
     );
     issue_rows: list[GhIssueRow] = [];
     pr_rows: list[GhPrRow] = [];
@@ -652,7 +668,10 @@ impl SearchRepoItems.search with Root entry {
             if isinstance(who, dict) {
                 author = str(who.get("login") or "");
             }
-            flat: dict[str, any] = {"state": item.get("state"), "draft": item.get("draft")};
+            flat: dict[str, any] = {
+                "state": item.get("state"),
+                "draft": item.get("draft"),
+            };
             pr_meta = item.get("pull_request") or {};
             if isinstance(pr_meta, dict) {
                 flat["merged_at"] = pr_meta.get("merged_at");
@@ -701,7 +720,13 @@ impl first_done_step(holder: Root) -> str {
 }
 
 impl auto_done_land(
-    holder: Root, t: Task, step_id: str, step_name: str, why: str, stamp: str, peak: float
+    holder: Root,
+    t: Task,
+    step_id: str,
+    step_name: str,
+    why: str,
+    stamp: str,
+    peak: float,
 ) -> float {
     if peak < 0.0 {
         peak = status_peak(holder, "Done");
@@ -856,7 +881,9 @@ impl ImportIssues.pull with Root entry {
             skipped.append(number);
             continue;
         }
-        result = gh_request(token, "GET", "/repos/" + full_name + "/issues/" + str(number));
+        result = gh_request(
+            token, "GET", "/repos/" + full_name + "/issues/" + str(number)
+        );
         if not result["ok"] {
             mark_invalid(c, result);
             failed.append(number);
@@ -975,7 +1002,9 @@ impl SetRepoAutoIssue.put with Root entry {
 }
 
 impl sync_context(holder: Root, c: any, token: str, stamp: str) -> SyncContext {
-    ctx = SyncContext(holder=holder, connection=c, token=token, stamp=stamp, started=clock());
+    ctx = SyncContext(
+        holder=holder, connection=c, token=token, stamp=stamp, started=clock()
+    );
     for r in [holder --> [?:Repo]] {
         if not valid_full_name(r.full_name) {
             continue;
@@ -1111,7 +1140,10 @@ impl pr_task(ctx: SyncContext, full_name: str, item: dict[str, any]) -> list[Tas
             ctx.looked_pr[key] = True;
             ctx.linked = ctx.linked + 1;
             record_task_event(
-                ctx.holder, t, "Linked PR " + full_name + " #" + str(number), event_time(item)
+                ctx.holder,
+                t,
+                "Linked PR " + full_name + " #" + str(number),
+                event_time(item),
             );
             return [t];
         }
@@ -1149,7 +1181,13 @@ impl apply_pr_item(ctx: SyncContext, full_name: str, key: str, item: dict[str, a
         ctx.refreshed = ctx.refreshed + 1;
         followed = fresh_pr == "merged"
             and follow_trigger(
-                ctx.holder, pt, "pr_merged", [], "PR merged", event_time(item), ctx.step_peaks
+                ctx.holder,
+                pt,
+                "pr_merged",
+                [],
+                "PR merged",
+                event_time(item),
+                ctx.step_peaks,
             );
         if followed {
             ctx.auto_done_moves = ctx.auto_done_moves + 1;
@@ -1176,7 +1214,12 @@ impl apply_pr_item(ctx: SyncContext, full_name: str, key: str, item: dict[str, a
 }
 
 impl apply_issue_item(
-    ctx: SyncContext, r: Repo, repo_project: any, key: str, number: int, item: dict[str, any]
+    ctx: SyncContext,
+    r: Repo,
+    repo_project: any,
+    key: str,
+    number: int,
+    item: dict[str, any],
 ) -> bool {
     full_name = r.full_name;
     hits = issue_task(ctx, full_name, number);
@@ -1228,7 +1271,10 @@ impl apply_issue_item(
     if fresh_state and fresh_state != t.gh_issue_state {
         t.gh_issue_state = fresh_state;
         ctx.refreshed = ctx.refreshed + 1;
-        if fresh_state == "closed" and full_name in ctx.merge_done and t.status != "Done" {
+        if fresh_state == "closed"
+            and full_name in ctx.merge_done
+            and t.status != "Done"
+        {
             ctx.done_peak = auto_done_land(
                 ctx.holder,
                 t,
@@ -1290,7 +1336,9 @@ impl apply_issue_item(
 impl refresh_family(ctx: SyncContext, full_name: str, key: str, number: int) {
     ctx.family_calls = ctx.family_calls + 1;
     kids = gh_request(
-        ctx.token, "GET", "/repos/" + full_name + "/issues/" + str(number) + "/sub_issues"
+        ctx.token,
+        "GET",
+        "/repos/" + full_name + "/issues/" + str(number) + "/sub_issues",
     );
     if kids["ok"] and isinstance(kids["data"], list) {
         for kid in kids["data"] {
@@ -1481,7 +1529,9 @@ impl apply_family(
     return delivery_outcome("applied", parent_key + " > " + child_key);
 }
 
-impl apply_installation(ctx: SyncContext, action: str, contents: str) -> dict[str, any] {
+impl apply_installation(
+    ctx: SyncContext, action: str, contents: str
+) -> dict[str, any] {
     c = ctx.connection;
     if not isinstance(c, GithubConnection) {
         return delivery_outcome("ignored", "installation." + action);
@@ -1545,7 +1595,9 @@ impl apply_delivery(ctx: SyncContext, payload: dict[str, any]) -> dict[str, any]
         return apply_installation(ctx, action, str(payload.get("contents") or ""));
     }
     if kind == "installation_repositories" {
-        return apply_repo_access(ctx, action, payload.get("repositories_removed") or []);
+        return apply_repo_access(
+            ctx, action, payload.get("repositories_removed") or []
+        );
     }
     item = payload.get("issue") or {};
     if kind == "pull_request" {
@@ -1579,14 +1631,23 @@ impl apply_delivery(ctx: SyncContext, payload: dict[str, any]) -> dict[str, any]
     }
     if kind == "pull_request_review" {
         return apply_review(
-            ctx, full_name, payload.get("review") or {}, payload.get("pull_request") or {}
+            ctx,
+            full_name,
+            payload.get("review") or {},
+            payload.get("pull_request") or {},
         );
     }
     return delivery_outcome("unsupported", kind + "." + action);
 }
 
 impl drain_deliveries(holder: Root, c: any, limit: int) -> dict[str, any] {
-    counts: dict[str, any] = {"drained": 0, "applied": 0, "added": 0, "moved": 0, "failed": 0};
+    counts: dict[str, any] = {
+        "drained": 0,
+        "applied": 0,
+        "added": 0,
+        "moved": 0,
+        "failed": 0,
+    };
     if not isinstance(c, GithubConnection) or c.installation_id == 0 {
         return counts;
     }
@@ -1610,7 +1671,7 @@ impl drain_deliveries(holder: Root, c: any, limit: int) -> dict[str, any] {
         } except Exception as e {
             kind = "failed";
             counts["failed"] = counts["failed"] + 1;
-            log.warning(
+            log().warning(
                 "deliveries: apply failed for "
                     + str(row.get("id"))
                     + ": "
@@ -1665,7 +1726,9 @@ impl SyncGithub.refresh with Root entry {
         cooldown = LIVE_SYNC_COOLDOWN_MINUTES;
     }
     if self.auto and minutes_since(c.last_sync_at) < cooldown {
-        report sync_summary([0, 0, 0, 0, 0, 0, 0], False, "", c.last_sync_at, drained, cooldown);
+        report sync_summary(
+            [0, 0, 0, 0, 0, 0, 0], False, "", c.last_sync_at, drained, cooldown
+        );
         disengage;
     }
     token = token_of(c);
@@ -1715,7 +1778,9 @@ impl SyncGithub.refresh with Root entry {
             if cursor {
                 params["since"] = cursor;
             }
-            result = gh_request(token, "GET", "/repos/" + full_name + "/issues", params);
+            result = gh_request(
+                token, "GET", "/repos/" + full_name + "/issues", params
+            );
             pages = pages + 1;
             if not result["ok"] {
                 mark_invalid(c, result);
@@ -1758,7 +1823,9 @@ impl SyncGithub.refresh with Root entry {
                     apply_pr_item(ctx, full_name, key, item);
                     continue;
                 }
-                wants_family = apply_issue_item(ctx, r, repo_project, key, number, item);
+                wants_family = apply_issue_item(
+                    ctx, r, repo_project, key, number, item
+                );
                 if wants_family
                     and ctx.family_calls < SUB_ISSUE_CAP
                     and clock() - ctx.started <= SYNC_SECONDS_BUDGET
@@ -1797,7 +1864,15 @@ impl SyncGithub.refresh with Root entry {
     }
     log_imports(here, ctx.filed, now_iso());
     report sync_summary(
-        [ctx.linked, ctx.refreshed, ctx.auto_added, ctx.auto_done_moves, scanned, pages, lists],
+        [
+            ctx.linked,
+            ctx.refreshed,
+            ctx.auto_added,
+            ctx.auto_done_moves,
+            scanned,
+            pages,
+            lists,
+        ],
         has_more,
         failure,
         ctx.stamp,
@@ -1840,6 +1915,7 @@ impl repo_row_json(r: GhRepoRow) -> dict[str, any] {
         "private": r.private,
         "description": r.description,
         "attached": r.attached,
+        "open_issues": r.open_issues,
     };
 }
 

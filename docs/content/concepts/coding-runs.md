@@ -72,8 +72,8 @@ its log line ends with "Queued AI coding run", or says why not:
 | --- | --- |
 | `this server runs no coding agents` | The server has no sandbox host |
 | `no OpenAI key is saved`, or Anthropic | The role's coding agent runs on a key the workspace does not have |
-| `Anthropic refused the key`, or OpenAI | The saved key was turned away. **Replace key** on the Agents page, or a new one in **Settings**, **AI**, puts it right |
-| `today's tokens are used` | The day's token budget is used up. It is yours to raise in **Settings**, **AI** |
+| `Anthropic refused the key`, or OpenAI | The saved key was turned away. **Replace key** on the Agents page, or a new one on its **Settings** tab, puts it right |
+| `today's tokens are used` | The day's token budget is used up. It is yours to raise on the Agents page's **Settings** tab |
 | `no repository` | None of the three places below names a connected repository |
 | `the project has no main repository` | The project has several repositories and none is its main one |
 | `daily AI budget reached` | The workspace queued its 50 runs today |
@@ -92,8 +92,8 @@ in the run's repository the run works on its head
 
 1. The task's own, when it came from a GitHub issue. If that repository is no
    longer connected, the run is skipped.
-2. The project's: its only one, or its **main** one, picked in **Settings**,
-   **Projects** when it has two or more.
+2. The project's: its only one, or its **main** one, picked on the project's
+   **Settings** tab when it has two or more.
 3. The one saved on the agent (`repo_id`) before projects had a main one.
 
 ### The clone
@@ -298,8 +298,9 @@ flowchart LR
     X -. "summary" .-> X
 ```
 
-**Runs on its own** is a switch on a project (Settings, Projects, Edit), off until a
-person turns it on ([`SetOnItsOwn`](../api/projects.md#setonitsown)). On, a task moved
+**Runs on its own** is a switch on a project (its Settings tab, under Agents on this
+project), off until a person turns it on
+([`SetOnItsOwn`](../api/projects.md#setonitsown)). On, a task moved
 onto Ready goes on from step to step with nobody watching (#276).
 
 !!! danger "Code reaches the default branch with nobody looking"
@@ -629,7 +630,9 @@ workspace. Flowline has no model key of its own.
 | The chat's sessions | A scheduled function, every 2 seconds | `services/agents/chat.jac` |
 
 `FLOWLINE_AGENTS_PAUSED=1` stops the server claiming new runs and starting chat
-sessions; the ones under way go on. The coding agents Flowline knows are the rows of `ACP_AGENTS` in
+sessions; the ones under way go on. Pause all agents, in the Agents page's header, does
+the same for one workspace's coding runs (`AgentRuns.paused`): its queued runs wait
+until someone resumes, and its chat goes on. The coding agents Flowline knows are the rows of `ACP_AGENTS` in
 `constants.jac`: Claude, through the adapter `claude-agent-acp`, and Codex, through
 `codex-acp`. A row there is all that offers one, so a row waits until its agent has run in
 the sandbox.

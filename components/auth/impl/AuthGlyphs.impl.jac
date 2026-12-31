@@ -1,4 +1,6 @@
-impl Glyph(size: int, weight: float, className: str = "", children: any = None) -> JsxElement {
+impl Glyph(
+    size: int, weight: float, className: str = "", children: any = None
+) -> JsxElement {
     return <svg
         className={className}
         width={size}

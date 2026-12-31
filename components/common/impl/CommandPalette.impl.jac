@@ -74,6 +74,17 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
                         d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"
                     />
                 </g>
+            } elif name == "help" {
+                <g key="help">
+                    <circle cx={8} cy={8} r={6} />
+                    <path d="M6.3 6.2a1.8 1.8 0 0 1 3.4.8c0 1.2-1.7 1.4-1.7 2.5" />
+                    <path d="M8 11.6v.1" strokeWidth={1.8} />
+                </g>
+            } elif name == "news" {
+                <path
+                    key="news"
+                    d="M8 2.5 9.4 6.6l4.1 1.4-4.1 1.4L8 13.5 6.6 9.4 2.5 8l4.1-1.4Z"
+                />
             } elif name == "close" {
                 <path key="close" d="m4 4 8 8M12 4l-8 8" />
             } elif name == "back" {
@@ -105,17 +116,25 @@ impl PageIcon(name: str, size: int = 16, className: str = "") -> JsxElement {
             } elif name == "keys" {
                 <g key="keys">
                     <rect x={1.75} y={4} width={12.5} height={8} rx={1.5} />
-                    <path d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M11.5 6.75h.01M5.25 9.5h5.5" />
+                    <path
+                        d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M11.5 6.75h.01M5.25 9.5h5.5"
+                    />
                 </g>
             } elif name == "theme" {
-                <path key="theme" d="M13 9.6A5.5 5.5 0 1 1 6.4 3a4.5 4.5 0 0 0 6.6 6.6z" />
+                <path
+                    key="theme"
+                    d="M13 9.6A5.5 5.5 0 1 1 6.4 3a4.5 4.5 0 0 0 6.6 6.6z"
+                />
             } elif name == "signout" {
                 <path
                     key="signout"
                     d="M6.5 2.75h-3a1 1 0 0 0-1 1v8.5a1 1 0 0 0 1 1h3M10.25 5l3 3-3 3M13 8H6"
                 />
             } elif name == "search" {
-                <g key="search"><circle cx={7} cy={7} r={4.5} /><path d="m10.5 10.5 3 3" /></g>
+                <g key="search">
+                    <circle cx={7} cy={7} r={4.5} />
+                    <path d="m10.5 10.5 3 3" />
+                </g>
             } elif name == "filter" {
                 <path key="filter" d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" />
             } elif name == "sync" {
@@ -186,7 +205,9 @@ impl CommandPalette(
     async def fetchTasks(wanted: str) {
         rows: list[TaskRow] = [];
         try {
-            result = await (root spawn ListTasks(scope="all", q=wanted, page_size=MAX_TASKS));
+            result = await (
+                root spawn ListTasks(scope="all", q=wanted, page_size=MAX_TASKS)
+            );
             page: TaskPage | None = result.reports[0] if result.reports else None;
             rows = page.rows if page else [];
         } except Exception as e {
@@ -255,7 +276,8 @@ impl CommandPalette(
             });
         }
     }
-    pageItems = [p for p in NAV_PAGES if matches(p["label"], p["keywords"], q)] + sectionItems;
+    pageItems = [p for p in NAV_PAGES if matches(p["label"], p["keywords"], q)]
+        + sectionItems;
     actionItems: list[dict[str, str]] = [];
     for a in ACTIONS {
         label = a["label"];
@@ -292,6 +314,17 @@ impl CommandPalette(
         if firstFree == i and isCurrent(p["to"]) {
             firstFree = i + 1;
         }
+    }
+    namedAt = -1;
+    for (i, named) in enumerate(pageItems + actionItems) {
+        if namedAt < 0 and q and named["label"].lower() == q {
+            if i >= nPages or not isCurrent(named["to"]) {
+                namedAt = i;
+            }
+        }
+    }
+    if namedAt >= 0 {
+        firstFree = namedAt;
     }
     cursor = -1;
     if active == CHAT_PICKED and chatTail {
@@ -348,6 +381,9 @@ impl CommandPalette(
             key = actionItems[index]["key"];
             if key == "new-task" {
                 go("/board?new=1", "flowline:new-task", "");
+            } elif key == "new-project" {
+                close();
+                openSettings("projects", "new");
             } elif key == "chat" {
                 askChat("");
             } elif key == "keys" {
@@ -357,8 +393,7 @@ impl CommandPalette(
                 close();
             } elif key == "signout" {
                 close();
-                await jacLogout();
-                window.location.href = "/login";
+                await signOut();
             }
             return;
         }
@@ -412,7 +447,10 @@ impl CommandPalette(
             } elif len(q) >= 2 and searched != q {
                 pendingEnter = q;
             }
-        } elif canChat and (e.metaKey or e.ctrlKey) and (e.key == "/" or e.code == "Slash") {
+        } elif canChat
+            and (e.metaKey or e.ctrlKey)
+            and (e.key == "/" or e.code == "Slash")
+        {
             e.preventDefault();
             e.stopPropagation();
             askChat(query.strip());
@@ -420,9 +458,10 @@ impl CommandPalette(
     }
 
     def rowClass(index: int) -> str {
-        base = "flex h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left "
-            "text-ui ";
-        return base + ("bg-accent text-foreground" if index == cursor else "text-foreground");
+        base = "flex h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 "
+            "text-left text-ui ";
+        return base
+            + ("bg-accent text-foreground" if index == cursor else "text-foreground");
     }
 
     groupClass = "px-2 pt-2 pb-1 text-meta font-medium text-muted-foreground";
@@ -490,7 +529,10 @@ impl CommandPalette(
                                         <span className="truncate">{p["label"]}</span>
                                         {
                                             if isCurrent(p["to"]) {
-                                                <span key="here" className="meta ml-auto">
+                                                <span
+                                                    key="here"
+                                                    className="meta ml-auto"
+                                                >
                                             Current
                                         </span>
                                             }
@@ -563,8 +605,13 @@ impl CommandPalette(
                                         }}
                                         onClick={lambda { runItem(nPages + nActions + i) }}
                                     >
-                                        <PageIcon name="task" className="text-muted-foreground" />
-                                        <span className="min-w-0 truncate">{r["title"]}</span>
+                                        <PageIcon
+                                            name="task"
+                                            className="text-muted-foreground"
+                                        />
+                                        <span className="min-w-0 truncate">
+                                            {r["title"]}
+                                        </span>
                                         {
                                             if r["project"] {
                                                 <span
@@ -598,7 +645,10 @@ impl CommandPalette(
                                         }}
                                         onClick={lambda { runItem(nPages + nActions + nRecent + i) }}
                                     >
-                                        <PageIcon name="task" className="text-muted-foreground" />
+                                        <PageIcon
+                                            name="task"
+                                            className="text-muted-foreground"
+                                        />
                                         <span className="min-w-0 flex-1 truncate">
                                             {t.title}
                                             {
@@ -625,7 +675,9 @@ impl CommandPalette(
                         <div
                             key="task-state"
                             className="px-2 pt-2 pb-1 text-meta text-muted-foreground"
-                        >{"Searching tasks…" if searched != q else "No tasks match"}</div>
+                        >
+                            {"Searching tasks…" if searched != q else "No tasks match"}
+                        </div>
                     }
                 }
                 {
@@ -644,7 +696,10 @@ impl CommandPalette(
                                 }}
                                 onClick={lambda { runItem(chatRow) }}
                             >
-                                <PageIcon name="chat" className="text-muted-foreground" />
+                                <PageIcon
+                                    name="chat"
+                                    className="text-muted-foreground"
+                                />
                                 <span className="truncate">
                                     {"Ask the chat “" + query.strip() + "”"}
                                 </span>
@@ -659,7 +714,9 @@ impl CommandPalette(
             <div
                 className="hidden items-center gap-3 border-t px-4 py-2 text-meta text-muted-foreground sm:flex"
             >
-                <span className="flex items-center gap-1"><span className="kbd">↑↓</span>
+                <span className="flex items-center gap-1"><span
+                        className="kbd"
+                    >↑↓</span>
                         move
                     </span>
                 <span className="flex items-center gap-1"><span className="kbd">↵</span>

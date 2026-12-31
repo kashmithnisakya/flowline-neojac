@@ -1,4 +1,5 @@
-"""Day arithmetic for the roadmap's window: days read as UTC, positions as percentages of the window."""
+"""Day arithmetic for the roadmap's window: days read as UTC, positions as percentages
+of the window."""
 
 glob DAY_MS: int = 86400000;
 

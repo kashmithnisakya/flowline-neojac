@@ -7,6 +7,8 @@ impl Checkbox(**props: any) -> JsxElement {
         <CheckboxPrimitive.Indicator
             data-slot="checkbox-indicator"
             className="[&>svg]:size-3.5 grid place-content-center text-current transition-none"
-        ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} /></CheckboxPrimitive.Indicator>
+        >
+            <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />
+        </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>;
 }

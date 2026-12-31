@@ -1,4 +1,5 @@
-"""One flow line step on the board: its header, then its tasks as rows while open; an empty step is its header alone."""
+"""One flow line step on the board: its header, then its tasks as rows while open; an
+empty step is its header alone."""
 
 def:pub StepGroup(
     columnKey: str,

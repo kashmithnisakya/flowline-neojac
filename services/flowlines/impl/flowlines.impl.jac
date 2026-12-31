@@ -23,7 +23,13 @@ impl landing_step(t: Task, known: list[str], first_of_kind: dict[str, str]) -> s
 }
 
 impl transition(
-    to: str, label: str, carries: str, trigger: str, github: str, keep: bool, verdict: str = ""
+    to: str,
+    label: str,
+    carries: str,
+    trigger: str,
+    github: str,
+    keep: bool,
+    verdict: str = "",
 ) -> dict[str, str] {
     fired = trigger.strip() if trigger.strip() in TRANSITION_TRIGGERS else "";
     named = github.strip()[:50];
@@ -110,7 +116,9 @@ impl GetFlowLine.start with Root entry {
 }
 
 impl GetFlowLine.gather with WorkflowSteps entry {
-    report read_flow_line(here, home_of(here), self.project_id, self.with_counts, self.done_days);
+    report read_flow_line(
+        here, home_of(here), self.project_id, self.with_counts, self.done_days
+    );
 }
 
 impl ListStepTasks.start with Root entry {
@@ -217,7 +225,9 @@ impl SeedWorkspace.seed with WorkflowSteps entry {
             color=spec["color"],
             owner=spelled.get(owner, owner),
             blurb=str(spec["blurb"]) if "blurb" in spec else "",
-            needs_due_date=bool(spec["needs_due_date"]) if "needs_due_date" in spec else False,
+            needs_due_date=bool(spec["needs_due_date"])
+                if "needs_due_date" in spec
+                else False,
             needs_pr=bool(spec["needs_pr"]) if "needs_pr" in spec else False,
             x=spec["x"],
             y=spec["y"],

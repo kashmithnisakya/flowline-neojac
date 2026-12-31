@@ -1,4 +1,5 @@
-"""How a board row answers touch below lg: the widths it slides, how far a swipe must go, and how long a press is."""
+"""How a board row answers touch below lg: the widths it slides, how far a swipe must
+go, and how long a press is."""
 
 glob:pub ACT_W: float = 72.0,
          LONG_MS: int = 480,

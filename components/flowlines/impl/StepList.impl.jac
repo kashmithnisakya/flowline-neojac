@@ -10,7 +10,9 @@ impl StepList(
     }
     ordered = [s for s in steps];
     ordered = sorted(ordered, key=lambda (st: StepView) { st.sort_order });
-    ordered = sorted(ordered, key=lambda (st: StepView) { colOf[st.id] if st.id in colOf else 0 });
+    ordered = sorted(
+        ordered, key=lambda (st: StepView) { colOf[st.id] if st.id in colOf else 0 }
+    );
 
     outsOf: dict[str, list[dict[str, str]]] = {};
     for s in ordered {
@@ -26,7 +28,11 @@ impl StepList(
             named = s.next_github_labels[i] if i < len(s.next_github_labels) else "";
             moves = triggerNote(fired, named);
             if named and fired != "label" {
-                moves = ", ".join([part for part in [moves, "labels " + named] if part]);
+                moves = ", ".join([
+                    part
+                    for part in [moves, "labels " + named]
+                    if part
+                ]);
             }
             note = ", ".join([part for part in [tag, said, moves] if part]);
             outs.append({

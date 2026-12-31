@@ -11,7 +11,9 @@ impl FlowToolbar(
     onActual: Callable[[], any] = None,
     onFit: Callable[[], any] = None,
 ) -> JsxElement {
-    return <div className={"toolbar min-w-0" + (" pointer-events-none" if pending else "")}>
+    return <div
+        className={"toolbar min-w-0" + (" pointer-events-none" if pending else "")}
+    >
         <SetByFlowline note={SET_NOTE} />
         <ViewSwitches
             narrow={narrow}

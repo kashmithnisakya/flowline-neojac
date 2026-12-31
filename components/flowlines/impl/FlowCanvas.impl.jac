@@ -1,4 +1,6 @@
-impl bandAnchors(anchors: list[list[float]], lo: float, hi: float) -> list[list[float]] {
+impl bandAnchors(
+    anchors: list[list[float]], lo: float, hi: float
+) -> list[list[float]] {
     out: list[list[float]] = [];
     for an in anchors {
         if lo >= hi or an[2] != 1.0 {
@@ -88,7 +90,9 @@ impl FlowCanvas(
     )["rects"];
     svgW = 320.0;
     svgH = 240.0;
-    obstacles: list[list[float]] = [[-100000.0, -100000.0, 100006.0 + laneLabelW, 200000.0]];
+    obstacles: list[list[float]] = [
+        [-100000.0, -100000.0, 100006.0 + laneLabelW, 200000.0],
+    ];
     for s in steps {
         r = rects[s.id];
         if r[0] + r[2] + 240.0 > svgW {
@@ -131,8 +135,11 @@ impl FlowCanvas(
         l["note"] = triggerNote(str(l["trigger"]), str(l["github_label"]));
         l["route"] = byId[l["from"]].name + " to " + byId[l["to"]].name;
         l["text"] = text if showChips else "";
-        l["cw"] = textWidth(text, CHIP_FONT, 6.2) + CHIP_PAD_X * 2.0 + 3.0 if text else 0.0;
-        l["lit"] = bool(selectedId) and (l["from"] == selectedId or l["to"] == selectedId);
+        l["cw"] = textWidth(text, CHIP_FONT, 6.2) + CHIP_PAD_X * 2.0 + 3.0
+            if text
+            else 0.0;
+        l["lit"] = bool(selectedId)
+            and (l["from"] == selectedId or l["to"] == selectedId);
         l["cx"] = -9999.0;
         l["cy"] = -9999.0;
     }

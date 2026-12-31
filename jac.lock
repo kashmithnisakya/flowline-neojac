@@ -4,18 +4,13 @@ version = 2
 
 [pypi]
 resolved = [
-    "certifi==2026.11.20",
     "cffi==2.1.1",
-    "charset-normalizer==3.5.3",
     "cryptography==51.0.1",
-    "idna==3.21",
     "prometheus_client==0.26.0",
     "pycparser==3.12",
     "PyJWT==2.15.1",
-    "requests==2.34.2",
-    "urllib3==2.8.0",
 ]
-inputs = "c073c37063af33ab5511f954dd36c877d2ed6b3fda80651475640856c8ed07b8"
+inputs = "48fc1a682ff5d7464ce849b3ed16dbb0707759d0e8ad14d3b0de4bb8228f15cb"
 
 [npm."eco/web"]
 name = "web"
@@ -7412,11 +7407,11 @@ type = "github"
 url = "https://github.com/sponsors/wooorm"
 
 [jac.pgstore]
-digest = "sha256:5212a778448a9c260972b90a62015ae6ab10a811bd82e2590ffaa2e458ea8213"
-installer = "neojac"
+digest = "sha256:6533f9374c1ba8a540df151364d850cf83ebe66718b68ba7a8bc8029dcae26de"
+installer = "exojac"
 version = "0.1.0"
 
 [jac.pgstore.from]
-commit = "188174928db8750327476de2958227368db452d2"
+commit = "508ebd0e128cb1d9f81e9113845ac4ac2593f41f"
 git = "https://github.com/MusabMahmoodh/neojac-postgres"
-rev = "v0.3.0"
+rev = "v0.4.0"

@@ -16,7 +16,9 @@ impl RunSteps(run: AgentRunView, rows: list[RunEventView]) -> JsxElement {
     for m in moments {
         said = m.text if m.kind == "message" else said;
     }
-    answer = run.summary if run.status == "done" and not sameWords(said, run.summary) else "";
+    answer = run.summary
+        if run.status == "done" and not sameWords(said, run.summary)
+        else "";
     over = max(0, len(moments) - LATEST);
     shown = moments if showAll else moments[over:];
     return <section className="grid grid-cols-1 gap-2" aria-label="Steps">
@@ -28,7 +30,11 @@ impl RunSteps(run: AgentRunView, rows: list[RunEventView]) -> JsxElement {
                     tabIndex={0}
                     className="min-h-11 justify-self-start text-meta text-text-secondary underline underline-offset-2 hover:text-text-primary lg:min-h-0"
                     onClick={lambda { showAll = not showAll; }}
-                >{"Show only the latest" if showAll else "Show " + str(over) + " earlier"}</button>
+                >
+                    {"Show only the latest"
+                        if showAll
+                        else "Show " + str(over) + " earlier"}
+                </button>
             }
         }
         {
@@ -36,7 +42,10 @@ impl RunSteps(run: AgentRunView, rows: list[RunEventView]) -> JsxElement {
                 <p key="none" className="text-text-tertiary">{emptyText(run)}</p>
             }
         }
-        <ol className="grid grid-cols-1 gap-2" hidden={len(moments) == 0 and not answer}>
+        <ol
+            className="grid grid-cols-1 gap-2"
+            hidden={len(moments) == 0 and not answer}
+        >
             {
                 for m in shown {
                     <RunStep

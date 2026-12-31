@@ -1,10 +1,16 @@
-impl post_review(token: str, full_name: str, number: int, body: str, sha: str) -> dict[str, any] {
+impl post_review(
+    token: str, full_name: str, number: int, body: str, sha: str
+) -> dict[str, any] {
     payload: dict[str, any] = {"event": "COMMENT", "body": body};
     if sha {
         payload["commit_id"] = sha;
     }
     return gh_request(
-        token, "POST", "/repos/" + full_name + "/pulls/" + str(number) + "/reviews", {}, payload
+        token,
+        "POST",
+        "/repos/" + full_name + "/pulls/" + str(number) + "/reviews",
+        {},
+        payload,
     );
 }
 
@@ -40,7 +46,9 @@ impl pull_checks(token: str, full_name: str, sha: str) -> dict[str, any] {
         }
     }
     data: any = runs.get("data");
-    found: any = data.get("check_runs") if runs["ok"] and isinstance(data, dict) else [];
+    found: any = data.get("check_runs")
+        if runs["ok"] and isinstance(data, dict)
+        else [];
     for c in found if isinstance(found, list) else [] {
         name = str(c.get("name") or "a check");
         if str(c.get("status") or "") != "completed" {
@@ -91,7 +99,10 @@ impl merge_step(token: str, full_name: str, number: int, sha: str) -> dict[str, 
     pull = gh_request(token, "GET", "/repos/" + full_name + "/pulls/" + str(number));
     pr: any = pull.get("data");
     if not pull["ok"] or not isinstance(pr, dict) {
-        return {"state": "again" if retry_later(pull) else "stop", "why": github_why(pull)};
+        return {
+            "state": "again" if retry_later(pull) else "stop",
+            "why": github_why(pull),
+        };
     }
     head: any = pr.get("head");
     base: any = pr.get("base");
@@ -105,7 +116,10 @@ impl merge_step(token: str, full_name: str, number: int, sha: str) -> dict[str, 
         return {"state": "stop", "why": "the pull request was closed"};
     }
     if at != sha {
-        return {"state": "stop", "why": "it has commits Flowline's review did not read"};
+        return {
+            "state": "stop",
+            "why": "it has commits Flowline's review did not read",
+        };
     }
     if shape == "dirty" {
         return {"state": "stop", "why": "it conflicts with " + onto};
@@ -126,7 +140,8 @@ impl merge_step(token: str, full_name: str, number: int, sha: str) -> dict[str, 
     if checks["waiting"] {
         return {
             "state": "wait",
-            "why": named(checks["waiting"], "the check", "the checks") + " did not finish",
+            "why": named(checks["waiting"], "the check", "the checks")
+                + " did not finish",
         };
     }
     if checks["again"] {
@@ -136,12 +151,20 @@ impl merge_step(token: str, full_name: str, number: int, sha: str) -> dict[str, 
         return {"state": "wait", "why": "a check did not pass", "hint": NO_CHECKS};
     }
     got = merge_pull(token, full_name, number, sha);
-    unseen = not checks["read"] and "status check" in str(got.get("message") or "").lower();
+    unseen = not checks["read"]
+        and "status check" in str(got.get("message") or "").lower();
     if not got["ok"] and unseen {
-        return {"state": "wait", "why": "a required check has not passed", "hint": NO_CHECKS};
+        return {
+            "state": "wait",
+            "why": "a required check has not passed",
+            "hint": NO_CHECKS,
+        };
     }
     if not got["ok"] {
-        return {"state": "again" if retry_later(got) else "stop", "why": github_why(got)};
+        return {
+            "state": "again" if retry_later(got) else "stop",
+            "why": github_why(got),
+        };
     }
     data: any = got.get("data");
     return {

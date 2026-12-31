@@ -1,5 +1,11 @@
 impl Bookmark(filled: bool) -> JsxElement {
-    return <svg width={14} height={14} viewBox="0 0 16 16" aria-hidden="true" className="shrink-0">
+    return <svg
+        width={14}
+        height={14}
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        className="shrink-0"
+    >
         <path
             d="M4.5 2.5h7v11L8 10.75 4.5 13.5z"
             fill={"currentColor" if filled else "none"}
@@ -131,7 +137,9 @@ impl FilterSetMenu(
         trouble = "";
         try {
             result = await (
-                root spawn SaveFilterSet(set_id=setId, name=name, page="board", filters=values)
+                root spawn SaveFilterSet(
+                    set_id=setId, name=name, page="board", filters=values
+                )
             );
             payload: any = result.reports[0] if result.reports else None;
             if payload and payload["ok"] {
@@ -141,7 +149,9 @@ impl FilterSetMenu(
                     toast.success(note);
                 }
             } else {
-                trouble = str(payload["message"]) if payload else "Could not save the filters.";
+                trouble = str(payload["message"])
+                    if payload
+                    else "Could not save the filters.";
             }
         } except Exception as e {
             trouble = "Could not save the filters.";
@@ -172,7 +182,9 @@ impl FilterSetMenu(
         if not active {
             return;
         }
-        trouble = await save(active.id, active.name, filters, "Updated “" + active.name + "”");
+        trouble = await save(
+            active.id, active.name, filters, "Updated “" + active.name + "”"
+        );
         if trouble {
             toast.error(trouble);
         }
@@ -202,7 +214,9 @@ impl FilterSetMenu(
     }
 
     namingNote = (
-        "Saves the board's filters: " + summaryOf(filters) + ". The title search is not saved."
+        "Saves the board's filters: "
+        + summaryOf(filters)
+        + ". The title search is not saved."
     );
     if naming == "rename" and held {
         namingNote = "Keeps its filters: " + summaryOf(held.filters) + ".";
@@ -236,7 +250,9 @@ impl FilterSetMenu(
                 className="w-80 max-w-[calc(100vw-2rem)]"
                 onCloseAutoFocus={openAsked}
             >
-                <DropdownMenuLabel className="text-meta font-medium text-muted-foreground">
+                <DropdownMenuLabel
+                    className="text-meta font-medium text-muted-foreground"
+                >
                         Saved filters
                     </DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={picked} onValueChange={pick}>
@@ -245,7 +261,11 @@ impl FilterSetMenu(
                         </DropdownMenuRadioItem>
                     {
                         for s in sets {
-                            <DropdownMenuRadioItem key={s.id} value={s.id} className="items-start">
+                            <DropdownMenuRadioItem
+                                key={s.id}
+                                value={s.id}
+                                className="items-start"
+                            >
                                 <span className="flex min-w-0 flex-col gap-0.5">
                                     <span className="flex min-w-0 items-center gap-2">
                                         <span className="truncate">{s.name}</span>
@@ -260,21 +280,27 @@ impl FilterSetMenu(
                                             }
                                         }
                                     </span>
-                                    <span className="truncate text-meta text-muted-foreground">
-                                        {summaryOf(s.filters)}
-                                    </span>
+                                    <span
+                                        className="truncate text-meta text-muted-foreground"
+                                    >{summaryOf(s.filters)}</span>
                                 </span>
                             </DropdownMenuRadioItem>
                         }
                     }
                 </DropdownMenuRadioGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem disabled={not nowKey} onSelect={lambda { ask("new"); }}>
+                <DropdownMenuItem
+                    disabled={not nowKey}
+                    onSelect={lambda { ask("new"); }}
+                >
                     <span className="flex min-w-0 flex-col gap-0.5">
                         <span>Save filters as…</span>
                         {
                             if not nowKey {
-                                <span key="hint" className="text-meta text-muted-foreground">
+                                <span
+                                    key="hint"
+                                    className="text-meta text-muted-foreground"
+                                >
                                     Pick a filter first
                                 </span>
                             }
@@ -283,7 +309,10 @@ impl FilterSetMenu(
                 </DropdownMenuItem>
                 {
                     if edited and nowKey {
-                        <DropdownMenuItem key="update" onSelect={lambda { saveChanges() }}>
+                        <DropdownMenuItem
+                            key="update"
+                            onSelect={lambda { saveChanges() }}
+                        >
                             <span className="truncate">
                                 {"Save changes to “" + active.name + "”"}
                             </span>
@@ -292,8 +321,13 @@ impl FilterSetMenu(
                 }
                 {
                     if target {
-                        <DropdownMenuItem key="rename" onSelect={lambda { ask("rename"); }}>
-                            <span className="truncate">{"Rename “" + targetName + "”…"}</span>
+                        <DropdownMenuItem
+                            key="rename"
+                            onSelect={lambda { ask("rename"); }}
+                        >
+                            <span className="truncate">
+                                {"Rename “" + targetName + "”…"}
+                            </span>
                         </DropdownMenuItem>
                     }
                 }
@@ -304,7 +338,9 @@ impl FilterSetMenu(
                             variant="destructive"
                             onSelect={lambda { ask("delete"); }}
                         >
-                            <span className="truncate">{"Delete “" + targetName + "”…"}</span>
+                            <span className="truncate">
+                                {"Delete “" + targetName + "”…"}
+                            </span>
                         </DropdownMenuItem>
                     }
                 }
@@ -315,7 +351,9 @@ impl FilterSetMenu(
                 <form className="grid gap-4" onSubmit={submit}>
                     <DialogHeader>
                         <DialogTitle className="section-title">
-                            {"Rename saved filters" if naming == "rename" else "Save filters"}
+                            {"Rename saved filters"
+                                if naming == "rename"
+                                else "Save filters"}
                         </DialogTitle>
                         <DialogDescription className="leading-relaxed">
                             {namingNote}
@@ -340,7 +378,9 @@ impl FilterSetMenu(
                             <ErrorNote key="problem" message={problem} />
                         }
                     }
-                    <DialogFooter className="mx-0 mb-0 mt-1 border-t-0 bg-transparent p-0">
+                    <DialogFooter
+                        className="mx-0 mb-0 mt-1 border-t-0 bg-transparent p-0"
+                    >
                         <Button
                             type="button"
                             variant="outline"

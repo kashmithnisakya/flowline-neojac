@@ -15,7 +15,9 @@ impl model_problem(runner: str, model: str) -> dict[str, any] {
     (pk, _, name) = model.partition(":");
     if pk != agent["provider"] {
         maker = provider_info(agent["provider"])["name"];
-        return refusal("bad_model", agent["name"] + " takes a model of " + maker + " only.");
+        return refusal(
+            "bad_model", agent["name"] + " takes a model of " + maker + " only."
+        );
     }
     if ":" not in model or name not in provider_info(pk)["models"] {
         return refusal("bad_model", "Pick a model from the list.");
@@ -29,37 +31,11 @@ impl runner_problem(holder: Root, runner: str, model: str) -> dict[str, any] {
         agent = acp_agent(runner);
         maker = provider_info(agent["provider"])["name"];
         problem = refusal(
-            "no_key", agent["name"] + " runs on your own " + maker + " key. Add it first."
+            "no_key",
+            agent["name"] + " runs on your own " + maker + " key. Add it first.",
         );
     }
     return problem;
-}
-
-impl agents_for_roles(holder: Root) -> list[Agent] {
-    out: list[Agent] = [];
-    for box in [holder --> [?:Agents]] {
-        out.extend([a for a in [box --> [?:Agent]] if a.for_role]);
-    }
-    return out;
-}
-
-impl main_runner(holder: Root) -> str {
-    held = [a.runner for a in agents_for_roles(holder)];
-    best = str(ACP_AGENTS[0]["key"]);
-    for row in ACP_AGENTS {
-        if held.count(row["key"]) > held.count(best) {
-            best = row["key"];
-        }
-    }
-    return best;
-}
-
-impl run_on(agents: list[Agent], runner: str, model: str) {
-    for a in agents {
-        a.runner = runner;
-        a.model = model;
-        a.updated_at = now_iso();
-    }
 }
 
 impl commands_problem(raw: list[str]) -> dict[str, any] {
@@ -72,7 +48,9 @@ impl commands_problem(raw: list[str]) -> dict[str, any] {
         if len(line) > AGENT_SETUP["command"] or len(line.splitlines()) > 1 {
             return refusal(
                 "bad_commands",
-                "A command is one line of up to " + str(AGENT_SETUP["command"]) + " characters.",
+                "A command is one line of up to "
+                    + str(AGENT_SETUP["command"])
+                    + " characters.",
             );
         }
         if any([mark in line for mark in COMMAND_JOINS]) {
@@ -86,7 +64,9 @@ impl kept_commands(raw: list[str]) -> list[str] {
     out: list[str] = [];
     for line in raw {
         said = line.strip();
-        fits = said and len(said) <= AGENT_SETUP["command"] and len(said.splitlines()) == 1;
+        fits = said
+            and len(said) <= AGENT_SETUP["command"]
+            and len(said.splitlines()) == 1;
         if fits and said not in out {
             out.append(said);
         }
@@ -104,7 +84,9 @@ impl edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any] {
         most = f"{AGENT_SETUP['prompt']:,}";
         return refusal(
             "too_long",
-            f"This skill file has {len(f['prompt']):,} characters. Keep it to " + most + ".",
+            f"This skill file has {len(f['prompt']):,} characters. Keep it to "
+                + most
+                + ".",
         );
     }
     if [line.strip() for line in f["commands"] if line.strip()] == list(a.commands) {
@@ -115,16 +97,24 @@ impl edit_problem(a: Agent, f: dict[str, any]) -> dict[str, any] {
 
 impl starting_skill(a: Agent) -> str {
     said = [s for s in ROLE_SKILLS if s["role"].lower() == a.name.strip().lower()];
-    names = [w.name for w in [resolve(sid) for sid in a.steps] if isinstance(w, WorkflowStep)];
+    names = [
+        w.name
+        for w in [resolve(sid) for sid in a.steps]
+        if isinstance(w, WorkflowStep)
+    ];
     parts: list[str] = [];
     for name in names {
         for known in (said[0]["steps"] if said else []) {
             if known["name"].lower() == name.strip().lower() {
-                parts.append("## When a task lands on " + name.strip() + "\n\n" + known["text"]);
+                parts.append(
+                    "## When a task lands on " + name.strip() + "\n\n" + known["text"]
+                );
             }
         }
     }
-    return "\n\n".join([said[0]["lead"]] + parts) if parts else AGENT_DUTIES[0]["prompt"];
+    return "\n\n".join([said[0]["lead"]] + parts)
+        if parts
+        else AGENT_DUTIES[0]["prompt"];
 }
 
 impl skill_of(a: Agent) -> str {
@@ -159,7 +149,9 @@ impl agent_view(a: Agent) -> AgentView {
     );
 }
 
-impl role_agents(holder: Root, roles: list[Role], steps: list[WorkflowStep]) -> list[Agent] {
+impl role_agents(
+    holder: Root, roles: list[Role], steps: list[WorkflowStep]
+) -> list[Agent] {
     held: list[str] = [];
     for box in [holder --> [?:Agents]] {
         for a in [box --> [?:Agent]] {
@@ -177,7 +169,11 @@ impl role_agents(holder: Root, roles: list[Role], steps: list[WorkflowStep]) -> 
     made: list[Agent] = [];
     ordered = sorted(steps, key=lambda (s: WorkflowStep) { s.sort_order });
     for r in roles {
-        mine = [jid(s) for s in ordered if s.owner.strip().lower() == r.name.strip().lower()];
+        mine = [
+            jid(s)
+            for s in ordered
+            if s.owner.strip().lower() == r.name.strip().lower()
+        ];
         if jid(r) in held or not mine or not duty {
             continue;
         }
@@ -218,7 +214,14 @@ impl run_counts(holder: Root, today: str, monday: str) -> dict[str, dict[str, in
         for r in [box --> [?:AgentRun, queued_at >= since]] {
             c = out.get(r.responsibility_id, {});
             if not c {
-                c = {"today": 0, "working": 0, "runs": 0, "done": 0, "cancelled": 0, "tokens": 0};
+                c = {
+                    "today": 0,
+                    "working": 0,
+                    "runs": 0,
+                    "done": 0,
+                    "cancelled": 0,
+                    "tokens": 0,
+                };
                 out[r.responsibility_id] = c;
             }
             if r.queued_at >= today {
@@ -252,7 +255,9 @@ impl run_counts(holder: Root, today: str, monday: str) -> dict[str, dict[str, in
     return out;
 }
 
-impl listed(agents: list[Agent], holder: Root, today: str, monday: str) -> list[AgentView] {
+impl listed(
+    agents: list[Agent], holder: Root, today: str, monday: str
+) -> list[AgentView] {
     order: dict[str, float] = {};
     for ro in roles_of(holder) {
         order[jid(ro)] = ro.sort_order;
@@ -287,13 +292,17 @@ impl ListAgents.start with Root entry {
 impl SaveAgent.start with Root entry {
     target = resolve(self.agent_id) if self.agent_id else None;
     if not isinstance(target, Agent) or not owned(here, target) {
-        report refusal("not_found", "Unknown agent. Flowline makes one agent for each role.");
+        report refusal(
+            "not_found", "Unknown agent. Flowline makes one agent for each role."
+        );
         disengage;
     }
     chosen: Agent = target;
     if not chosen.for_role {
         report refusal(
-            "older", "This agent was made by hand before each role had its own. It no longer runs."
+            "older",
+            "This agent was made by hand before each role had its own. It no longer "
+            "runs.",
         );
         disengage;
     }
@@ -301,7 +310,9 @@ impl SaveAgent.start with Root entry {
         or sorted(self.steps) != sorted(chosen.steps)
         or sorted(self.duties) != sorted(chosen.duties)
     {
-        report refusal("fixed_by_role", "An agent's role, steps and duty come from its role.");
+        report refusal(
+            "fixed_by_role", "An agent's role, steps and duty come from its role."
+        );
         disengage;
     }
     self.prompt = (self.prompt.strip() + "\n\n" + self.rules.strip()).strip();
@@ -350,7 +361,10 @@ impl UseAgent.start with Root entry {
     problem = model_problem(self.runner, self.model);
     if not problem and self.agent_id {
         target = resolve(self.agent_id);
-        if not isinstance(target, Agent) or not owned(here, target) or not target.for_role {
+        if not isinstance(target, Agent)
+            or not owned(here, target)
+            or not target.for_role
+        {
             problem = refusal(
                 "not_found", "Unknown agent. Flowline makes one agent for each role."
             );
@@ -374,7 +388,11 @@ impl UseAgent.move with AiProviders entry {
         keep_key(here, acp_agent(self.runner)["provider"], self.api_key);
         self.api_key = "";
     }
-    wanted = [a for a in agents_for_roles(root) if not self.agent_id or jid(a) == self.agent_id];
+    wanted = [
+        a
+        for a in agents_for_roles(root)
+        if not self.agent_id or jid(a) == self.agent_id
+    ];
     run_on(wanted, self.runner, self.model);
     report {"ok": True, "roles": len(wanted)};
     disengage;

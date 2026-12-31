@@ -1,4 +1,5 @@
-"""The sandbox's one way out: an HTTP proxy that reaches only the addresses it is started with."""
+"""The sandbox's one way out: an HTTP proxy that reaches only the addresses it is
+started with."""
 
 import asyncio;
 import base64;

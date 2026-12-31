@@ -1,4 +1,5 @@
-"""How the browser starts a coroutine nothing awaits: one, several together, or one load shared by several callers."""
+"""How the browser starts a coroutine nothing awaits: one, several together, or one load
+shared by several callers."""
 
 obj:pub Kept {
     has value: any = None;

@@ -32,7 +32,19 @@ Every refusal is `{"ok": false, "error": <code>, "message": <text>}`.
 person has pressed Start agents and while a key is saved; `enabled_at` is when
 that was. `came_on` names the agents that had a switch before
 [#222](https://github.com/kashmithnisakya/flowline-neojac/issues/222), were off in
-a workspace whose AI was on, and run now. The Agents page tells it once.
+a workspace whose AI was on, and run now. The Agents page tells it once. `paused`
+is Pause all agents, set by `PauseAgents`.
+
+::: walker PauseAgents h3
+
+Pause all agents, on the Agents page's header, for this workspace alone. While
+`paused` is true the coding lane claims none of its queued runs: they wait in the
+queue, and a run already going goes on to its end (Cancel stops one). `false`
+resumes. The chat is not paused. `FLOWLINE_AGENTS_PAUSED=1` still pauses every
+workspace on the server.
+
+**Reports** the [`AiSettings`](types.md#aisettings) after the change, with
+`paused`.
 
 ::: walker SeenAlwaysOn h3
 

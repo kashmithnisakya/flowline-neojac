@@ -9,10 +9,17 @@ impl RoadmapToolbar(
     undated: int = 0,
     busy: bool = False,
 ) -> JsxElement {
-    undatedText = "1 task has no dates" if undated == 1 else str(undated) + " tasks have no dates";
+    undatedText = "1 task has no dates"
+        if undated == 1
+        else str(undated) + " tasks have no dates";
     return <div className="toolbar max-lg:pt-2">
         <div className="flex items-center gap-1" role="group" aria-label="Weeks shown">
-            <Button variant="outline" size="sm" className="h-7" onClick={lambda { onToday() }}>
+            <Button
+                variant="outline"
+                size="sm"
+                className="h-7"
+                onClick={lambda { onToday() }}
+            >
                     Today
                 </Button>
             <Button
@@ -30,7 +37,12 @@ impl RoadmapToolbar(
                 onClick={lambda { onLater() }}
             ><Chevron facing="right" /></Button>
         </div>
-        <Segmented label="How many weeks" options={SIZES} value={size} onChange={onSize} />
+        <Segmented
+            label="How many weeks"
+            options={SIZES}
+            value={size}
+            onChange={onSize}
+        />
         <span className="meta num max-lg:sr-only" aria-live="polite">{rangeLabel}</span>
         <Busy active={busy} />
         <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">

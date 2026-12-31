@@ -31,7 +31,9 @@ impl RepoRail(
                 for i in range(placeholder) {
                     <li key={"ph" + str(i)} className="flex flex-col gap-0.5 px-3 py-2">
                         <div className="flex h-[19px] items-center">
-                            <Skeleton className={"h-3 " + ("w-28" if i % 2 else "w-36")} />
+                            <Skeleton
+                                className={"h-3 " + ("w-28" if i % 2 else "w-36")}
+                            />
                         </div>
                         <div className="flex h-4 items-center">
                             <Skeleton className="h-2.5 w-20" />
@@ -48,7 +50,9 @@ impl RepoRail(
                             className={"flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors duration-150 " + ("bg-accent shadow-[inset_2px_0_0_var(--primary)]" if r.id == selected else "hover:bg-accent")}
                             onClick={lambda { onSelect(r.id) }}
                         >
-                            <span className="num truncate text-ui font-medium">{r.full_name}</span>
+                            <span className="num truncate text-ui font-medium">
+                                {r.full_name}
+                            </span>
                             <span className="truncate text-meta text-muted-foreground">
                                 {r.project_name or "No project"}
                             </span>

@@ -2,7 +2,7 @@
 
 Email and password sign-up works with no setup. Google and GitHub
 sign-in each need an OAuth client from that provider. The accounts plugin
-neojac builds into the server does the round trip; flowline's sign-in page
+exojac builds into the server does the round trip; flowline's sign-in page
 only draws the buttons.
 { .fl-lede }
 
@@ -91,7 +91,7 @@ Restart the server after exporting the variables:
 
 ```bash
 set -a; . ./.env; set +a
-neojac run flowline
+exojac run flowline
 ```
 
 ## What the configuration looks like
@@ -105,7 +105,7 @@ environment where the program runs and are never written in `jac.toml`:
 | `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | The GitHub OAuth app's id and secret |
 | `JAC_AUTH_ORIGIN` | Where callers reach the app, with the scheme |
 
-`neojac docs apps/server` describes the accounts plugin's settings in full.
+`exojac docs apps/server` describes the accounts plugin's settings in full.
 
 ## Notes and troubleshooting
 

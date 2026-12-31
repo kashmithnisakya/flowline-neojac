@@ -6,26 +6,29 @@ after it. This page sets a server up to start them, on the Docker of its own
 machine. A server without one has no coding agents and no chat.
 { .fl-lede }
 
-!!! danger "For test workspaces only"
+!!! note "What the security review accepted"
 
-    The sandbox's [security review](../concepts/sandbox-review.md) is written,
-    and each finding is fixed or accepted. Its checks have run with the real
-    Claude, but its Codex run on planted settings has not. Until it has, turn this
-    on only on a server where every workspace is a test one, with no real customer
-    or company data in it:
+    The sandbox's [security review](../concepts/sandbox-review.md) is done: each
+    finding is fixed or accepted, and its checks have run with the real Claude and
+    the real Codex. What it accepted, for whoever turns this on:
 
     - The sandbox shares a machine with the server and whatever else runs
       there, and on Linux its kernel too.
-    - The coding agent holds the workspace's model key while it works, and
-      reads text anyone may have written, such as an issue or a file in the
-      repository. Save a key made for this, with a low spending limit.
+    - The coding agent reads text anyone may have written, such as an issue or
+      a file in the repository, and Codex follows what a repository's
+      `AGENTS.md` asks. Whatever it reads goes to the model provider.
+    - Codex holds the workspace's OpenAI key while it works, and a steered Codex
+      can use OpenAI's API with another account's key. Claude's key stays with
+      the bridge. Save keys made for Flowline, with a spending limit.
     - Codex runs any command inside the sandbox without asking. Claude runs
       ones that only read without asking, and on Building asks a person before any other.
     - A run on Building changes files in its copy of the repository, and once a
       person says yes Flowline pushes a branch and opens a pull request. On a
       project that [runs on its own](../concepts/coding-runs.md#a-project-that-runs-on-its-own)
       nobody is asked: the change is pushed with no hold, and In review's agent
-      can have Flowline merge it into the base branch.
+      can have Flowline merge it into the base branch. Turn that on for test
+      repositories only.
+    - A sandbox has no disk limit: give Docker a disk of its own (below).
     - The switch is for the whole server. Once it is on, every workspace on it
       can save a coding agent.
 
@@ -51,13 +54,13 @@ machine. A server without one has no coding agents and no chat.
     === "Intel or AMD"
 
         ```bash
-        neojac build bridge --target linux-x86_64
+        exojac build bridge --target linux-x86_64
         ```
 
     === "ARM, Apple silicon included"
 
         ```bash
-        neojac build bridge --target linux-aarch64
+        exojac build bridge --target linux-aarch64
         ```
 
 2.  **Build the image** from what that wrote to `dist/`. It holds the bridge,
@@ -100,8 +103,9 @@ machine. A server without one has no coding agents and no chat.
     it and press **Start agents**. Every role's agent is on from then, and each one runs when a
     task lands on a step of its role (Model Pilot Engineer owns Building). What it
     does is its [skill file](../api/ai-agents.md#the-skill-file), beside it. In a
-    project with several repositories, pick the main one under **Settings**,
-    **Projects**. To stop them, remove the key they run on under **Settings**, **AI**.
+    project with several repositories, pick the main one on the project's **Settings**
+    tab. To stop them, press **Pause all agents** on the Agents page, or remove the key
+    they run on (the Agents page's **Settings** tab).
 
 5.  **Try it.** Move a task onto the agent's step and open the task. The run
     shows as a card, first Queued, then Working. While it works, `docker ps`
@@ -177,13 +181,13 @@ docker network ls --filter label=flowline.sandbox
 | --- | --- |
 | The Agents page says "This server can't run agents yet" | `FLOWLINE_SANDBOX` is unset or misspelled in the server's environment |
 | "The sandbox could not be started." | The server's output, a line that starts with `sandbox`: Docker is not answering or is older than 28, or the image is not on the machine (`No such image`) |
-| "The coding agent could not sign in. Check the model key.", or "Anthropic refused this key" (or OpenAI) on the Agents page | The key saved under **Settings**, **AI** is wrong, or was revoked. No agent starts on it again until it is replaced |
+| "The coding agent could not sign in. Check the model key.", or "Anthropic refused this key" (or OpenAI) on the Agents page | The key saved on the Agents page's **Settings** tab is wrong, or was revoked. No agent starts on it again until it is replaced |
 | "The coding agent could not be started." for Codex alone | The image was built before Codex was offered. Build it again. |
 | "The sandbox stopped answering." | The sandbox cannot reach the server: `JAC_AUTH_ORIGIN`, or the address it listens on. Or the container ran out of memory. |
 | "The repository could not be cloned: it is private, or there is no such repository" | The workspace has no GitHub connection, or GitHub gave no token for a run that only reads: a private repository needs both, and **Contents** accepted by the installation |
 | A run skipped with "GitHub has not been given the Contents permission." | The App does not ask for **Contents: read and write**, or the installation has not accepted it ([Contents](github-app.md#contents-read-and-write)) |
 | "GitHub did not give a token for the repository." | GitHub did not answer when the run started. It is tried again like a sandbox that could not start; the server's output has a line that starts with `github:` |
-| A run stays Queued | Two others of the workspace are running, or `FLOWLINE_AGENTS_PAUSED` is set |
+| A run stays Queued | Two others of the workspace are running, someone pressed Pause all agents on the Agents page, or `FLOWLINE_AGENTS_PAUSED` is set |
 | The chat says "Starting the agent" and nothing comes | The same causes as a run's: the server's output, a line that starts with `chat sandbox` |
 
 **To stop new runs** at once, set `FLOWLINE_AGENTS_PAUSED=1` and start the

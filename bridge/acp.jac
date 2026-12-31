@@ -1,4 +1,5 @@
-"""The client's side of the Agent Client Protocol, version 1, over one agent's standard streams."""
+"""The client's side of the Agent Client Protocol, version 1, over one agent's standard
+streams."""
 
 import asyncio;
 import json;

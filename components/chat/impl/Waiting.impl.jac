@@ -19,7 +19,10 @@ impl Waiting(label: str, onStop: Callable[[], any], roomy: bool = False) -> JsxE
         [],
     );
 
-    return <div data-chat-waiting="true" className="flex items-center gap-2 text-muted-foreground">
+    return <div
+        data-chat-waiting="true"
+        className="flex items-center gap-2 text-muted-foreground"
+    >
         <AiMark running={True} />
         <span>{label}</span>
         {

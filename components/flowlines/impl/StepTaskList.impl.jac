@@ -38,7 +38,11 @@ impl StepTaskList(
                     {
                         for t in tasks {
                             <li key={t.id}>
-                                <StepTaskRow task={t} today={today} onOpen={onOpenTask} />
+                                <StepTaskRow
+                                    task={t}
+                                    today={today}
+                                    onOpen={onOpenTask}
+                                />
                             </li>
                         }
                     }

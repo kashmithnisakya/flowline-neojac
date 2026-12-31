@@ -33,7 +33,11 @@ impl templateSteps -> list[StepView] {
                 y=float(s["y"]),
                 sort_order=0.0,
                 owner="Anyone" if owner == "anyone" else owner,
-                next_ids=[str(raw[l[1]]["name"]) for l in links if str(raw[l[0]]["name"]) == name],
+                next_ids=[
+                    str(raw[l[1]]["name"])
+                    for l in links
+                    if str(raw[l[0]]["name"]) == name
+                ],
             ),
         );
     }
@@ -41,7 +45,8 @@ impl templateSteps -> list[StepView] {
 }
 
 impl page -> JsxPage {
-    has ready: bool = False,
+    has step: str = askedStep() or "workspace",
+        ready: bool = False,
         failed: str = "",
         retrying: bool = False,
         orgName: str = "",
@@ -77,13 +82,17 @@ impl page -> JsxPage {
                 savedProject = first.name;
                 projectId = jid(first);
             }
+            made: list[StepView] = [];
             if existingOrg.strip() and len(existing) > 0 {
                 flowResult = await (root spawn GetFlowLine(with_counts=False));
                 made = flowResult.reports[0] if flowResult.reports else [];
-                if len(made) > 0 {
-                    navigate("/board");
-                    return;
-                }
+            }
+            if len(made) > 0 and not askedStep() {
+                navigate("/board");
+                return;
+            }
+            if len(made) == 0 {
+                step = "workspace";
             }
         } except Exception as e {
             failed = failureOf(e);
@@ -93,6 +102,15 @@ impl page -> JsxPage {
         failed = "";
         retrying = False;
         ready = True;
+    }
+    def goTo(next: str) {
+        step = next;
+        showStep(next);
+    }
+    async def finish {
+        ws = await loadWorkspace();
+        held = len([p for p in ws["projects"] if int(p.task_total) > 0]) > 0;
+        navigate("/board" if held else "/board?new=1");
     }
     async def retry {
         retrying = True;
@@ -106,12 +124,16 @@ impl page -> JsxPage {
         org = orgName.strip();
         project = projectName.strip();
         orgProblem = "" if org else "Enter a workspace name.";
-        projectProblem = "" if project else "Name your first project, like Website redesign.";
+        projectProblem = ""
+            if project
+            else "Name your first project, like Website redesign.";
         orgError = orgProblem;
         projectError = projectProblem;
         if orgProblem or projectProblem {
             doc: any = document;
-            target: any = doc.getElementById("setup-org" if orgProblem else "setup-project");
+            target: any = doc.getElementById(
+                "setup-org" if orgProblem else "setup-project"
+            );
             if target {
                 target.focus();
             }
@@ -130,11 +152,15 @@ impl page -> JsxPage {
                 savedOrg = org;
                 w: any = window;
                 w.dispatchEvent(
-                    new(w.CustomEvent, "flowline:org-renamed", {"detail": {"name": org}})
+                    new(
+                        w.CustomEvent, "flowline:org-renamed", {"detail": {"name": org}}
+                    ),
                 );
             }
             if not projectId or project != savedProject {
-                result = await (root spawn SaveProject(project_id=projectId, name=project));
+                result = await (
+                    root spawn SaveProject(project_id=projectId, name=project)
+                );
                 saved = result.reports[0] if result.reports else None;
                 forgetWorkspace();
                 if not saved {
@@ -149,7 +175,8 @@ impl page -> JsxPage {
             fresh = applied.reports[0] if applied.reports else [];
             if len(fresh) > 0 {
                 forgetWorkspace();
-                navigate("/board?new=1");
+                busy = False;
+                goTo("github");
                 return;
             }
             saveError = "The flow line could not be set up. Try again.";
@@ -157,6 +184,50 @@ impl page -> JsxPage {
             saveError = "Could not set up the workspace. Try again.";
         }
         busy = False;
+    }
+
+    def pickStep -> JsxElement {
+        if step == "github" {
+            return <GithubStep
+                key="github"
+                projectId={projectId}
+                projectName={projectName}
+                onNext={lambda { goTo("agents"); }}
+                onBack={lambda { goTo("workspace"); }}
+            />;
+        }
+        if step == "agents" {
+            return <AgentsStep
+                key="agents"
+                onNext={lambda { goTo("tests"); }}
+                onBack={lambda { goTo("github"); }}
+            />;
+        }
+        if step == "tests" {
+            return <TestsStep
+                key="tests"
+                onDone={finish}
+                onBack={lambda { goTo("agents"); }}
+            />;
+        }
+        return <WorkspaceStep
+            key="workspace"
+            orgName={orgName}
+            projectName={projectName}
+            orgError={orgError}
+            projectError={projectError}
+            saveError={saveError}
+            busy={busy}
+            onOrg={lambda (v: str) {
+                orgName = v;
+                orgError = "";
+            }}
+            onProject={lambda (v: str) {
+                projectName = v;
+                projectError = "";
+            }}
+            onSubmit={submit}
+        />;
     }
 
     steps = templateSteps();
@@ -186,30 +257,12 @@ impl page -> JsxPage {
                         <Skeleton className="h-20 w-full" />
                         <Skeleton className="h-10 w-full" />
                     </div>
-                    <div className="border-t bg-muted p-4 sm:p-8 md:border-t-0 md:border-l">
-                        <Skeleton className="h-80 w-full" />
-                    </div>
+                    <div
+                        className="border-t bg-muted p-4 sm:p-8 md:border-t-0 md:border-l"
+                    ><Skeleton className="h-80 w-full" /></div>
                 </div>
             } else {
-                <SetupCard
-                    key="card"
-                    orgName={orgName}
-                    projectName={projectName}
-                    orgError={orgError}
-                    projectError={projectError}
-                    saveError={saveError}
-                    busy={busy}
-                    steps={steps}
-                    onOrg={lambda (v: str) {
-                        orgName = v;
-                        orgError = "";
-                    }}
-                    onProject={lambda (v: str) {
-                        projectName = v;
-                        projectError = "";
-                    }}
-                    onSubmit={submit}
-                />
+                <SetupCard key="card" at={step} steps={steps} body={pickStep()} />
             }
         }
     </div>;

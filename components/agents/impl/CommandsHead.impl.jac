@@ -12,12 +12,16 @@ impl CommandsHead(
     if agent.runner == "codex" {
         rest = "Codex asks for nothing, so on Codex every command runs.";
     } elif answeredOn(places) {
-        rest = "Any other command waits for a person's yes, and is refused on a project that runs "
+        rest = "Any other command waits for a person's yes, and is refused on a "
+            "project that runs "
             + "on its own.";
     }
     return <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-64">
-            <h3 id="commands-title" className="text-ui font-medium">Allowed commands</h3>
+            <h3
+                id="commands-title"
+                className="text-ui font-medium"
+            >Allowed commands</h3>
             <p className="meta">
                 {"Its runs on "
                     + placesText(places)
@@ -51,9 +55,11 @@ impl CommandsHead(
             }
             {
                 if dirty {
-                    <Button key="save" aria-disabled={saving} onClick={lambda { onSave(); }}>
-                        {"Saving…" if saving else "Save"}
-                    </Button>
+                    <Button
+                        key="save"
+                        aria-disabled={saving}
+                        onClick={lambda { onSave(); }}
+                    >{"Saving…" if saving else "Save"}</Button>
                 }
             }
         </div>

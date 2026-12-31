@@ -24,7 +24,8 @@ impl runLine(run: AgentRunView) -> str {
     }
     if run.status == "done" {
         found = plural(run.comments, "comment");
-        return found + (", " + str(run.blocking) + " blocking" if run.blocking > 0 else "");
+        return found
+            + (", " + str(run.blocking) + " blocking" if run.blocking > 0 else "");
     }
     if run.status == "queued" and run.attempts > 0 {
         return "Attempt "
@@ -78,7 +79,9 @@ impl AgentRunRow(
         </p>
         {
             if run.status == "done" and run.summary {
-                <p key="sum" className="break-words text-text-secondary">{run.summary}</p>
+                <p key="sum" className="break-words text-text-secondary">
+                    {run.summary}
+                </p>
             }
         }
         <RunActions run={run} busy={busy} onRetry={onRetry} onCancel={onCancel} />

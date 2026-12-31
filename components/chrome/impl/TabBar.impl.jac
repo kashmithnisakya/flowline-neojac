@@ -3,7 +3,10 @@ impl TabBar(
 ) -> JsxElement {
     overview = isCurrent(path, "/overview");
     project = (
-        isCurrent(path, "/board") or isCurrent(path, "/flowlines") or isCurrent(path, "/roadmap")
+        isCurrent(path, "/board")
+        or isCurrent(path, "/flowlines")
+        or isCurrent(path, "/roadmap")
+        or isCurrent(path, "/project")
     );
     more = settingsOpen or isCurrent(path, "/ai");
     overview = overview and not settingsOpen;

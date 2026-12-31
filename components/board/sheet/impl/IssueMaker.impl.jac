@@ -18,7 +18,9 @@ impl IssueMaker(
                         <SelectContent>
                             {
                                 for r in repos {
-                                    <SelectItem key={r.id} value={r.id}>{r.full_name}</SelectItem>
+                                    <SelectItem key={r.id} value={r.id}>
+                                        {r.full_name}
+                                    </SelectItem>
                                 }
                             }
                         </SelectContent>

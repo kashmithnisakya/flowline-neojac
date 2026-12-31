@@ -8,7 +8,14 @@ impl KindGlyph(kind: str, size: int = 14, className: str = "") -> JsxElement {
             viewBox="0 0 16 16"
             aria-hidden="true"
         >
-            <circle cx={8} cy={8} r={5.25} fill="none" stroke="currentColor" strokeWidth={1.8} />
+            <circle
+                cx={8}
+                cy={8}
+                r={5.25}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+            />
         </svg>;
     }
     if kind == "handoff" {
@@ -45,7 +52,12 @@ impl KindGlyph(kind: str, size: int = 14, className: str = "") -> JsxElement {
             aria-hidden="true"
         >
             <path d="M5.5 2h5L14 5.5v5L10.5 14h-5L2 10.5v-5z" fill="currentColor" />
-            <path d="M5 8h6" style={{"stroke": knock}} strokeWidth={1.8} strokeLinecap="round" />
+            <path
+                d="M5 8h6"
+                style={{"stroke": knock}}
+                strokeWidth={1.8}
+                strokeLinecap="round"
+            />
         </svg>;
     }
     if kind == "done" {
@@ -74,7 +86,14 @@ impl KindGlyph(kind: str, size: int = 14, className: str = "") -> JsxElement {
         viewBox="0 0 16 16"
         aria-hidden="true"
     >
-        <circle cx={8} cy={8} r={5.25} fill="none" stroke="currentColor" strokeWidth={1.8} />
+        <circle
+            cx={8}
+            cy={8}
+            r={5.25}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+        />
         <path d="M8 2.75a5.25 5.25 0 0 1 0 10.5z" fill="currentColor" />
     </svg>;
 }

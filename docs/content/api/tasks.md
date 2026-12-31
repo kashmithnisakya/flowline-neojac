@@ -47,7 +47,7 @@ older Done history read it, and so does the `list_tasks` tool on
   `all` page reads the tasks its base reaches (one project's, or every
   project's), and the program applies
   the scope, the filters and the sort to them and keeps the page's rows.
-  neojac's store answers rows by their ids and has no query language, so
+  exojac's store answers rows by their ids and has no query language, so
   nothing is filtered in the store. Without a filter `total` comes from the
   tallies; under one it is the count of the matching rows.
 - A foreign or unknown `project_id` matches nothing.
