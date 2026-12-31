@@ -13,7 +13,7 @@ directories = ["."]
 exclude = ["eco/*", "docs/*", "tests/*", "brand/*", "dist/*"]
 
 [packages]
-pgstore = { git = "https://github.com/kashmithnisakya/neojac-postgres", rev = "6457e25babd7a232a2c3c388ce01947081b063e6" }
+pgstore = { git = "https://github.com/MusabMahmoodh/neojac-postgres", rev = "v0.4.0" }
 
 [store]
 plugin = "pgstore"

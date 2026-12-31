@@ -7407,11 +7407,11 @@ type = "github"
 url = "https://github.com/sponsors/wooorm"
 
 [jac.pgstore]
-digest = "sha256:3edf0a4e7cf1acb07b656cd7ef4aec2299577db221ab346c53f3676cf361f5ad"
+digest = "sha256:6533f9374c1ba8a540df151364d850cf83ebe66718b68ba7a8bc8029dcae26de"
 installer = "exojac"
 version = "0.1.0"
 
 [jac.pgstore.from]
-commit = "6457e25babd7a232a2c3c388ce01947081b063e6"
-git = "https://github.com/kashmithnisakya/neojac-postgres"
-rev = "6457e25babd7a232a2c3c388ce01947081b063e6"
+commit = "508ebd0e128cb1d9f81e9113845ac4ac2593f41f"
+git = "https://github.com/MusabMahmoodh/neojac-postgres"
+rev = "v0.4.0"
