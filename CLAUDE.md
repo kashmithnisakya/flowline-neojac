@@ -722,7 +722,8 @@ setup writes. The app asks for no personal name and tracks no people
   `/result`, shaped like `/mcp`: no `root`, and an exception is let out). A quiet
   sync must write nothing: it comes every 2 seconds. `services/agents/sandbox` starts
   and stops the place a run works in, on the host `FLOWLINE_SANDBOX` names: `docker`, a container from `bridge/Dockerfile` (Docker 28 or newer,
-  the bridge and the agent as two users), or `fake`, a plain subprocess for the gates
+  the bridge and the agent as two users), `sandjac`, the same image on a Sandjac host
+  (`FLOWLINE_SANDJAC_URL`, `_KEY`, `_ISOLATION`), or `fake`, a plain subprocess for the gates
   that isolates nothing. What runs there is the app `bridge`, one file with no runtime
   beside it: `exojac build bridge --target linux-x86_64` (or `linux-aarch64`), then
   `docker build -t flowline-bridge -f bridge/Dockerfile dist`; the fake host runs the
